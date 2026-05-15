@@ -11,7 +11,7 @@ export function useRunLogStream(runId: Ref<number>) {
     chunks.value = [];
     const base = app.serviceUrl?.replace(/^http/, "ws");
     if (!base) return;
-    ws = new WebSocket(`${base}/ws/runs/${id}/stream`);
+    ws = new WebSocket(`${base}/ws/run-stream/${id}`);
     ws.onopen = () => console.info("[command-center] run log stream connected", { runId: id });
     ws.onmessage = ({ data }) => {
       try {
