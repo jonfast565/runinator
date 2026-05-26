@@ -5,7 +5,7 @@ WORKDIR /workspace
 COPY . .
 RUN rustup install 1.91.0 && \
     rustup default 1.91.0 && \
-    cargo build --release --bin runinator-scheduler
+    cargo build --release --bin runinator-scheduler --features rabbitmq
 
 FROM debian:bookworm-slim
 
