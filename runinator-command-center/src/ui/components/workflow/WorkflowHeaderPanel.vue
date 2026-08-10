@@ -6,8 +6,8 @@
         <h2>{{ workflows.workflowDraft.name || "Untitled workflow" }}</h2>
       </div>
       <p class="step-headline">
-        Declarations that belong to the workflow rather than to any one node. All four compile into
-        the WDL header, so they survive a save.
+        Declarations that belong to the workflow rather than to any one node. These compile into the
+        WDL header, so they survive a save. Interrupt handlers have their own panel.
       </p>
     </header>
 
@@ -31,7 +31,6 @@
       Loading node types…
     </p>
 
-    <HeaderInterruptsSection />
     <HeaderWatchesSection />
     <HeaderConcurrencySection />
     <HeaderCorrelationSection />
@@ -44,19 +43,18 @@ import { useWorkflowsStore } from "../../adapters/pinia/workflows";
 import { useCatalogMetadataStore } from "../../adapters/pinia/catalogMetadata";
 import HeaderConcurrencySection from "./HeaderConcurrencySection.vue";
 import HeaderCorrelationSection from "./HeaderCorrelationSection.vue";
-import HeaderInterruptsSection from "./HeaderInterruptsSection.vue";
 import HeaderWatchesSection from "./HeaderWatchesSection.vue";
 import LoadingSpinner from "../shared/LoadingSpinner.vue";
 
 const workflows = useWorkflowsStore();
 const catalogMetadata = useCatalogMetadataStore();
 
-// re-derive whenever the draft or the graph changes: an interrupt region's validity depends on
-// nodes the panel does not own, so a canvas edit can make a declaration valid or broken.
+// re-derive whenever the draft or the graph changes: a watch guard's handler is a node this panel
+// does not own, so a canvas edit can make a declaration valid or broken.
 const issues = computed(() => {
   void workflows.headerDraft;
   void workflows.workflowLayoutVersion;
   void workflows.workflowJson;
-  return workflows.getHeaderIssues();
+  return workflows.getDeclarationIssues();
 });
 </script>
