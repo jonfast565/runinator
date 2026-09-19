@@ -44,6 +44,8 @@
       "command": "bash",
       "command_windows": "pwsh",
       "env": {
+        "RUNINATOR_OPERATING_PROFILE": "distributed",
+        "RUNINATOR_AUTH_ENABLED": "true",
         "RUNINATOR_AUTH_BOOTSTRAP_ADMIN": "admin:admin",
         "RUNINATOR_AUTH_BOOTSTRAP_SERVICE_API_KEY": "localdev.runinator-local-dev-service-key",
         "RUNINATOR_AUTH_BOOTSTRAP_SERVICE_API_KEY_NAME": "local-supervisor",

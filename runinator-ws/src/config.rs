@@ -7,6 +7,13 @@ use runinator_db_cli::DatabaseBackend;
 #[derive(Debug, Parser)]
 #[command(author, version, about, long_about = None)]
 pub(crate) struct CliArgs {
+    /// Operating profile for split services. This binary supports distributed mode only.
+    #[arg(
+        long,
+        env = "RUNINATOR_OPERATING_PROFILE",
+        default_value = "distributed"
+    )]
+    pub profile: String,
     /// Maximum logical workspace bytes, including named results and sparse holes.
     #[arg(long, env = "RUNINATOR_WORKSPACE_MAX_BYTES", default_value_t = 128 * 1024 * 1024 * 1024, value_parser = clap::value_parser!(u64).range(1..))]
     pub workspace_max_bytes: u64,
@@ -163,8 +170,8 @@ pub(crate) struct CliArgs {
     #[arg(long, env = "RUNINATOR_INSTANCE_ID")]
     pub instance_id: Option<String>,
 
-    /// Require authentication on the HTTP API. Off by default so the local/dev stack runs unchanged.
-    #[arg(long, env = "RUNINATOR_AUTH_ENABLED", default_value_t = false)]
+    /// Require authentication on the HTTP API. Distributed mode requires this to remain enabled.
+    #[arg(long, env = "RUNINATOR_AUTH_ENABLED", default_value_t = true)]
     pub auth_enabled: bool,
 
     /// Exact browser origins allowed to call the API directly. The hosted Command Center is

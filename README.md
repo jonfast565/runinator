@@ -1,6 +1,6 @@
 # Runinator
 
-Runinator is a Rust workspace for scheduling and executing durable workflows across a small local or distributed runtime.
+Runinator is an agentic workflow harness for scheduling and consistently executing durable software-development and automation missions. It scales from a private single-binary tool to a shared host and, when needed, a distributed runtime.
 
 Start the single-process local stack with:
 
@@ -13,6 +13,7 @@ Then use the task-oriented guides below. The previous single-file README has bee
 ### Start and operate
 
 - [Local development and runtime](docs/help/local-development.md) — prerequisites, local startup, authentication, runtime topology, transports, dashboards, and the cross-platform local runner.
+- [Operating profiles](docs/help/operating-profiles.md) — choose Personal, Team, or Distributed boundaries without maintaining separate products.
 - [Workflow authoring and import](docs/help/workflow-authoring.md) — REXRAP packs, testing and simulation, control flow, pipelines, correlated orchestration, ingress adapters, notifications, schedules, and settings.
 - [AI missions](docs/help/missions.md) — set up Claude Code credentials and start, inspect, steer, and troubleshoot bounded coding and research/report loops.
 - [Console and MCP](docs/help/console-and-mcp.md) — terminal and browser consoles plus Model Context Protocol integration.

@@ -8,6 +8,7 @@ use axum::{
 };
 use runinator_models::{
     auth::{AuthContext, PrincipalKind},
+    operating_profile::OperatingProfile,
     rbac::{Action, ScopeKind, ScopeRef},
     workflows::WorkflowBundle,
 };
@@ -86,6 +87,7 @@ pub async fn install_starter_pack<
 >(
     Extension(packs): Extension<Arc<PackOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
+    Extension(profile): Extension<OperatingProfile>,
     Path(key): Path<String>,
 ) -> (StatusCode, Json<ApiResponse>) {
     if key != AI_MISSIONS_KEY {
@@ -94,6 +96,7 @@ pub async fn install_starter_pack<
     import_pack::<T>(
         Extension(packs),
         Extension(ctx),
+        Extension(profile),
         Query(PackImportParams {
             contract_override_reason: None,
             overwrite: false,
@@ -143,6 +146,7 @@ pub async fn import_pack<
 >(
     Extension(packs): Extension<Arc<PackOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
+    Extension(profile): Extension<OperatingProfile>,
     Query(params): Query<PackImportParams>,
     body: Bytes,
 ) -> (StatusCode, Json<ApiResponse>) {
@@ -174,6 +178,13 @@ pub async fn import_pack<
         Err(err) => return bad_request(format!("invalid pack zip: {err}")),
     };
     let settings_section = contents.settings.as_ref();
+    if profile == OperatingProfile::Personal
+        && settings_section.is_some_and(|bundle| !bundle.execution_profiles.is_empty())
+    {
+        return bad_request(
+            "execution profiles are unavailable in the personal operating profile; remove them from the pack or restart in team mode",
+        );
+    }
     // settings carry a nullable `org_id` all the way to the store, so a platform-scoped import is
     // representable. authorization is already the gate: `import_scope` is `ScopeRef::PLATFORM`
     // without an organization, and the SecretsWrite and CredentialsManage checks below run against

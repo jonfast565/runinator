@@ -6,8 +6,8 @@
 //! route's method/path), then list the handler in the `paths(...)` set below. derive `ToSchema` on any
 //! request/response struct referenced by `body = ...` so its schema is emitted too.
 
-use axum::Json;
 use axum::response::Html;
+use axum::{Extension, Json};
 use serde_json::{Map, Value, json};
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::{Modify, OpenApi};
@@ -548,8 +548,45 @@ fn endpoint_docs() -> impl Iterator<Item = &'static EndpointDoc> {
 /// inject the two accepted credentials: a bearer JWT (from `/auth/login`) or an `X-Api-Key`.
 
 /// the generated and route-enriched openapi document as json.
-pub(crate) async fn openapi_json() -> Json<Value> {
-    Json(openapi_document())
+pub(crate) async fn openapi_json(
+    Extension(profile): Extension<runinator_models::operating_profile::OperatingProfile>,
+) -> Json<Value> {
+    Json(openapi_document_for(profile))
+}
+
+fn openapi_document_for(profile: runinator_models::operating_profile::OperatingProfile) -> Value {
+    let mut document = openapi_document();
+    if profile != runinator_models::operating_profile::OperatingProfile::Personal {
+        return document;
+    }
+    let Some(paths) = document.get_mut("paths").and_then(Value::as_object_mut) else {
+        return document;
+    };
+    const PERSONAL_UNAVAILABLE: &[&str] = &[
+        "/api_keys",
+        "/agents",
+        "/auth/login",
+        "/auth/logout",
+        "/auth/me",
+        "/auth/refresh",
+        "/auth/sessions",
+        "/auth/switch",
+        "/billing",
+        "/execution_profiles",
+        "/nodes",
+        "/organizations",
+        "/orgs",
+        "/provision",
+        "/replicas",
+        "/teams",
+        "/users",
+    ];
+    paths.retain(|path, _| {
+        !PERSONAL_UNAVAILABLE
+            .iter()
+            .any(|prefix| path.starts_with(prefix))
+    });
+    document
 }
 
 pub(crate) fn openapi_document() -> Value {
@@ -853,10 +890,15 @@ fn ensure_object(value: &mut Value) -> Option<&mut Map<String, Value>> {
 }
 
 /// the self-describing API surface: the raw document and the reference UI.
-pub(crate) fn routes() -> axum::Router {
+pub(crate) fn routes(
+    profile: runinator_models::operating_profile::OperatingProfile,
+) -> axum::Router {
     use axum::routing::get;
     axum::Router::new()
-        .route("/openapi.json", get(crate::openapi::openapi_json))
+        .route(
+            "/openapi.json",
+            get(crate::openapi::openapi_json).layer(Extension(profile)),
+        )
         .route("/docs", get(crate::openapi::openapi_docs))
 }
 
@@ -917,6 +959,7 @@ mod policy_tests {
             ("get", "/health"),
             ("get", "/ready"),
             ("get", "/metrics"),
+            ("get", "/system/profile"),
             ("get", "/openapi.json"),
             ("get", "/docs"),
             ("get", "/calendar/{token}/runinator.ics"),

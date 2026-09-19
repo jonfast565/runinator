@@ -1,6 +1,7 @@
 import { browserPreferences, type PreferenceStorage } from "../services/preference-storage";
 import type { Action } from "../domain/models";
 import type { AppTab, NavItem, NavSection } from "./app";
+import type { OperatingProfile, RuntimeCapability } from "../api/commandCenterApi";
 
 export const navSections: NavSection[] = [
   {
@@ -106,6 +107,7 @@ export const navSections: NavSection[] = [
         description:
           "Configure and monitor file-backed identities materialized for provider actions.",
         requires: "credentials:manage",
+        capability: "execution_profiles",
         searchPlaceholder: "Search execution profiles",
       },
       {
@@ -154,6 +156,7 @@ export const navSections: NavSection[] = [
         description:
           "Check runtime health first; use drain or restart only on the selected replica.",
         searchPlaceholder: "Search replicas",
+        capability: "replica_observation",
       },
       {
         tab: "Schedules",
@@ -196,12 +199,14 @@ export const navSections: NavSection[] = [
         label: "Organization",
         icon: "shield",
         description: "Manage the active organization, members, roles, and teams.",
+        capability: "organizations",
       },
       {
         tab: "OrgResources",
         label: "Resources & Billing",
         icon: "box",
         description: "Review limits and usage before changing plan or resource allocations.",
+        capability: "organizations",
       },
     ],
   },
@@ -223,6 +228,7 @@ export const navSections: NavSection[] = [
         requires: "members:manage",
         requiresPlatformScope: true,
         searchPlaceholder: "Search users & teams",
+        capability: "identity_management",
       },
       {
         tab: "IngressControl",
@@ -303,25 +309,57 @@ export function visibleNavSections(options: {
   can: (action: Action) => boolean;
   isDesktop: boolean;
   isPlatformScope: boolean;
+  profile?: OperatingProfile;
+  capabilities?: RuntimeCapability[];
 }): NavSection[] {
+  const capabilities = new Set<RuntimeCapability>(
+    options.capabilities ?? [
+      "identity_management",
+      "organizations",
+      "execution_profiles",
+      "remote_agents",
+      "replica_observation",
+      "replica_scaling",
+      "distributed_services",
+    ],
+  );
   const sections = navSections
     .map((section) => ({
       ...section,
       items: section.items.filter(
         (item) =>
           (!item.requires || options.can(item.requires)) &&
-          (!item.requiresPlatformScope || options.isPlatformScope),
+          (!item.requiresPlatformScope || options.isPlatformScope) &&
+          (!item.capability || capabilities.has(item.capability)),
       ),
     }))
     .filter((section) => section.items.length > 0);
 
-  if (options.isDesktop) {
-    return sections;
+  const available = options.isDesktop
+    ? sections
+    : sections
+        .map((section) => ({
+          ...section,
+          items: section.items.filter((item) => !item.desktopOnly),
+        }))
+        .filter((section) => section.items.length > 0);
+
+  if (options.profile === "personal") {
+    const primary = new Set<AppTab>([
+      "Missions",
+      "Schedules",
+      "Approvals",
+      "Runs",
+      "Notifications",
+    ]);
+    const all = available.flatMap((section) => section.items);
+    return [
+      { label: "Harness", items: all.filter((item) => primary.has(item.tab)) },
+      { label: "Advanced", items: all.filter((item) => !primary.has(item.tab)) },
+    ].filter((section) => section.items.length > 0);
   }
 
-  return sections
-    .map((section) => ({ ...section, items: section.items.filter((item) => !item.desktopOnly) }))
-    .filter((section) => section.items.length > 0);
+  return available;
 }
 
 export function readStoredDefaultTab(storage: PreferenceStorage = browserPreferences): AppTab {

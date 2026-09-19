@@ -40,6 +40,7 @@ async fn run_process() -> Result<(), SendableError> {
     }
     .validate()?;
     let CliArgs {
+        profile,
         workspace_max_bytes: _,
         workspace_max_entries: _,
         workspace_max_results_bytes: _,
@@ -93,6 +94,17 @@ async fn run_process() -> Result<(), SendableError> {
         run_engine,
         max_concurrent_ingress,
     } = args;
+    let profile = profile.parse::<runinator_models::operating_profile::OperatingProfile>()?;
+    if profile != runinator_models::operating_profile::OperatingProfile::Distributed {
+        return Err(
+            "runinator-ws is a split service and requires the distributed operating profile".into(),
+        );
+    }
+    if !auth_enabled {
+        return Err(
+            "the distributed operating profile requires RUNINATOR_AUTH_ENABLED=true".into(),
+        );
+    }
     let tui = runinator_tui::prepare(tui);
     // A single-backend build compiles the other dispatch arms out. Keep their CLI fields accepted
     // (so the command surface stays stable) without warning when that happens.
@@ -267,6 +279,7 @@ async fn run_process() -> Result<(), SendableError> {
     runinator_tui::activity("web service", format!("listening on port {port}"), None);
     dispatch_server_database!(database, |db| {
         run_webserver(WebserverRuntime {
+            profile,
             pool: db,
             notify: notify.clone(),
             port,

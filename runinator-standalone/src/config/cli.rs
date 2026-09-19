@@ -20,6 +20,14 @@ pub struct Cli {
 
     #[arg(long, env = "RUNINATOR_STANDALONE_STATE_DIR", global = true)]
     pub state_dir: Option<PathBuf>,
+    /// Product operating profile. Standalone supports personal and team deployments.
+    #[arg(
+        long,
+        env = "RUNINATOR_OPERATING_PROFILE",
+        default_value = "personal",
+        global = true
+    )]
+    pub profile: String,
     #[arg(
         long,
         env = "RUNINATOR_DATABASE",
@@ -89,13 +97,9 @@ pub struct Cli {
         global = true
     )]
     pub adapter_port: u16,
-    #[arg(
-        long,
-        env = "RUNINATOR_AUTH_ENABLED",
-        default_value_t = false,
-        global = true
-    )]
-    pub auth_enabled: bool,
+    /// Deprecated compatibility override. The selected operating profile owns authentication.
+    #[arg(long, env = "RUNINATOR_AUTH_ENABLED", global = true)]
+    pub auth_enabled: Option<bool>,
     #[arg(
         long,
         env = "RUNINATOR_STANDALONE_NO_DESKTOP_AGENT",
@@ -140,6 +144,7 @@ impl Cli {
                 serde_json::from_slice(&std::fs::read(&config_path)?)?;
             let base = config_path.parent().unwrap_or(&invoking_dir);
             config.resolve_paths(base)?;
+            config.validate_profile(self.auth_enabled)?;
             return Ok(config);
         }
         let invoking_dir = std::env::current_dir()?;
@@ -189,8 +194,12 @@ impl Cli {
                 ))
             })
             .transpose()?;
-        Ok(StandaloneConfig {
+        let profile = self
+            .profile
+            .parse::<runinator_models::operating_profile::OperatingProfile>()?;
+        let mut config = StandaloneConfig {
             state_dir,
+            profile,
             database: self.database.clone(),
             sqlite_path,
             database_url: self.database_url.clone(),
@@ -203,10 +212,12 @@ impl Cli {
             broker_port: self.broker_port,
             blob_port: self.blob_port,
             adapter_port: self.adapter_port,
-            auth_enabled: self.auth_enabled,
+            auth_enabled: profile.authentication_required(),
             desktop_agent: !self.no_desktop_agent,
             packs,
             ctl_path,
-        })
+        };
+        config.validate_profile(self.auth_enabled)?;
+        Ok(config)
     }
 }

@@ -2,6 +2,7 @@ use uuid::Uuid;
 
 pub const API_PROVIDERS: &str = "/providers";
 pub const API_AUTH_CONFIG: &str = "/auth/config";
+pub const API_SYSTEM_PROFILE: &str = "/system/profile";
 pub const API_AUTH_LOGIN: &str = "/auth/login";
 pub const API_AUTH_REFRESH: &str = "/auth/refresh";
 pub const API_AUTH_LOGOUT: &str = "/auth/logout";

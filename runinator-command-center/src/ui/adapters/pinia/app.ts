@@ -16,14 +16,7 @@ import type { EventStreamState, ToastAction } from "../../../core/services/app";
 import type { AppTab } from "../../../core/navigation/app";
 import { mirrorServiceState } from "./sync";
 
-export {
-  endpointForTab,
-  isResourceTab,
-  navItemForTab,
-  navSections,
-  tabs,
-  visibleNavSections,
-};
+export { endpointForTab, isResourceTab, navItemForTab, navSections, tabs, visibleNavSections };
 export type { EventStreamState, ToastKind, Toast, ToastAction } from "../../../core/services/app";
 export { isNetworkError } from "../../../core/services/app";
 export type { AppTab } from "../../../core/navigation/app";
@@ -105,16 +98,25 @@ export const useAppStore = defineStore("app", () => {
       can,
       isDesktop: isTauriRuntime(),
       isPlatformScope: isPlatformScope(),
+      profile: authState.value.operatingProfile,
+      capabilities: authState.value.capabilities,
     });
   }
 
   watch(
-    () => [authState.value.required, orgState.value.activeOrgId],
+    () => [authState.value.required, authState.value.operatingProfile, orgState.value.activeOrgId],
     () => {
       const item = navItemForTab(state.value.activeTab);
 
       if (item?.requiresPlatformScope && !isPlatformScope()) {
         appService.setActiveTab("Workflows");
+      }
+
+      if (
+        authState.value.operatingProfile === "personal" &&
+        state.value.activeTab === "Workflows"
+      ) {
+        appService.setActiveTab("Missions");
       }
     },
   );
@@ -143,7 +145,9 @@ export const useAppStore = defineStore("app", () => {
     backendReachable: computed(() => state.value.backendReachable),
     initialLoading: computed({
       get: () => state.value.initialLoading,
-      set: (value: boolean) => { appService.setInitialLoading(value); },
+      set: (value: boolean) => {
+        appService.setInitialLoading(value);
+      },
     }),
     loading: computed(() => state.value.loading),
     opLabel: computed(() => state.value.opLabel),
@@ -151,7 +155,9 @@ export const useAppStore = defineStore("app", () => {
     errorText: computed(() => state.value.errorText),
     searchQuery: computed({
       get: () => state.value.searchQuery,
-      set: (value: string) => { appService.setSearchQuery(value); },
+      set: (value: string) => {
+        appService.setSearchQuery(value);
+      },
     }),
     lastRefreshAt: computed(() => state.value.lastRefreshAt),
     eventStreamState: computed(() => state.value.eventStreamState),
@@ -173,29 +179,55 @@ export const useAppStore = defineStore("app", () => {
     liveReplicaCount,
     hasReplicaState,
     can,
-    openMobileNav: () => { appService.openMobileNav(); },
-    closeMobileNav: () => { appService.closeMobileNav(); },
-    toggleMobileNav: () => { appService.toggleMobileNav(); },
-    toggleSidebar: () => { appService.toggleSidebar(); },
-    setStatus: (text: string) => { appService.setStatus(text); },
-    setError: (text: string, action?: ToastAction) => { appService.setError(text, action); },
+    openMobileNav: () => {
+      appService.openMobileNav();
+    },
+    closeMobileNav: () => {
+      appService.closeMobileNav();
+    },
+    toggleMobileNav: () => {
+      appService.toggleMobileNav();
+    },
+    toggleSidebar: () => {
+      appService.toggleSidebar();
+    },
+    setStatus: (text: string) => {
+      appService.setStatus(text);
+    },
+    setError: (text: string, action?: ToastAction) => {
+      appService.setError(text, action);
+    },
     pushToast: appService.pushToast,
     dismissToast: appService.dismissToast,
-    clearToasts: () => { appService.clearToasts(); },
-    markBackendReachable: () => { appService.markBackendReachable(); },
-    markBackendUnreachable: () => { appService.markBackendUnreachable(); },
-    dismissOutageBanner: () => { appService.dismissOutageBanner(); },
-    setServiceUrl: (url: string | null | undefined) => { appService.setServiceUrl(url); },
+    clearToasts: () => {
+      appService.clearToasts();
+    },
+    markBackendReachable: () => {
+      appService.markBackendReachable();
+    },
+    markBackendUnreachable: () => {
+      appService.markBackendUnreachable();
+    },
+    dismissOutageBanner: () => {
+      appService.dismissOutageBanner();
+    },
+    setServiceUrl: (url: string | null | undefined) => {
+      appService.setServiceUrl(url);
+    },
     setEventStreamState: (next: EventStreamState) => {
       appService.setEventStreamState(next);
     },
     setReplicaState: (replicas: ReplicaRecord[], counts?: ReplicaCounts | null) => {
       appService.setReplicaState(replicas, counts);
     },
-    clearReplicaState: () => { appService.clearReplicaState(); },
+    clearReplicaState: () => {
+      appService.clearReplicaState();
+    },
     refreshReplicas: () => appService.refreshReplicas(),
     runOperation: appService.runOperation.bind(appService),
-    dispose: () => { appService.dispose(); },
+    dispose: () => {
+      appService.dispose();
+    },
     visibleNavSections: visibleNav,
   };
 });

@@ -1,0 +1,100 @@
+//! product operating profiles and the capabilities they expose.
+
+use std::{collections::BTreeSet, str::FromStr};
+
+use serde::{Deserialize, Serialize};
+
+pub const OPERATING_PROFILE_SCOPE: &str = "server";
+pub const OPERATING_PROFILE_NAME: &str = "operating_profile";
+
+mod runtime_capability;
+pub use runtime_capability::RuntimeCapability;
+
+mod system_profile_response;
+pub use system_profile_response::SystemProfileResponse;
+
+mod operating_profile_state;
+pub use operating_profile_state::OperatingProfileState;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum OperatingProfile {
+    #[default]
+    Personal,
+    Team,
+    Distributed,
+}
+
+impl OperatingProfile {
+    pub const ALL: [Self; 3] = [Self::Personal, Self::Team, Self::Distributed];
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Personal => "personal",
+            Self::Team => "team",
+            Self::Distributed => "distributed",
+        }
+    }
+
+    pub const fn authentication_required(self) -> bool {
+        !matches!(self, Self::Personal)
+    }
+
+    pub fn capabilities(self) -> BTreeSet<RuntimeCapability> {
+        use RuntimeCapability::*;
+
+        match self {
+            Self::Personal => BTreeSet::new(),
+            Self::Team => [
+                IdentityManagement,
+                Organizations,
+                ExecutionProfiles,
+                RemoteAgents,
+                ReplicaObservation,
+                ReplicaScaling,
+            ]
+            .into_iter()
+            .collect(),
+            Self::Distributed => [
+                IdentityManagement,
+                Organizations,
+                ExecutionProfiles,
+                RemoteAgents,
+                ReplicaObservation,
+                ReplicaScaling,
+                DistributedServices,
+            ]
+            .into_iter()
+            .collect(),
+        }
+    }
+
+    pub fn supports(self, capability: RuntimeCapability) -> bool {
+        self.capabilities().contains(&capability)
+    }
+}
+
+impl std::fmt::Display for OperatingProfile {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+impl FromStr for OperatingProfile {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "personal" => Ok(Self::Personal),
+            "team" => Ok(Self::Team),
+            "distributed" => Ok(Self::Distributed),
+            _ => Err(format!(
+                "unknown operating profile '{value}'; expected personal, team, or distributed"
+            )),
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "operating_profile_tests.rs"]
+mod tests;

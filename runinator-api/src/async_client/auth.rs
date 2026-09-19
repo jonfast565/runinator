@@ -1,9 +1,10 @@
 use runinator_models::{
     api_routes::{
         API_AUTH_CONFIG, API_AUTH_LOGIN, API_AUTH_LOGOUT, API_AUTH_REFRESH, API_AUTH_SWITCH_ORG,
-        API_AUTH_SWITCH_PLATFORM,
+        API_AUTH_SWITCH_PLATFORM, API_SYSTEM_PROFILE,
     },
     auth::{AuthConfigResponse, LoginRequest, LoginResponse, RefreshRequest},
+    operating_profile::SystemProfileResponse,
     orgs::{OrgContextResponse, PlatformContextResponse, SwitchOrgRequest},
     web::TaskResponse,
 };
@@ -22,6 +23,13 @@ where
         let response = self.http_get(url.clone()).send().await?;
         let response = Self::handle_response(url, response).await?;
         Ok(response.json::<AuthConfigResponse>().await?)
+    }
+
+    pub async fn fetch_system_profile(&self) -> Result<SystemProfileResponse> {
+        let url = self.build_url(API_SYSTEM_PROFILE).await?;
+        let response = self.http_get(url.clone()).send().await?;
+        let response = Self::handle_response(url, response).await?;
+        Ok(response.json::<SystemProfileResponse>().await?)
     }
 
     pub async fn login(&self, username: &str, password: &str) -> Result<LoginResponse> {

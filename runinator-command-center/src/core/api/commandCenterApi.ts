@@ -245,6 +245,25 @@ export interface AuthConfigResponse {
   enabled: boolean;
 }
 
+export type OperatingProfile = "personal" | "team" | "distributed";
+export type RuntimeCapability =
+  | "identity_management"
+  | "organizations"
+  | "execution_profiles"
+  | "remote_agents"
+  | "replica_observation"
+  | "replica_scaling"
+  | "distributed_services";
+
+export interface SystemProfileResponse {
+  profile: OperatingProfile;
+  capabilities: RuntimeCapability[];
+}
+
+export async function fetchSystemProfile() {
+  return command<SystemProfileResponse>("system_profile");
+}
+
 export interface LoginResult {
   access_token: string;
   refresh_token: string;

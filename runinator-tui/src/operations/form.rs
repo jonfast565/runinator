@@ -93,5 +93,8 @@ mod tests;
 mod launch_form;
 pub(super) use launch_form::LaunchForm;
 
+mod mission_launch_form;
+pub(super) use mission_launch_form::MissionLaunchForm;
+
 mod form_field;
 use form_field::FormField;

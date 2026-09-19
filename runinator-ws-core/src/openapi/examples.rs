@@ -17,6 +17,7 @@ pub enum Example {
     Health,
     Ready,
     AuthConfig,
+    SystemProfile,
     LoginRequest,
     RefreshRequest,
     LoginResponse,
@@ -135,6 +136,10 @@ pub fn example_value(example: Example) -> Option<Value> {
         Example::Health => json!({ "status": "healthy" }),
         Example::Ready => json!({ "status": "ready" }),
         Example::AuthConfig => json!({ "enabled": true }),
+        Example::SystemProfile => json!({
+            "profile": "personal",
+            "capabilities": []
+        }),
         Example::LoginRequest => {
             json!({ "username": "admin", "password": "correct-horse-battery-staple" })
         }

@@ -5,6 +5,7 @@ Use these task-oriented guides in place of the former monolithic repository READ
 ## Start and operate Runinator
 
 - [Local development and runtime](local-development.md) — prerequisites, the supervisor stack, authentication, topology, transports, dashboards, and the cross-platform local runner.
+- [Operating profiles](operating-profiles.md) — the Personal, Team, and Distributed product boundaries, startup rules, storage choices, and upgrade path.
 - [Workflow authoring and import](workflow-authoring.md) — REXRAP packs, local testing, dry runs,
   control flow, pipelines, correlated orchestration, ingress adapters, notifications, schedules,
   and settings. The crate docs split out the [language reference](../../runinator-rexrap/docs/language-reference.md),

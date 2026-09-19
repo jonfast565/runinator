@@ -7,6 +7,8 @@ export const useAuthStore = defineStore("auth", () => {
   const state = mirrorServiceState(authService);
 
   return {
+    operatingProfile: computed(() => state.value.operatingProfile),
+    capabilities: computed(() => state.value.capabilities),
     required: computed(() => state.value.required),
     authenticated: computed(() => state.value.authenticated),
     ready: computed(() => state.value.ready),

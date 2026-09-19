@@ -44,6 +44,70 @@ fn ordinary_start_remains_daemonized() {
 }
 
 #[test]
+fn personal_is_the_default_auth_free_profile() {
+    let cli = Cli::try_parse_from(["runinator-standalone", "--no-default-pack", "serve"]).unwrap();
+    let config = cli.resolved_config().unwrap();
+    assert_eq!(
+        config.profile,
+        runinator_models::operating_profile::OperatingProfile::Personal
+    );
+    assert!(!config.auth_enabled);
+}
+
+#[test]
+fn team_enables_auth_and_accepts_sqlite() {
+    let cli = Cli::try_parse_from([
+        "runinator-standalone",
+        "--profile",
+        "team",
+        "--no-default-pack",
+        "serve",
+    ])
+    .unwrap();
+    let config = cli.resolved_config().unwrap();
+    assert_eq!(
+        config.profile,
+        runinator_models::operating_profile::OperatingProfile::Team
+    );
+    assert!(config.auth_enabled);
+}
+
+#[test]
+fn standalone_refuses_distributed_and_conflicting_auth_overrides() {
+    let distributed = Cli::try_parse_from([
+        "runinator-standalone",
+        "--profile",
+        "distributed",
+        "--no-default-pack",
+        "serve",
+    ])
+    .unwrap();
+    assert!(
+        distributed
+            .resolved_config()
+            .unwrap_err()
+            .to_string()
+            .contains("personal and team")
+    );
+
+    let personal_with_auth = Cli::try_parse_from([
+        "runinator-standalone",
+        "--auth-enabled",
+        "true",
+        "--no-default-pack",
+        "serve",
+    ])
+    .unwrap();
+    assert!(
+        personal_with_auth
+            .resolved_config()
+            .unwrap_err()
+            .to_string()
+            .contains("requires")
+    );
+}
+
+#[test]
 fn relative_pack_and_ctl_paths_are_resolved_before_daemonization() {
     let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -79,6 +143,7 @@ fn config_file_paths_are_relative_to_the_config_and_keep_spaces() {
     std::fs::create_dir_all(&pack).unwrap();
     let config = StandaloneConfig {
         state_dir: "state with spaces".into(),
+        profile: runinator_models::operating_profile::OperatingProfile::Personal,
         database: "sqlite".into(),
         sqlite_path: "data/runinator db.sqlite".into(),
         database_url: None,

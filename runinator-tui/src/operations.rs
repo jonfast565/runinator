@@ -19,10 +19,13 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, Borders, List, ListItem, Paragraph},
 };
-use runinator_api::{AsyncApiClient, StaticLocator};
+use runinator_api::{AsyncApiClient, OrchestrationListQuery, StaticLocator};
 use runinator_models::{
     diagnostics::{RuntimeLogQuery, RuntimeLogRecord},
     local_runtime::LocalDashboardSnapshot,
+    operating_profile::{RuntimeCapability, SystemProfileResponse},
+    orchestration::OrchestrationBinding,
+    pipelines::Pipeline,
     provisioning::{NodeSpec, ProvisionedGroup, ScaleNodesRequest},
     replay::{ReplayOptions, ReplayVerdict},
     replicas::{ReplicaListResponse, ReplicaStatus},
@@ -31,12 +34,20 @@ use runinator_models::{
 };
 
 mod form;
-use form::LaunchForm;
+use form::{LaunchForm, MissionLaunchForm};
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub type Client = AsyncApiClient<StaticLocator>;
 
-const TABS: [&str; 5] = ["Overview", "Components", "Workflows", "Runs", "Logs"];
+const TABS: [&str; 7] = [
+    "Overview",
+    "Components",
+    "Workflows",
+    "Runs",
+    "Missions",
+    "Attention",
+    "Logs",
+];
 const REFRESH: Duration = Duration::from_secs(2);
 const LOCAL_REFRESH: Duration = Duration::from_secs(1);
 
@@ -81,7 +92,8 @@ async fn run_inner(
     local_path: Option<PathBuf>,
 ) -> Result<(), Error> {
     let mut screen = OperationsScreen::enter()?;
-    let mut state = State::new(client, server, local_path);
+    let system_profile = client.fetch_system_profile().await.ok();
+    let mut state = State::new(client, server, local_path, system_profile);
     state.refresh().await;
     let result = state.event_loop(&mut screen.terminal).await;
     screen.leave()?;
@@ -92,7 +104,16 @@ enum InputMode {
     Search(String),
     LaunchJson(String),
     LaunchForm(LaunchForm),
-    ReplayStep { run_id: uuid::Uuid, buffer: String },
+    MissionRecipe(String),
+    MissionLaunchForm(MissionLaunchForm),
+    ReplayStep {
+        run_id: uuid::Uuid,
+        buffer: String,
+    },
+    MissionSteer {
+        mission_id: uuid::Uuid,
+        buffer: String,
+    },
     Confirm(ConfirmAction),
 }
 
@@ -107,6 +128,7 @@ enum ConfirmAction {
         options: ReplayOptions,
         summary: String,
     },
+    CancelMission(uuid::Uuid),
 }
 
 impl ConfirmAction {
@@ -117,6 +139,7 @@ impl ConfirmAction {
                 format!("scale {name} down to {}? y/N", request.desired)
             }
             Self::Replay { summary, .. } => format!("acknowledge replay review: {summary}? y/N"),
+            Self::CancelMission(id) => format!("cancel mission {id}? y/N"),
         }
     }
 }

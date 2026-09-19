@@ -17,6 +17,7 @@ uuid = { version = "1.26", features = ["v4", "v5", "v7", "serde"] }
 
 runinator-adapter-client = { path = "../runinator-adapter-client" }
 runinator-api = { path = "../runinator-api" }
+runinator-auth = { path = "../runinator-auth" }
 runinator-adapter-host = { path = "../runinator-adapter-host" }
 runinator-blob = { path = "../runinator-blob", features = ["client", "server"] }
 runinator-broker = { path = "../runinator-broker", features = ["tcp"] }

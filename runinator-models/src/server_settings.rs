@@ -17,6 +17,8 @@ pub const SERVER_SETTINGS_NAME: &str = "operational_policy";
 pub fn is_reserved_server_setting(kind: SettingKind, scope: &str, name: &str) -> bool {
     kind == SettingKind::Config
         && ((scope == SERVER_SETTINGS_SCOPE && name == SERVER_SETTINGS_NAME)
+            || (scope == crate::operating_profile::OPERATING_PROFILE_SCOPE
+                && name == crate::operating_profile::OPERATING_PROFILE_NAME)
             || (scope == crate::billing::AI_RATE_CARD_SCOPE
                 && name == crate::billing::AI_RATE_CARD_NAME))
 }

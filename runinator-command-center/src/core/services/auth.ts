@@ -1,5 +1,5 @@
 import { defaultApi, type AuthApi } from "../api/ports/auth";
-import type { LoginResult } from "../api/commandCenterApi";
+import type { LoginResult, OperatingProfile, RuntimeCapability } from "../api/commandCenterApi";
 import { type Action, type JsonRecord } from "../domain/models";
 import { getPlatformAdapterOptional } from "../platform";
 import type { AuthStorage } from "../platform/types";
@@ -10,6 +10,8 @@ const ACCESS_KEY = "runinator.auth.access";
 const REFRESH_KEY = "runinator.auth.refresh";
 
 export interface AuthState {
+  operatingProfile: OperatingProfile;
+  capabilities: RuntimeCapability[];
   required: boolean;
   authenticated: boolean;
   ready: boolean;
@@ -87,6 +89,16 @@ export function createAuthService(api: AuthApi = defaultApi) {
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
   let scopeRestorer: ScopeRestorer | null = null;
   const store = createStore<AuthState>({
+    operatingProfile: "distributed",
+    capabilities: [
+      "identity_management",
+      "organizations",
+      "execution_profiles",
+      "remote_agents",
+      "replica_observation",
+      "replica_scaling",
+      "distributed_services",
+    ],
     required: false,
     authenticated: false,
     ready: false,
@@ -247,7 +259,8 @@ export function createAuthService(api: AuthApi = defaultApi) {
       refreshTimer = null;
       setUnauthorizedHandler(null);
       refreshToken = null;
-      store.setState(() => ({
+      store.setState((state) => ({
+        ...state,
         required: false,
         authenticated: false,
         ready: false,
@@ -258,6 +271,17 @@ export function createAuthService(api: AuthApi = defaultApi) {
       }));
     },
     async init() {
+      try {
+        const system = await api.fetchSystemProfile();
+        store.setState((state) => ({
+          ...state,
+          operatingProfile: system.profile,
+          capabilities: [...system.capabilities],
+        }));
+      } catch {
+        // Older servers expose the complete legacy surface.
+      }
+
       try {
         const config = await api.fetchAuthConfig();
         store.setState((state) => ({ ...state, required: config.enabled }));

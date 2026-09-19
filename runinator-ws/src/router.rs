@@ -18,6 +18,7 @@ use runinator_engine::services::{
     PackOperations, PipelineOperations, RunOperations, SchedulingOperations, WorkflowAuthoring,
     WorkflowFiles,
 };
+use runinator_models::operating_profile::RuntimeCapability;
 use runinator_provisioner::ProvisionerRegistry;
 use runinator_store::DatabaseImpl;
 use tower_http::catch_panic::CatchPanicLayer;
@@ -47,6 +48,7 @@ pub const DEFAULT_CORS_ALLOWED_ORIGINS: &str = "tauri://localhost,http://tauri.l
 
 pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Router {
     let RouterDependencies {
+        profile,
         workspace_limits,
         pool,
         events,
@@ -118,9 +120,9 @@ pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Rou
     ));
     let cors = cors_layer(&cors);
 
-    let router = Router::new()
-        .merge(health::routes(pool.clone()))
-        .merge(openapi::routes())
+    let mut router = Router::new()
+        .merge(health::routes(pool.clone(), profile))
+        .merge(openapi::routes(profile))
         .merge(websocket::routes(pool.clone()))
         .merge(workflows::routes(pool.clone()))
         .merge(rexrap::routes(pool.clone()))
@@ -138,9 +140,6 @@ pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Rou
             broker.clone(),
             events.publisher(),
         ))
-        .merge(replicas::routes(pool.clone()))
-        .merge(agents::routes(pool.clone()))
-        .merge(provisioning::routes())
         .merge(artifacts::routes::<T>())
         .merge(files::routes(pool.clone()))
         .merge(crate::handlers::workspaces::routes(pool.clone()))
@@ -157,17 +156,36 @@ pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Rou
             pool.clone(),
         ))
         .merge(credentials::routes(pool.clone()))
-        .merge(execution_profiles::routes(pool.clone()))
         .merge(providers::routes(pool.clone()))
         .merge(functions::routes(pool.clone()))
         .merge(function_invocations::routes(pool.clone()))
         .merge(console::routes(pool.clone()))
         .merge(catalog_metadata::routes())
-        .merge(auth::routes(pool.clone()))
-        .merge(authz::routes(pool.clone()))
-        .merge(orgs::routes(pool.clone()))
-        .merge(billing::routes(pool.clone()))
+        .merge(auth::core_routes(pool.clone()));
+
+    if profile.supports(RuntimeCapability::IdentityManagement) {
+        router = router
+            .merge(auth::identity_routes(pool.clone()))
+            .merge(authz::routes(pool.clone()))
+            .merge(orgs::routes(pool.clone()))
+            .merge(billing::routes(pool.clone()));
+    }
+    if profile.supports(RuntimeCapability::ExecutionProfiles) {
+        router = router.merge(execution_profiles::routes(pool.clone()));
+    }
+    if profile.supports(RuntimeCapability::RemoteAgents) {
+        router = router.merge(agents::routes(pool.clone()));
+    }
+    if profile.supports(RuntimeCapability::ReplicaObservation) {
+        router = router.merge(replicas::routes(pool.clone()));
+    }
+    if profile.supports(RuntimeCapability::ReplicaScaling) {
+        router = router.merge(provisioning::routes());
+    }
+
+    let router = router
         .layer(Extension(events))
+        .layer(Extension(profile))
         .layer(Extension(pack_operations))
         .layer(Extension(console_operations))
         .layer(Extension(debug_operations))

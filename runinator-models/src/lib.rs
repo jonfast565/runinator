@@ -21,6 +21,7 @@ pub mod interrupt;
 pub mod invocation;
 pub mod local_runtime;
 pub mod notifications;
+pub mod operating_profile;
 pub mod orchestration;
 pub mod orgs;
 pub mod pipelines;

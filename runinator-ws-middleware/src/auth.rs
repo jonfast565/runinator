@@ -102,6 +102,7 @@ fn is_public_path(path: &str) -> bool {
             "/health"
                 | "/ready"
                 | "/metrics"
+                | "/system/profile"
                 | "/openapi.json"
                 | "/docs"
                 | "/auth/config"

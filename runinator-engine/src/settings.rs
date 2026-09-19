@@ -22,6 +22,9 @@ use runinator_models::{
     billing::{AI_RATE_CARD_NAME, AI_RATE_CARD_SCOPE, RateCard},
     bundles::{SettingBundleEntry, SettingsBundle},
     errors::SendableError,
+    operating_profile::{
+        OPERATING_PROFILE_NAME, OPERATING_PROFILE_SCOPE, OperatingProfile, OperatingProfileState,
+    },
     server_settings::{SERVER_SETTINGS_NAME, SERVER_SETTINGS_SCOPE, ServerSettings},
     settings::{SettingBinding, SettingKind},
 };
@@ -503,6 +506,70 @@ pub async fn save_server_settings<T: SettingStore>(
         Utc::now().timestamp(),
     )
     .await
+}
+
+/// Load the database's operating-profile safety marker.
+pub async fn load_operating_profile_state<T: SettingStore>(
+    db: &T,
+) -> Result<Option<OperatingProfileState>, SendableError> {
+    let records = db.list_stored_settings(None).await?;
+    let Some(record) = records.iter().find(|record| {
+        record.kind == SettingKind::Config
+            && record.scope == OPERATING_PROFILE_SCOPE
+            && record.name == OPERATING_PROFILE_NAME
+    }) else {
+        return Ok(None);
+    };
+    let plaintext = settings_cipher()
+        .try_decrypt(&record.value)
+        .ok_or_else(|| {
+            Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "operating profile marker could not be decrypted",
+            )) as SendableError
+        })?;
+    let decoded = decode_config_value(&plaintext);
+    serde_json::from_value(decoded.into())
+        .map(Some)
+        .map_err(|error| Box::new(error) as SendableError)
+}
+
+/// Persist the selected profile while retaining whether the database ever crossed a trust boundary.
+pub async fn save_operating_profile_state<T: SettingStore>(
+    db: &T,
+    profile: OperatingProfile,
+    previously_collaborative: bool,
+) -> Result<OperatingProfileState, SendableError> {
+    let state = OperatingProfileState {
+        current: profile,
+        ever_collaborative: previously_collaborative || profile.authentication_required(),
+    };
+    let value =
+        Value::from(serde_json::to_value(state).map_err(|error| Box::new(error) as SendableError)?);
+    let bytes = validate_and_encode(
+        SettingKind::Config,
+        OPERATING_PROFILE_SCOPE,
+        OPERATING_PROFILE_NAME,
+        &value,
+        None,
+        None,
+    )
+    .map_err(|message| {
+        Box::new(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            message,
+        )) as SendableError
+    })?;
+    db.upsert_setting(
+        None,
+        SettingKind::Config,
+        OPERATING_PROFILE_SCOPE.into(),
+        OPERATING_PROFILE_NAME.into(),
+        settings_cipher().encrypt(&bytes),
+        Utc::now().timestamp(),
+    )
+    .await?;
+    Ok(state)
 }
 
 /// Load the platform AI rate card. Infrastructure rates retain their compiled defaults and AI

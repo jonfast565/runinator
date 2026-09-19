@@ -209,6 +209,7 @@ pub fn run() {
             crate::commands::deliver_signal,
             crate::commands::request_run_interrupt,
             crate::commands::auth_config,
+            crate::commands::system_profile,
             crate::commands::auth_me,
             crate::commands::update_current_user,
             crate::commands::change_current_password,

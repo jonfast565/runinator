@@ -2,6 +2,7 @@
 use super::*;
 
 pub struct WebserverRuntime<T> {
+    pub profile: runinator_models::operating_profile::OperatingProfile,
     pub pool: Arc<T>,
     pub notify: Arc<Notify>,
     pub port: u16,

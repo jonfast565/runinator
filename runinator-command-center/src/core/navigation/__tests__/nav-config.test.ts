@@ -62,6 +62,30 @@ describe("visibleNavSections", () => {
     expect(tabs).not.toContain("Permissions");
   });
 
+  it("presents personal mode as a mission-first harness without collaborative controls", () => {
+    const sections = visibleNavSections({
+      can: () => true,
+      isDesktop: true,
+      isPlatformScope: true,
+      profile: "personal",
+      capabilities: [],
+    });
+    const tabs = labels(sections);
+
+    expect(sections[0]?.label).toBe("Harness");
+    expect(sections[0]?.items.map((item) => item.tab)).toEqual([
+      "Runs",
+      "Missions",
+      "Approvals",
+      "Notifications",
+      "Schedules",
+    ]);
+    expect(tabs).not.toContain("ExecutionProfiles");
+    expect(tabs).not.toContain("Replicas");
+    expect(tabs).not.toContain("Organization");
+    expect(tabs).not.toContain("Permissions");
+  });
+
   it("groups navigation by the operator's workflow", () => {
     const section = (label: string) =>
       navSections.find((item) => item.label === label)?.items ?? [];

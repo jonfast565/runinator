@@ -10,6 +10,9 @@ pub(super) struct State {
     pub(super) input: Option<InputMode>,
     pub(super) workflows: Vec<WorkflowDefinition>,
     pub(super) runs: Vec<WorkflowRun>,
+    pub(super) missions: Vec<OrchestrationBinding>,
+    pub(super) mission_recipes: Vec<Pipeline>,
+    pub(super) approvals: Vec<Value>,
     pub(super) groups: Vec<ProvisionedGroup>,
     pub(super) replicas: Option<ReplicaListResponse>,
     pub(super) logs: Vec<RuntimeLogRecord>,
@@ -19,12 +22,18 @@ pub(super) struct State {
     pub(super) refreshed_at: Option<Instant>,
     pub(super) local_path: Option<PathBuf>,
     pub(super) local_snapshot: Option<LocalDashboardSnapshot>,
+    pub(super) system_profile: Option<SystemProfileResponse>,
     pub(super) detail: Option<(String, Vec<String>)>,
     pub(super) detail_scroll: u16,
 }
 
 impl State {
-    pub(super) fn new(client: Client, server: String, local_path: Option<PathBuf>) -> Self {
+    pub(super) fn new(
+        client: Client,
+        server: String,
+        local_path: Option<PathBuf>,
+        system_profile: Option<SystemProfileResponse>,
+    ) -> Self {
         Self {
             client,
             server,
@@ -34,6 +43,9 @@ impl State {
             input: None,
             workflows: Vec::new(),
             runs: Vec::new(),
+            missions: Vec::new(),
+            mission_recipes: Vec::new(),
+            approvals: Vec::new(),
             groups: Vec::new(),
             replicas: None,
             logs: Vec::new(),
@@ -43,6 +55,7 @@ impl State {
             refreshed_at: None,
             local_path,
             local_snapshot: None,
+            system_profile,
             detail: None,
             detail_scroll: 0,
         }
@@ -106,9 +119,13 @@ impl State {
         }
         if let Some(mut input) = self.input.take() {
             let buffer = match &mut input {
-                InputMode::Search(buffer) | InputMode::LaunchJson(buffer) => buffer,
+                InputMode::Search(buffer)
+                | InputMode::LaunchJson(buffer)
+                | InputMode::MissionRecipe(buffer) => buffer,
                 InputMode::LaunchForm(form) => &mut form.buffer,
+                InputMode::MissionLaunchForm(form) => &mut form.buffer,
                 InputMode::ReplayStep { buffer, .. } => buffer,
+                InputMode::MissionSteer { buffer, .. } => buffer,
                 InputMode::Confirm(_) => unreachable!("confirmations are handled above"),
             };
             match key.code {
@@ -131,12 +148,33 @@ impl State {
                                 self.input = Some(InputMode::LaunchForm(form));
                             }
                         },
+                        InputMode::MissionRecipe(value) => self.select_mission_recipe(&value),
+                        InputMode::MissionLaunchForm(mut form) => match form.advance() {
+                            Ok(true) => self.launch_mission(form).await,
+                            Ok(false) => self.input = Some(InputMode::MissionLaunchForm(form)),
+                            Err(error) => {
+                                self.status = error;
+                                self.input = Some(InputMode::MissionLaunchForm(form));
+                            }
+                        },
                         InputMode::ReplayStep { run_id, buffer } => {
                             let step = buffer.trim();
                             if step.is_empty() {
                                 self.status = "a replay step id is required".into();
                             } else {
                                 self.replay_from(run_id, Some(step.to_string())).await;
+                            }
+                        }
+                        InputMode::MissionSteer { mission_id, buffer } => {
+                            let message = buffer.trim();
+                            if message.is_empty() {
+                                self.status = "a steering message is required".into();
+                            } else {
+                                self.status =
+                                    match self.client.steer_mission(mission_id, message).await {
+                                        Ok(response) => response.message,
+                                        Err(error) => format!("steering failed: {error}"),
+                                    };
                             }
                         }
                         InputMode::Confirm(_) => unreachable!("confirmations are handled above"),
@@ -165,6 +203,9 @@ impl State {
             KeyCode::Down | KeyCode::Char('j') => self.selected = self.selected.saturating_add(1),
             KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
             KeyCode::Char('/') => self.input = Some(InputMode::Search(self.query.clone())),
+            KeyCode::Char(choice @ ('a' | 'r')) if self.tab == 5 => {
+                self.resolve_approval(choice == 'a').await;
+            }
             KeyCode::Char('r') => self.refresh().await,
             KeyCode::Char('n') if self.tab == 2 => {
                 let Some(workflow) = self.filtered_workflows().get(self.selected).copied() else {
@@ -195,7 +236,24 @@ impl State {
                 }
             }
             KeyCode::Enter if self.tab == 3 => self.inspect_run().await,
-            KeyCode::Char(' ') if self.tab == 4 => {
+            KeyCode::Enter if self.tab == 4 => self.inspect_mission().await,
+            KeyCode::Char('n') if self.tab == 4 => {
+                self.input = Some(InputMode::MissionRecipe(String::new()));
+            }
+            KeyCode::Char('s') if self.tab == 4 => {
+                if let Some(mission) = self.filtered_missions().get(self.selected) {
+                    self.input = Some(InputMode::MissionSteer {
+                        mission_id: mission.id,
+                        buffer: String::new(),
+                    });
+                }
+            }
+            KeyCode::Char('x') if self.tab == 4 => {
+                if let Some(mission) = self.filtered_missions().get(self.selected) {
+                    self.input = Some(InputMode::Confirm(ConfirmAction::CancelMission(mission.id)));
+                }
+            }
+            KeyCode::Char(' ') if self.tab == 6 => {
                 self.logs_paused = !self.logs_paused;
                 self.status = if self.logs_paused {
                     "log tail paused".into()
@@ -203,12 +261,12 @@ impl State {
                     "log tail following".into()
                 };
             }
-            KeyCode::Char('f') if self.tab == 4 => {
+            KeyCode::Char('f') if self.tab == 6 => {
                 self.logs_paused = false;
                 self.selected = 0;
                 self.status = "log tail following".into();
             }
-            KeyCode::Char(level @ ('1' | '2' | '3' | '4' | '5')) if self.tab == 4 => {
+            KeyCode::Char(level @ ('1' | '2' | '3' | '4' | '5')) if self.tab == 6 => {
                 self.log_level_filter = match level {
                     '1' => None,
                     '2' => Some("error".into()),
@@ -238,10 +296,20 @@ impl State {
                 self.client.fetch_nodes(),
                 self.client.fetch_replicas(None, None),
                 self.client.fetch_runtime_logs(&log_query),
+                self.client
+                    .fetch_orchestrations_filtered(OrchestrationListQuery {
+                        scope_prefix: Some("mission."),
+                        limit: Some(200),
+                        ..Default::default()
+                    }),
+                self.client.fetch_approvals(None),
+                self.client.fetch_pipelines(),
             )
         })
         .await;
-        let Ok((workflows, runs, groups, replicas, logs)) = refreshed else {
+        let Ok((workflows, runs, groups, replicas, logs, missions, approvals, pipelines)) =
+            refreshed
+        else {
             self.status =
                 "connection timed out · showing last successful data · reconnecting".into();
             return;
@@ -267,20 +335,60 @@ impl State {
                 self.groups = value;
                 successes += 1;
             }
-            Err(error) => failures.push(error.to_string()),
+            Err(error) => {
+                if self.supports(RuntimeCapability::ReplicaScaling) {
+                    failures.push(error.to_string());
+                }
+            }
         }
         match replicas {
             Ok(value) => {
                 self.replicas = Some(value);
                 successes += 1;
             }
-            Err(error) => failures.push(error.to_string()),
+            Err(error) => {
+                if self.supports(RuntimeCapability::ReplicaObservation) {
+                    failures.push(error.to_string());
+                }
+            }
         }
         match logs {
             Ok(value) => {
                 if !self.logs_paused {
                     self.logs = value.records;
                 }
+                successes += 1;
+            }
+            Err(error) => failures.push(error.to_string()),
+        }
+        match missions {
+            Ok(value) => {
+                self.missions = value;
+                successes += 1;
+            }
+            Err(error) => failures.push(error.to_string()),
+        }
+        match approvals {
+            Ok(value) => {
+                self.approvals = value;
+                successes += 1;
+            }
+            Err(error) => failures.push(error.to_string()),
+        }
+        match pipelines {
+            Ok(value) => {
+                self.mission_recipes = value
+                    .into_iter()
+                    .filter(|pipeline| {
+                        pipeline.metadata.get("mission_authoring").is_some()
+                            && pipeline
+                                .metadata
+                                .get("ingress")
+                                .and_then(|value| value.get("scope"))
+                                .and_then(Value::as_str)
+                                .is_some_and(|scope| scope.starts_with("mission."))
+                    })
+                    .collect();
                 successes += 1;
             }
             Err(error) => failures.push(error.to_string()),
@@ -306,6 +414,12 @@ impl State {
                 }
             }
         }
+    }
+
+    fn supports(&self, capability: RuntimeCapability) -> bool {
+        self.system_profile
+            .as_ref()
+            .map_or(true, |profile| profile.capabilities.contains(&capability))
     }
 
     pub(super) async fn launch_json(&mut self, source: &str) {
@@ -360,6 +474,58 @@ impl State {
                 self.refresh().await;
             }
             Err(error) => self.status = format!("launch failed: {error}"),
+        }
+    }
+
+    pub(super) fn select_mission_recipe(&mut self, query: &str) {
+        let query = query.trim().to_lowercase();
+        let matches = self
+            .mission_recipes
+            .iter()
+            .filter(|pipeline| {
+                query.is_empty()
+                    || pipeline.name.to_lowercase().contains(&query)
+                    || pipeline
+                        .key
+                        .as_deref()
+                        .is_some_and(|key| key.to_lowercase().contains(&query))
+            })
+            .collect::<Vec<_>>();
+        let Some(pipeline) = matches.first() else {
+            self.status = "no matching mission recipe".into();
+            return;
+        };
+        if matches.len() > 1 {
+            self.status = format!(
+                "{} recipes match; enter a more specific name",
+                matches.len()
+            );
+            self.input = Some(InputMode::MissionRecipe(query));
+            return;
+        }
+        match MissionLaunchForm::new(pipeline) {
+            Ok(form) => self.input = Some(InputMode::MissionLaunchForm(form)),
+            Err(error) => self.status = error,
+        }
+    }
+
+    pub(super) async fn launch_mission(&mut self, form: MissionLaunchForm) {
+        let (pipeline_id, request) = match form.finish() {
+            Ok(value) => value,
+            Err(error) => {
+                self.status = error;
+                return;
+            }
+        };
+        match self.client.ingress_pipeline(pipeline_id, &request).await {
+            Ok(response) => {
+                self.status = response.orchestration_binding_id.map_or_else(
+                    || "mission admitted".into(),
+                    |id| format!("started mission {id}"),
+                );
+                self.refresh().await;
+            }
+            Err(error) => self.status = format!("mission launch failed: {error}"),
         }
     }
 
@@ -506,7 +672,87 @@ impl State {
                     Err(error) => format!("replay failed: {error}"),
                 };
             }
+            ConfirmAction::CancelMission(mission_id) => {
+                self.status = match self
+                    .client
+                    .send_orchestration_intent(
+                        mission_id,
+                        "cancel",
+                        Value::Null,
+                        "cancelled from the operations console",
+                        &uuid::Uuid::now_v7().to_string(),
+                    )
+                    .await
+                {
+                    Ok(_) => format!("cancel accepted for mission {mission_id}"),
+                    Err(error) => format!("mission cancel failed: {error}"),
+                };
+            }
         }
+        self.refresh().await;
+    }
+
+    pub(super) async fn inspect_mission(&mut self) {
+        let Some(mission_id) = self
+            .filtered_missions()
+            .get(self.selected)
+            .map(|item| item.id)
+        else {
+            return;
+        };
+        self.status = format!("loading mission {mission_id}");
+        let (mission, epochs, evidence, operations) = tokio::join!(
+            self.client.fetch_orchestration(mission_id),
+            self.client.fetch_orchestration_epochs(mission_id),
+            self.client.fetch_orchestration_evidence(mission_id),
+            self.client.fetch_orchestration_operations(mission_id),
+        );
+        let mut lines = Vec::new();
+        append_json(&mut lines, "mission", mission);
+        append_json(&mut lines, "epochs", epochs);
+        append_json(&mut lines, "evidence", evidence);
+        append_json(&mut lines, "operations", operations);
+        self.detail = Some((format!(" Mission {mission_id} · Esc closes "), lines));
+        self.detail_scroll = 0;
+        self.status = "mission detail loaded".into();
+    }
+
+    pub(super) async fn resolve_approval(&mut self, approved: bool) {
+        let approvals = self.filtered_approvals();
+        let Some(approval) = approvals.get(self.selected) else {
+            return;
+        };
+        let effect_id = approval
+            .get("effect_id")
+            .and_then(|value| value.as_str())
+            .and_then(|value| uuid::Uuid::parse_str(value).ok());
+        let Some(effect_id) = effect_id else {
+            self.status = "selected approval has no valid effect id".into();
+            return;
+        };
+        self.status = match self
+            .client
+            .settle_approval_effect(
+                effect_id,
+                approved,
+                Some(
+                    if approved {
+                        "approved from the operations console"
+                    } else {
+                        "rejected from the operations console"
+                    }
+                    .into(),
+                ),
+                None,
+            )
+            .await
+        {
+            Ok(_) => format!(
+                "{} approval {effect_id}",
+                if approved { "accepted" } else { "rejected" }
+            ),
+            Err(error) => format!("approval action failed: {error}"),
+        };
         self.refresh().await;
     }
 
@@ -564,6 +810,31 @@ impl State {
             .collect()
     }
 
+    pub(super) fn filtered_missions(&self) -> Vec<&OrchestrationBinding> {
+        self.missions
+            .iter()
+            .filter(|item| {
+                matches_query(
+                    &format!(
+                        "{} {} {} {}",
+                        item.id,
+                        item.scope,
+                        item.correlation_key,
+                        item.status.as_str()
+                    ),
+                    &self.query,
+                )
+            })
+            .collect()
+    }
+
+    pub(super) fn filtered_approvals(&self) -> Vec<&Value> {
+        self.approvals
+            .iter()
+            .filter(|item| matches_query(&item.to_string(), &self.query))
+            .collect()
+    }
+
     pub(super) fn filtered_groups(&self) -> Vec<&ProvisionedGroup> {
         self.groups
             .iter()
@@ -590,7 +861,9 @@ impl State {
             }
             2 => self.filtered_workflows().len(),
             3 => self.filtered_runs().len(),
-            4 => self.logs.len().max(1),
+            4 => self.filtered_missions().len(),
+            5 => self.filtered_approvals().len(),
+            6 => self.logs.len().max(1),
             _ => 1,
         }
     }
@@ -649,9 +922,14 @@ impl State {
             Some(InputMode::Search(value)) => format!("search: {value}_  · Enter apply · Esc cancel"),
             Some(InputMode::LaunchJson(value)) => format!("advanced workflow input JSON: {value}_  · Enter launch · Esc cancel"),
             Some(InputMode::LaunchForm(form)) => format!("{}  · Enter next · Esc cancel", form.prompt()),
+            Some(InputMode::MissionRecipe(value)) => format!("mission recipe name or key: {value}_ · Enter select · Esc cancel"),
+            Some(InputMode::MissionLaunchForm(form)) => format!("{} · Enter next · Esc cancel", form.prompt()),
             Some(InputMode::ReplayStep { buffer, .. }) => format!("replay from step id: {buffer}_ · Enter review · Esc cancel"),
+            Some(InputMode::MissionSteer { buffer, .. }) => format!("steer mission: {buffer}_ · Enter send · Esc cancel"),
             Some(InputMode::Confirm(confirm)) => confirm.prompt(),
-            None if self.tab == 4 => "j/k scroll · / text search · 1 all · 2 error · 3 warn · 4 info · 5 debug · Space pause · f follow · q quit".into(),
+            None if self.tab == 4 => "n start recipe · j/k select · Enter inspect · s steer · x cancel · / search · r refresh · q quit".into(),
+            None if self.tab == 5 => "j/k select · a approve · r reject · / search · q quit".into(),
+            None if self.tab == 6 => "j/k scroll · / text search · 1 all · 2 error · 3 warn · 4 info · 5 debug · Space pause · f follow · q quit".into(),
             None => "Tab/←/→ views · j/k select · / search · r refresh · q quit · n guided launch · F2 JSON · +/- scale · p/u/x run · y replay · e replay step".into(),
         };
         frame.render_widget(
@@ -675,6 +953,8 @@ impl State {
             1 => self.component_lines(),
             2 => self.workflow_lines(),
             3 => self.run_lines(),
+            4 => self.mission_lines(),
+            5 => self.approval_lines(),
             _ => self.log_lines(),
         };
         let visible = usize::from(area.height.saturating_sub(2)).max(1);
@@ -861,6 +1141,50 @@ impl State {
                     run.name.as_deref().unwrap_or(""),
                     run.message.as_deref().unwrap_or("")
                 )
+            })
+            .map(Line::raw)
+            .collect()
+    }
+
+    pub(super) fn mission_lines(&self) -> Vec<Line<'static>> {
+        if self.missions.is_empty() {
+            return vec![Line::raw(
+                "No missions are installed or active. Install a mission recipe from Command Center or the CLI.",
+            )];
+        }
+        self.filtered_missions()
+            .into_iter()
+            .map(|mission| {
+                format!(
+                    "{}  {:<12} {:<18} epoch {:<3} {}",
+                    mission.id,
+                    mission.status.as_str(),
+                    mission.current_phase.as_deref().unwrap_or("between phases"),
+                    mission.current_epoch,
+                    mission.correlation_key,
+                )
+            })
+            .map(Line::raw)
+            .collect()
+    }
+
+    pub(super) fn approval_lines(&self) -> Vec<Line<'static>> {
+        if self.approvals.is_empty() {
+            return vec![Line::raw("No missions or workflows require attention.")];
+        }
+        self.filtered_approvals()
+            .into_iter()
+            .map(|approval| {
+                let id = approval
+                    .get("effect_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("unknown effect");
+                let prompt = approval
+                    .get("prompt")
+                    .or_else(|| approval.get("message"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("approval requested");
+                format!("{id}  {prompt}")
             })
             .map(Line::raw)
             .collect()

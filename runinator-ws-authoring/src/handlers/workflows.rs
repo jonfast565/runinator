@@ -8,6 +8,7 @@ use axum::{
 };
 use runinator_models::{
     auth::{AuthContext, Permission, PrincipalKind, ResourceType},
+    operating_profile::OperatingProfile,
     rbac::{ScopeKind, ScopeRef},
     value::Value,
     workflows::{WorkflowDefinition, WorkflowDuplicateRequest, WorkflowSimulateRequest},
@@ -57,6 +58,27 @@ fn rexrap_boundary_error(workflow: &WorkflowDefinition) -> Option<String> {
     None
 }
 
+fn personal_profile_error(
+    profile: OperatingProfile,
+    workflow: &WorkflowDefinition,
+) -> Option<String> {
+    if profile != OperatingProfile::Personal {
+        return None;
+    }
+    let uses_profile = workflow.definition.nodes.iter().any(|node| {
+        node.action
+            .as_ref()
+            .is_some_and(|action| action.execution_profile.is_some())
+            || node
+                .compensation
+                .as_ref()
+                .is_some_and(|action| action.execution_profile.is_some())
+    });
+    uses_profile.then(|| {
+        "execution profiles are unavailable in the personal operating profile; use direct machine execution or restart in team mode".into()
+    })
+}
+
 fn publication_error(
     error: runinator_models::errors::SendableError,
 ) -> (StatusCode, Json<ApiResponse>) {
@@ -81,6 +103,7 @@ pub async fn upsert_workflow<
     Extension(authoring): Extension<Arc<WorkflowAuthoring<T>>>,
     Extension(host): Extension<Arc<dyn runinator_adapter_client::AdapterHostClient>>,
     Extension(ctx): Extension<AuthContext>,
+    Extension(profile): Extension<OperatingProfile>,
     Query(options): Query<WorkflowPublishOptions>,
     ValidatedJson(mut workflow): ValidatedJson<WorkflowDefinition>,
 ) -> (StatusCode, Json<ApiResponse>) {
@@ -111,6 +134,9 @@ pub async fn upsert_workflow<
         metadata.remove("artifact_refs");
     }
     if let Some(error) = rexrap_boundary_error(&workflow) {
+        return bad_request(error);
+    }
+    if let Some(error) = personal_profile_error(profile, &workflow) {
         return bad_request(error);
     }
     if let Some(error) =
@@ -265,8 +291,12 @@ pub async fn validate_workflow<
         + WorkflowVmStore,
 >(
     Extension(authoring): Extension<Arc<WorkflowAuthoring<T>>>,
+    Extension(profile): Extension<OperatingProfile>,
     ValidatedJson(workflow): ValidatedJson<WorkflowDefinition>,
 ) -> (StatusCode, Json<ApiResponse>) {
+    if let Some(error) = personal_profile_error(profile, &workflow) {
+        return bad_request(error);
+    }
     match authoring.validate(&workflow).await {
         Ok(workflow) => (StatusCode::OK, Json(ApiResponse::Workflow(workflow))),
         Err(err) => validation_error(err.as_ref()),

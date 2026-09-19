@@ -4,6 +4,8 @@ use super::*;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StandaloneConfig {
     pub state_dir: PathBuf,
+    #[serde(default)]
+    pub profile: runinator_models::operating_profile::OperatingProfile,
     pub database: String,
     pub sqlite_path: PathBuf,
     pub database_url: Option<String>,
@@ -24,6 +26,36 @@ pub struct StandaloneConfig {
 }
 
 impl StandaloneConfig {
+    pub(super) fn validate_profile(
+        &mut self,
+        auth_override: Option<bool>,
+    ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        use runinator_models::operating_profile::OperatingProfile;
+
+        if self.profile == OperatingProfile::Distributed {
+            return Err(
+                "runinator-standalone supports only personal and team operating profiles".into(),
+            );
+        }
+        let expected_auth = self.profile.authentication_required();
+        if let Some(value) = auth_override
+            && value != expected_auth
+        {
+            return Err(format!(
+                "the {} operating profile requires RUNINATOR_AUTH_ENABLED={expected_auth}",
+                self.profile
+            )
+            .into());
+        }
+        if self.profile == OperatingProfile::Team
+            && !matches!(self.database.as_str(), "sqlite" | "postgres")
+        {
+            return Err("the team operating profile supports sqlite or postgres".into());
+        }
+        self.auth_enabled = expected_auth;
+        Ok(())
+    }
+
     pub(super) fn resolve_paths(
         &mut self,
         base: &std::path::Path,

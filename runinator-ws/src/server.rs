@@ -30,6 +30,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
     runtime: WebserverRuntime<T>,
 ) -> Result<(), SendableError> {
     let WebserverRuntime {
+        profile,
         pool,
         notify,
         port,
@@ -48,6 +49,21 @@ pub async fn run_webserver<T: DatabaseImpl>(
         workspace_limits,
     } = runtime;
     crate::stability::init_metrics();
+    let stored_profile =
+        runinator_engine::settings::load_operating_profile_state(pool.as_ref()).await?;
+    if profile == runinator_models::operating_profile::OperatingProfile::Personal
+        && stored_profile.is_some_and(|state| state.ever_collaborative)
+    {
+        return Err(
+            "this database has collaborative history and cannot be opened in personal mode".into(),
+        );
+    }
+    runinator_engine::settings::save_operating_profile_state(
+        pool.as_ref(),
+        profile,
+        stored_profile.is_some_and(|state| state.ever_collaborative),
+    )
+    .await?;
     info!("artifact storage backend: {}", blobs.backend());
     seed_builtin_catalog(pool.as_ref()).await?;
     let jwt_secret = load_jwt_secret(pool.as_ref()).await?;
@@ -237,6 +253,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
         info!("on-demand node provisioning is ENABLED");
     }
     let app = build_router(RouterDependencies {
+        profile,
         workspace_limits,
         pool,
         events: bus,

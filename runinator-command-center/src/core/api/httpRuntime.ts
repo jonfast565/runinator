@@ -64,6 +64,7 @@ function escape(part: unknown): string {
 // Store who resolved an approval and what they said. Every field is optional, so a UI that only clicks
 // "approve" sends the same body it always did.
 const REGISTRY: Record<string, HttpDescriptor> = {
+  system_profile: { method: "GET", path: () => "system/profile" },
   auth_config: { method: "GET", path: () => "auth/config" },
   auth_me: { method: "GET", path: () => "auth/me" },
   update_current_user: {

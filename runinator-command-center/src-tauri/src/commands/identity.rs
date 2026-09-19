@@ -1,6 +1,11 @@
 use super::*;
 
 #[tauri::command]
+pub async fn system_profile(state: State<'_, CommandCenterState>) -> CommandResult<Value> {
+    get_json(&state, "system/profile").await
+}
+
+#[tauri::command]
 pub async fn auth_config(state: State<'_, CommandCenterState>) -> CommandResult<Value> {
     get_json(&state, "auth/config").await
 }

@@ -1927,12 +1927,11 @@ pub async fn remove_team_member<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-/// the `auth` endpoints.
-pub fn routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>(
+/// endpoints needed by every profile, including auth-disabled personal mode.
+pub fn core_routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {
-    use axum::Extension;
-    use axum::routing::{delete, get, patch, post};
+    use axum::{Extension, routing::get};
     axum::Router::new()
         .route("/auth/config", get(auth_config))
         .route(
@@ -1951,6 +1950,15 @@ pub fn routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>
             "/worker/settings",
             get(worker_settings::<T>).layer(Extension(pool.clone())),
         )
+}
+
+/// identity, session, user, key, enrollment, and team endpoints.
+pub fn identity_routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>(
+    pool: std::sync::Arc<T>,
+) -> axum::Router {
+    use axum::Extension;
+    use axum::routing::{delete, get, patch, post};
+    axum::Router::new()
         .route(
             "/auth/login",
             post(login::<T>).layer(Extension(pool.clone())),
@@ -2073,6 +2081,13 @@ pub fn routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>
             "/teams/{id}/members/{user_id}",
             delete(remove_team_member::<T>).layer(Extension(pool.clone())),
         )
+}
+
+/// the complete `auth` surface retained for callers that assemble every profile capability.
+pub fn routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>(
+    pool: std::sync::Arc<T>,
+) -> axum::Router {
+    core_routes(pool.clone()).merge(identity_routes(pool))
 }
 
 /// the openapi entries for the routes above.

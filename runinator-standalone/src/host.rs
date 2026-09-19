@@ -12,6 +12,7 @@ use runinator_engine::BackgroundEngineStore;
 use runinator_models::{errors::SendableError, provisioning::NodeSpec, replicas::ReplicaKind};
 use runinator_platform::{env, startup::Shutdown};
 use runinator_provisioner::{Provisioner, ProvisionerRegistry};
+use runinator_store::DatabaseImpl;
 use runinator_worker::{AgentRuntime, NoopObserver};
 use runinator_ws::{
     AuthOptions, CircuitBreakerConfig, CorsConfig, OverloadConfig, RateLimitConfig,
@@ -43,15 +44,77 @@ pub async fn run(
             required_database_url(config.database_url.clone())?
         }
     };
+    let bootstrap_admin = if config.profile.authentication_required() {
+        std::env::var("RUNINATOR_AUTH_BOOTSTRAP_ADMIN").ok()
+    } else {
+        None
+    };
     dispatch_database!(backend, sqlite: sqlite, url: url, |db| {
         bootstrap_database(&db, &BootstrapOptions {
-            auth_bootstrap_admin: Some("admin:admin".into()),
+            auth_bootstrap_admin: bootstrap_admin.clone(),
             auth_bootstrap_service_api_key: Some(LOCAL_API_KEY.into()),
             auth_bootstrap_service_api_key_name: Some("local-standalone".into()),
             ..Default::default()
         }).await?;
+        prepare_operating_profile(db.as_ref(), config.profile, bootstrap_admin.as_deref()).await?;
         run_with_database(db, config, tracker, shutdown).await
     })
+}
+
+async fn prepare_operating_profile<T: DatabaseImpl>(
+    db: &T,
+    profile: runinator_models::operating_profile::OperatingProfile,
+    bootstrap_admin: Option<&str>,
+) -> Result<(), SendableError> {
+    use runinator_models::operating_profile::OperatingProfile;
+
+    let stored = runinator_engine::settings::load_operating_profile_state(db).await?;
+    if profile == OperatingProfile::Personal {
+        if stored.is_some_and(|state| state.ever_collaborative) {
+            return Err("this database has collaborative history and cannot be opened in personal mode; use team mode or export into a fresh personal database".into());
+        }
+        if stored.is_none() {
+            let users = db.list_users().await?;
+            let legacy_personal_users =
+                users.is_empty() || (users.len() == 1 && users[0].username == "admin");
+            let collaborative = !legacy_personal_users
+                || !db.list_orgs().await?.is_empty()
+                || !db.list_execution_profiles(None).await?.is_empty();
+            if collaborative {
+                return Err(
+                    "existing collaboration records require the team operating profile".into(),
+                );
+            }
+        }
+        runinator_engine::settings::save_operating_profile_state(db, profile, false).await?;
+        return Ok(());
+    }
+
+    let upgrading = !stored.is_some_and(|state| state.ever_collaborative);
+    if upgrading {
+        let Some(raw_admin) = bootstrap_admin else {
+            return Err(
+                "entering team mode requires RUNINATOR_AUTH_BOOTSTRAP_ADMIN=username:password"
+                    .into(),
+            );
+        };
+        let (username, password) = raw_admin
+            .split_once(':')
+            .filter(|(username, password)| !username.is_empty() && !password.is_empty())
+            .ok_or("RUNINATOR_AUTH_BOOTSTRAP_ADMIN must be username:password")?;
+        if let Some(user) = db.fetch_user_by_username(username.to_string()).await? {
+            let Some(user_id) = user.id else {
+                return Err("bootstrap administrator is missing its durable id".into());
+            };
+            db.set_local_password(user_id, runinator_auth::hash_password(password)?)
+                .await?;
+        }
+    }
+    if db.count_users().await? == 0 {
+        return Err("team mode requires at least one administrator".into());
+    }
+    runinator_engine::settings::save_operating_profile_state(db, profile, true).await?;
+    Ok(())
 }
 
 async fn run_with_database<T>(
@@ -61,13 +124,19 @@ async fn run_with_database<T>(
     shutdown: Shutdown,
 ) -> Result<(), SendableError>
 where
-    T: BackgroundEngineStore + runinator_store::DatabaseImpl + 'static,
+    T: BackgroundEngineStore + DatabaseImpl + 'static,
 {
     let shutdown_notify = shutdown.notifier();
     let broker_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.broker_port)).await?;
     let blob_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.blob_port)).await?;
     let adapter_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.adapter_port)).await?;
-    let web_listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, config.api_port)).await?;
+    let web_host =
+        if config.profile == runinator_models::operating_profile::OperatingProfile::Personal {
+            Ipv4Addr::LOCALHOST
+        } else {
+            Ipv4Addr::UNSPECIFIED
+        };
+    let web_listener = TcpListener::bind((web_host, config.api_port)).await?;
 
     let memory_broker = runinator_broker::in_memory::InMemoryBroker::new();
     let broker: Arc<dyn Broker> = build_broker_client(
@@ -154,6 +223,7 @@ where
         "web-service".into(),
         tokio::spawn(async move {
             run_webserver(WebserverRuntime {
+                profile: web_config.profile,
                 pool: db,
                 notify: web_shutdown,
                 port: web_config.api_port,
