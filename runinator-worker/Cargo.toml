@@ -38,7 +38,7 @@ runinator-service-bootstrap = { path = "../runinator-service-bootstrap", default
 runinator-provider-catalog = { path = "../runinator-provider-catalog", default-features = false }
 
 [features]
-default = ["http", "tcp", "ws", "db-sqlite", "db-postgres", "db-mariadb"]
+default = ["http", "tcp", "ws", "provider-aws", "db-sqlite", "db-postgres", "db-mariadb"]
 http = ["runinator-broker/http"]
 tcp = ["runinator-broker/tcp"]
 db-sqlite = ["runinator-provider-catalog/db-sqlite"]
@@ -49,6 +49,7 @@ rabbitmq = ["runinator-broker/rabbitmq"]
 # enables the WebSocket relay used by `--broker-mode relay` for a worker that only has network
 # access to the web service (e.g. running outside the cluster's trusted network).
 ws = ["runinator-broker/ws"]
+provider-aws = ["runinator-provider-catalog/aws"]
 
 [dev-dependencies]
 async-trait = "0.1"

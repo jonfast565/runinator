@@ -130,9 +130,6 @@ where
     let broker_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.broker_port)).await?;
     let blob_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.blob_port)).await?;
     let adapter_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.adapter_port)).await?;
-    // the live product-boundary middleware admits only loopback traffic in Personal. Keeping one
-    // wildcard socket lets Personal and Team switch without restarting the durable engine.
-    let web_listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, config.api_port)).await?;
 
     let memory_broker = runinator_broker::in_memory::InMemoryBroker::new();
     let broker: Arc<dyn Broker> = build_broker_client(
@@ -223,7 +220,7 @@ where
                 pool: db,
                 notify: web_shutdown,
                 port: web_config.api_port,
-                listener: Some(web_listener),
+                listener: None,
                 broker,
                 blobs,
                 advertisement: ReplicaAdvertisement {

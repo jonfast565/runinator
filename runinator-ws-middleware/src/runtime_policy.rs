@@ -1,4 +1,5 @@
 use std::sync::RwLock;
+use tokio::sync::watch;
 
 use runinator_models::{
     licensing::{LicenseState, LicenseStatus},
@@ -14,6 +15,7 @@ pub use runtime_policy_snapshot::RuntimePolicySnapshot;
 /// Live product-boundary state shared by middleware, handlers, and control surfaces.
 pub struct RuntimePolicy {
     snapshot: RwLock<RuntimePolicySnapshot>,
+    profile_tx: watch::Sender<OperatingProfile>,
 }
 
 #[cfg(test)]
@@ -22,6 +24,7 @@ mod tests;
 
 impl RuntimePolicy {
     pub fn new(profile: OperatingProfile, license: LicenseStatus) -> Self {
+        let (profile_tx, _) = watch::channel(profile);
         Self {
             snapshot: RwLock::new(RuntimePolicySnapshot {
                 profile,
@@ -29,6 +32,7 @@ impl RuntimePolicy {
                 admissions_paused: false,
                 transition: None,
             }),
+            profile_tx,
         }
     }
 
@@ -62,7 +66,22 @@ impl RuntimePolicy {
     }
 
     pub fn set_profile(&self, profile: OperatingProfile) {
-        self.write().profile = profile;
+        let changed = {
+            let mut snapshot = self.write();
+            if snapshot.profile == profile {
+                false
+            } else {
+                snapshot.profile = profile;
+                true
+            }
+        };
+        if changed {
+            self.profile_tx.send_replace(profile);
+        }
+    }
+
+    pub fn subscribe_profile(&self) -> watch::Receiver<OperatingProfile> {
+        self.profile_tx.subscribe()
     }
 
     pub fn set_license(&self, license: LicenseStatus) {

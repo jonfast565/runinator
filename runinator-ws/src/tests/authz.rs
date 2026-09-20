@@ -477,7 +477,7 @@ async fn platform_admin_can_view_orchestration_adapters_without_an_org() {
         .unwrap();
     }
 
-    let admin = AuthContext::disabled_platform_admin();
+    let admin = AuthContext::local_owner();
     let (status, Json(body)) = crate::handlers::adapters::list::<SqliteDb>(
         Extension(db.clone()),
         Extension(admin.clone()),
@@ -754,8 +754,8 @@ fn platform_admin_holds_every_action() {
 }
 
 #[test]
-fn disabled_admin_holds_every_action() {
-    let ctx = AuthContext::disabled_platform_admin();
+fn local_owner_holds_every_action() {
+    let ctx = AuthContext::local_owner();
     assert!(
         runinator_models::rbac::Action::ALL
             .iter()

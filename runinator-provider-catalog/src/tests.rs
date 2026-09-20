@@ -7,26 +7,25 @@ fn built_in_provider_names_stay_in_runtime_registration_order() {
         .map(|provider| provider.name())
         .collect::<Vec<_>>();
 
-    assert_eq!(
-        names,
-        [
-            "console",
-            "aws",
-            "db",
-            "jira",
-            "github",
-            "github_cli",
-            "http",
-            "slack",
-            "git",
-            "ai-command",
-            "approval",
-            "email",
-            "std",
-            "functions",
-            "workspace",
-        ]
-    );
+    let mut expected = vec!["console"];
+    #[cfg(feature = "aws")]
+    expected.push("aws");
+    expected.extend([
+        "db",
+        "jira",
+        "github",
+        "github_cli",
+        "http",
+        "slack",
+        "git",
+        "ai-command",
+        "approval",
+        "email",
+        "std",
+        "functions",
+        "workspace",
+    ]);
+    assert_eq!(names, expected);
 }
 
 #[test]

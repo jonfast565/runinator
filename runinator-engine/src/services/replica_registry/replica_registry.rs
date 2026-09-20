@@ -98,7 +98,7 @@ impl<T: ReplicaStore> ReplicaRegistry<T> {
                 let telemetry = extract_telemetry(&registration.attributes);
                 let runtime_id = registration.runtime_id.clone();
                 let replica = self
-                    .register(registration, None, &AuthContext::disabled_platform_admin())
+                    .register(registration, None, &AuthContext::local_owner())
                     .await?;
                 if replica.replica_id != expected_id {
                     return Err(format!(

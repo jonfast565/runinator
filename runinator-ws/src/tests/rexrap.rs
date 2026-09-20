@@ -142,7 +142,7 @@ async fn rexrap_save_mints_new_ids_and_preserves_the_active_org() {
     let catalog = Arc::new(CatalogOperations::new(db.clone()));
     let authoring = Arc::new(WorkflowAuthoring::new(db.clone(), events.publisher()));
     let org_id = Uuid::now_v7();
-    let mut ctx = AuthContext::disabled_platform_admin();
+    let mut ctx = AuthContext::local_owner();
     ctx.org_id = Some(org_id);
     let source = r#"
         namespace acme.delivery {

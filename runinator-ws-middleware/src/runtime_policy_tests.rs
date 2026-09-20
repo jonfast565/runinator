@@ -32,6 +32,17 @@ fn profile_changes_are_visible_without_rebuilding_the_policy() {
     assert!(policy.paid_mutations_allowed());
 }
 
+#[tokio::test]
+async fn profile_changes_notify_edge_subscribers() {
+    let policy = RuntimePolicy::new(OperatingProfile::Personal, LicenseStatus::personal());
+    let mut profiles = policy.subscribe_profile();
+
+    policy.set_profile(OperatingProfile::Team);
+
+    profiles.changed().await.unwrap();
+    assert_eq!(*profiles.borrow_and_update(), OperatingProfile::Team);
+}
+
 #[test]
 fn expiry_is_recomputed_from_wall_clock() {
     let policy = RuntimePolicy::new(

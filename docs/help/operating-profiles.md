@@ -10,7 +10,7 @@ selected at startup.
 
 Personal is the default for `runinator-standalone`. It is the smallest useful agentic harness:
 
-- one standalone process, SQLite by default, and local-only HTTP admission;
+- one standalone process, SQLite by default, and an HTTP listener bound only to loopback;
 - no sign-in, organizations, users, teams, permissions, replicas, remote agents, or execution
   profiles;
 - local machine execution through the embedded worker and desktop agent, without requiring Docker;
@@ -69,18 +69,24 @@ active work and retained collaborative resources. Transition checkpoints are dur
 process stops mid-transition, startup records the interrupted operation as failed and resumes the
 last committed profile with admissions enabled.
 
-Personal is enforced fail-closed using peer connection metadata, and authentication is disabled
-there. Capability guards are attached to route families through typed metadata rather than URL
-prefix inference; the same capability vocabulary drives API discovery and client navigation.
-Runtime switches do not restart the engine or rebuild the router. Distributed cannot be entered or
-left through the runtime transition API.
+Personal uses an explicit machine-local owner principal instead of representing unauthenticated
+requests as a service account. Its HTTP listener is bound to loopback and the request boundary also
+checks peer connection metadata as defense in depth. Capability guards are attached to route
+families through typed metadata rather than URL prefix inference; the same capability vocabulary
+drives API discovery and client navigation. Runtime switches gracefully drain and rebind only the
+HTTP edge while the engine, router, broker, and workers continue running. Distributed cannot be
+entered or left through the runtime transition API.
 
 The profiles deliberately share the workflow engine, durable state machine, providers, mission
 model, APIs, and clients. They differ only at deployment and audience boundaries, keeping Personal
 small without forking the product.
 
-The standalone crate's default build now includes SQLite only. PostgreSQL and MariaDB remain
-explicit optional features; selecting either does not change the operating-profile contract.
+The standalone crate's default build includes SQLite and the providers normally used by local
+software-development workflows. PostgreSQL and MariaDB remain explicit optional features. The AWS
+provider and its SDK are also opt-in because they account for a large part of a static binary; build
+with `--features aws` when needed, or `--features full` for every standalone database backend and
+the AWS provider. Release builds use symbol stripping, thin LTO, and one code-generation unit to
+reduce the shipped executable without changing panic semantics.
 
 ## Control-center experience
 

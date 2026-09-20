@@ -2,6 +2,7 @@ use runinator_models::providers::ProviderMetadata;
 use runinator_plugin::provider::Provider;
 use runinator_provider_ai::AiCommandProvider;
 use runinator_provider_approval::ApprovalProvider;
+#[cfg(feature = "aws")]
 use runinator_provider_aws::AwsProvider;
 use runinator_provider_console::ConsoleProvider;
 use runinator_provider_db::DbProvider;
@@ -19,9 +20,10 @@ pub type StaticProvider = Box<dyn Provider + Send + Sync>;
 
 /// build the built-in providers used by local runtimes.
 pub fn built_in_providers() -> Vec<StaticProvider> {
-    vec![
-        Box::new(ConsoleProvider {}) as StaticProvider,
-        Box::new(AwsProvider {}) as StaticProvider,
+    let mut providers = vec![Box::new(ConsoleProvider {}) as StaticProvider];
+    #[cfg(feature = "aws")]
+    providers.push(Box::new(AwsProvider {}) as StaticProvider);
+    providers.extend([
         Box::new(DbProvider {}) as StaticProvider,
         Box::new(JiraProvider {}) as StaticProvider,
         Box::new(GitHubProvider {}) as StaticProvider,
@@ -38,7 +40,8 @@ pub fn built_in_providers() -> Vec<StaticProvider> {
         // dispatch failing to resolve a provider at all.
         Box::new(FunctionsProvider::new()) as StaticProvider,
         Box::new(runinator_provider_workspace::WorkspaceProvider) as StaticProvider,
-    ]
+    ]);
+    providers
 }
 
 /// build the metadata list for the built-in providers.

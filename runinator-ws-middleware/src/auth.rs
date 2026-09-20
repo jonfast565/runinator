@@ -164,16 +164,14 @@ fn url_query_value(query: &str, key: &str) -> Option<String> {
     })
 }
 
-/// gate every non-public request. when auth is disabled, inject a synthetic admin so existing
-/// behavior is unchanged.
+/// gate every non-public request. Personal injects its machine-local owner identity.
 pub async fn auth_middleware<T: AuthStore + RbacStore + RuntimeStore>(
     State(state): State<AuthState<T>>,
     mut req: Request<Body>,
     next: Next,
 ) -> Response {
     if !state.policy.authentication_required() {
-        req.extensions_mut()
-            .insert(AuthContext::disabled_platform_admin());
+        req.extensions_mut().insert(AuthContext::local_owner());
         return next.run(req).await;
     }
     if is_public_path(req.uri().path()) {

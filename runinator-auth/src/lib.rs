@@ -263,6 +263,7 @@ pub async fn resolve_credential<S: CredentialStore>(
         {
             return None;
         }
+        PrincipalKind::LocalOwner => return None,
         _ => {}
     }
     let assignments = store

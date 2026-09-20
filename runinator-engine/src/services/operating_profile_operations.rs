@@ -67,7 +67,7 @@ impl<T: DatabaseImpl> OperatingProfileOperations<T> {
 
     pub async fn disable_remote_agents(&self) -> Result<usize, SendableError> {
         let registry = ReplicaRegistry::new(self.store.clone());
-        let actor = AuthContext::disabled_platform_admin();
+        let actor = AuthContext::local_owner();
         let accounts = self.store.list_service_accounts().await?;
         let mut disabled = 0;
         for account in accounts

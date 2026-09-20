@@ -47,7 +47,7 @@ async fn directive_is_durable_before_its_transport_layer_observes_it() {
         .register(
             registration("registry-test", "runtime-a"),
             None,
-            &AuthContext::disabled_platform_admin(),
+            &AuthContext::local_owner(),
         )
         .await
         .unwrap();

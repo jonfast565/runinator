@@ -88,4 +88,9 @@ members = [
 ]
 
 [workspace.package]
-version = "0.44.785"
+version = "0.45.786"
+
+[profile.release]
+strip = "symbols"
+lto = "thin"
+codegen-units = 1

@@ -116,6 +116,7 @@ async fn principal_exists<T: AuthorizationStore>(
             .await
             .map(|account| account.is_some_and(|account| !account.disabled))
             .map_err(|err| api_error(err.to_string())),
+        PrincipalKind::LocalOwner => Ok(false),
     }
 }
 

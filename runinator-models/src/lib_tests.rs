@@ -13,6 +13,15 @@ use crate::{
 };
 use serde_json::json;
 
+#[test]
+fn local_owner_is_an_explicit_non_persistent_principal() {
+    let owner = crate::auth::AuthContext::local_owner();
+    assert_eq!(owner.kind, crate::auth::PrincipalKind::LocalOwner);
+    assert_eq!(owner.principal_id, None);
+    assert!(owner.is_platform_admin());
+    assert_eq!(owner.kind.as_str(), "local_owner");
+}
+
 // the org-role ladder must subsume weaker roles so a single `allows` check gates access.
 #[test]
 fn org_role_ladder_subsumes_weaker_roles() {

@@ -26,12 +26,12 @@ impl AuthContext {
         self.platform_role == Some(PlatformRole::Admin)
     }
 
-    /// the synthetic admin used when auth is disabled, so existing behavior is unchanged.
-    pub fn disabled_platform_admin() -> Self {
+    /// the machine-local human owner used by Personal when authentication is disabled.
+    pub fn local_owner() -> Self {
         Self {
             principal_id: None,
             session_id: None,
-            kind: PrincipalKind::Service,
+            kind: PrincipalKind::LocalOwner,
             platform_role: Some(PlatformRole::Admin),
             assignments: Vec::new(),
             system_role: None,

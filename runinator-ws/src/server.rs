@@ -1,7 +1,4 @@
-use std::{
-    net::{IpAddr, Ipv4Addr, SocketAddr},
-    sync::Arc,
-};
+use std::sync::Arc;
 
 use runinator_broker::{Broker, EmbeddedEngineSignals, UiEventPublisher};
 use runinator_database::{load_jwt_secret, load_jwt_secret_previous};
@@ -12,11 +9,7 @@ use runinator_models::replicas::{
     ReplicaHeartbeatRequest, ReplicaKind, ReplicaRegistrationRequest,
 };
 use runinator_store::DatabaseImpl;
-use tokio::{
-    net::TcpListener,
-    sync::{Notify, broadcast},
-    task::JoinSet,
-};
+use tokio::{sync::broadcast, task::JoinSet};
 use tracing::{error, info, warn};
 use uuid::Uuid;
 
@@ -26,6 +19,8 @@ use crate::event_consumer::{instance_id, run_event_consumer};
 use crate::events::{AppEvent, EventBus};
 use crate::handlers::catalog::seed_builtin_catalog;
 use crate::router::{RouterDependencies, build_router};
+
+mod http_edge;
 
 pub async fn run_webserver<T: DatabaseImpl>(
     runtime: WebserverRuntime<T>,
@@ -67,7 +62,8 @@ pub async fn run_webserver<T: DatabaseImpl>(
     seed_builtin_catalog(pool.as_ref()).await?;
     let jwt_secret = load_jwt_secret(pool.as_ref()).await?;
     let jwt_secret_previous = load_jwt_secret_previous(pool.as_ref()).await?;
-    if auth.enabled {
+    let authentication_required = profile.authentication_required();
+    if authentication_required {
         info!("HTTP API authentication is ENABLED");
     } else {
         warn!("HTTP API authentication is DISABLED");
@@ -80,7 +76,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
         "HTTP API CORS policy configured"
     );
     let auth_config = crate::auth::AuthConfig {
-        enabled: auth.enabled,
+        enabled: authentication_required,
         jwt_secret,
         jwt_secret_previous,
         access_ttl_secs: auth.access_ttl_secs,
@@ -170,7 +166,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
             },
             None,
             // the web service registering its own replica at startup, not an external caller.
-            &AuthContext::disabled_platform_admin(),
+            &AuthContext::local_owner(),
         )
         .await?;
     let heartbeat_registry = replica_registry.clone();
@@ -310,7 +306,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
         info!("on-demand node provisioning is ENABLED");
     }
     let app = build_router(RouterDependencies {
-        policy,
+        policy: policy.clone(),
         license_verifier,
         workspace_limits,
         pool,
@@ -324,16 +320,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
         circuit_breaker,
         overload,
     });
-    let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), port);
-    let listener = match listener {
-        Some(listener) => listener,
-        None => TcpListener::bind(addr).await?,
-    };
-    let server = axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<SocketAddr>(),
-    );
-    info!("Webserver started at {}:{}", addr.ip(), addr.port());
+    let edge = http_edge::serve(listener, port, app, policy);
 
     tokio::select! {
         // graceful shutdown is checked first so normal teardown is never misreported as a loop
@@ -344,11 +331,11 @@ pub async fn run_webserver<T: DatabaseImpl>(
             background.shutdown().await;
             Ok(())
         }
-        result = server => {
+        result = edge => {
             background.shutdown().await;
             if let Err(err) = result {
                 error!("webserver error: {}", err);
-                return Err(Box::new(err));
+                return Err(err);
             }
             Ok(())
         }

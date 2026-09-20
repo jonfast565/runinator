@@ -109,7 +109,7 @@ impl<'a, T: AuthorizationStore> AuthzChecker<'a, T> {
         }
     }
 
-    /// the workflow ids the caller can see, or `None` meaning "all" (admin / auth disabled).
+    /// the workflow ids the caller can see, or `None` meaning "all" (admin / local owner).
     pub async fn visible_workflow_ids(&self) -> Result<Option<HashSet<Uuid>>, Reply> {
         self.visible_resource_ids(ResourceType::Workflow).await
     }
@@ -244,7 +244,7 @@ impl<'a, T: AuthorizationStore> AuthzChecker<'a, T> {
         .map_err(|_| authorization_error())
     }
 
-    /// the pipeline ids the caller can see, or `None` meaning "all" (admin / auth disabled).
+    /// the pipeline ids the caller can see, or `None` meaning "all" (admin / local owner).
     pub async fn visible_pipeline_ids(&self) -> Result<Option<HashSet<Uuid>>, Reply> {
         self.visible_resource_ids(ResourceType::Pipeline).await
     }

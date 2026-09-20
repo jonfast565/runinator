@@ -16,7 +16,7 @@ async fn workflow_file_library_route_receives_database_extension() {
     let files = Arc::new(WorkflowFiles::new(db.clone(), blobs));
     let app = crate::handlers::files::routes(db.clone())
         .layer(Extension(files))
-        .layer(Extension(AuthContext::disabled_platform_admin()));
+        .layer(Extension(AuthContext::local_owner()));
 
     let response = app
         .oneshot(

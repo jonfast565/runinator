@@ -123,7 +123,7 @@ fn authenticated_principals_take_precedence_over_connection_ip() {
     request
         .extensions_mut()
         .insert(ConnectInfo(SocketAddr::from(([203, 0, 113, 10], 443))));
-    let mut context = AuthContext::disabled_platform_admin();
+    let mut context = AuthContext::local_owner();
     context.principal_id = Some(principal_id);
     request.extensions_mut().insert(context);
     assert_eq!(

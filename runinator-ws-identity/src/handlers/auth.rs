@@ -124,6 +124,7 @@ async fn enabled_admin_count<T: AuthStore + RbacStore + RuntimeStore>(
                 .await
                 .map_err(|err| api_error(err.to_string()))?
                 .is_some_and(|account| !account.disabled),
+            PrincipalKind::LocalOwner => false,
         };
         count += usize::from(enabled);
     }
@@ -1381,6 +1382,9 @@ pub async fn create_api_key<T: AuthStore + RbacStore + RuntimeStore>(
             Ok(_) => return not_found("service account not found"),
             Err(err) => return api_error(err.to_string()),
         },
+        PrincipalKind::LocalOwner => {
+            return bad_request("local owner is not a persistent principal");
+        }
     }
     if let Some(org_id) = request.org_id {
         let assignments = match db

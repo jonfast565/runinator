@@ -136,6 +136,7 @@ pub enum PrincipalKind {
     #[default]
     User,
     Service,
+    LocalOwner,
 }
 
 impl PrincipalKind {
@@ -143,6 +144,7 @@ impl PrincipalKind {
         match self {
             Self::User => "user",
             Self::Service => "service",
+            Self::LocalOwner => "local_owner",
         }
     }
 
@@ -150,6 +152,7 @@ impl PrincipalKind {
         match raw {
             "user" => Some(Self::User),
             "service" => Some(Self::Service),
+            "local_owner" => Some(Self::LocalOwner),
             _ => None,
         }
     }

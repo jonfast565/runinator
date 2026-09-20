@@ -139,7 +139,7 @@ async fn an_agent_directive_reply_completes_its_durable_record() {
                 attributes: runinator_models::json!({}),
             },
             None,
-            &runinator_models::auth::AuthContext::disabled_platform_admin(),
+            &runinator_models::auth::AuthContext::local_owner(),
         )
         .await
         .unwrap();

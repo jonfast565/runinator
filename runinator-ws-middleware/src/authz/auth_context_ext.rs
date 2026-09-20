@@ -104,6 +104,7 @@ impl AuthContextExt for AuthContext {
         match self.kind {
             PrincipalKind::User => "user",
             PrincipalKind::Service => "service",
+            PrincipalKind::LocalOwner => "local_owner",
         }
     }
 
@@ -130,7 +131,7 @@ impl AuthContextExt for AuthContext {
             actor_id: self.principal_id,
             actor_kind: self.actor_kind().to_string(),
             source: match self.kind {
-                PrincipalKind::User => RevisionSource::Ui,
+                PrincipalKind::User | PrincipalKind::LocalOwner => RevisionSource::Ui,
                 PrincipalKind::Service => RevisionSource::Api,
             },
             note: None,

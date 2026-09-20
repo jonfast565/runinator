@@ -9,7 +9,7 @@ runinator-models = { path = "../runinator-models" }
 runinator-plugin = { path = "../runinator-plugin" }
 runinator-provider-ai = { path = "../runinator-provider-ai" }
 runinator-provider-approval = { path = "../runinator-provider-approval" }
-runinator-provider-aws = { path = "../runinator-provider-aws" }
+runinator-provider-aws = { path = "../runinator-provider-aws", optional = true }
 runinator-provider-console = { path = "../runinator-provider-console" }
 runinator-provider-email = { path = "../runinator-provider-email" }
 runinator-provider-functions = { path = "../runinator-provider-functions" }
@@ -23,7 +23,8 @@ runinator-provider-db = { path = "../runinator-provider-db", default-features = 
 runinator-provider-std = { path = "../runinator-provider-std" }
 
 [features]
-default = ["db-sqlite", "db-postgres", "db-mariadb"]
+default = ["aws", "db-sqlite", "db-postgres", "db-mariadb"]
+aws = ["dep:runinator-provider-aws"]
 db-sqlite = ["runinator-provider-db/sqlite"]
 db-postgres = ["runinator-provider-db/postgres"]
 db-mariadb = ["runinator-provider-db/mariadb"]

@@ -1610,7 +1610,7 @@ async fn assert_agent_directive_lifecycle<T: DatabaseImpl>(db: &T) {
                 attributes: json!({}),
             },
             None,
-            &runinator_models::auth::AuthContext::disabled_platform_admin(),
+            &runinator_models::auth::AuthContext::local_owner(),
         )
         .await
         .unwrap();

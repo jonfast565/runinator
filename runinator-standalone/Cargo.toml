@@ -43,6 +43,8 @@ default = ["sqlite"]
 sqlite = ["runinator-database/sqlite", "runinator-db-cli/sqlite", "runinator-ws/sqlite", "runinator-provider-catalog/db-sqlite"]
 postgres = ["runinator-database/postgres", "runinator-db-cli/postgres", "runinator-ws/postgres", "runinator-provider-catalog/db-postgres", "runinator-worker/db-postgres"]
 mariadb = ["runinator-database/mariadb", "runinator-db-cli/mariadb", "runinator-ws/mariadb", "runinator-provider-catalog/db-mariadb", "runinator-worker/db-mariadb"]
+aws = ["runinator-provider-catalog/aws", "runinator-worker/provider-aws"]
+full = ["aws", "sqlite", "postgres", "mariadb"]
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
