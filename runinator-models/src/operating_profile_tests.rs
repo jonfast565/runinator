@@ -23,6 +23,13 @@ fn distributed_adds_distributed_services() {
 }
 
 #[test]
+fn only_distributed_requires_an_organization_context() {
+    assert!(!OperatingProfile::Personal.organization_context_required());
+    assert!(!OperatingProfile::Team.organization_context_required());
+    assert!(OperatingProfile::Distributed.organization_context_required());
+}
+
+#[test]
 fn paid_profiles_declare_their_minimum_license_tier() {
     use crate::licensing::LicenseTier;
 

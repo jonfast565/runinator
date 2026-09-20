@@ -9,6 +9,7 @@
 
 mod authz;
 mod bootstrap;
+mod credentials;
 mod execution_profiles;
 mod files;
 mod functions;

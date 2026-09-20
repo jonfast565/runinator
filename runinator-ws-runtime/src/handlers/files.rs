@@ -43,13 +43,14 @@ pub async fn upload_library_file<T: AuthorizationStore + FileStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<WorkflowFiles<T>>>,
     Extension(ctx): Extension<AuthContext>,
+    Extension(policy): Extension<Arc<runinator_ws_middleware::RuntimePolicy>>,
     Query(query): Query<UploadFileQuery>,
     body: axum::body::Bytes,
 ) -> (StatusCode, Json<ApiResponse>) {
     if let Err(reply) = ctx.require_scope_action(Action::Edit, ctx.selected_scope()) {
         return reply.into_reply();
     }
-    if ctx.org_id.is_none() {
+    if ctx.org_id.is_none() && policy.profile().organization_context_required() {
         return bad_request("library files must be created inside an organization");
     }
     match service

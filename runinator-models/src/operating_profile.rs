@@ -64,6 +64,10 @@ impl OperatingProfile {
         !matches!(self, Self::Personal)
     }
 
+    pub const fn organization_context_required(self) -> bool {
+        matches!(self, Self::Distributed)
+    }
+
     pub fn capabilities(self) -> BTreeSet<RuntimeCapability> {
         use RuntimeCapability::*;
 

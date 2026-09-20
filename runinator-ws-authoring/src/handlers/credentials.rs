@@ -271,6 +271,7 @@ pub async fn resolve_runtime_secret<T: SettingStore + RuntimeStore>(
 pub async fn put_credential<T: AuthorizationStore + SettingStore + RuntimeStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
+    Extension(policy): Extension<Arc<runinator_ws_middleware::RuntimePolicy>>,
     ValidatedJson(request): ValidatedJson<CredentialPutRequest>,
 ) -> (StatusCode, Json<ApiResponse>) {
     if let Err(reply) = ctx.require_scope_action(
@@ -284,7 +285,7 @@ pub async fn put_credential<T: AuthorizationStore + SettingStore + RuntimeStore>
             "server/operational_policy must be changed through the server settings endpoint",
         );
     }
-    if ctx.org_id.is_none() {
+    if ctx.org_id.is_none() && policy.profile().organization_context_required() {
         return bad_request("settings must be created inside an organization");
     }
     let existing = match db
