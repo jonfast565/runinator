@@ -17,8 +17,14 @@ pub enum ExecutionProfileSupport {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ActionAuthenticationAlternative {
-    Secrets { parameters: Vec<String> },
+    Secrets {
+        parameters: Vec<String>,
+    },
     ExecutionProfile,
+    /// the login already present on the machine the action executes on, such as an authenticated
+    /// `gh` or `claude` CLI. it is a fallback rather than a selectable method: it applies only when
+    /// no stored secret and no execution profile were supplied, so it never collides with one.
+    LocalMachine,
 }
 
 impl ActionAuthenticationAlternative {
@@ -85,6 +91,7 @@ pub fn validate_action_authentication(
     };
     let object = parameters.as_object();
     let mut selected = 0usize;
+    let mut local_machine = false;
     for alternative in &authentication.alternatives {
         let satisfied = match alternative {
             ActionAuthenticationAlternative::Secrets { parameters } => {
@@ -105,11 +112,20 @@ pub fn validate_action_authentication(
                 present == parameters.len()
             }
             ActionAuthenticationAlternative::ExecutionProfile => has_execution_profile,
+            // counted separately: a fallback cannot be "selected", so it must not collide with a
+            // supplied secret or profile.
+            ActionAuthenticationAlternative::LocalMachine => {
+                local_machine = true;
+                false
+            }
         };
         selected += usize::from(satisfied);
     }
     if selected > 1 && !authentication.allow_multiple {
         return Err("select exactly one authentication method; secrets and an execution profile cannot be combined".into());
+    }
+    if selected == 0 && local_machine {
+        return Ok(());
     }
     if authentication.required && selected == 0 {
         return Err(
@@ -230,6 +246,9 @@ fn validate_action_metadata(
                         ));
                     }
                 }
+                // nothing to check: the provider is asserting it can authenticate from the machine
+                // it runs on, which no other metadata can confirm ahead of execution.
+                ActionAuthenticationAlternative::LocalMachine => {}
             }
         }
     }

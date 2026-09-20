@@ -5,7 +5,7 @@ use runinator_models::errors::SendableError;
 use sqlx::{
     AssertSqlSafe, ConnectOptions, SqlitePool,
     migrate::Migrator,
-    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
+    sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
 
 use crate::{
@@ -26,9 +26,15 @@ mod tests;
 
 impl SqliteBackend {
     pub async fn new(filename: &str) -> Result<Self, SendableError> {
+        // wal, not the default rollback journal: the embedded topology points a web service, an
+        // engine loop, a waker and a worker at one file, and under `delete` a writer blocks every
+        // reader, which surfaces as `database is locked` on longer writes such as a pack import.
+        // `normal` synchronous is the durability level wal is designed around.
         let options = SqliteConnectOptions::new()
             .filename(filename)
             .create_if_missing(true)
+            .journal_mode(SqliteJournalMode::Wal)
+            .synchronous(SqliteSynchronous::Normal)
             .busy_timeout(std::time::Duration::from_secs(5));
         let options_with_logs = options
             .log_statements(log::LevelFilter::Debug)

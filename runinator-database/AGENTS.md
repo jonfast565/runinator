@@ -21,6 +21,11 @@ plain exchange types belong to `runinator-store`; HTTP and orchestration behavio
 - Add every migration to the SQLite, Postgres, and MariaDB migration directories.
   `migration_parity_tests.rs` enforces matching versions; document a genuine dialect-only migration
   in its `DIALECT_ONLY` list.
+- SQLite connects in WAL mode with `synchronous = NORMAL`. The embedded standalone topology points
+  a web service, an engine loop, a waker, and a worker at one file, and the default rollback
+  journal makes a writer block every reader, which surfaced as `database is locked` on longer
+  writes such as a pack import. Keep WAL, and keep the pool's connection count at the driver
+  default; SQLite still serializes writers.
 - Add lifecycle coverage to shared `src/dialect_parity.rs`, not one backend's private suite.
   SQLite runs it unconditionally; live Postgres/MariaDB runs prove parity.
 

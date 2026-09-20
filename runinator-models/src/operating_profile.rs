@@ -4,6 +4,8 @@ use std::{collections::BTreeSet, str::FromStr};
 
 use serde::{Deserialize, Serialize};
 
+use crate::validation::{LONG_TEXT_MAX, SHORT_TEXT_MAX, Validate, ValidationError, optional_text};
+
 pub const OPERATING_PROFILE_SCOPE: &str = "server";
 pub const OPERATING_PROFILE_NAME: &str = "operating_profile";
 pub const OPERATING_PROFILE_TRANSITION_NAME: &str = "operating_profile_transition";

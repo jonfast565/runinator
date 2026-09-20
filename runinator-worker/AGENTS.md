@@ -43,6 +43,14 @@ never move its lifecycle into the command center.
   plugins. A provider required in Kubernetes must be compiled in.
 - `action_name`, `action_function`, and `action_configuration` remain compatible with existing
   import and execution paths.
+- An action declares how it may authenticate through `ActionAuthenticationMetadata`. `Secrets` and
+  `ExecutionProfile` are selectable and mutually exclusive unless the action sets `allow_multiple`.
+  `LocalMachine` is a *fallback*, not a third choice: it is counted only when neither a stored
+  secret nor a profile was supplied, so it never collides with one. Declare it only for a provider
+  that genuinely authenticates from the host it runs on, such as an authenticated `gh` or `claude`
+  CLI, because it is what lets a pack run under the personal operating profile, where execution
+  profiles do not exist. Validation cannot confirm the login ahead of execution, so the provider
+  still has to fail clearly when it is absent.
 - The authenticated desktop relay is intentionally narrower than broker access: effect,
   effect-result, control, and agent operations, plus `PublishIngress` only for
   `AgentDirectiveResult`. Never allow an agent principal to publish arbitrary ingress commands.

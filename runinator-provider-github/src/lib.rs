@@ -282,12 +282,18 @@ impl Provider for GitHubProvider {
             .is_some_and(|value| !value.trim().is_empty());
         match (supplied_token, request.execution_profile.as_ref()) {
             (true, Some(_)) => return Err(errors::CONFLICTING_AUTHENTICATION.bare()),
-            (false, None) => return Err(errors::MISSING_AUTHENTICATION.bare()),
-            (false, Some(profile)) => {
+            // no stored token and no profile: fall back to the gh login on the executing machine.
+            // that is the personal operating profile's only credential source, and a deployment
+            // without one still fails, just from gh rather than ahead of it.
+            (false, profile) => {
                 let token = runinator_provider_github_cli::resolve_auth_token(
                     profile,
                     Duration::from_secs(request.timeout_secs.max(1) as u64),
-                )?;
+                )
+                .map_err(|error| {
+                    errors::MISSING_AUTHENTICATION
+                        .error(format!("no token, execution profile, or gh login: {error}"))
+                })?;
                 let mut parameters = serde_json::to_value(&request.parameters)?;
                 let object = parameters.as_object_mut().ok_or_else(|| {
                     errors::INVALID_PARAMS.error("github parameters must be an object")
@@ -620,6 +626,7 @@ fn with_github_authentication(mut action: ActionMetadata) -> ActionMetadata {
     action.authentication = Some(ActionAuthenticationMetadata::required(vec![
         ActionAuthenticationAlternative::secrets(["token"]),
         ActionAuthenticationAlternative::ExecutionProfile,
+        ActionAuthenticationAlternative::LocalMachine,
     ]));
     action
 }

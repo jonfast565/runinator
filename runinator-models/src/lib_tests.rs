@@ -331,6 +331,44 @@ fn provider_authentication_accepts_exactly_one_declared_alternative() {
 }
 
 #[test]
+fn local_machine_authenticates_only_when_nothing_else_was_supplied() {
+    let action = ActionMetadata::new("call", "call")
+        .with_parameters(vec![
+            ParameterMetadata::optional("token", RuninatorType::String).secret(),
+        ])
+        .with_authentication(ActionAuthenticationMetadata::required(vec![
+            ActionAuthenticationAlternative::secrets(["token"]),
+            ActionAuthenticationAlternative::ExecutionProfile,
+            ActionAuthenticationAlternative::LocalMachine,
+        ]));
+
+    // the point of the fallback: neither a stored secret nor a profile, which is all the personal
+    // operating profile can offer.
+    assert!(validate_action_authentication(&action, &crate::json!({}), false).is_ok());
+    // and it must not read as a second selected method next to a real one.
+    assert!(
+        validate_action_authentication(&action, &crate::json!({"token":"value"}), false).is_ok()
+    );
+    assert!(validate_action_authentication(&action, &crate::json!({}), true).is_ok());
+    assert!(
+        validate_action_authentication(&action, &crate::json!({"token":"value"}), true).is_err()
+    );
+}
+
+#[test]
+fn local_machine_does_not_rescue_an_action_that_never_declared_it() {
+    let action = ActionMetadata::new("call", "call")
+        .with_parameters(vec![
+            ParameterMetadata::optional("token", RuninatorType::String).secret(),
+        ])
+        .with_authentication(ActionAuthenticationMetadata::required(vec![
+            ActionAuthenticationAlternative::secrets(["token"]),
+        ]));
+
+    assert!(validate_action_authentication(&action, &crate::json!({}), false).is_err());
+}
+
+#[test]
 fn provider_metadata_validates_credential_injection_contracts() {
     let provider = ProviderMetadata {
         name: "cli".into(),

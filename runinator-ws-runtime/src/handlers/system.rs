@@ -14,6 +14,7 @@ use runinator_models::{
 };
 use runinator_store::DatabaseImpl;
 use runinator_ws_core::openapi::docs::{EndpointDoc, Example, endpoint};
+use runinator_ws_core::validation::ValidatedJson;
 use runinator_ws_middleware::RuntimePolicy;
 use uuid::Uuid;
 mod license_install_request;
@@ -53,7 +54,7 @@ pub async fn install_license<T: DatabaseImpl>(
     Extension(policy): Extension<Arc<RuntimePolicy>>,
     Extension(verifier): Extension<Arc<LicenseVerifier>>,
     Extension(ctx): Extension<AuthContext>,
-    Json(request): Json<LicenseInstallRequest>,
+    ValidatedJson(request): ValidatedJson<LicenseInstallRequest>,
 ) -> impl IntoResponse {
     if !ctx.is_platform_admin() {
         return (StatusCode::FORBIDDEN, "platform administrator required").into_response();
@@ -95,7 +96,7 @@ pub async fn transition_profile<T: DatabaseImpl>(
     Extension(db): Extension<Arc<T>>,
     Extension(policy): Extension<Arc<RuntimePolicy>>,
     Extension(ctx): Extension<AuthContext>,
-    Json(request): Json<ProfileTransitionRequest>,
+    ValidatedJson(request): ValidatedJson<ProfileTransitionRequest>,
 ) -> impl IntoResponse {
     if !ctx.is_platform_admin() {
         return (StatusCode::FORBIDDEN, "platform administrator required").into_response();
