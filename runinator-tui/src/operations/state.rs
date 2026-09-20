@@ -304,10 +304,11 @@ impl State {
                     }),
                 self.client.fetch_approvals(None),
                 self.client.fetch_pipelines(),
+                self.client.fetch_system_profile(),
             )
         })
         .await;
-        let Ok((workflows, runs, groups, replicas, logs, missions, approvals, pipelines)) =
+        let Ok((workflows, runs, groups, replicas, logs, missions, approvals, pipelines, profile)) =
             refreshed
         else {
             self.status =
@@ -389,6 +390,13 @@ impl State {
                                 .is_some_and(|scope| scope.starts_with("mission."))
                     })
                     .collect();
+                successes += 1;
+            }
+            Err(error) => failures.push(error.to_string()),
+        }
+        match profile {
+            Ok(value) => {
+                self.system_profile = Some(value);
                 successes += 1;
             }
             Err(error) => failures.push(error.to_string()),
@@ -1030,6 +1038,20 @@ impl State {
                         snapshot.updated_at
                     ))
                     .unwrap_or_else(|| "not attached".into())
+            ),
+            format!(
+                "operating profile: {} · license: {:?}{}",
+                self.system_profile
+                    .as_ref()
+                    .map_or("unknown", |profile| profile.profile.as_str()),
+                self.system_profile.as_ref().map_or(
+                    runinator_models::licensing::LicenseState::Invalid,
+                    |profile| profile.license_state
+                ),
+                self.system_profile
+                    .as_ref()
+                    .filter(|profile| profile.admissions_paused)
+                    .map_or("", |_| " · draining")
             ),
             format!(
                 "filter: {}",

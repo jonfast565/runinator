@@ -18,7 +18,6 @@ use runinator_engine::services::{
     PackOperations, PipelineOperations, RunOperations, SchedulingOperations, WorkflowAuthoring,
     WorkflowFiles,
 };
-use runinator_models::operating_profile::RuntimeCapability;
 use runinator_provisioner::ProvisionerRegistry;
 use runinator_store::DatabaseImpl;
 use tower_http::catch_panic::CatchPanicLayer;
@@ -38,6 +37,9 @@ use crate::models::{ApiError, ApiResponse};
 use crate::overload::{OverloadConfig, apply_overload_protection};
 use crate::rate_limit::{RateLimitConfig, RateLimiter, rate_limit_middleware};
 use crate::{openapi, websocket};
+use runinator_ws_middleware::{
+    LicenseLimitState, license_limit_middleware, product_boundary_middleware,
+};
 
 /// Browser origins allowed to call the API directly by default.
 ///
@@ -48,7 +50,8 @@ pub const DEFAULT_CORS_ALLOWED_ORIGINS: &str = "tauri://localhost,http://tauri.l
 
 pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Router {
     let RouterDependencies {
-        profile,
+        policy,
+        license_verifier,
         workspace_limits,
         pool,
         events,
@@ -120,9 +123,9 @@ pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Rou
     ));
     let cors = cors_layer(&cors);
 
-    let mut router = Router::new()
-        .merge(health::routes(pool.clone(), profile))
-        .merge(openapi::routes(profile))
+    let router = Router::new()
+        .merge(health::routes(pool.clone()))
+        .merge(openapi::routes())
         .merge(websocket::routes(pool.clone()))
         .merge(workflows::routes(pool.clone()))
         .merge(rexrap::routes(pool.clone()))
@@ -161,31 +164,23 @@ pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Rou
         .merge(function_invocations::routes(pool.clone()))
         .merge(console::routes(pool.clone()))
         .merge(catalog_metadata::routes())
-        .merge(auth::core_routes(pool.clone()));
-
-    if profile.supports(RuntimeCapability::IdentityManagement) {
-        router = router
-            .merge(auth::identity_routes(pool.clone()))
-            .merge(authz::routes(pool.clone()))
-            .merge(orgs::routes(pool.clone()))
-            .merge(billing::routes(pool.clone()));
-    }
-    if profile.supports(RuntimeCapability::ExecutionProfiles) {
-        router = router.merge(execution_profiles::routes(pool.clone()));
-    }
-    if profile.supports(RuntimeCapability::RemoteAgents) {
-        router = router.merge(agents::routes(pool.clone()));
-    }
-    if profile.supports(RuntimeCapability::ReplicaObservation) {
-        router = router.merge(replicas::routes(pool.clone()));
-    }
-    if profile.supports(RuntimeCapability::ReplicaScaling) {
-        router = router.merge(provisioning::routes());
-    }
+        .merge(auth::core_routes(pool.clone()))
+        .merge(runinator_ws_runtime::handlers::system::routes(
+            pool.clone(),
+            license_verifier,
+        ))
+        .merge(auth::identity_routes(pool.clone()))
+        .merge(authz::routes(pool.clone()))
+        .merge(orgs::routes(pool.clone()))
+        .merge(billing::routes(pool.clone()))
+        .merge(execution_profiles::routes(pool.clone()))
+        .merge(agents::routes(pool.clone()))
+        .merge(replicas::routes(pool.clone()))
+        .merge(provisioning::routes());
 
     let router = router
         .layer(Extension(events))
-        .layer(Extension(profile))
+        .layer(Extension(policy.clone()))
         .layer(Extension(pack_operations))
         .layer(Extension(console_operations))
         .layer(Extension(debug_operations))
@@ -215,12 +210,21 @@ pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Rou
         // principal; auth inserts the `AuthContext` before this layer runs.
         .layer(from_fn_with_state(rate_limiter, rate_limit_middleware))
         .layer(from_fn_with_state(
+            LicenseLimitState {
+                policy: policy.clone(),
+                store: pool.clone(),
+            },
+            license_limit_middleware::<T>,
+        ))
+        .layer(from_fn_with_state(
             AuthState {
                 config: auth_config_arc,
                 db: pool.clone(),
+                policy: policy.clone(),
             },
             auth_middleware::<T>,
         ))
+        .layer(from_fn_with_state(policy, product_boundary_middleware))
         .layer(cors)
         // cap request bodies for every route. layered here (after all routes are added) so axum
         // actually applies it; placed before `Router::new()` had any routes, it wrapped nothing and

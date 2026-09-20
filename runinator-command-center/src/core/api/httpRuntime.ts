@@ -65,6 +65,22 @@ function escape(part: unknown): string {
 // "approve" sends the same body it always did.
 const REGISTRY: Record<string, HttpDescriptor> = {
   system_profile: { method: "GET", path: () => "system/profile" },
+  license_status: { method: "GET", path: () => "system/license" },
+  license_installation: { method: "GET", path: () => "system/license/installation" },
+  install_license: {
+    method: "PUT",
+    path: () => "system/license",
+    body: (args) => ({ token: arg(args, "token") }),
+  },
+  transition_operating_profile: {
+    method: "POST",
+    path: () => "system/profile/transitions",
+    body: (args) => arg(args, "request"),
+  },
+  cancel_profile_transition: {
+    method: "DELETE",
+    path: () => "system/profile/transitions",
+  },
   auth_config: { method: "GET", path: () => "auth/config" },
   auth_me: { method: "GET", path: () => "auth/me" },
   update_current_user: {

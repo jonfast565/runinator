@@ -21,6 +21,8 @@ runinator-blob-core = { path = "../runinator-blob-core" }
 runinator-broker-core = { path = "../runinator-broker-core" }
 runinator-comm = { path = "../runinator-comm" }
 runinator-engine = { path = "../runinator-engine" }
+runinator-auth = { path = "../runinator-auth" }
+runinator-license = { path = "../runinator-license" }
 runinator-models = { path = "../runinator-models" }
 runinator-hash = { path = "../runinator-hash" }
 runinator-store = { path = "../runinator-store" }

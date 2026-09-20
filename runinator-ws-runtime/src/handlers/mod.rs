@@ -14,6 +14,7 @@ pub mod replicas;
 pub mod runs;
 pub mod schedules;
 pub mod supervisor;
+pub mod system;
 pub mod triggers;
 pub mod workflow_vm;
 

@@ -33,6 +33,7 @@ use examples::{UUID_EXAMPLE, example_value};
 const DOC_SETS: &[&[EndpointDoc]] = &[
     runinator_ws_runtime::handlers::adapter_control::DOCS,
     handlers::health::DOCS,
+    runinator_ws_runtime::handlers::system::DOCS,
     DOCS,
     websocket::DOCS,
     handlers::workflows::DOCS,
@@ -549,9 +550,9 @@ fn endpoint_docs() -> impl Iterator<Item = &'static EndpointDoc> {
 
 /// the generated and route-enriched openapi document as json.
 pub(crate) async fn openapi_json(
-    Extension(profile): Extension<runinator_models::operating_profile::OperatingProfile>,
+    Extension(policy): Extension<std::sync::Arc<runinator_ws_middleware::RuntimePolicy>>,
 ) -> Json<Value> {
-    Json(openapi_document_for(profile))
+    Json(openapi_document_for(policy.profile()))
 }
 
 fn openapi_document_for(profile: runinator_models::operating_profile::OperatingProfile) -> Value {
@@ -890,15 +891,10 @@ fn ensure_object(value: &mut Value) -> Option<&mut Map<String, Value>> {
 }
 
 /// the self-describing API surface: the raw document and the reference UI.
-pub(crate) fn routes(
-    profile: runinator_models::operating_profile::OperatingProfile,
-) -> axum::Router {
+pub(crate) fn routes() -> axum::Router {
     use axum::routing::get;
     axum::Router::new()
-        .route(
-            "/openapi.json",
-            get(crate::openapi::openapi_json).layer(Extension(profile)),
-        )
+        .route("/openapi.json", get(crate::openapi::openapi_json))
         .route("/docs", get(crate::openapi::openapi_docs))
 }
 

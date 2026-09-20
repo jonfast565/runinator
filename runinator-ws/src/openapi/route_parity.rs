@@ -141,6 +141,10 @@ const ROUTER_SOURCES: &[(&str, &str)] = &[
         include_str!("../../../runinator-ws-runtime/src/handlers/health.rs"),
     ),
     (
+        "runinator-ws-runtime/handlers/system",
+        include_str!("../../../runinator-ws-runtime/src/handlers/system.rs"),
+    ),
+    (
         "runinator-ws-runtime/handlers/adapter_control",
         include_str!("../../../runinator-ws-runtime/src/handlers/adapter_control.rs"),
     ),

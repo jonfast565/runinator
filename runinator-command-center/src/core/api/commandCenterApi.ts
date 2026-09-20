@@ -258,10 +258,56 @@ export type RuntimeCapability =
 export interface SystemProfileResponse {
   profile: OperatingProfile;
   capabilities: RuntimeCapability[];
+  license_state: "not_required" | "missing" | "valid" | "grace" | "restricted" | "invalid";
+  admissions_paused: boolean;
+  transition?: ProfileTransition;
+}
+
+export interface ProfileTransition {
+  id: string;
+  source: OperatingProfile;
+  target: OperatingProfile;
+  state: "draining" | "succeeded" | "failed" | "cancelled";
+  started_at: string;
+  blocker_count: number;
+  message?: string;
+}
+
+export interface LicenseStatus {
+  state: SystemProfileResponse["license_state"];
+  claims?: JsonRecord;
+  expires_at?: string;
+  grace_ends_at?: string;
 }
 
 export async function fetchSystemProfile() {
   return command<SystemProfileResponse>("system_profile");
+}
+
+export async function fetchLicenseStatus() {
+  return command<LicenseStatus>("license_status");
+}
+
+export async function fetchLicenseInstallation() {
+  return command<{ installation_id: string }>("license_installation");
+}
+
+export async function installLicense(token: string) {
+  return command<LicenseStatus>("install_license", { token });
+}
+
+export async function transitionOperatingProfile(request: {
+  target: OperatingProfile;
+  admin_username?: string;
+  admin_password?: string;
+}) {
+  return command<SystemProfileResponse | ProfileTransition>("transition_operating_profile", {
+    request,
+  });
+}
+
+export async function cancelProfileTransition() {
+  return command<ProfileTransition>("cancel_profile_transition");
 }
 
 export interface LoginResult {

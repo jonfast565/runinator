@@ -87,7 +87,7 @@ pub async fn install_starter_pack<
 >(
     Extension(packs): Extension<Arc<PackOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
-    Extension(profile): Extension<OperatingProfile>,
+    Extension(policy): Extension<Arc<runinator_ws_middleware::RuntimePolicy>>,
     Path(key): Path<String>,
 ) -> (StatusCode, Json<ApiResponse>) {
     if key != AI_MISSIONS_KEY {
@@ -96,7 +96,7 @@ pub async fn install_starter_pack<
     import_pack::<T>(
         Extension(packs),
         Extension(ctx),
-        Extension(profile),
+        Extension(policy),
         Query(PackImportParams {
             contract_override_reason: None,
             overwrite: false,
@@ -146,7 +146,7 @@ pub async fn import_pack<
 >(
     Extension(packs): Extension<Arc<PackOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
-    Extension(profile): Extension<OperatingProfile>,
+    Extension(policy): Extension<Arc<runinator_ws_middleware::RuntimePolicy>>,
     Query(params): Query<PackImportParams>,
     body: Bytes,
 ) -> (StatusCode, Json<ApiResponse>) {
@@ -178,7 +178,7 @@ pub async fn import_pack<
         Err(err) => return bad_request(format!("invalid pack zip: {err}")),
     };
     let settings_section = contents.settings.as_ref();
-    if profile == OperatingProfile::Personal
+    if policy.profile() == OperatingProfile::Personal
         && settings_section.is_some_and(|bundle| !bundle.execution_profiles.is_empty())
     {
         return bad_request(

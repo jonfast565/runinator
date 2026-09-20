@@ -36,6 +36,16 @@
               <button
                 class="flex w-full cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-2 text-left font-semibold text-fg hover:bg-surface-muted"
                 type="button"
+                :class="activeSection === 'operating-profile' ? 'bg-surface-muted text-fg' : ''"
+                @click="selectSection('operating-profile')"
+              >
+                <span>Operating profile</span>
+              </button>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <button
+                class="flex w-full cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-2 text-left font-semibold text-fg hover:bg-surface-muted"
+                type="button"
                 :class="activeSection === 'display' ? 'bg-surface-muted text-fg' : ''"
                 @click="selectSection('display')"
               >
@@ -129,7 +139,65 @@
           <MobileBackBar label="Back to settings" @back="detailActive = false" />
 
           <!-- display preferences panel -->
-          <template v-if="activeSection === 'display'">
+          <template v-if="activeSection === 'operating-profile'">
+            <header class="flex items-center gap-1">
+              <h2 class="m-0 text-base font-semibold text-fg">Operating profile</h2>
+              <HelpBubble
+                text="Personal is local and auth-free. Team enables collaboration and requires a signed license."
+                label="About operating profiles"
+              />
+            </header>
+            <div class="grid max-w-3xl gap-4 rounded-lg border border-border p-4">
+              <p class="m-0 text-sm text-fg-muted">
+                Current:
+                <strong class="text-fg">{{ systemProfile?.profile ?? "unknown" }}</strong> ·
+                License:
+                <strong class="text-fg">{{ systemProfile?.license_state ?? "unknown" }}</strong>
+              </p>
+              <p v-if="systemProfile?.transition" class="m-0 text-sm text-fg-muted">
+                Transition {{ systemProfile.transition.state }} ·
+                {{ systemProfile.transition.blocker_count }} active run(s)
+                <button
+                  v-if="systemProfile.transition.state === 'draining'"
+                  class="btn ml-2"
+                  @click="cancelTransition"
+                >
+                  Cancel drain
+                </button>
+              </p>
+              <label class="grid gap-1.5">
+                <span class="font-semibold">Installation id</span>
+                <input readonly :value="installationId" />
+              </label>
+              <label class="grid gap-1.5">
+                <span class="font-semibold">Signed license token</span>
+                <textarea v-model="licenseToken" class="min-h-24 font-mono" spellcheck="false" />
+              </label>
+              <button class="btn w-fit" :disabled="!licenseToken.trim()" @click="saveLicense">
+                Install license
+              </button>
+              <template v-if="systemProfile?.profile === 'personal'">
+                <label class="grid gap-1.5"
+                  ><span class="font-semibold">First admin username</span
+                  ><input v-model="adminUsername"
+                /></label>
+                <label class="grid gap-1.5"
+                  ><span class="font-semibold">First admin password</span
+                  ><input v-model="adminPassword" type="password"
+                /></label>
+                <button class="btn btn-primary w-fit" @click="switchToTeam">Switch to Team</button>
+              </template>
+              <button
+                v-else-if="systemProfile?.profile === 'team'"
+                class="btn w-fit"
+                @click="switchToPersonal"
+              >
+                Drain and switch to Personal
+              </button>
+            </div>
+          </template>
+
+          <template v-else-if="activeSection === 'display'">
             <header class="flex items-center gap-1">
               <h2 class="m-0 text-base font-semibold text-fg">Display</h2>
               <HelpBubble
@@ -459,6 +527,14 @@ import {
   type AppTheme,
 } from "../../ui/adapters/pinia/displayPreferences";
 import { useOperationLoading } from "../composables/useOperationLoading";
+import {
+  cancelProfileTransition,
+  fetchLicenseInstallation,
+  fetchSystemProfile,
+  installLicense,
+  transitionOperatingProfile,
+  type SystemProfileResponse,
+} from "../../core/api/commandCenterApi";
 
 const settings = useAdminSettingsStore();
 const prefs = useDisplayPreferencesStore();
@@ -467,14 +543,50 @@ const { isLoading: loading } = useOperationLoading([
   "Loading server settings",
 ]);
 
-type ActiveSection = "display" | "server" | "languages";
-const activeSection = ref<ActiveSection>("display");
+type ActiveSection = "operating-profile" | "display" | "server" | "languages";
+const activeSection = ref<ActiveSection>("operating-profile");
 const languagesOpen = ref(true);
 const serverOpen = ref(true);
 // on mobile the split shows one pane at a time; the rail is the list, the panel is the detail.
 const detailActive = ref(false);
 const selectedLanguage = ref<string>(settings.languages[0]?.language ?? "");
 const selectedServerSection = ref("");
+const systemProfile = ref<SystemProfileResponse>();
+const installationId = ref("");
+const licenseToken = ref("");
+const adminUsername = ref("admin");
+const adminPassword = ref("");
+
+async function refreshProfile() {
+  systemProfile.value = await fetchSystemProfile();
+  installationId.value = (await fetchLicenseInstallation()).installation_id;
+}
+
+async function saveLicense() {
+  await installLicense(licenseToken.value.trim());
+  licenseToken.value = "";
+  await refreshProfile();
+}
+
+async function switchToTeam() {
+  await transitionOperatingProfile({
+    target: "team",
+    admin_username: adminUsername.value || undefined,
+    admin_password: adminPassword.value || undefined,
+  });
+  adminPassword.value = "";
+  window.location.reload();
+}
+
+async function switchToPersonal() {
+  await transitionOperatingProfile({ target: "personal" });
+  await refreshProfile();
+}
+
+async function cancelTransition() {
+  await cancelProfileTransition();
+  await refreshProfile();
+}
 
 const themeOptions: { value: AppTheme; label: string }[] = [
   { value: "system", label: "System" },
@@ -581,11 +693,13 @@ function onDefaultTabChange(event: Event) {
 }
 
 function refreshAll() {
+  void refreshProfile();
   void settings.refreshServerSettings();
   void settings.refresh();
 }
 
 onMounted(() => {
+  void refreshProfile();
   void settings.refreshServerSettings();
 
   if (!settings.loaded) {

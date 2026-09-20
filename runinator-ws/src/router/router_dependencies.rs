@@ -2,7 +2,8 @@
 use super::*;
 
 pub struct RouterDependencies<T> {
-    pub profile: runinator_models::operating_profile::OperatingProfile,
+    pub policy: Arc<runinator_ws_middleware::RuntimePolicy>,
+    pub license_verifier: Arc<runinator_license::LicenseVerifier>,
     pub workspace_limits: runinator_models::workspaces::WorkspaceLimits,
     pub pool: Arc<T>,
     pub events: EventSender,

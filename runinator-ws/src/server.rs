@@ -7,6 +7,7 @@ use runinator_broker::{Broker, EmbeddedEngineSignals, UiEventPublisher};
 use runinator_database::{load_jwt_secret, load_jwt_secret_previous};
 use runinator_models::auth::AuthContext;
 use runinator_models::errors::SendableError;
+use runinator_models::licensing::LicenseStatus;
 use runinator_models::replicas::{
     ReplicaHeartbeatRequest, ReplicaKind, ReplicaRegistrationRequest,
 };
@@ -30,7 +31,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
     runtime: WebserverRuntime<T>,
 ) -> Result<(), SendableError> {
     let WebserverRuntime {
-        profile,
+        mut profile,
         pool,
         notify,
         port,
@@ -51,12 +52,10 @@ pub async fn run_webserver<T: DatabaseImpl>(
     crate::stability::init_metrics();
     let stored_profile =
         runinator_engine::settings::load_operating_profile_state(pool.as_ref()).await?;
-    if profile == runinator_models::operating_profile::OperatingProfile::Personal
-        && stored_profile.is_some_and(|state| state.ever_collaborative)
+    if profile != runinator_models::operating_profile::OperatingProfile::Distributed
+        && let Some(state) = stored_profile
     {
-        return Err(
-            "this database has collaborative history and cannot be opened in personal mode".into(),
-        );
+        profile = state.current;
     }
     runinator_engine::settings::save_operating_profile_state(
         pool.as_ref(),
@@ -87,6 +86,45 @@ pub async fn run_webserver<T: DatabaseImpl>(
         access_ttl_secs: auth.access_ttl_secs,
         refresh_ttl_secs: auth.refresh_ttl_secs,
     };
+    let trusted_keys = std::env::var("RUNINATOR_LICENSE_PUBLIC_KEYS")
+        .unwrap_or_else(|_| include_str!("../../licensing/trusted-keys.json").to_string());
+    let license_verifier = Arc::new(
+        runinator_license::LicenseVerifier::from_json_keys(&trusted_keys)
+            .map_err(|error| format!("invalid license public-key set: {error}"))?,
+    );
+    let license_status =
+        if profile == runinator_models::operating_profile::OperatingProfile::Personal {
+            LicenseStatus::personal()
+        } else {
+            let installation_id =
+                runinator_engine::settings::load_or_create_license_installation_id(pool.as_ref())
+                    .await?;
+            match runinator_engine::settings::load_license_token(pool.as_ref()).await? {
+                Some(token) => license_verifier
+                    .verify(&token, installation_id, chrono::Utc::now())
+                    .and_then(|status| {
+                        let authorized = status
+                            .claims
+                            .as_ref()
+                            .zip(profile.required_license_tier())
+                            .is_some_and(|(claims, required)| {
+                                runinator_license::tier_authorizes(claims.tier, required)
+                            });
+                        authorized
+                            .then_some(status)
+                            .ok_or_else(|| format!("license tier does not authorize {profile}"))
+                    })
+                    .unwrap_or_else(|error| {
+                        warn!("installed license is invalid: {error}");
+                        LicenseStatus::invalid()
+                    }),
+                None => LicenseStatus::missing(),
+            }
+        };
+    let policy = Arc::new(runinator_ws_middleware::RuntimePolicy::new(
+        profile,
+        license_status,
+    ));
     let (events_tx, _) = broadcast::channel::<AppEvent>(1024);
     let instance = advertisement
         .instance_id
@@ -253,7 +291,8 @@ pub async fn run_webserver<T: DatabaseImpl>(
         info!("on-demand node provisioning is ENABLED");
     }
     let app = build_router(RouterDependencies {
-        profile,
+        policy,
+        license_verifier,
         workspace_limits,
         pool,
         events: bus,

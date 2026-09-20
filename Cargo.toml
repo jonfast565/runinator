@@ -6,6 +6,7 @@ members = [
     "runinator-models",
     "runinator-hash",
     "runinator-auth",
+    "runinator-license",
     "runinator-pack",
     "runinator-lsp",
     "runinator-runtime",
@@ -87,4 +88,4 @@ members = [
 ]
 
 [workspace.package]
-version = "0.42.783"
+version = "0.43.784"

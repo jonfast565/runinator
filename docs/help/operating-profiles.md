@@ -1,8 +1,8 @@
 # Operating profiles
 
-Runinator uses one codebase and three explicit operating profiles. A profile is a runtime boundary,
-not a license check: it decides which deployment shape and control-plane features exist. The active
-profile is available from `GET /system/profile`, and changes take effect only after a restart.
+Runinator uses one codebase and three explicit operating profiles. The active profile is available
+from `GET /system/profile`. Personal and Team are runtime-switchable boundaries in the standalone
+process; Distributed is a deployment topology selected at startup.
 
 ## Personal
 
@@ -21,30 +21,50 @@ workflow bindings and packs that require named execution profiles instead of sil
 
 ## Team
 
-Team is a shared, authenticated instance on one host. It uses the standalone binary and enables the
+Team is a commercially licensed, shared, authenticated instance on one host. It uses the standalone binary and enables the
 collaboration boundary: identity, organizations, execution profiles, remote agents, replica
 observation, and replica scaling. It supports SQLite for a small installation or PostgreSQL when the
 database needs independent operations and backup.
 
-Set `RUNINATOR_OPERATING_PROFILE=team` (or `--profile team`) and provide
+Install a signed Team or Enterprise license, then switch through
+`POST /system/profile/transitions`. On the first activation, provide `admin_username` and
+`admin_password` in the transition request. A startup selection remains available with
+`RUNINATOR_OPERATING_PROFILE=team` (or `--profile team`) and
 `RUNINATOR_AUTH_BOOTSTRAP_ADMIN=user:password` for the initial administrator. Team mode listens on
 all interfaces unless the host network configuration says otherwise.
 
 ## Distributed
 
-Distributed is the split-service deployment for multiple replicas and hosts. The `runinator-ws`
+Distributed is the Enterprise-licensed split-service deployment for multiple replicas and hosts. The `runinator-ws`
 binary accepts only this profile; authentication is mandatory. Kubernetes manifests and the local
 multi-process supervisor select Distributed explicitly. PostgreSQL and the configured broker/blob
 services remain the normal production topology.
 
 ## Moving between profiles
 
-Personal can be promoted to Team by restarting the standalone binary with the Team profile and an
-initial administrator. Once a database has run in Team or Distributed, Runinator records that it has
-crossed the collaboration boundary and refuses to reopen it as Personal. That refusal prevents an
-auth-free process from exposing identities, organization-owned definitions, or execution-profile
-credentials. To return to Personal, start with a new Personal data directory and explicitly import
-only personal-safe workflows and packs.
+Read the stable installation identity at `GET /system/license/installation`, obtain a license bound
+to it, and install the signed token with `PUT /system/license`. Licenses are verified locally with
+Ed25519 public keys. Team accepts Team and Enterprise licenses; Distributed requires Enterprise.
+An expired license has a 14-day grace period and then enters restricted mode: existing work and
+read-only administration remain available, but paid feature mutations and new work admissions are
+blocked.
+
+Trusted public keys are compiled from `licensing/trusted-keys.json`; operators may replace the set
+at startup with `RUNINATOR_LICENSE_PUBLIC_KEYS`, a JSON object mapping key ids to PEM public keys.
+The offline `runinator-license generate` and `runinator-license issue` commands create signing
+material and issue installation-bound tokens. Keep private keys outside the repository and
+deployment.
+
+Personal promotes to Team immediately after its license and first administrator are ready. Team
+returns to Personal by pausing new admissions and draining active workflow runs. The transition
+fails and resumes Team admissions if it cannot drain within 30 minutes, and an operator can cancel
+it with `DELETE /system/profile/transitions`. A successful switch revokes collaborative sessions
+but retains users, organizations, credentials, and other collaborative data as dormant records for
+a later Team reactivation.
+
+Personal is enforced as loopback-only by the live product-boundary middleware, and authentication
+is disabled there. Runtime switches therefore do not require restarting the engine or rebuilding
+the router. Distributed cannot be entered or left through the runtime transition API.
 
 The profiles deliberately share the workflow engine, durable state machine, providers, mission
 model, APIs, and clients. They differ only at deployment and audience boundaries, keeping Personal

@@ -1,2 +1,5 @@
 /target
 /.runinator-supervisor
+/licensing/*.pem
+/licensing/*.token
+/licensing/*-claims.json

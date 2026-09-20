@@ -1,10 +1,12 @@
 use runinator_models::{
     api_routes::{
         API_AUTH_CONFIG, API_AUTH_LOGIN, API_AUTH_LOGOUT, API_AUTH_REFRESH, API_AUTH_SWITCH_ORG,
-        API_AUTH_SWITCH_PLATFORM, API_SYSTEM_PROFILE,
+        API_AUTH_SWITCH_PLATFORM, API_SYSTEM_LICENSE, API_SYSTEM_LICENSE_INSTALLATION,
+        API_SYSTEM_PROFILE, API_SYSTEM_PROFILE_TRANSITIONS,
     },
     auth::{AuthConfigResponse, LoginRequest, LoginResponse, RefreshRequest},
-    operating_profile::SystemProfileResponse,
+    licensing::LicenseStatus,
+    operating_profile::{ProfileTransition, ProfileTransitionRequest, SystemProfileResponse},
     orgs::{OrgContextResponse, PlatformContextResponse, SwitchOrgRequest},
     web::TaskResponse,
 };
@@ -30,6 +32,48 @@ where
         let response = self.http_get(url.clone()).send().await?;
         let response = Self::handle_response(url, response).await?;
         Ok(response.json::<SystemProfileResponse>().await?)
+    }
+
+    pub async fn fetch_license_status(&self) -> Result<LicenseStatus> {
+        let url = self.build_url(API_SYSTEM_LICENSE).await?;
+        let response = self.http_get(url.clone()).send().await?;
+        let response = Self::handle_response(url, response).await?;
+        Ok(response.json().await?)
+    }
+
+    pub async fn fetch_license_installation(&self) -> Result<serde_json::Value> {
+        let url = self.build_url(API_SYSTEM_LICENSE_INSTALLATION).await?;
+        let response = self.http_get(url.clone()).send().await?;
+        let response = Self::handle_response(url, response).await?;
+        Ok(response.json().await?)
+    }
+
+    pub async fn install_license(&self, token: &str) -> Result<LicenseStatus> {
+        let url = self.build_url(API_SYSTEM_LICENSE).await?;
+        let response = self
+            .http_put(url.clone())
+            .json(&serde_json::json!({ "token": token }))
+            .send()
+            .await?;
+        let response = Self::handle_response(url, response).await?;
+        Ok(response.json().await?)
+    }
+
+    pub async fn transition_operating_profile(
+        &self,
+        request: &ProfileTransitionRequest,
+    ) -> Result<serde_json::Value> {
+        let url = self.build_url(API_SYSTEM_PROFILE_TRANSITIONS).await?;
+        let response = self.http_post(url.clone()).json(request).send().await?;
+        let response = Self::handle_response(url, response).await?;
+        Ok(response.json().await?)
+    }
+
+    pub async fn cancel_profile_transition(&self) -> Result<ProfileTransition> {
+        let url = self.build_url(API_SYSTEM_PROFILE_TRANSITIONS).await?;
+        let response = self.http_delete(url.clone()).send().await?;
+        let response = Self::handle_response(url, response).await?;
+        Ok(response.json().await?)
     }
 
     pub async fn login(&self, username: &str, password: &str) -> Result<LoginResponse> {

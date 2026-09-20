@@ -90,6 +90,10 @@ const SERVICE_BACKED_HANDLERS: &[(&str, &str)] = &[
     ),
     ("runinator-ws-runtime/replicas.rs", "ReplicaRegistry"),
     ("runinator-ws-runtime/runs.rs", "RunOperations"),
+    (
+        "runinator-ws-runtime/system.rs",
+        "OperatingProfileOperations",
+    ),
     ("runinator-ws-runtime/schedules.rs", "SchedulingOperations"),
     ("runinator-ws-runtime/triggers.rs", "SchedulingOperations"),
 ];

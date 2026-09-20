@@ -6,6 +6,39 @@ pub async fn system_profile(state: State<'_, CommandCenterState>) -> CommandResu
 }
 
 #[tauri::command]
+pub async fn license_status(state: State<'_, CommandCenterState>) -> CommandResult<Value> {
+    get_json(&state, "system/license").await
+}
+
+#[tauri::command]
+pub async fn license_installation(state: State<'_, CommandCenterState>) -> CommandResult<Value> {
+    get_json(&state, "system/license/installation").await
+}
+
+#[tauri::command]
+pub async fn install_license(
+    state: State<'_, CommandCenterState>,
+    token: String,
+) -> CommandResult<Value> {
+    put_json(&state, "system/license", &json!({ "token": token })).await
+}
+
+#[tauri::command]
+pub async fn transition_operating_profile(
+    state: State<'_, CommandCenterState>,
+    request: Value,
+) -> CommandResult<Value> {
+    post_json(&state, "system/profile/transitions", &request).await
+}
+
+#[tauri::command]
+pub async fn cancel_profile_transition(
+    state: State<'_, CommandCenterState>,
+) -> CommandResult<Value> {
+    delete(&state, "system/profile/transitions").await
+}
+
+#[tauri::command]
 pub async fn auth_config(state: State<'_, CommandCenterState>) -> CommandResult<Value> {
     get_json(&state, "auth/config").await
 }

@@ -16,6 +16,8 @@ const CAPABILITY_PATHS: &[(&str, &str)] = &[
     ("/approvals", "external-operations"),
     ("/gates", "external-operations"),
     ("/server/settings", "operational-policy"),
+    ("/system/license", "operational-policy"),
+    ("/system/profile/transitions", "operational-policy"),
     ("/auth/settings", "operational-policy"),
     ("/worker/settings", "operational-policy"),
     ("/freeze_windows", "operational-policy"),

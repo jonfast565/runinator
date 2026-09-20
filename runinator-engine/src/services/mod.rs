@@ -15,6 +15,7 @@ mod function_packages;
 mod ingress_operations;
 pub(crate) mod interaction_operations;
 mod notification_operations;
+mod operating_profile_operations;
 mod orchestration_operations;
 mod pack_operations;
 mod pipeline_ingress;
@@ -39,6 +40,7 @@ pub use function_packages::FunctionPackages;
 pub use ingress_operations::IngressOperations;
 pub use interaction_operations::InteractionOperations;
 pub use notification_operations::NotificationOperations;
+pub use operating_profile_operations::OperatingProfileOperations;
 pub use orchestration_operations::{
     IntentDecision, OrchestrationOperations, OutOfBandOverrideRequest, choose_intent,
 };

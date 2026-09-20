@@ -268,8 +268,10 @@ async fn issue_session<T: AuthStore + RbacStore + RuntimeStore + SettingStore + 
     security(),
     responses((status = 200, description = "whether auth is enforced", body = AuthConfigResponseSchema)),
 )]
-pub async fn auth_config(Extension(config): Extension<Arc<AuthConfig>>) -> Reply {
-    ok_value(&serde_json::json!({ "enabled": config.enabled }))
+pub async fn auth_config(
+    Extension(policy): Extension<Arc<runinator_ws_middleware::RuntimePolicy>>,
+) -> Reply {
+    ok_value(&serde_json::json!({ "enabled": policy.authentication_required() }))
 }
 
 // ---- auth flows ----

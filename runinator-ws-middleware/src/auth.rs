@@ -31,6 +31,7 @@ pub use runinator_auth::{
 pub struct AuthState<T: AuthStore + RbacStore + RuntimeStore> {
     pub config: Arc<AuthConfig>,
     pub db: Arc<T>,
+    pub policy: Arc<crate::RuntimePolicy>,
 }
 
 /// Browser WebSockets cannot set `Authorization`, so the web client puts its bearer credential in
@@ -45,6 +46,7 @@ impl<T: AuthStore + RbacStore + RuntimeStore> Clone for AuthState<T> {
         Self {
             config: self.config.clone(),
             db: self.db.clone(),
+            policy: self.policy.clone(),
         }
     }
 }
@@ -169,7 +171,7 @@ pub async fn auth_middleware<T: AuthStore + RbacStore + RuntimeStore>(
     mut req: Request<Body>,
     next: Next,
 ) -> Response {
-    if !state.config.enabled {
+    if !state.policy.authentication_required() {
         req.extensions_mut()
             .insert(AuthContext::disabled_platform_admin());
         return next.run(req).await;

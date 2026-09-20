@@ -2,7 +2,7 @@
 name = "runinator-blob-core"
 version.workspace = true
 edition = "2021"
-license = "Apache-2.0"
+license-file = "../LICENSE"
 
 [dependencies]
 async-trait = "0.1"

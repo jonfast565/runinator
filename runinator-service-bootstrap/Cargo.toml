@@ -2,7 +2,7 @@
 name = "runinator-service-bootstrap"
 version.workspace = true
 edition = "2024"
-license = "Apache-2.0"
+license-file = "../LICENSE"
 
 [dependencies]
 runinator-blob = { path = "../runinator-blob", default-features = false, features = ["client"] }

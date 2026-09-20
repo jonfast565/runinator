@@ -152,7 +152,10 @@ async fn breaking_contract_override_requires_own_and_is_audited() {
             Extension(service.clone()),
             Extension(host.clone()),
             Extension(user_ctx(principal)),
-            Extension(runinator_models::operating_profile::OperatingProfile::Distributed),
+            Extension(Arc::new(runinator_ws_middleware::RuntimePolicy::new(
+                runinator_models::operating_profile::OperatingProfile::Distributed,
+                runinator_models::licensing::LicenseStatus::missing(),
+            ))),
             Query(WorkflowPublishOptions {
                 contract_override_reason: reason.map(str::to_string),
             }),

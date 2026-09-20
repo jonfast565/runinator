@@ -22,6 +22,7 @@ use runinator_models::{
     billing::{AI_RATE_CARD_NAME, AI_RATE_CARD_SCOPE, RateCard},
     bundles::{SettingBundleEntry, SettingsBundle},
     errors::SendableError,
+    licensing::{LICENSE_INSTALLATION_ID_NAME, LICENSE_SETTINGS_SCOPE, LICENSE_TOKEN_NAME},
     operating_profile::{
         OPERATING_PROFILE_NAME, OPERATING_PROFILE_SCOPE, OperatingProfile, OperatingProfileState,
     },
@@ -570,6 +571,94 @@ pub async fn save_operating_profile_state<T: SettingStore>(
     )
     .await?;
     Ok(state)
+}
+
+/// Load or create the stable installation identity used to bind commercial licenses.
+pub async fn load_or_create_license_installation_id<T: SettingStore>(
+    db: &T,
+) -> Result<Uuid, SendableError> {
+    if let Some(value) = load_server_string_setting(db, LICENSE_INSTALLATION_ID_NAME).await? {
+        return Uuid::parse_str(&value).map_err(|error| Box::new(error) as SendableError);
+    }
+    let installation_id = Uuid::new_v4();
+    save_server_string_setting(
+        db,
+        LICENSE_INSTALLATION_ID_NAME,
+        &installation_id.to_string(),
+    )
+    .await?;
+    Ok(installation_id)
+}
+
+/// Load the installed signed license token, if one exists.
+pub async fn load_license_token<T: SettingStore>(db: &T) -> Result<Option<String>, SendableError> {
+    load_server_string_setting(db, LICENSE_TOKEN_NAME).await
+}
+
+/// Persist the exact signed token after successful verification.
+pub async fn save_license_token<T: SettingStore>(db: &T, token: &str) -> Result<(), SendableError> {
+    save_server_string_setting(db, LICENSE_TOKEN_NAME, token).await
+}
+
+async fn load_server_string_setting<T: SettingStore>(
+    db: &T,
+    name: &str,
+) -> Result<Option<String>, SendableError> {
+    let records = db.list_stored_settings(None).await?;
+    let Some(record) = records.iter().find(|record| {
+        record.kind == SettingKind::Config
+            && record.scope == LICENSE_SETTINGS_SCOPE
+            && record.name == name
+    }) else {
+        return Ok(None);
+    };
+    let plaintext = settings_cipher()
+        .try_decrypt(&record.value)
+        .ok_or_else(|| {
+            Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("{name} could not be decrypted"),
+            )) as SendableError
+        })?;
+    let decoded = decode_config_value(&plaintext);
+    match decoded {
+        Value::String(value) => Ok(Some(value)),
+        _ => Err(Box::new(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("{name} is not a string"),
+        ))),
+    }
+}
+
+async fn save_server_string_setting<T: SettingStore>(
+    db: &T,
+    name: &str,
+    value: &str,
+) -> Result<(), SendableError> {
+    let value = Value::String(value.to_string());
+    let bytes = validate_and_encode(
+        SettingKind::Config,
+        LICENSE_SETTINGS_SCOPE,
+        name,
+        &value,
+        None,
+        None,
+    )
+    .map_err(|message| {
+        Box::new(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            message,
+        )) as SendableError
+    })?;
+    db.upsert_setting(
+        None,
+        SettingKind::Config,
+        LICENSE_SETTINGS_SCOPE.into(),
+        name.into(),
+        settings_cipher().encrypt(&bytes),
+        Utc::now().timestamp(),
+    )
+    .await
 }
 
 /// Load the platform AI rate card. Infrastructure rates retain their compiled defaults and AI

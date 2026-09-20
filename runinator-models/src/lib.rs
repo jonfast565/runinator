@@ -19,6 +19,7 @@ pub mod functions;
 pub mod ingress_control;
 pub mod interrupt;
 pub mod invocation;
+pub mod licensing;
 pub mod local_runtime;
 pub mod notifications;
 pub mod operating_profile;

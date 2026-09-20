@@ -13,6 +13,13 @@ pub use runtime_capability::RuntimeCapability;
 mod system_profile_response;
 pub use system_profile_response::SystemProfileResponse;
 
+mod profile_transition;
+pub use profile_transition::ProfileTransition;
+mod profile_transition_request;
+pub use profile_transition_request::ProfileTransitionRequest;
+mod profile_transition_state;
+pub use profile_transition_state::ProfileTransitionState;
+
 mod operating_profile_state;
 pub use operating_profile_state::OperatingProfileState;
 
@@ -71,6 +78,14 @@ impl OperatingProfile {
 
     pub fn supports(self, capability: RuntimeCapability) -> bool {
         self.capabilities().contains(&capability)
+    }
+
+    pub const fn required_license_tier(self) -> Option<crate::licensing::LicenseTier> {
+        match self {
+            Self::Personal => None,
+            Self::Team => Some(crate::licensing::LicenseTier::Team),
+            Self::Distributed => Some(crate::licensing::LicenseTier::Enterprise),
+        }
     }
 }
 

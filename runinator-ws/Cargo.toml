@@ -35,6 +35,7 @@ runinator-runtime = { path = "../runinator-runtime" }
 runinator-database = { path = "../runinator-database", default-features = false }
 runinator-db-cli = { path = "../runinator-db-cli", default-features = false }
 runinator-models = { path = "../runinator-models" }
+runinator-license = { path = "../runinator-license" }
 runinator-comm = { path = "../runinator-comm" }
 runinator-observability = { path = "../runinator-observability" }
 runinator-tui = { path = "../runinator-tui" }

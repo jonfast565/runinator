@@ -2,6 +2,10 @@
 
 Runinator is an agentic workflow harness for scheduling and consistently executing durable software-development and automation missions. It scales from a private single-binary tool to a shared host and, when needed, a distributed runtime.
 
+Runinator is proprietary software. Personal mode is licensed for royalty-free internal use;
+Team and Distributed modes require a commercial entitlement. Redistribution and hosted-service
+rights are not included. See [LICENSE](LICENSE).
+
 Start the single-process local stack with:
 
     bash scripts/run-local.sh start

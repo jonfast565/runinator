@@ -21,3 +21,18 @@ fn team_exposes_collaboration_without_distributed_services() {
 fn distributed_adds_distributed_services() {
     assert!(OperatingProfile::Distributed.supports(RuntimeCapability::DistributedServices));
 }
+
+#[test]
+fn paid_profiles_declare_their_minimum_license_tier() {
+    use crate::licensing::LicenseTier;
+
+    assert_eq!(OperatingProfile::Personal.required_license_tier(), None);
+    assert_eq!(
+        OperatingProfile::Team.required_license_tier(),
+        Some(LicenseTier::Team)
+    );
+    assert_eq!(
+        OperatingProfile::Distributed.required_license_tier(),
+        Some(LicenseTier::Enterprise)
+    );
+}

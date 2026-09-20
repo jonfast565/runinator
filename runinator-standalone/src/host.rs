@@ -69,22 +69,20 @@ async fn prepare_operating_profile<T: DatabaseImpl>(
     use runinator_models::operating_profile::OperatingProfile;
 
     let stored = runinator_engine::settings::load_operating_profile_state(db).await?;
+    if stored.is_some() {
+        return Ok(());
+    }
     if profile == OperatingProfile::Personal {
-        if stored.is_some_and(|state| state.ever_collaborative) {
-            return Err("this database has collaborative history and cannot be opened in personal mode; use team mode or export into a fresh personal database".into());
-        }
-        if stored.is_none() {
-            let users = db.list_users().await?;
-            let legacy_personal_users =
-                users.is_empty() || (users.len() == 1 && users[0].username == "admin");
-            let collaborative = !legacy_personal_users
-                || !db.list_orgs().await?.is_empty()
-                || !db.list_execution_profiles(None).await?.is_empty();
-            if collaborative {
-                return Err(
-                    "existing collaboration records require the team operating profile".into(),
-                );
-            }
+        let users = db.list_users().await?;
+        let legacy_personal_users =
+            users.is_empty() || (users.len() == 1 && users[0].username == "admin");
+        let collaborative = !legacy_personal_users
+            || !db.list_orgs().await?.is_empty()
+            || !db.list_execution_profiles(None).await?.is_empty();
+        if collaborative {
+            return Err(
+                "existing collaboration records require an initial team operating profile".into(),
+            );
         }
         runinator_engine::settings::save_operating_profile_state(db, profile, false).await?;
         return Ok(());
@@ -130,13 +128,9 @@ where
     let broker_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.broker_port)).await?;
     let blob_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.blob_port)).await?;
     let adapter_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.adapter_port)).await?;
-    let web_host =
-        if config.profile == runinator_models::operating_profile::OperatingProfile::Personal {
-            Ipv4Addr::LOCALHOST
-        } else {
-            Ipv4Addr::UNSPECIFIED
-        };
-    let web_listener = TcpListener::bind((web_host, config.api_port)).await?;
+    // the live product-boundary middleware admits only loopback traffic in Personal. Keeping one
+    // wildcard socket lets Personal and Team switch without restarting the durable engine.
+    let web_listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, config.api_port)).await?;
 
     let memory_broker = runinator_broker::in_memory::InMemoryBroker::new();
     let broker: Arc<dyn Broker> = build_broker_client(

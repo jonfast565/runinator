@@ -4,7 +4,7 @@ use axum::{
     response::IntoResponse,
 };
 use runinator_broker_core::Broker;
-use runinator_models::operating_profile::{OperatingProfile, SystemProfileResponse};
+use runinator_models::operating_profile::SystemProfileResponse;
 use runinator_store::roles::RunStore;
 use serde::Serialize;
 use std::sync::Arc;
@@ -29,9 +29,9 @@ pub async fn health() -> Json<HealthResponse> {
 
 /// public operating-profile discovery used by every control surface.
 pub async fn system_profile(
-    Extension(profile): Extension<OperatingProfile>,
+    Extension(policy): Extension<Arc<runinator_ws_middleware::RuntimePolicy>>,
 ) -> Json<SystemProfileResponse> {
-    Json(profile.into())
+    Json(policy.system_profile())
 }
 
 /// prometheus metrics in the text exposition format.
@@ -88,14 +88,14 @@ pub async fn ready<T: RunStore>(
 }
 
 /// the `health` endpoints.
-pub fn routes<T: RunStore>(pool: std::sync::Arc<T>, profile: OperatingProfile) -> axum::Router {
+pub fn routes<T: RunStore>(pool: std::sync::Arc<T>) -> axum::Router {
     use axum::Extension;
     use axum::routing::get;
     axum::Router::new()
         .route("/health", get(health))
         .route(
             runinator_models::api_routes::API_SYSTEM_PROFILE,
-            get(system_profile).layer(Extension(profile)),
+            get(system_profile),
         )
         .route("/metrics", get(metrics))
         .route("/ready", get(ready::<T>).layer(Extension(pool.clone())))
