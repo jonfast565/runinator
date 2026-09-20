@@ -125,7 +125,7 @@ impl<T: OrchestrationStore> AdapterOperations<T> {
 impl<T: RuntimeStore> AdapterOperations<T> {
     pub async fn resolve_secrets(
         &self,
-        org_id: Uuid,
+        org_id: Option<Uuid>,
         bindings: &BTreeMap<String, Uuid>,
     ) -> Result<serde_json::Value, String> {
         let cipher = SecretCipher::from_env();
@@ -134,19 +134,22 @@ impl<T: RuntimeStore> AdapterOperations<T> {
             // an adapter may bind its own organization's secret or a platform-scoped one. the org
             // listing excludes platform rows, so fall back to the platform scope rather than
             // reporting a platform secret as missing.
-            let record = match self
+            let owned = self
                 .store
-                .fetch_setting_by_id(Some(org_id), *id)
+                .fetch_setting_by_id(org_id, *id)
                 .await
-                .map_err(|error| error.to_string())?
-            {
+                .map_err(|error| error.to_string())?;
+            let record = match owned {
                 Some(record) => record,
-                None => self
+                // a platform-owned adapter already looked at the platform scope above, so only an
+                // organization-owned one has somewhere left to fall back to.
+                None if org_id.is_some() => self
                     .store
                     .fetch_setting_by_id(None, *id)
                     .await
                     .map_err(|error| error.to_string())?
                     .ok_or_else(|| format!("secret binding '{name}' does not exist"))?,
+                None => return Err(format!("secret binding '{name}' does not exist")),
             };
             if record.kind != SettingKind::Secret {
                 return Err(format!("binding '{name}' does not reference a Secret"));
@@ -154,7 +157,7 @@ impl<T: RuntimeStore> AdapterOperations<T> {
             // tenancy lives in `org_id`. `scope` is the authored namespace ("jira"), so comparing
             // it to an "org:{uuid}" key never matched and rejected every bound secret. a platform
             // secret (`org_id` is `None`) stays visible to every organization.
-            if record.org_id.is_some_and(|owner| owner != org_id) {
+            if record.org_id.is_some_and(|owner| Some(owner) != org_id) {
                 return Err(format!(
                     "secret binding '{name}' is outside the adapter organization"
                 ));
@@ -184,7 +187,7 @@ impl<T: DefinitionStore + IngressStore + RuntimeStore> AdapterOperations<T> {
         if let Some(admission) = self
             .store
             .fetch_ingress_admission(
-                Some(adapter.org_id),
+                adapter.org_id,
                 event.scope.clone(),
                 event.correlation_key.clone(),
             )
@@ -205,7 +208,7 @@ impl<T: DefinitionStore + IngressStore + RuntimeStore> AdapterOperations<T> {
             .await
             .map_err(|error| AdapterRoutingError::Unavailable(error.to_string()))?
         {
-            if !pipeline.enabled || pipeline.org_id != Some(adapter.org_id) {
+            if !pipeline.enabled || pipeline.org_id != adapter.org_id {
                 continue;
             }
             let Some(raw_policy) = pipeline.metadata.get("ingress") else {
@@ -253,7 +256,7 @@ impl<T: DefinitionStore + IngressStore + RuntimeStore> AdapterOperations<T> {
 impl<T: IngressStore + OrchestrationStore> AdapterOperations<T> {
     pub async fn prepare_event(
         &self,
-        org_id: Uuid,
+        org_id: Option<Uuid>,
         mut event: NormalizedAdapterEvent,
     ) -> Result<NormalizedAdapterEvent, AdapterRoutingError> {
         event
@@ -275,16 +278,12 @@ impl<T: IngressStore + OrchestrationStore> AdapterOperations<T> {
     /// phase result to its binding generation's canonical ingress key while retaining provenance.
     pub async fn resolve_correlation_alias(
         &self,
-        org_id: Uuid,
+        org_id: Option<Uuid>,
         event: &mut NormalizedAdapterEvent,
     ) -> Result<(), AdapterRoutingError> {
         if self
             .store
-            .fetch_ingress_admission(
-                Some(org_id),
-                event.scope.clone(),
-                event.correlation_key.clone(),
-            )
+            .fetch_ingress_admission(org_id, event.scope.clone(), event.correlation_key.clone())
             .await
             .map_err(|error| AdapterRoutingError::Unavailable(error.to_string()))?
             .is_some()
@@ -294,7 +293,7 @@ impl<T: IngressStore + OrchestrationStore> AdapterOperations<T> {
         let Some(alias) = self
             .store
             .fetch_orchestration_correlation_alias(
-                Some(org_id),
+                org_id,
                 event.source.clone(),
                 event.scope.clone(),
                 event.correlation_key.clone(),
@@ -350,7 +349,7 @@ impl<T: DefinitionStore + IngressStore + OrchestrationStore + RuntimeStore> Adap
         let admission = self
             .store
             .fetch_ingress_admission(
-                Some(adapter.org_id),
+                adapter.org_id,
                 event.scope.clone(),
                 event.correlation_key.clone(),
             )
@@ -385,7 +384,7 @@ impl<T: DefinitionStore + IngressStore + OrchestrationStore + RuntimeStore> Adap
                 .await
                 .map_err(|error| AdapterRoutingError::Unavailable(error.to_string()))?
                 .into_iter()
-                .filter(|pipeline| pipeline.enabled && pipeline.org_id == Some(adapter.org_id))
+                .filter(|pipeline| pipeline.enabled && pipeline.org_id == adapter.org_id)
                 .collect::<Vec<_>>()
         };
         pipelines.sort_by(|left, right| left.name.cmp(&right.name));

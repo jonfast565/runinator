@@ -26,6 +26,10 @@ plain exchange types belong to `runinator-store`; HTTP and orchestration behavio
   journal makes a writer block every reader, which surfaced as `database is locked` on longer
   writes such as a pack import. Keep WAL, and keep the pool's connection count at the driver
   default; SQLite still serializes writers.
+- A nullable `org_id` needs two unique indexes, not one: a partial index per owner kind on SQLite
+  and Postgres, and on MariaDB a generated `platform_owner` discriminator whose NULLs keep
+  organization rows out of the platform index. `settings`, `execution_profiles`, and
+  `orchestration_adapters` all use this shape; copy it rather than inventing a third.
 - Add lifecycle coverage to shared `src/dialect_parity.rs`, not one backend's private suite.
   SQLite runs it unconditionally; live Postgres/MariaDB runs prove parity.
 

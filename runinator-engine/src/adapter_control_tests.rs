@@ -37,7 +37,7 @@ async fn fixture() -> (
         .create_orchestration_adapter(
             NewAdapterDefinition {
                 id: Uuid::now_v7(),
-                org_id: Uuid::now_v7(),
+                org_id: Some(Uuid::now_v7()),
                 name: "poll test".into(),
                 kind: "github".into(),
                 kind_version: "1".into(),
@@ -262,7 +262,7 @@ async fn preview_resolves_alias_and_enriches_payload_like_live_delivery() {
         key: None,
         namespace: None,
         description: None,
-        org_id: Some(adapter.org_id),
+        org_id: adapter.org_id,
         enabled: true,
         graph: runinator_models::pipelines::PipelineGraph {
             version: runinator_models::pipelines::PIPELINE_GRAPH_VERSION,
@@ -282,7 +282,7 @@ async fn preview_resolves_alias_and_enriches_payload_like_live_delivery() {
     db.claim_ingress_admission(
         IngressAdmission {
             id: Some(admission_id),
-            org_id: Some(adapter.org_id),
+            org_id: adapter.org_id,
             scope: "canonical".into(),
             correlation_key: "subject-1".into(),
             generation: 1,
@@ -304,7 +304,7 @@ async fn preview_resolves_alias_and_enriches_payload_like_live_delivery() {
     db.create_orchestration_binding(NewOrchestrationBinding {
         id: binding_id,
         admission_id,
-        org_id: Some(adapter.org_id),
+        org_id: adapter.org_id,
         scope: "canonical".into(),
         correlation_key: "subject-1".into(),
         generation: 1,
@@ -322,7 +322,7 @@ async fn preview_resolves_alias_and_enriches_payload_like_live_delivery() {
             id: Uuid::now_v7(),
             binding_id,
             generation: 1,
-            org_id: Some(adapter.org_id),
+            org_id: adapter.org_id,
             source: "github".into(),
             scope: "repo".into(),
             correlation_key: "pr:123".into(),

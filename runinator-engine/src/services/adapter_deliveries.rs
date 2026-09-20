@@ -113,7 +113,7 @@ where
     let outcome = pipelines
         .process_ingress(
             pipeline_id,
-            Some(adapter.org_id),
+            adapter.org_id,
             PipelineIngressRequest {
                 source: format!("adapter:{}:{}", adapter.id, event.source),
                 event_id: event.delivery_id,

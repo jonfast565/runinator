@@ -4,7 +4,7 @@ use super::*;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AdapterDefinition {
     pub id: Uuid,
-    pub org_id: Uuid,
+    pub org_id: Option<Uuid>,
     pub name: String,
     pub kind: String,
     pub current_revision: i64,

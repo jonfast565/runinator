@@ -251,7 +251,7 @@ pub(super) async fn poll_publication_recovers_and_retains_fenced_attempts<T: Dat
     db.create_orchestration_adapter(
         NewAdapterDefinition {
             id: adapter_id,
-            org_id: Uuid::now_v7(),
+            org_id: Some(Uuid::now_v7()),
             name: "attempts".into(),
             kind: "github".into(),
             kind_version: "1".into(),

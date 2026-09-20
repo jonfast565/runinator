@@ -38,7 +38,7 @@ async fn injected_circuit_failure_keeps_its_cooldown() {
     db.create_orchestration_adapter(
         NewAdapterDefinition {
             id: uuid::Uuid::now_v7(),
-            org_id: uuid::Uuid::now_v7(),
+            org_id: Some(uuid::Uuid::now_v7()),
             name: "injected poll".into(),
             kind: "github".into(),
             kind_version: "1".into(),

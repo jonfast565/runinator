@@ -23,6 +23,11 @@ Guidance for the `runinator-adapter-*` family.
   web-service and engine-worker pods, never as a Kubernetes Service.
 - Static container builds have no dynamic loader and serve only compiled-in adapter kinds. Do not
   design a container path that assumes arbitrary shared-library loading.
+- An adapter's `org_id` is nullable. `None` means platform-owned, which is the only kind a personal
+  deployment has, and alias uniqueness is split into an organization-scoped and a platform-scoped
+  index. An adapter routes only to a pipeline with the same owner, and a platform-owned adapter may
+  bind only platform-scoped secrets. `fetch_orchestration_adapters(None)` still means every owner,
+  not "platform only"; that listing is the platform-wide view.
 - Keep authentication/canonicalization in the contract and client discovery in the client so
   authoring and durable polling cannot drift.
 

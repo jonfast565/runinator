@@ -602,7 +602,7 @@ async fn assert_correlated_orchestration_lifecycle<T: DatabaseImpl + WorkflowVmS
         .create_orchestration_adapter(
             NewAdapterDefinition {
                 id: adapter_id,
-                org_id,
+                org_id: Some(org_id),
                 name: format!("parity adapter {suffix}"),
                 kind: "generic_webhook".into(),
                 transport: AdapterTransport::Webhook,
@@ -631,7 +631,7 @@ async fn assert_correlated_orchestration_lifecycle<T: DatabaseImpl + WorkflowVmS
         .create_orchestration_adapter(
             NewAdapterDefinition {
                 id: polling_id,
-                org_id,
+                org_id: Some(org_id),
                 name: format!("parity poller {suffix}"),
                 kind: "github".into(),
                 transport: AdapterTransport::Polling,
@@ -648,6 +648,50 @@ async fn assert_correlated_orchestration_lifecycle<T: DatabaseImpl + WorkflowVmS
         .await
         .unwrap();
     assert_eq!(polling_revision.transport, AdapterTransport::Polling);
+
+    // a platform-owned adapter is what the personal operating profile creates, since it has no
+    // organizations at all. the alias indexes are split by owner, so the same name must be free at
+    // platform scope while the organization row above still holds it, and the round trip must keep
+    // `org_id` null rather than defaulting it.
+    let platform_id = Uuid::now_v7();
+    let (platform, _) = db
+        .create_orchestration_adapter(
+            NewAdapterDefinition {
+                id: platform_id,
+                org_id: None,
+                name: format!("parity adapter {suffix}"),
+                kind: "generic_webhook".into(),
+                transport: AdapterTransport::Webhook,
+                kind_version: "1".into(),
+                schema_digest: None,
+                endpoint_identity: format!("parity-platform-{suffix}"),
+                configuration: json!({ "authentication": "bearer" }),
+                authentication: runinator_models::orchestration::AdapterAuthentication::default(),
+                identity_configuration: json!({ "correlation": "/id" }),
+                actor_id: None,
+            },
+            now,
+        )
+        .await
+        .unwrap();
+    assert_eq!(platform.org_id, None);
+    assert_eq!(
+        db.fetch_orchestration_adapter(platform_id)
+            .await
+            .unwrap()
+            .expect("a platform adapter round trips")
+            .org_id,
+        None,
+    );
+    // and it stays out of an organization-scoped listing.
+    assert!(
+        !db.fetch_orchestration_adapters(Some(org_id))
+            .await
+            .unwrap()
+            .iter()
+            .any(|entry| entry.id == platform_id),
+        "an organization listing must not surface a platform adapter"
+    );
 
     let status = db
         .fetch_orchestration_adapter_poll_status(polling_id)

@@ -104,7 +104,7 @@ async fn orchestration_binding_lease_cas_epoch_and_command_outbox_are_durable() 
         .create_orchestration_adapter(
             NewAdapterDefinition {
                 id: adapter_id,
-                org_id: Uuid::now_v7(),
+                org_id: Some(Uuid::now_v7()),
                 name: "Webhook".into(),
                 kind: "generic_webhook".into(),
                 kind_version: "1".into(),
@@ -611,7 +611,7 @@ async fn polling_adapter_claim_checkpoint_and_transport_switch_are_durable() {
     db.create_orchestration_adapter(
         NewAdapterDefinition {
             id: adapter_id,
-            org_id: Uuid::now_v7(),
+            org_id: Some(Uuid::now_v7()),
             name: "GitHub poll".into(),
             kind: "github".into(),
             kind_version: "1".into(),

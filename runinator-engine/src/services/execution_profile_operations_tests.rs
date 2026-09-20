@@ -191,7 +191,7 @@ async fn adapter_dependencies_are_reported_for_profile_deletion() {
     db.create_orchestration_adapter(
         NewAdapterDefinition {
             id: Uuid::now_v7(),
-            org_id,
+            org_id: Some(org_id),
             name: "github-poller".into(),
             kind: "github".into(),
             kind_version: "1".into(),

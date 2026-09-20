@@ -82,9 +82,19 @@ pub(crate) async fn ingress_scope_unreachable(
         .err()
 }
 
-fn org_id(ctx: &AuthContext) -> Result<Uuid, GuardError> {
+/// The organization that will own an adapter, or `None` for a platform-owned one. Personal
+/// deployments have no organizations at all, so refusing an unselected organization here would
+/// make adapters unreachable; authorization, not this helper, decides whether the caller may write
+/// at the scope they have selected.
+fn owning_org(ctx: &AuthContext) -> Option<Uuid> {
     ctx.org_id
-        .ok_or_else(|| bad_request("an organization must be selected").into())
+}
+
+/// The authorization scope an adapter owner maps to.
+fn adapter_tenant(org_id: Option<Uuid>) -> ScopeRef {
+    org_id
+        .and_then(|id| ScopeRef::new(ScopeKind::Organization, Some(id)))
+        .unwrap_or(ScopeRef::PLATFORM)
 }
 
 fn forbidden() -> (StatusCode, Json<ApiResponse>) {
@@ -98,8 +108,8 @@ fn forbidden() -> (StatusCode, Json<ApiResponse>) {
         })),
     )
 }
-fn require_scope(ctx: &AuthContext, action: Action) -> Result<Uuid, GuardError> {
-    let org_id = org_id(ctx)?;
+fn require_scope(ctx: &AuthContext, action: Action) -> Result<Option<Uuid>, GuardError> {
+    let org_id = owning_org(ctx);
     ctx.require_scope_action(action, ctx.selected_scope())?;
     Ok(org_id)
 }
@@ -112,7 +122,7 @@ fn adapter_list_scope(ctx: &AuthContext, action: Action) -> Result<Option<Uuid>,
         ctx.require_scope_action(action, ctx.selected_scope())?;
         Ok(ctx.org_id)
     } else {
-        Ok(Some(require_scope(ctx, action)?))
+        require_scope(ctx, action)
     }
 }
 
@@ -142,10 +152,10 @@ async fn validate_adapter_secret_access<T: AuthorizationStore>(
     db: &T,
     ctx: Option<&AuthContext>,
     adapter_id: Option<Uuid>,
-    org_id: Uuid,
+    org_id: Option<Uuid>,
     bindings: &BTreeMap<String, Uuid>,
 ) -> Result<(), (StatusCode, Json<ApiResponse>)> {
-    let tenant = ScopeRef::new(ScopeKind::Organization, Some(org_id)).unwrap();
+    let tenant = adapter_tenant(org_id);
     let prospective_owner = ctx
         .and_then(|ctx| match (ctx.kind, ctx.principal_id) {
             (PrincipalKind::User, Some(id)) => ScopeRef::new(ScopeKind::User, Some(id)),
@@ -194,7 +204,7 @@ async fn validate_adapter_auth_access<T: AuthorizationStore + ExecutionProfileSt
     db: &Arc<T>,
     ctx: Option<&AuthContext>,
     adapter_id: Option<Uuid>,
-    org_id: Uuid,
+    org_id: Option<Uuid>,
     authentication: &AdapterAuthentication,
     required_scopes: &[String],
 ) -> Result<(), (StatusCode, Json<ApiResponse>)> {
@@ -228,7 +238,7 @@ async fn validate_adapter_auth_access<T: AuthorizationStore + ExecutionProfileSt
                 .fetch(profile.id())
                 .await
                 .map_err(|error| api_error(error.to_string()))?
-                .filter(|value| value.org_id.is_none_or(|owner| owner == org_id))
+                .filter(|value| value.org_id.is_none_or(|owner| Some(owner) == org_id))
             else {
                 return Err(bad_request(
                     "execution profile was not found in this organization or at platform scope",
@@ -245,7 +255,7 @@ async fn validate_adapter_auth_access<T: AuthorizationStore + ExecutionProfileSt
                     missing.join(", ")
                 )));
             }
-            let tenant = ScopeRef::new(ScopeKind::Organization, Some(org_id)).unwrap();
+            let tenant = adapter_tenant(org_id);
             let prospective_owner = ctx
                 .and_then(|ctx| match (ctx.kind, ctx.principal_id) {
                     (PrincipalKind::User, Some(id)) => ScopeRef::new(ScopeKind::User, Some(id)),
@@ -1024,7 +1034,7 @@ pub async fn create<T: OrchestrationStore + AuthorizationStore + ExecutionProfil
             {
                 return reply.into_reply();
             }
-            emit_adapter(&publisher, adapter.id, Some(org_id));
+            emit_adapter(&publisher, adapter.id, org_id);
             (
                 StatusCode::CREATED,
                 Json(ApiResponse::OrchestrationAdapter(adapter)),
@@ -1127,7 +1137,7 @@ pub async fn update<T: OrchestrationStore + AuthorizationStore + ExecutionProfil
         .await
     {
         Ok(Some((adapter, _))) => {
-            emit_adapter(&publisher, adapter.id, Some(adapter.org_id));
+            emit_adapter(&publisher, adapter.id, adapter.org_id);
             (
                 StatusCode::OK,
                 Json(ApiResponse::OrchestrationAdapter(adapter)),
@@ -1164,7 +1174,7 @@ pub async fn set_enabled<T: OrchestrationStore + AuthorizationStore>(
         .await
     {
         Ok(Some(adapter)) => {
-            emit_adapter(&publisher, adapter.id, Some(authorized.org_id));
+            emit_adapter(&publisher, adapter.id, authorized.org_id);
             (
                 StatusCode::OK,
                 Json(ApiResponse::OrchestrationAdapter(adapter)),
@@ -1188,7 +1198,7 @@ pub async fn remove<T: OrchestrationStore + AuthorizationStore>(
     };
     match operations.delete(id).await {
         Ok(true) => {
-            emit_adapter(&publisher, id, Some(adapter.org_id));
+            emit_adapter(&publisher, id, adapter.org_id);
             (
                 StatusCode::OK,
                 Json(ApiResponse::TaskResponse(TaskResponse {
@@ -1603,7 +1613,7 @@ pub async fn webhook<
                 correlation_key: event.correlation_key.clone(),
             };
             match interaction_operations
-                .apply_external(broker.as_ref(), Some(adapter.org_id), receipt, response)
+                .apply_external(broker.as_ref(), adapter.org_id, receipt, response)
                 .await
             {
                 Ok(outcome) => {

@@ -448,8 +448,8 @@ async fn workflow_listing_is_isolated_by_org() {
 async fn platform_admin_can_view_orchestration_adapters_without_an_org() {
     let (db, path) = test_db().await;
     let db = Arc::new(db);
-    let first_org = Uuid::now_v7();
-    let second_org = Uuid::now_v7();
+    let first_org = Some(Uuid::now_v7());
+    let second_org = Some(Uuid::now_v7());
     let first_id = Uuid::now_v7();
 
     for (id, org_id, name) in [

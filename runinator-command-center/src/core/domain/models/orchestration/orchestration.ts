@@ -239,7 +239,8 @@ export interface AdapterKindCatalogEntry {
 
 export interface AdapterDefinition {
   id: string;
-  org_id: string;
+  // null for a platform-owned adapter, which is the only kind a personal deployment has.
+  org_id?: string | null;
   name: string;
   kind: string;
   current_revision: number;

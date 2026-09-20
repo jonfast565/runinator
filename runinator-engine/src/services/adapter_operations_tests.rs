@@ -54,7 +54,7 @@ async fn resolves_a_secret_owned_by_the_adapter_organization() {
     let id = store_secret(&db, Some(org_id), "jira", "token").await;
 
     let resolved = AdapterOperations::new(db.clone())
-        .resolve_secrets(org_id, &bindings(id))
+        .resolve_secrets(Some(org_id), &bindings(id))
         .await
         .expect("an organization's own secret resolves");
     assert_eq!(resolved["api_token"], serde_json::json!("s3cret"));
@@ -70,7 +70,7 @@ async fn resolves_a_platform_scoped_secret_for_any_organization() {
     let id = store_secret(&db, None, "jira", "token").await;
 
     let resolved = AdapterOperations::new(db.clone())
-        .resolve_secrets(Uuid::new_v4(), &bindings(id))
+        .resolve_secrets(Some(Uuid::new_v4()), &bindings(id))
         .await
         .expect("a platform secret resolves for an organization-scoped adapter");
     assert_eq!(resolved["api_token"], serde_json::json!("s3cret"));
@@ -85,7 +85,7 @@ async fn rejects_a_secret_owned_by_another_organization() {
     let id = store_secret(&db, Some(owner), "jira", "token").await;
 
     let error = AdapterOperations::new(db.clone())
-        .resolve_secrets(Uuid::new_v4(), &bindings(id))
+        .resolve_secrets(Some(Uuid::new_v4()), &bindings(id))
         .await
         .expect_err("another organization's secret stays invisible");
     assert!(
