@@ -53,3 +53,35 @@ async fn calendar_routes_receive_the_database_extension() {
 
     let _ = std::fs::remove_file(path);
 }
+
+#[tokio::test]
+async fn calendar_without_an_org_exports_the_platform_scope() {
+    let (db, path) = test_db().await;
+    let db = Arc::new(db);
+    let service = Arc::new(SchedulingOperations::new(
+        db.clone(),
+        UiEventPublisher::new(Arc::new(InMemoryBroker::new())),
+        None,
+    ));
+    let app = crate::handlers::schedules::routes(db)
+        .layer(Extension(service))
+        .layer(Extension(AuthContext::local_owner()));
+
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri("/schedules/calendar.ics?scope=organization")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    assert!(String::from_utf8_lossy(&body).contains("X-WR-CALNAME:Runinator platform schedules"));
+
+    let _ = std::fs::remove_file(path);
+}

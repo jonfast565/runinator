@@ -34,7 +34,7 @@ use runinator_ws_middleware::authz::{AuthContextExt, AuthorizationStore, AuthzCh
 
 type Reply = (StatusCode, Json<ApiResponse>);
 
-#[derive(Deserialize, Default)]
+#[derive(Clone, Copy, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum CalendarScope {
     Platform,
@@ -53,16 +53,12 @@ pub async fn create_calendar_subscription<
     let Some(principal_id) = ctx.principal_id.filter(|_| ctx.kind == PrincipalKind::User) else {
         return api_error("calendar subscriptions require a user principal").into_response();
     };
+    let requested_org = request.org_id.or(ctx.org_id);
     let scope = match request.scope {
         CalendarScope::Platform => ScopeRef::PLATFORM,
-        CalendarScope::Organization => match request
-            .org_id
-            .or(ctx.org_id)
+        CalendarScope::Organization => requested_org
             .and_then(|id| ScopeRef::new(ScopeKind::Organization, Some(id)))
-        {
-            Some(scope) => scope,
-            None => return api_error("organization scope needs org_id").into_response(),
-        },
+            .unwrap_or(ScopeRef::PLATFORM),
         CalendarScope::User => ScopeRef::new(ScopeKind::User, Some(principal_id)).unwrap(),
     };
     if let Err(reply) = ctx.require_scope_action(Action::View, scope) {
@@ -188,20 +184,21 @@ pub async fn schedule_calendar<
         CalendarScope::Organization => query.org_id.or(ctx.org_id),
         CalendarScope::Platform | CalendarScope::User => None,
     };
-    let scope = match query.scope {
+    let effective_scope = match (query.scope, requested_org) {
+        (CalendarScope::Organization, None) => CalendarScope::Platform,
+        (scope, _) => scope,
+    };
+    let scope = match effective_scope {
         CalendarScope::Platform => ScopeRef::PLATFORM,
-        CalendarScope::Organization => {
-            match requested_org.and_then(|id| ScopeRef::new(ScopeKind::Organization, Some(id))) {
-                Some(scope) => scope,
-                None => return api_error("organization scope needs org_id").into_response(),
-            }
-        }
+        CalendarScope::Organization => requested_org
+            .and_then(|id| ScopeRef::new(ScopeKind::Organization, Some(id)))
+            .unwrap_or(ScopeRef::PLATFORM),
         CalendarScope::User => ctx
             .principal_id
             .and_then(|id| ScopeRef::new(ScopeKind::User, Some(id)))
             .unwrap_or_else(|| ctx.selected_scope()),
     };
-    if !matches!(query.scope, CalendarScope::User)
+    if !matches!(effective_scope, CalendarScope::User)
         && let Err(reply) = ctx.require_scope_action(Action::View, scope)
     {
         return reply.into_reply().into_response();
@@ -307,7 +304,7 @@ pub async fn schedule_calendar<
             });
         }
     }
-    let name = match query.scope {
+    let name = match effective_scope {
         CalendarScope::Platform => "Runinator platform schedules".to_string(),
         CalendarScope::Organization => "Runinator organization schedules".to_string(),
         CalendarScope::User => "My Runinator schedules".to_string(),
