@@ -257,8 +257,14 @@ export type RuntimeCapability =
 
 export interface SystemProfileResponse {
   profile: OperatingProfile;
+  topology: "embedded" | "single_node" | "distributed";
+  access_mode: "local_owner" | "authenticated_multi_user";
+  network_exposure: "local_only" | "networked";
   capabilities: RuntimeCapability[];
+  capability_availability: CapabilityAvailability[];
   license_state: "not_required" | "missing" | "valid" | "grace" | "restricted" | "invalid";
+  license_expires_at?: string;
+  license_grace_ends_at?: string;
   admissions_paused: boolean;
   transition?: ProfileTransition;
 }
@@ -267,10 +273,36 @@ export interface ProfileTransition {
   id: string;
   source: OperatingProfile;
   target: OperatingProfile;
-  state: "draining" | "succeeded" | "failed" | "cancelled";
+  state:
+    | "requested"
+    | "preflight"
+    | "draining"
+    | "reconfiguring_edge"
+    | "succeeded"
+    | "failed"
+    | "cancelled";
   started_at: string;
   blocker_count: number;
   message?: string;
+}
+
+export interface CapabilityAvailability {
+  capability: RuntimeCapability;
+  state: "enabled" | "unavailable_in_profile" | "license_required" | "temporarily_unavailable";
+  reason?: string;
+}
+
+export interface ProfileTransitionPreflight {
+  source: OperatingProfile;
+  target: OperatingProfile;
+  ready: boolean;
+  active_runs: number;
+  users: number;
+  organizations: number;
+  execution_profiles: number;
+  remote_agents: number;
+  effects: string[];
+  blockers: string[];
 }
 
 export interface LicenseStatus {
@@ -304,6 +336,10 @@ export async function transitionOperatingProfile(request: {
   return command<SystemProfileResponse | ProfileTransition>("transition_operating_profile", {
     request,
   });
+}
+
+export async function preflightOperatingProfile(target: OperatingProfile) {
+  return command<ProfileTransitionPreflight>("preflight_operating_profile", { target });
 }
 
 export async function cancelProfileTransition() {

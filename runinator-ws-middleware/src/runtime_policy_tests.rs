@@ -40,4 +40,13 @@ fn expiry_is_recomputed_from_wall_clock() {
     );
     assert_eq!(policy.snapshot().license.state, LicenseState::Restricted);
     assert!(!policy.paid_mutations_allowed());
+    assert!(
+        policy
+            .system_profile()
+            .capability_availability
+            .iter()
+            .filter(|availability| OperatingProfile::Team.supports(availability.capability))
+            .all(|availability| availability.state
+                == runinator_models::operating_profile::CapabilityState::LicenseRequired)
+    );
 }

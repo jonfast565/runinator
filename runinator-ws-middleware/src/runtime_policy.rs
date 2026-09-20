@@ -3,7 +3,8 @@ use std::sync::RwLock;
 use runinator_models::{
     licensing::{LicenseState, LicenseStatus},
     operating_profile::{
-        OperatingProfile, ProfileTransition, RuntimeCapability, SystemProfileResponse,
+        CapabilityAvailability, CapabilityState, OperatingProfile, ProfileTransition,
+        RuntimeCapability, SystemProfileResponse,
     },
 };
 
@@ -80,8 +81,36 @@ impl RuntimePolicy {
         let snapshot = self.snapshot();
         SystemProfileResponse {
             profile: snapshot.profile,
+            topology: snapshot.profile.topology(),
+            access_mode: snapshot.profile.access_mode(),
+            network_exposure: snapshot.profile.network_exposure(),
             capabilities: snapshot.profile.capabilities(),
+            capability_availability: RuntimeCapability::ALL
+                .into_iter()
+                .map(|capability| {
+                    if !snapshot.profile.supports(capability) {
+                        return CapabilityAvailability::for_profile(snapshot.profile, capability);
+                    }
+                    if !matches!(
+                        snapshot.license.state,
+                        LicenseState::NotRequired | LicenseState::Valid | LicenseState::Grace
+                    ) {
+                        return CapabilityAvailability {
+                            capability,
+                            state: CapabilityState::LicenseRequired,
+                            reason: Some("a valid license is required for changes".into()),
+                        };
+                    }
+                    CapabilityAvailability {
+                        capability,
+                        state: CapabilityState::Enabled,
+                        reason: None,
+                    }
+                })
+                .collect(),
             license_state: snapshot.license.state,
+            license_expires_at: snapshot.license.expires_at,
+            license_grace_ends_at: snapshot.license.grace_ends_at,
             admissions_paused: snapshot.admissions_paused,
             transition: snapshot.transition,
         }

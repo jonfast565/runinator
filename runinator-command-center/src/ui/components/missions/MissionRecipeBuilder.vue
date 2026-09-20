@@ -1,7 +1,7 @@
 <template>
   <Modal
     :title="initial ? 'Edit recipe' : 'New recipe'"
-    description="Configure reusable inputs and bounded phases. Saving creates the recipe; it does not start a mission."
+    description="Choose a tested starting point, then review its inputs and bounded phases. Saving does not start work."
     width="min(980px, 100%)"
     :close-on-backdrop="false"
     @close="emit('close')"

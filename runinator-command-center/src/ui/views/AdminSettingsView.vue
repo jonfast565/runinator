@@ -141,58 +141,112 @@
           <!-- display preferences panel -->
           <template v-if="activeSection === 'operating-profile'">
             <header class="flex items-center gap-1">
-              <h2 class="m-0 text-base font-semibold text-fg">Operating profile</h2>
+              <h2 class="m-0 text-base font-semibold text-fg">Sharing and deployment</h2>
               <HelpBubble
-                text="Personal is local and auth-free. Team enables collaboration and requires a signed license."
+                text="Local mode keeps Runinator on this machine. Shared mode adds sign-in, people, remote agents, and network access."
                 label="About operating profiles"
               />
             </header>
             <div class="grid max-w-3xl gap-4 rounded-lg border border-border p-4">
-              <p class="m-0 text-sm text-fg-muted">
-                Current:
-                <strong class="text-fg">{{ systemProfile?.profile ?? "unknown" }}</strong> ·
-                License:
-                <strong class="text-fg">{{ systemProfile?.license_state ?? "unknown" }}</strong>
-              </p>
-              <p v-if="systemProfile?.transition" class="m-0 text-sm text-fg-muted">
-                Transition {{ systemProfile.transition.state }} ·
-                {{ systemProfile.transition.blocker_count }} active run(s)
+              <div>
+                <h3 class="m-0 text-sm font-semibold text-fg">{{ profileLabel }}</h3>
+                <p class="mt-1 mb-0 text-sm text-fg-muted">{{ profileDescription }}</p>
+              </div>
+              <div
+                v-if="systemProfile?.transition"
+                class="rounded-md border border-border bg-surface-muted p-3 text-sm text-fg-muted"
+                role="status"
+              >
+                <strong class="text-fg">{{ transitionLabel }}</strong>
+                <span v-if="systemProfile.transition.blocker_count">
+                  · waiting for {{ systemProfile.transition.blocker_count }} active run(s)
+                </span>
+                <p v-if="systemProfile.transition.message" class="mt-1 mb-0">
+                  {{ systemProfile.transition.message }}
+                </p>
                 <button
                   v-if="systemProfile.transition.state === 'draining'"
-                  class="btn ml-2"
+                  class="btn mt-2"
                   @click="cancelTransition"
                 >
-                  Cancel drain
+                  Keep shared mode
                 </button>
-              </p>
-              <label class="grid gap-1.5">
-                <span class="font-semibold">Installation id</span>
-                <input readonly :value="installationId" />
-              </label>
-              <label class="grid gap-1.5">
-                <span class="font-semibold">Signed license token</span>
-                <textarea v-model="licenseToken" class="min-h-24 font-mono" spellcheck="false" />
-              </label>
-              <button class="btn w-fit" :disabled="!licenseToken.trim()" @click="saveLicense">
-                Install license
-              </button>
+              </div>
+              <details>
+                <summary class="cursor-pointer font-semibold">License and installation</summary>
+                <div class="mt-3 grid gap-3">
+                  <p class="m-0 text-sm text-fg-muted">
+                    License status: <strong class="text-fg">{{ licenseLabel }}</strong>
+                  </p>
+                  <label class="grid gap-1.5">
+                    <span class="font-semibold">This installation</span>
+                    <span class="flex gap-2">
+                      <input class="min-w-0 flex-1" readonly :value="installationId" />
+                      <button class="btn" type="button" @click="copyInstallationId">Copy</button>
+                    </span>
+                  </label>
+                  <label class="grid gap-1.5">
+                    <span class="font-semibold">Import a license file</span>
+                    <input type="file" accept=".runinator-license,.txt" @change="readLicenseFile" />
+                  </label>
+                  <details>
+                    <summary class="cursor-pointer text-sm">Paste a signed token</summary>
+                    <label class="mt-2 grid gap-1.5">
+                      <span class="sr-only">Signed license token</span>
+                      <textarea
+                        v-model="licenseToken"
+                        class="min-h-24 font-mono"
+                        spellcheck="false"
+                      />
+                    </label>
+                  </details>
+                  <button
+                    class="btn w-fit"
+                    :disabled="profileBusy || !licenseToken.trim()"
+                    @click="saveLicense"
+                  >
+                    Import license
+                  </button>
+                </div>
+              </details>
+              <div v-if="preflight" class="rounded-md border border-border p-3 text-sm">
+                <strong>Before switching</strong>
+                <ul class="mb-0 pl-5 text-fg-muted">
+                  <li v-for="effect in preflight.effects" :key="effect">{{ effect }}</li>
+                  <li v-for="blocker in preflight.blockers" :key="blocker" class="text-danger-fg">
+                    {{ blocker }}
+                  </li>
+                </ul>
+              </div>
               <template v-if="systemProfile?.profile === 'personal'">
-                <label class="grid gap-1.5"
+                <label v-if="preflight?.users === 0" class="grid gap-1.5"
                   ><span class="font-semibold">First admin username</span
-                  ><input v-model="adminUsername"
+                  ><input v-model="adminUsername" autocomplete="username" required
                 /></label>
-                <label class="grid gap-1.5"
+                <label v-if="preflight?.users === 0" class="grid gap-1.5"
                   ><span class="font-semibold">First admin password</span
-                  ><input v-model="adminPassword" type="password"
+                  ><input
+                    v-model="adminPassword"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
                 /></label>
-                <button class="btn btn-primary w-fit" @click="switchToTeam">Switch to Team</button>
+                <button
+                  class="btn btn-primary w-fit"
+                  :disabled="!canSwitchToTeam"
+                  @click="switchToTeam"
+                >
+                  Enable shared mode
+                </button>
               </template>
               <button
                 v-else-if="systemProfile?.profile === 'team'"
                 class="btn w-fit"
+                :disabled="profileBusy || !preflight?.ready"
                 @click="switchToPersonal"
               >
-                Drain and switch to Personal
+                Return to local mode
               </button>
             </div>
           </template>
@@ -512,7 +566,7 @@
   </section>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import EmptyState from "../components/shared/EmptyState.vue";
 import HelpBubble from "../components/shared/HelpBubble.vue";
 import Icon from "../components/shared/Icon.vue";
@@ -527,17 +581,21 @@ import {
   type AppTheme,
 } from "../../ui/adapters/pinia/displayPreferences";
 import { useOperationLoading } from "../composables/useOperationLoading";
+import { useAuthStore } from "../adapters/pinia/auth";
 import {
   cancelProfileTransition,
   fetchLicenseInstallation,
   fetchSystemProfile,
   installLicense,
+  preflightOperatingProfile,
   transitionOperatingProfile,
+  type ProfileTransitionPreflight,
   type SystemProfileResponse,
 } from "../../core/api/commandCenterApi";
 
 const settings = useAdminSettingsStore();
 const prefs = useDisplayPreferencesStore();
+const auth = useAuthStore();
 const { isLoading: loading } = useOperationLoading([
   "Loading admin settings",
   "Loading server settings",
@@ -556,36 +614,127 @@ const installationId = ref("");
 const licenseToken = ref("");
 const adminUsername = ref("admin");
 const adminPassword = ref("");
+const preflight = ref<ProfileTransitionPreflight>();
+const profileBusy = ref(false);
+let profilePoll = 0;
+
+const profileLabel = computed(() =>
+  systemProfile.value?.profile === "personal" ? "Local mode" : "Shared mode",
+);
+const profileDescription = computed(() =>
+  systemProfile.value?.profile === "personal"
+    ? "Only this machine can reach Runinator. No sign-in or organization setup is required."
+    : "People sign in and can use shared resources, execution profiles, and remote agents.",
+);
+const licenseLabel = computed(() =>
+  (systemProfile.value?.license_state ?? "unknown").replaceAll("_", " "),
+);
+const transitionLabel = computed(() => {
+  const state = systemProfile.value?.transition?.state;
+
+  if (state === "draining") {
+    return "Finishing current work";
+  }
+
+  if (state === "reconfiguring_edge") {
+    return "Securing local access";
+  }
+
+  if (state === "succeeded") {
+    return "Mode changed";
+  }
+
+  if (state === "failed") {
+    return "Mode change needs attention";
+  }
+
+  if (state === "cancelled") {
+    return "Mode change cancelled";
+  }
+
+  return "Preparing mode change";
+});
+const canSwitchToTeam = computed(() => {
+  const licensed = ["valid", "grace"].includes(systemProfile.value?.license_state ?? "");
+  const adminReady =
+    (preflight.value?.users ?? 0) > 0 ||
+    (adminUsername.value.trim().length > 0 && adminPassword.value.length >= 12);
+
+  return licensed && adminReady && Boolean(preflight.value?.ready) && !profileBusy.value;
+});
 
 async function refreshProfile() {
-  systemProfile.value = await fetchSystemProfile();
+  systemProfile.value = await auth.refreshSystemProfile().catch(() => fetchSystemProfile());
   installationId.value = (await fetchLicenseInstallation()).installation_id;
+  const target = systemProfile.value.profile === "personal" ? "team" : "personal";
+  preflight.value = await preflightOperatingProfile(target);
 }
 
 async function saveLicense() {
-  await installLicense(licenseToken.value.trim());
-  licenseToken.value = "";
-  await refreshProfile();
+  profileBusy.value = true;
+
+  try {
+    await installLicense(licenseToken.value.trim());
+    licenseToken.value = "";
+    await refreshProfile();
+  } finally {
+    profileBusy.value = false;
+  }
 }
 
 async function switchToTeam() {
-  await transitionOperatingProfile({
-    target: "team",
-    admin_username: adminUsername.value || undefined,
-    admin_password: adminPassword.value || undefined,
-  });
-  adminPassword.value = "";
-  window.location.reload();
+  if (!window.confirm("Enable sign-in and shared network access for this installation?")) {
+    return;
+  }
+
+  profileBusy.value = true;
+
+  try {
+    await transitionOperatingProfile({
+      target: "team",
+      admin_username: adminUsername.value || undefined,
+      admin_password: adminPassword.value || undefined,
+    });
+    adminPassword.value = "";
+    window.location.reload();
+  } finally {
+    profileBusy.value = false;
+  }
 }
 
 async function switchToPersonal() {
-  await transitionOperatingProfile({ target: "personal" });
-  await refreshProfile();
+  const active = preflight.value?.active_runs ?? 0;
+  const prompt = `Return to local mode? ${String(active)} active run(s) will be allowed to finish. Shared accounts and resources will be retained but unavailable.`;
+
+  if (!window.confirm(prompt)) {
+    return;
+  }
+
+  profileBusy.value = true;
+
+  try {
+    await transitionOperatingProfile({ target: "personal" });
+    await refreshProfile();
+  } finally {
+    profileBusy.value = false;
+  }
 }
 
 async function cancelTransition() {
   await cancelProfileTransition();
   await refreshProfile();
+}
+
+async function copyInstallationId() {
+  await navigator.clipboard.writeText(installationId.value);
+}
+
+async function readLicenseFile(event: Event) {
+  const file = (event.target as HTMLInputElement).files?.[0];
+
+  if (file) {
+    licenseToken.value = (await file.text()).trim();
+  }
 }
 
 const themeOptions: { value: AppTheme; label: string }[] = [
@@ -705,5 +854,15 @@ onMounted(() => {
   if (!settings.loaded) {
     void settings.refresh();
   }
+
+  profilePoll = window.setInterval(() => {
+    if (["draining", "reconfiguring_edge"].includes(systemProfile.value?.transition?.state ?? "")) {
+      void refreshProfile();
+    }
+  }, 2000);
+});
+
+onBeforeUnmount(() => {
+  window.clearInterval(profilePoll);
 });
 </script>

@@ -9,6 +9,7 @@ export const useAuthStore = defineStore("auth", () => {
   return {
     operatingProfile: computed(() => state.value.operatingProfile),
     capabilities: computed(() => state.value.capabilities),
+    systemProfile: computed(() => state.value.systemProfile),
     required: computed(() => state.value.required),
     authenticated: computed(() => state.value.authenticated),
     ready: computed(() => state.value.ready),
@@ -17,6 +18,7 @@ export const useAuthStore = defineStore("auth", () => {
     error: computed(() => state.value.error),
     accessTokenRevision: computed(() => state.value.accessTokenRevision),
     init: () => authService.init(),
+    refreshSystemProfile: () => authService.refreshSystemProfile(),
     signIn: (username: string, password: string) => authService.signIn(username, password),
     signOut: () => authService.signOut(),
     applyAccessToken: (access: string) => authService.applyAccessToken(access),

@@ -2,10 +2,10 @@
   <section class="panel mission-queue-panel min-h-0 p-0">
     <PanelHeader
       class="px-3 pt-3"
-      title="Mission queue"
+      title="Task queue"
       icon="runs"
       heading="h3"
-      description="Filter durable mission bindings by their current operational state."
+      description="Find active, completed, or attention-needed agent work."
     >
       <Button size="sm" icon="refresh" :loading="loading" @click="emit('refresh')">Refresh</Button>
     </PanelHeader>
@@ -13,14 +13,14 @@
     <div class="mission-queue-tools">
       <label class="mission-search">
         <Icon name="search" :size="15" />
-        <span class="sr-only">Find a mission</span>
+        <span class="sr-only">Find a task</span>
         <input
           :value="search"
-          placeholder="Find a mission"
+          placeholder="Find a task"
           @input="emit('update:search', ($event.target as HTMLInputElement).value)"
         />
       </label>
-      <div class="mission-filter-row" aria-label="Mission status filter">
+      <div class="mission-filter-row" aria-label="Task status filter">
         <button
           v-for="item in filters"
           :key="item.id"
@@ -40,25 +40,25 @@
       v-if="loading && !missions.length && total === 0"
       compact
       loading
-      title="Loading missions"
+      title="Loading tasks"
     />
     <EmptyState
       v-else-if="!missions.length && total === 0"
       compact
       icon="branch"
-      title="No missions yet"
-      description="Start a recipe to create a durable mission."
+      title="No tasks yet"
+      description="Choose a recipe to start your first agent task."
     />
     <EmptyState
       v-else-if="!missions.length"
       compact
       icon="search"
-      title="No matching missions"
+      title="No matching tasks"
       description="Try a different search or status filter."
     >
       <Button size="sm" variant="ghost" @click="clearFilters">Clear filters</Button>
     </EmptyState>
-    <div v-else class="mission-list" aria-label="Missions">
+    <div v-else class="mission-list" aria-label="Tasks">
       <button
         v-for="mission in missions"
         :key="mission.id"

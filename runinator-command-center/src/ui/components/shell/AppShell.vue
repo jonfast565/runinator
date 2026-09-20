@@ -27,6 +27,7 @@
     <section class="workspace">
       <TopToolbar @refresh="refreshActive" />
       <OutageBanner />
+      <LicenseBanner />
       <Transition name="ui-fade">
         <div v-if="validationMessage" class="form-validation-summary" role="alert">
           <Icon name="alert" :size="14" />
@@ -54,6 +55,7 @@ import { useAppStore } from "../../../ui/adapters/pinia/app";
 import { useKeyboardShortcuts } from "../../composables/useKeyboardShortcuts";
 import Icon from "../shared/Icon.vue";
 import OutageBanner from "./OutageBanner.vue";
+import LicenseBanner from "./LicenseBanner.vue";
 import SidebarNav from "./SidebarNav.vue";
 import ToastHost from "./ToastHost.vue";
 import TopToolbar from "./TopToolbar.vue";

@@ -214,6 +214,7 @@ pub fn run() {
             crate::commands::license_installation,
             crate::commands::install_license,
             crate::commands::transition_operating_profile,
+            crate::commands::preflight_operating_profile,
             crate::commands::cancel_profile_transition,
             crate::commands::auth_me,
             crate::commands::update_current_user,

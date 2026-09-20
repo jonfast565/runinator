@@ -1,9 +1,14 @@
 use std::sync::Arc;
 
 use runinator_models::{
-    auth::User, errors::SendableError, operating_profile::OperatingProfile, rbac::PlatformRole,
+    auth::{AuthContext, User},
+    errors::SendableError,
+    operating_profile::{OperatingProfile, ProfileTransition, ProfileTransitionPreflight},
+    rbac::PlatformRole,
 };
 use runinator_store::DatabaseImpl;
+
+use super::ReplicaRegistry;
 
 /// Coordinates durable state changes at the Personal and Team trust boundary.
 pub struct OperatingProfileOperations<T> {
@@ -58,5 +63,85 @@ impl<T: DatabaseImpl> OperatingProfileOperations<T> {
             }
         }
         Ok(())
+    }
+
+    pub async fn disable_remote_agents(&self) -> Result<usize, SendableError> {
+        let registry = ReplicaRegistry::new(self.store.clone());
+        let actor = AuthContext::disabled_platform_admin();
+        let accounts = self.store.list_service_accounts().await?;
+        let mut disabled = 0;
+        for account in accounts
+            .into_iter()
+            .filter(|account| account.name.starts_with("agent:") && !account.disabled)
+        {
+            if registry
+                .invalidate_machine(account.id, &actor)
+                .await?
+                .is_some()
+            {
+                disabled += 1;
+            }
+        }
+        Ok(disabled)
+    }
+
+    pub async fn persist_transition(
+        &self,
+        transition: &ProfileTransition,
+    ) -> Result<(), SendableError> {
+        crate::settings::save_profile_transition(self.store.as_ref(), transition).await
+    }
+
+    pub async fn preflight(
+        &self,
+        source: OperatingProfile,
+        target: OperatingProfile,
+    ) -> Result<ProfileTransitionPreflight, SendableError> {
+        let active_runs = self.active_run_count().await?;
+        let users = self.store.list_users().await?.len();
+        let organizations = self.store.list_orgs().await?.len();
+        let execution_profiles = self.store.list_execution_profiles(None).await?.len();
+        let remote_agents = self
+            .store
+            .list_service_accounts()
+            .await?
+            .into_iter()
+            .filter(|account| account.name.starts_with("agent:"))
+            .count();
+        let mut effects = Vec::new();
+        if target == OperatingProfile::Personal {
+            effects.extend([
+                "new work pauses until active runs finish".into(),
+                "collaborative sessions are signed out".into(),
+                "users, organizations, execution profiles, and remote-agent records remain dormant"
+                    .into(),
+                "the API returns to local-only access".into(),
+            ]);
+        } else if target == OperatingProfile::Team {
+            effects.extend([
+                "authentication becomes required".into(),
+                "the API becomes available to the configured network interface".into(),
+            ]);
+        }
+        let mut blockers = Vec::new();
+        if matches!(source, OperatingProfile::Distributed)
+            || matches!(target, OperatingProfile::Distributed)
+        {
+            blockers.push(
+                "Distributed is selected at process startup and cannot be switched live".into(),
+            );
+        }
+        Ok(ProfileTransitionPreflight {
+            source,
+            target,
+            ready: blockers.is_empty(),
+            active_runs,
+            users,
+            organizations,
+            execution_profiles,
+            remote_agents,
+            effects,
+            blockers,
+        })
     }
 }

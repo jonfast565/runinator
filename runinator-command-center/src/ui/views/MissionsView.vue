@@ -3,10 +3,10 @@
     <div class="flex w-full min-w-0 flex-col gap-3">
       <div class="panel">
         <PanelHeader
-          title="Missions"
+          title="Tasks"
           icon="branch"
-          eyebrow="AI orchestration"
-          description="Launch reusable agent recipes, then follow their durable phases, evidence, and operator controls."
+          eyebrow="Agent cockpit"
+          description="Start reliable agent work, follow its progress, and step in only when attention is needed."
         >
           <Button :loading="loading" icon="refresh" @click="refresh">Refresh</Button>
           <Button icon="plus" @click="openRecipeBuilder()">New recipe</Button>
@@ -16,13 +16,40 @@
             :disabled="!missionPipelines.length"
             @click="startOpen = true"
           >
-            New mission
+            Start task
           </Button>
         </PanelHeader>
         <p v-if="error" class="mission-page-error">{{ error }}</p>
       </div>
 
-      <section v-if="missions.length" class="mission-summary" aria-label="Mission summary">
+      <section
+        v-if="!missionPipelines.length"
+        class="panel grid gap-3 border border-accent/30 bg-accent-soft p-5"
+        aria-labelledby="first-task-heading"
+      >
+        <div>
+          <p class="m-0 text-xs font-semibold tracking-wide text-accent-text uppercase">
+            First task
+          </p>
+          <h2 id="first-task-heading" class="mt-1 mb-0 text-lg font-semibold text-fg">
+            Put one recurring job on autopilot
+          </h2>
+          <p class="mt-2 mb-0 max-w-2xl text-sm text-fg-muted">
+            Start with a tested recipe, choose Codex or Claude Code, describe the repository work,
+            and review the generated phases before anything runs.
+          </p>
+        </div>
+        <ol class="m-0 grid gap-1 pl-5 text-sm text-fg-muted">
+          <li>Choose a maintenance, implementation, or review preset.</li>
+          <li>Confirm the agent, repository inputs, and approval points.</li>
+          <li>Save the recipe, run it once, then add a schedule when the result looks right.</li>
+        </ol>
+        <Button class="w-fit" variant="primary" icon="plus" @click="openRecipeBuilder()">
+          Create your first task recipe
+        </Button>
+      </section>
+
+      <section v-if="missions.length" class="mission-summary" aria-label="Task summary">
         <article>
           <span>Active</span>
           <strong>{{ missionCounts.active }}</strong>
@@ -39,7 +66,7 @@
           <small>finished successfully</small>
         </article>
         <article>
-          <span>All missions</span>
+          <span>All tasks</span>
           <strong>{{ missionCounts.all }}</strong>
           <small>durable bindings</small>
         </article>
@@ -59,18 +86,18 @@
         />
 
         <section class="panel min-h-0">
-          <EmptyState v-if="detailLoading" loading title="Loading mission detail" />
+          <EmptyState v-if="detailLoading" loading title="Loading task detail" />
           <EmptyState
             v-else-if="!selected"
             icon="branch"
-            title="Select a mission"
+            title="Select a task"
             description="Its current phase, recorded evidence, and available controls will appear here."
           />
           <template v-else>
             <PanelHeader
               :title="selected.correlation_key"
               icon="branch"
-              eyebrow="Mission detail"
+              eyebrow="Task detail"
               :description="missionStatusSummary(selected.status)"
             >
               <Button v-if="selectedRecipe" icon="edit" @click="openRecipeBuilder(selectedRecipe)"
@@ -82,7 +109,7 @@
             </PanelHeader>
 
             <p class="mission-detail-description">
-              {{ missionRecipeLabel(selected.scope) }} mission · frozen pipeline revision
+              {{ missionRecipeLabel(selected.scope) }} task · frozen workflow revision
               {{ selected.pipeline_revision }} · {{ selected.policy.max_epochs ?? "—" }} epoch limit
             </p>
 
@@ -118,7 +145,7 @@
                   compact
                   icon="runs"
                   title="No epoch yet"
-                  description="The mission is preparing its admission."
+                  description="The task is preparing to run."
                 />
                 <ol v-else class="mission-events">
                   <li
@@ -133,7 +160,7 @@
                         <span>{{ epoch.status }}</span>
                       </div>
                       <p>{{ phaseLabel(epoch.start_member) }}</p>
-                      <small>{{ epoch.reason || "Mission phase recorded" }}</small>
+                      <small>{{ epoch.reason || "Task phase recorded" }}</small>
                     </div>
                   </li>
                 </ol>
@@ -174,7 +201,7 @@
                 <div>
                   <h3>Live harness</h3>
                   <p v-if="effects.length" class="mission-section-description">
-                    Send context to the active AI phase without leaving the mission.
+                    Send context to the active AI phase without leaving the task.
                   </p>
                 </div>
                 <span>{{ effects.length ? "Active" : "Idle" }}</span>
@@ -233,7 +260,7 @@
                 <div>
                   <h3>Lifecycle controls</h3>
                   <p class="mission-section-description">
-                    These are the policy-defined actions available for this mission.
+                    These are the safe actions available for this task.
                   </p>
                 </div>
               </div>

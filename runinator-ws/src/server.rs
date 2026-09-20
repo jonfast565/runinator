@@ -125,6 +125,25 @@ pub async fn run_webserver<T: DatabaseImpl>(
         profile,
         license_status,
     ));
+    if let Some(mut transition) =
+        runinator_engine::settings::load_profile_transition(pool.as_ref()).await?
+    {
+        if matches!(
+            transition.state,
+            runinator_models::operating_profile::ProfileTransitionState::Requested
+                | runinator_models::operating_profile::ProfileTransitionState::Preflight
+                | runinator_models::operating_profile::ProfileTransitionState::Draining
+                | runinator_models::operating_profile::ProfileTransitionState::ReconfiguringEdge
+        ) {
+            transition.state = runinator_models::operating_profile::ProfileTransitionState::Failed;
+            transition.message = Some(format!(
+                "the previous transition was interrupted; {} resumed safely",
+                profile.as_str()
+            ));
+            runinator_engine::settings::save_profile_transition(pool.as_ref(), &transition).await?;
+        }
+        policy.set_transition(Some(transition));
+    }
     let (events_tx, _) = broadcast::channel::<AppEvent>(1024);
     let instance = advertisement
         .instance_id

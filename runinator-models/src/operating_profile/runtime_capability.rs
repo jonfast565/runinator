@@ -14,6 +14,16 @@ pub enum RuntimeCapability {
 }
 
 impl RuntimeCapability {
+    pub const ALL: [Self; 7] = [
+        Self::IdentityManagement,
+        Self::Organizations,
+        Self::ExecutionProfiles,
+        Self::RemoteAgents,
+        Self::ReplicaObservation,
+        Self::ReplicaScaling,
+        Self::DistributedServices,
+    ];
+
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::IdentityManagement => "identity_management",

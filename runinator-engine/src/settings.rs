@@ -24,7 +24,8 @@ use runinator_models::{
     errors::SendableError,
     licensing::{LICENSE_INSTALLATION_ID_NAME, LICENSE_SETTINGS_SCOPE, LICENSE_TOKEN_NAME},
     operating_profile::{
-        OPERATING_PROFILE_NAME, OPERATING_PROFILE_SCOPE, OperatingProfile, OperatingProfileState,
+        OPERATING_PROFILE_NAME, OPERATING_PROFILE_SCOPE, OPERATING_PROFILE_TRANSITION_NAME,
+        OperatingProfile, OperatingProfileState, ProfileTransition,
     },
     server_settings::{SERVER_SETTINGS_NAME, SERVER_SETTINGS_SCOPE, ServerSettings},
     settings::{SettingBinding, SettingKind},
@@ -571,6 +572,64 @@ pub async fn save_operating_profile_state<T: SettingStore>(
     )
     .await?;
     Ok(state)
+}
+
+/// Load the last durable profile transition, including terminal outcomes.
+pub async fn load_profile_transition<T: SettingStore>(
+    db: &T,
+) -> Result<Option<ProfileTransition>, SendableError> {
+    let records = db.list_stored_settings(None).await?;
+    let Some(record) = records.iter().find(|record| {
+        record.kind == SettingKind::Config
+            && record.scope == OPERATING_PROFILE_SCOPE
+            && record.name == OPERATING_PROFILE_TRANSITION_NAME
+    }) else {
+        return Ok(None);
+    };
+    let plaintext = settings_cipher()
+        .try_decrypt(&record.value)
+        .ok_or_else(|| {
+            Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "profile transition could not be decrypted",
+            )) as SendableError
+        })?;
+    serde_json::from_value(decode_config_value(&plaintext).into())
+        .map(Some)
+        .map_err(|error| Box::new(error) as SendableError)
+}
+
+/// Persist transition progress so a restart can safely recover the profile boundary.
+pub async fn save_profile_transition<T: SettingStore>(
+    db: &T,
+    transition: &ProfileTransition,
+) -> Result<(), SendableError> {
+    let value = Value::from(
+        serde_json::to_value(transition).map_err(|error| Box::new(error) as SendableError)?,
+    );
+    let bytes = validate_and_encode(
+        SettingKind::Config,
+        OPERATING_PROFILE_SCOPE,
+        OPERATING_PROFILE_TRANSITION_NAME,
+        &value,
+        None,
+        None,
+    )
+    .map_err(|message| {
+        Box::new(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            message,
+        )) as SendableError
+    })?;
+    db.upsert_setting(
+        None,
+        SettingKind::Config,
+        OPERATING_PROFILE_SCOPE.into(),
+        OPERATING_PROFILE_TRANSITION_NAME.into(),
+        settings_cipher().encrypt(&bytes),
+        Utc::now().timestamp(),
+    )
+    .await
 }
 
 /// Load or create the stable installation identity used to bind commercial licenses.

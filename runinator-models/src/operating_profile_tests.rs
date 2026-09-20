@@ -36,3 +36,27 @@ fn paid_profiles_declare_their_minimum_license_tier() {
         Some(LicenseTier::Enterprise)
     );
 }
+
+#[test]
+fn public_profiles_resolve_to_explicit_runtime_dimensions() {
+    assert_eq!(
+        OperatingProfile::Personal.topology(),
+        RuntimeTopology::Embedded
+    );
+    assert_eq!(
+        OperatingProfile::Personal.access_mode(),
+        AccessMode::LocalOwner
+    );
+    assert_eq!(
+        OperatingProfile::Personal.network_exposure(),
+        NetworkExposure::LocalOnly
+    );
+    assert_eq!(
+        OperatingProfile::Team.topology(),
+        RuntimeTopology::SingleNode
+    );
+    assert_eq!(
+        OperatingProfile::Distributed.topology(),
+        RuntimeTopology::Distributed
+    );
+}

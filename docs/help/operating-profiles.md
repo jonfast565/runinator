@@ -1,14 +1,16 @@
 # Operating profiles
 
-Runinator uses one codebase and three explicit operating profiles. The active profile is available
-from `GET /system/profile`. Personal and Team are runtime-switchable boundaries in the standalone
-process; Distributed is a deployment topology selected at startup.
+Runinator uses one engine and three product-facing operating profiles. Internally, each profile
+resolves to explicit topology, access-mode, network-exposure, capability, and entitlement policy.
+The active and effective policy is available from `GET /system/profile`. Personal and Team are
+runtime-switchable boundaries in the standalone process; Distributed is a deployment topology
+selected at startup.
 
 ## Personal
 
 Personal is the default for `runinator-standalone`. It is the smallest useful agentic harness:
 
-- one standalone process, SQLite by default, and loopback-only HTTP;
+- one standalone process, SQLite by default, and local-only HTTP admission;
 - no sign-in, organizations, users, teams, permissions, replicas, remote agents, or execution
   profiles;
 - local machine execution through the embedded worker and desktop agent, without requiring Docker;
@@ -62,10 +64,32 @@ it with `DELETE /system/profile/transitions`. A successful switch revokes collab
 but retains users, organizations, credentials, and other collaborative data as dormant records for
 a later Team reactivation.
 
-Personal is enforced as loopback-only by the live product-boundary middleware, and authentication
-is disabled there. Runtime switches therefore do not require restarting the engine or rebuilding
-the router. Distributed cannot be entered or left through the runtime transition API.
+Before changing modes, `GET /system/profile/transitions/preflight?target=personal|team` reports
+active work and retained collaborative resources. Transition checkpoints are durable. If the
+process stops mid-transition, startup records the interrupted operation as failed and resumes the
+last committed profile with admissions enabled.
+
+Personal is enforced fail-closed using peer connection metadata, and authentication is disabled
+there. Capability guards are attached to route families through typed metadata rather than URL
+prefix inference; the same capability vocabulary drives API discovery and client navigation.
+Runtime switches do not restart the engine or rebuild the router. Distributed cannot be entered or
+left through the runtime transition API.
 
 The profiles deliberately share the workflow engine, durable state machine, providers, mission
 model, APIs, and clients. They differ only at deployment and audience boundaries, keeping Personal
 small without forking the product.
+
+The standalone crate's default build now includes SQLite only. PostgreSQL and MariaDB remain
+explicit optional features; selecting either does not change the operating-profile contract.
+
+## Control-center experience
+
+Personal presents the agent harness as Tasks, Runs, Approvals, and Connections, with the workflow
+and infrastructure vocabulary available under Advanced. A first-task guide leads into the existing
+recipe builder instead of introducing another durable task model. The recipe, pipeline, schedule,
+and run remain the source of truth.
+
+Shared-mode activation validates license and administrator readiness before it is offered. Returning
+to local mode shows a preflight summary and live drain progress. License files can be imported from
+the Command Center, while raw token entry remains an advanced offline path. Grace, restricted,
+missing, and invalid licenses appear as persistent actionable banners.

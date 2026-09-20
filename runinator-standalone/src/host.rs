@@ -37,7 +37,9 @@ pub async fn run(
 ) -> Result<(), SendableError> {
     let backend = DatabaseBackend::from_str(&config.database, true)
         .map_err(|error| -> SendableError { error.into() })?;
+    #[allow(unused_variables)]
     let sqlite = prepare_sqlite_path(config.sqlite_path.clone()).await?;
+    #[allow(unused_variables)]
     let url = match backend {
         DatabaseBackend::Sqlite => String::new(),
         DatabaseBackend::Postgres | DatabaseBackend::Mariadb => {

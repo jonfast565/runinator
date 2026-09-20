@@ -1,4 +1,5 @@
 import { defaultApi, type AuthApi } from "../api/ports/auth";
+import type * as Api from "../api/commandCenterApi";
 import type { LoginResult, OperatingProfile, RuntimeCapability } from "../api/commandCenterApi";
 import { type Action, type JsonRecord } from "../domain/models";
 import { getPlatformAdapterOptional } from "../platform";
@@ -12,6 +13,7 @@ const REFRESH_KEY = "runinator.auth.refresh";
 export interface AuthState {
   operatingProfile: OperatingProfile;
   capabilities: RuntimeCapability[];
+  systemProfile: Api.SystemProfileResponse | null;
   required: boolean;
   authenticated: boolean;
   ready: boolean;
@@ -99,6 +101,7 @@ export function createAuthService(api: AuthApi = defaultApi) {
       "replica_scaling",
       "distributed_services",
     ],
+    systemProfile: null,
     required: false,
     authenticated: false,
     ready: false,
@@ -249,6 +252,17 @@ export function createAuthService(api: AuthApi = defaultApi) {
     return refreshCurrentSession();
   });
 
+  async function refreshSystemProfile() {
+    const system = await api.fetchSystemProfile();
+    store.setState((state) => ({
+      ...state,
+      operatingProfile: system.profile,
+      capabilities: [...system.capabilities],
+      systemProfile: system,
+    }));
+    return system;
+  }
+
   return {
     ...store,
     resetForTests() {
@@ -268,16 +282,12 @@ export function createAuthService(api: AuthApi = defaultApi) {
         effectiveActions: [],
         error: "",
         accessTokenRevision: 0,
+        systemProfile: null,
       }));
     },
     async init() {
       try {
-        const system = await api.fetchSystemProfile();
-        store.setState((state) => ({
-          ...state,
-          operatingProfile: system.profile,
-          capabilities: [...system.capabilities],
-        }));
+        await refreshSystemProfile();
       } catch {
         // Older servers expose the complete legacy surface.
       }
@@ -320,6 +330,7 @@ export function createAuthService(api: AuthApi = defaultApi) {
 
       store.setState((state) => ({ ...state, ready: true }));
     },
+    refreshSystemProfile,
     async signIn(username: string, password: string): Promise<boolean> {
       store.setState((state) => ({ ...state, error: "" }));
 

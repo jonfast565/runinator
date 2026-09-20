@@ -4,6 +4,7 @@ pub const API_PROVIDERS: &str = "/providers";
 pub const API_AUTH_CONFIG: &str = "/auth/config";
 pub const API_SYSTEM_PROFILE: &str = "/system/profile";
 pub const API_SYSTEM_PROFILE_TRANSITIONS: &str = "/system/profile/transitions";
+pub const API_SYSTEM_PROFILE_TRANSITION_PREFLIGHT: &str = "/system/profile/transitions/preflight";
 pub const API_SYSTEM_LICENSE: &str = "/system/license";
 pub const API_SYSTEM_LICENSE_INSTALLATION: &str = "/system/license/installation";
 pub const API_AUTH_LOGIN: &str = "/auth/login";

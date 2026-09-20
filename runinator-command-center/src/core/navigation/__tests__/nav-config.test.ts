@@ -72,7 +72,7 @@ describe("visibleNavSections", () => {
     });
     const tabs = labels(sections);
 
-    expect(sections[0]?.label).toBe("Harness");
+    expect(sections[0]?.label).toBe("Agent work");
     expect(sections[0]?.items.map((item) => item.tab)).toEqual([
       "Runs",
       "Missions",
@@ -84,6 +84,9 @@ describe("visibleNavSections", () => {
     expect(tabs).not.toContain("Replicas");
     expect(tabs).not.toContain("Organization");
     expect(tabs).not.toContain("Permissions");
+    expect(
+      sections.flatMap((section) => section.items).find((item) => item.tab === "Missions")?.label,
+    ).toBe("Tasks");
   });
 
   it("groups navigation by the operator's workflow", () => {

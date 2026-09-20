@@ -34,15 +34,15 @@ runinator-provider-local-files = { path = "../runinator-provider-local-files" }
 runinator-provisioner = { path = "../runinator-provisioner" }
 runinator-supervisor = { path = "../runinator-supervisor" }
 runinator-store = { path = "../runinator-store" }
-runinator-worker = { path = "../runinator-worker", default-features = false, features = ["tcp", "db-sqlite", "db-postgres", "db-mariadb"] }
+runinator-worker = { path = "../runinator-worker", default-features = false, features = ["tcp", "db-sqlite"] }
 runinator-waker = { path = "../runinator-waker", default-features = false, features = ["tcp"] }
 runinator-ws = { path = "../runinator-ws", default-features = false, features = ["http", "tcp", "ws"] }
 
 [features]
-default = ["sqlite", "postgres", "mariadb"]
+default = ["sqlite"]
 sqlite = ["runinator-database/sqlite", "runinator-db-cli/sqlite", "runinator-ws/sqlite", "runinator-provider-catalog/db-sqlite"]
-postgres = ["runinator-database/postgres", "runinator-db-cli/postgres", "runinator-ws/postgres", "runinator-provider-catalog/db-postgres"]
-mariadb = ["runinator-database/mariadb", "runinator-db-cli/mariadb", "runinator-ws/mariadb", "runinator-provider-catalog/db-mariadb"]
+postgres = ["runinator-database/postgres", "runinator-db-cli/postgres", "runinator-ws/postgres", "runinator-provider-catalog/db-postgres", "runinator-worker/db-postgres"]
+mariadb = ["runinator-database/mariadb", "runinator-db-cli/mariadb", "runinator-ws/mariadb", "runinator-provider-catalog/db-mariadb", "runinator-worker/db-mariadb"]
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

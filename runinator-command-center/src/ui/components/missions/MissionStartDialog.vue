@@ -1,6 +1,6 @@
 <template>
   <Modal
-    title="New mission"
+    title="Start a task"
     description="Recipe inputs are recorded before work begins, so every phase can be audited and resumed safely."
     width="min(720px, 100%)"
     @close="emit('close')"
@@ -9,17 +9,17 @@
       <section class="mission-start-section">
         <div>
           <p class="mission-start-kicker">1 · Choose a recipe</p>
-          <h3>What should this mission do?</h3>
+          <h3>What should this task do?</h3>
         </div>
         <label class="field-label">
           <span class="flex items-center gap-1"
-            >Mission recipe
-            <HelpBubble label="About mission recipes">
+            >Task recipe
+            <HelpBubble label="About task recipes">
               {{ recipeDescription }}
             </HelpBubble></span
           >
           <select v-model="pipelineId" class="input" required autofocus>
-            <option value="" disabled>Choose a mission recipe…</option>
+            <option value="" disabled>Choose a task recipe…</option>
             <option
               v-for="pipeline in pipelines"
               :key="pipeline.id ?? ''"
@@ -38,7 +38,7 @@
             >{{ recipe.phases.length }} phase{{ recipe.phases.length === 1 ? "" : "s" }} · up to
             {{ recipe.maxEpochs }} epochs</span
           >
-          <span v-else>Reusable mission recipe</span>
+          <span v-else>Reusable task recipe</span>
         </div>
       </section>
 
@@ -134,10 +134,10 @@
         <summary>Advanced payload</summary>
         <label class="field-label mt-2">
           <span class="flex items-center gap-1"
-            >Mission reference
-            <HelpBubble label="About mission references">
-              Reusing a stable reference is treated as the same logical mission. A unique reference
-              is generated automatically.
+            >Task reference
+            <HelpBubble label="About task references">
+              Reusing a stable reference is treated as the same logical task. A unique reference is
+              generated automatically.
             </HelpBubble></span
           >
           <input
@@ -168,7 +168,7 @@
         :loading="starting"
         :disabled="!canStart"
       >
-        Start mission
+        Start task
       </Button>
     </template>
   </Modal>

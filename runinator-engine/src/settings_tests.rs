@@ -4,9 +4,42 @@ use runinator_store::DatabaseImpl;
 
 use super::{
     ServerSettingsHandle, decode_config_schema, decode_config_value, decode_secret,
-    load_persisted_server_settings, load_server_settings, save_server_settings,
-    validate_and_encode, validate_and_encode_with_expiry,
+    load_persisted_server_settings, load_profile_transition, load_server_settings,
+    save_profile_transition, save_server_settings, validate_and_encode,
+    validate_and_encode_with_expiry,
 };
+
+#[tokio::test]
+async fn profile_transition_round_trips_as_durable_control_state() {
+    use runinator_models::operating_profile::{
+        OperatingProfile, ProfileTransition, ProfileTransitionState,
+    };
+
+    let path = std::env::temp_dir().join(format!(
+        "runinator-profile-transition-{}.db",
+        uuid::Uuid::new_v4()
+    ));
+    let db = runinator_database::sqlite::SqliteDb::new(path.to_str().unwrap())
+        .await
+        .unwrap();
+    db.run_init_scripts(&Vec::new()).await.unwrap();
+    let transition = ProfileTransition {
+        id: uuid::Uuid::now_v7(),
+        source: OperatingProfile::Team,
+        target: OperatingProfile::Personal,
+        state: ProfileTransitionState::Draining,
+        started_at: chrono::Utc::now(),
+        blocker_count: 2,
+        message: Some("waiting for current work".into()),
+    };
+
+    assert!(load_profile_transition(&db).await.unwrap().is_none());
+    save_profile_transition(&db, &transition).await.unwrap();
+    assert_eq!(
+        load_profile_transition(&db).await.unwrap(),
+        Some(transition)
+    );
+}
 
 // the schema pinned in a config slot's stored bytes, mirroring how the handler reuses it on a
 // value-only update.

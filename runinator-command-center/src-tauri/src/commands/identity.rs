@@ -32,6 +32,18 @@ pub async fn transition_operating_profile(
 }
 
 #[tauri::command]
+pub async fn preflight_operating_profile(
+    state: State<'_, CommandCenterState>,
+    target: String,
+) -> CommandResult<Value> {
+    get_json(
+        &state,
+        &format!("system/profile/transitions/preflight?target={target}"),
+    )
+    .await
+}
+
+#[tauri::command]
 pub async fn cancel_profile_transition(
     state: State<'_, CommandCenterState>,
 ) -> CommandResult<Value> {

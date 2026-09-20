@@ -69,9 +69,9 @@ export const navSections: NavSection[] = [
       },
       {
         tab: "Missions",
-        label: "Missions",
+        label: "Tasks",
         icon: "branch",
-        description: "Start and guide bounded AI coding or research/report missions.",
+        description: "Start, schedule, and guide reliable agent tasks.",
       },
       {
         tab: "Approvals",
@@ -354,7 +354,7 @@ export function visibleNavSections(options: {
     ]);
     const all = available.flatMap((section) => section.items);
     return [
-      { label: "Harness", items: all.filter((item) => primary.has(item.tab)) },
+      { label: "Agent work", items: all.filter((item) => primary.has(item.tab)) },
       { label: "Advanced", items: all.filter((item) => !primary.has(item.tab)) },
     ].filter((section) => section.items.length > 0);
   }

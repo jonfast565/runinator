@@ -37,8 +37,10 @@ use crate::models::{ApiError, ApiResponse};
 use crate::overload::{OverloadConfig, apply_overload_protection};
 use crate::rate_limit::{RateLimitConfig, RateLimiter, rate_limit_middleware};
 use crate::{openapi, websocket};
+use runinator_models::operating_profile::RuntimeCapability;
 use runinator_ws_middleware::{
-    LicenseLimitState, license_limit_middleware, product_boundary_middleware,
+    CapabilityGuardState, LicenseLimitState, capability_guard_middleware, license_limit_middleware,
+    product_boundary_middleware,
 };
 
 /// Browser origins allowed to call the API directly by default.
@@ -169,14 +171,46 @@ pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Rou
             pool.clone(),
             license_verifier,
         ))
-        .merge(auth::identity_routes(pool.clone()))
-        .merge(authz::routes(pool.clone()))
-        .merge(orgs::routes(pool.clone()))
-        .merge(billing::routes(pool.clone()))
-        .merge(execution_profiles::routes(pool.clone()))
-        .merge(agents::routes(pool.clone()))
-        .merge(replicas::routes(pool.clone()))
-        .merge(provisioning::routes());
+        .merge(capability_routes(
+            auth::identity_routes(pool.clone()),
+            policy.clone(),
+            RuntimeCapability::IdentityManagement,
+        ))
+        .merge(capability_routes(
+            authz::routes(pool.clone()),
+            policy.clone(),
+            RuntimeCapability::IdentityManagement,
+        ))
+        .merge(capability_routes(
+            orgs::routes(pool.clone()),
+            policy.clone(),
+            RuntimeCapability::Organizations,
+        ))
+        .merge(capability_routes(
+            billing::routes(pool.clone()),
+            policy.clone(),
+            RuntimeCapability::Organizations,
+        ))
+        .merge(capability_routes(
+            execution_profiles::routes(pool.clone()),
+            policy.clone(),
+            RuntimeCapability::ExecutionProfiles,
+        ))
+        .merge(capability_routes(
+            agents::routes(pool.clone()),
+            policy.clone(),
+            RuntimeCapability::RemoteAgents,
+        ))
+        .merge(capability_routes(
+            replicas::routes(pool.clone()),
+            policy.clone(),
+            RuntimeCapability::ReplicaObservation,
+        ))
+        .merge(capability_routes(
+            provisioning::routes(),
+            policy.clone(),
+            RuntimeCapability::ReplicaScaling,
+        ));
 
     let router = router
         .layer(Extension(events))
@@ -246,6 +280,17 @@ pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Rou
         // outermost layer: open a request span parented to any inbound w3c trace context so logs and
         // otel spans for this request continue the caller's distributed trace.
         .layer(axum::middleware::from_fn(trace_propagation_middleware))
+}
+
+fn capability_routes(
+    router: Router,
+    policy: Arc<runinator_ws_middleware::RuntimePolicy>,
+    capability: RuntimeCapability,
+) -> Router {
+    router.route_layer(from_fn_with_state(
+        CapabilityGuardState { policy, capability },
+        capability_guard_middleware,
+    ))
 }
 
 async fn retry_after_backpressure(

@@ -88,4 +88,4 @@ members = [
 ]
 
 [workspace.package]
-version = "0.43.784"
+version = "0.44.785"

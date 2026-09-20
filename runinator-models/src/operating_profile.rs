@@ -6,9 +6,20 @@ use serde::{Deserialize, Serialize};
 
 pub const OPERATING_PROFILE_SCOPE: &str = "server";
 pub const OPERATING_PROFILE_NAME: &str = "operating_profile";
+pub const OPERATING_PROFILE_TRANSITION_NAME: &str = "operating_profile_transition";
 
 mod runtime_capability;
 pub use runtime_capability::RuntimeCapability;
+mod runtime_topology;
+pub use runtime_topology::RuntimeTopology;
+mod access_mode;
+pub use access_mode::AccessMode;
+mod network_exposure;
+pub use network_exposure::NetworkExposure;
+mod capability_availability;
+pub use capability_availability::CapabilityAvailability;
+mod capability_state;
+pub use capability_state::CapabilityState;
 
 mod system_profile_response;
 pub use system_profile_response::SystemProfileResponse;
@@ -19,6 +30,10 @@ mod profile_transition_request;
 pub use profile_transition_request::ProfileTransitionRequest;
 mod profile_transition_state;
 pub use profile_transition_state::ProfileTransitionState;
+mod profile_transition_preflight;
+pub use profile_transition_preflight::ProfileTransitionPreflight;
+mod profile_transition_preflight_request;
+pub use profile_transition_preflight_request::ProfileTransitionPreflightRequest;
 
 mod operating_profile_state;
 pub use operating_profile_state::OperatingProfileState;
@@ -85,6 +100,28 @@ impl OperatingProfile {
             Self::Personal => None,
             Self::Team => Some(crate::licensing::LicenseTier::Team),
             Self::Distributed => Some(crate::licensing::LicenseTier::Enterprise),
+        }
+    }
+
+    pub const fn topology(self) -> RuntimeTopology {
+        match self {
+            Self::Personal => RuntimeTopology::Embedded,
+            Self::Team => RuntimeTopology::SingleNode,
+            Self::Distributed => RuntimeTopology::Distributed,
+        }
+    }
+
+    pub const fn access_mode(self) -> AccessMode {
+        match self {
+            Self::Personal => AccessMode::LocalOwner,
+            Self::Team | Self::Distributed => AccessMode::AuthenticatedMultiUser,
+        }
+    }
+
+    pub const fn network_exposure(self) -> NetworkExposure {
+        match self {
+            Self::Personal => NetworkExposure::LocalOnly,
+            Self::Team | Self::Distributed => NetworkExposure::Networked,
         }
     }
 }

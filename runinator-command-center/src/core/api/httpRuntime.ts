@@ -77,6 +77,10 @@ const REGISTRY: Record<string, HttpDescriptor> = {
     path: () => "system/profile/transitions",
     body: (args) => arg(args, "request"),
   },
+  preflight_operating_profile: {
+    method: "GET",
+    path: (args) => `system/profile/transitions/preflight?target=${escape(arg(args, "target"))}`,
+  },
   cancel_profile_transition: {
     method: "DELETE",
     path: () => "system/profile/transitions",

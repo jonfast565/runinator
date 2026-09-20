@@ -3,10 +3,14 @@ use runinator_models::{
         API_AUTH_CONFIG, API_AUTH_LOGIN, API_AUTH_LOGOUT, API_AUTH_REFRESH, API_AUTH_SWITCH_ORG,
         API_AUTH_SWITCH_PLATFORM, API_SYSTEM_LICENSE, API_SYSTEM_LICENSE_INSTALLATION,
         API_SYSTEM_PROFILE, API_SYSTEM_PROFILE_TRANSITIONS,
+        API_SYSTEM_PROFILE_TRANSITION_PREFLIGHT,
     },
     auth::{AuthConfigResponse, LoginRequest, LoginResponse, RefreshRequest},
     licensing::LicenseStatus,
-    operating_profile::{ProfileTransition, ProfileTransitionRequest, SystemProfileResponse},
+    operating_profile::{
+        OperatingProfile, ProfileTransition, ProfileTransitionPreflight, ProfileTransitionRequest,
+        SystemProfileResponse,
+    },
     orgs::{OrgContextResponse, PlatformContextResponse, SwitchOrgRequest},
     web::TaskResponse,
 };
@@ -65,6 +69,19 @@ where
     ) -> Result<serde_json::Value> {
         let url = self.build_url(API_SYSTEM_PROFILE_TRANSITIONS).await?;
         let response = self.http_post(url.clone()).json(request).send().await?;
+        let response = Self::handle_response(url, response).await?;
+        Ok(response.json().await?)
+    }
+
+    pub async fn preflight_operating_profile(
+        &self,
+        target: OperatingProfile,
+    ) -> Result<ProfileTransitionPreflight> {
+        let mut url = self
+            .build_url(API_SYSTEM_PROFILE_TRANSITION_PREFLIGHT)
+            .await?;
+        url.query_pairs_mut().append_pair("target", target.as_str());
+        let response = self.http_get(url.clone()).send().await?;
         let response = Self::handle_response(url, response).await?;
         Ok(response.json().await?)
     }

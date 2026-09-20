@@ -1039,20 +1039,7 @@ impl State {
                     ))
                     .unwrap_or_else(|| "not attached".into())
             ),
-            format!(
-                "operating profile: {} · license: {:?}{}",
-                self.system_profile
-                    .as_ref()
-                    .map_or("unknown", |profile| profile.profile.as_str()),
-                self.system_profile.as_ref().map_or(
-                    runinator_models::licensing::LicenseState::Invalid,
-                    |profile| profile.license_state
-                ),
-                self.system_profile
-                    .as_ref()
-                    .filter(|profile| profile.admissions_paused)
-                    .map_or("", |_| " · draining")
-            ),
+            self.profile_summary(),
             format!(
                 "filter: {}",
                 if self.query.is_empty() {
@@ -1065,6 +1052,41 @@ impl State {
         .into_iter()
         .map(Line::raw)
         .collect()
+    }
+
+    fn profile_summary(&self) -> String {
+        let Some(profile) = &self.system_profile else {
+            return "mode: unavailable".into();
+        };
+        let mode = match profile.profile {
+            runinator_models::operating_profile::OperatingProfile::Personal => "local",
+            runinator_models::operating_profile::OperatingProfile::Team => "shared",
+            runinator_models::operating_profile::OperatingProfile::Distributed => "distributed",
+        };
+        let license = match profile.license_state {
+            runinator_models::licensing::LicenseState::NotRequired => "license not required",
+            runinator_models::licensing::LicenseState::Valid => "license valid",
+            runinator_models::licensing::LicenseState::Grace => "license grace period",
+            runinator_models::licensing::LicenseState::Restricted => "license restricted",
+            runinator_models::licensing::LicenseState::Missing => "license missing",
+            runinator_models::licensing::LicenseState::Invalid => "license invalid",
+        };
+        let progress =
+            profile
+                .transition
+                .as_ref()
+                .map_or("", |transition| {
+                    match transition.state {
+                runinator_models::operating_profile::ProfileTransitionState::Draining => {
+                    " · finishing current work"
+                }
+                runinator_models::operating_profile::ProfileTransitionState::ReconfiguringEdge => {
+                    " · securing local access"
+                }
+                _ => "",
+            }
+                });
+        format!("mode: {mode} · {license}{progress}")
     }
 
     pub(super) fn organization_label(&self) -> String {
