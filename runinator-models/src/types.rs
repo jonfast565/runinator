@@ -137,19 +137,9 @@ impl RuninatorType {
         }
     }
 
-    pub fn open_structure(
-        fields: impl IntoIterator<Item = (impl Into<String>, RuninatorType)>,
-        additional: RuninatorType,
-    ) -> Self {
-        Self::Struct {
-            fields: fields
-                .into_iter()
-                .map(|(key, value)| (key.into(), RuninatorField::required(value)))
-                .collect(),
-            additional: Some(Box::new(additional)),
-        }
-    }
-
+    /// a structure whose declared fields keep their own optionality while any other key is
+    /// accepted at `additional`. `open_structure` makes every declared field required, which is
+    /// wrong for a result set where each field is optional.
     pub fn open_typed_structure(
         fields: impl IntoIterator<Item = (impl Into<String>, RuninatorField)>,
         additional: RuninatorType,
@@ -158,6 +148,19 @@ impl RuninatorType {
             fields: fields
                 .into_iter()
                 .map(|(key, field)| (key.into(), field))
+                .collect(),
+            additional: Some(Box::new(additional)),
+        }
+    }
+
+    pub fn open_structure(
+        fields: impl IntoIterator<Item = (impl Into<String>, RuninatorType)>,
+        additional: RuninatorType,
+    ) -> Self {
+        Self::Struct {
+            fields: fields
+                .into_iter()
+                .map(|(key, value)| (key.into(), RuninatorField::required(value)))
                 .collect(),
             additional: Some(Box::new(additional)),
         }

@@ -25,6 +25,12 @@ pub struct ActionMetadata {
     pub authentication: Option<ActionAuthenticationMetadata>,
     /// Credential scopes required when this action uses an execution profile.
     pub credential_scopes: Vec<String>,
+    /// whether the declared results describe the whole output or only the part worth naming.
+    /// an action that passes a third party body through cannot enumerate its keys, and the
+    /// service it wraps adds new ones without warning. defaults to false so a provider that
+    /// fully describes its output keeps the closed check.
+    #[serde(default)]
+    pub open_results: bool,
 }
 
 impl ActionMetadata {
@@ -39,6 +45,7 @@ impl ActionMetadata {
             agent: None,
             authentication: None,
             credential_scopes: Vec::new(),
+            open_results: false,
         }
     }
 
@@ -49,6 +56,13 @@ impl ActionMetadata {
 
     pub fn with_results(mut self, results: Vec<ResultMetadata>) -> Self {
         self.results = results;
+        self
+    }
+
+    /// accept output keys beyond the declared results. use it when the action returns a body it
+    /// does not own, so a new field upstream cannot fail the action.
+    pub fn with_open_results(mut self) -> Self {
+        self.open_results = true;
         self
     }
 
@@ -95,12 +109,16 @@ impl ActionMetadata {
 
     /// the typed result environment for this action.
     pub fn results_type(&self) -> RuninatorType {
-        RuninatorType::typed_structure(self.results.iter().map(|result| {
+        let fields = self.results.iter().map(|result| {
             (
                 result.name.clone(),
                 RuninatorField::optional(result.ty.clone()),
             )
-        }))
+        });
+        if self.open_results {
+            return RuninatorType::open_typed_structure(fields, RuninatorType::Any);
+        }
+        RuninatorType::typed_structure(fields)
     }
 
     /// mark this function as pure (reducer-evaluable in-process).

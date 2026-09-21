@@ -48,6 +48,7 @@ impl Provider for JiraProvider {
                         ParameterMetadata::required("jql", RuninatorType::String),
                     ])
                     .with_results(jira_results())
+                    .with_open_results()
                     .with_delivery_semantics(DeliverySemantics::Idempotent),
                 ActionMetadata::new("fetch", "Fetch a single Jira issue by key")
                     .with_parameters(vec![
@@ -57,6 +58,7 @@ impl Provider for JiraProvider {
                         issue_key_param(),
                     ])
                     .with_results(jira_results())
+                    .with_open_results()
                     .with_delivery_semantics(DeliverySemantics::Idempotent),
                 ActionMetadata::new("comment", "Add a comment to a Jira issue")
                     .with_parameters(vec![
@@ -66,7 +68,8 @@ impl Provider for JiraProvider {
                         issue_key_param(),
                         ParameterMetadata::required("body", RuninatorType::String),
                     ])
-                    .with_results(jira_results()),
+                    .with_results(jira_results())
+                    .with_open_results(),
                 ActionMetadata::new(
                     "ensure_comment",
                     "Ensure a provenance-marked comment exists on a Jira issue",
@@ -112,7 +115,8 @@ impl Provider for JiraProvider {
                         issue_key_param(),
                         ParameterMetadata::required("transition_id", RuninatorType::String),
                     ])
-                    .with_results(jira_results()),
+                    .with_results(jira_results())
+                    .with_open_results(),
                 ActionMetadata::new(
                     "ensure_transition",
                     "Transition a Jira issue only when it has not reached the target status",
@@ -150,6 +154,7 @@ impl Provider for JiraProvider {
                         issue_key_param(),
                     ])
                     .with_results(jira_results())
+                    .with_open_results()
                     .with_delivery_semantics(DeliverySemantics::Idempotent),
                 ];
                 for action in &mut actions {

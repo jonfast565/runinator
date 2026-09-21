@@ -58,6 +58,8 @@ impl FunctionCatalogEntry {
             agent: None,
             authentication: None,
             credential_scopes: Vec::new(),
+            // a packaged function declares its own output type, so the closed check applies
+            open_results: false,
         }
     }
 

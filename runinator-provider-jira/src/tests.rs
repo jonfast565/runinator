@@ -180,3 +180,43 @@ fn metadata_advertises_orchestration_safe_actions() {
         assert_eq!(action.delivery_semantics, DeliverySemantics::AtLeastOnce);
     }
 }
+
+#[test]
+fn a_body_jira_returns_validates_even_when_it_carries_undeclared_keys() {
+    // `fetch` hands back the jira issue itself rather than nesting it under `response`, so its
+    // top level is whatever jira sends: `expand`, `id` and `self` sit beside `key` and `fields`,
+    // and an expanded read adds more. the worker validates output against `results_type`, so a
+    // closed struct failed the action on a key nobody chose to return.
+    let provider = JiraProvider;
+    let metadata = provider.metadata();
+    let fetch = metadata
+        .actions
+        .iter()
+        .find(|action| action.function_name == "fetch")
+        .expect("fetch action is advertised");
+    assert!(fetch.open_results);
+
+    let issue = json!({
+        "expand": "renderedFields,names,schema",
+        "id": "67924",
+        "self": "https://example.atlassian.net/rest/api/3/issue/67924",
+        "key": "SCORCH-12110",
+        "fields": { "summary": "a ticket", "status": { "name": "Ready for Development" } }
+    });
+    assert!(fetch.results_type().validate_value(&issue.into()).is_ok());
+
+    // an action that fully describes its output keeps the closed check
+    let ensure = metadata
+        .actions
+        .iter()
+        .find(|action| action.function_name == "ensure_transition")
+        .expect("ensure_transition action is advertised");
+    assert!(!ensure.open_results);
+    let unexpected = json!({ "changed": true, "surprise": 1 });
+    assert!(
+        ensure
+            .results_type()
+            .validate_value(&unexpected.into())
+            .is_err()
+    );
+}
