@@ -1097,9 +1097,11 @@ fn github_metadata() -> AdapterKindMetadata {
         polling_secret_fields: vec![field(
             "access_token",
             RuninatorType::String,
+            false,
             true,
-            true,
-            "GitHub API token supplied to the GitHub CLI for this adapter.",
+            "GitHub API token supplied to the GitHub CLI for this adapter. Optional: with no token \
+             and no execution profile the CLI uses the gh login on the polling machine, which is \
+             how a personal deployment authenticates.",
             Value::Null,
         )],
         execution_profile_scopes: vec!["github".into()],

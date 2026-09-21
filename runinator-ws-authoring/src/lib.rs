@@ -6,6 +6,7 @@
 //! in `runinator-ws-runtime`.
 
 pub mod handlers;
+pub mod profile_normalization;
 
 // settings encoding lives in the engine. Handler modules name the application boundary they use
 // directly so this crate does not grow another repository facade.

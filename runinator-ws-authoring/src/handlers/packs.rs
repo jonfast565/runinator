@@ -177,14 +177,38 @@ pub async fn import_pack<
         Ok(parsed) => parsed,
         Err(err) => return bad_request(format!("invalid pack zip: {err}")),
     };
-    let settings_section = contents.settings.as_ref();
-    if policy.profile() == OperatingProfile::Personal
-        && settings_section.is_some_and(|bundle| !bundle.execution_profiles.is_empty())
+    let mut contents = contents;
+    // a profile without the execution-profile capability cannot honour one, so drop what the pack
+    // declares and every binding that references it instead of refusing the import. one pack then
+    // targets a cluster and a personal deployment unchanged, and the actions authenticate from the
+    // machine they run on.
+    if !policy
+        .profile()
+        .supports(runinator_models::operating_profile::RuntimeCapability::ExecutionProfiles)
     {
-        return bad_request(
-            "execution profiles are unavailable in the personal operating profile; remove them from the pack or restart in team mode",
-        );
+        let declared = contents.settings.as_mut().map_or(0, |bundle| {
+            std::mem::take(&mut bundle.execution_profiles).len()
+        });
+        let bound: usize = contents
+            .workflows
+            .workflows
+            .iter_mut()
+            .map(|workflow| {
+                crate::profile_normalization::strip_unsupported_execution_profiles(
+                    policy.profile(),
+                    workflow,
+                )
+            })
+            .sum();
+        if declared > 0 || bound > 0 {
+            log::info!(
+                "{} operating profile: dropped {declared} declared execution profile(s) and {bound} binding(s) from this pack",
+                policy.profile()
+            );
+        }
     }
+    let contents = contents;
+    let settings_section = contents.settings.as_ref();
     // settings carry a nullable `org_id` all the way to the store, so a platform-scoped import is
     // representable. authorization is already the gate: `import_scope` is `ScopeRef::PLATFORM`
     // without an organization, and the SecretsWrite and CredentialsManage checks below run against

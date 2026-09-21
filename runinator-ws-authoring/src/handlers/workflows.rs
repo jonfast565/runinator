@@ -58,27 +58,6 @@ fn rexrap_boundary_error(workflow: &WorkflowDefinition) -> Option<String> {
     None
 }
 
-fn personal_profile_error(
-    profile: OperatingProfile,
-    workflow: &WorkflowDefinition,
-) -> Option<String> {
-    if profile != OperatingProfile::Personal {
-        return None;
-    }
-    let uses_profile = workflow.definition.nodes.iter().any(|node| {
-        node.action
-            .as_ref()
-            .is_some_and(|action| action.execution_profile.is_some())
-            || node
-                .compensation
-                .as_ref()
-                .is_some_and(|action| action.execution_profile.is_some())
-    });
-    uses_profile.then(|| {
-        "execution profiles are unavailable in the personal operating profile; use direct machine execution or restart in team mode".into()
-    })
-}
-
 fn publication_error(
     error: runinator_models::errors::SendableError,
 ) -> (StatusCode, Json<ApiResponse>) {
@@ -136,9 +115,12 @@ pub async fn upsert_workflow<
     if let Some(error) = rexrap_boundary_error(&workflow) {
         return bad_request(error);
     }
-    if let Some(error) = personal_profile_error(policy.profile(), &workflow) {
-        return bad_request(error);
-    }
+    // an execution-profile binding cannot resolve in a profile without that capability, so drop it
+    // rather than refuse the definition; the action then authenticates from its own machine.
+    crate::profile_normalization::strip_unsupported_execution_profiles(
+        policy.profile(),
+        &mut workflow,
+    );
     if let Some(error) =
         super::adapters::ingress_scope_unreachable(host.as_ref(), &workflow.definition.metadata)
             .await
@@ -292,11 +274,12 @@ pub async fn validate_workflow<
 >(
     Extension(authoring): Extension<Arc<WorkflowAuthoring<T>>>,
     Extension(policy): Extension<Arc<runinator_ws_middleware::RuntimePolicy>>,
-    ValidatedJson(workflow): ValidatedJson<WorkflowDefinition>,
+    ValidatedJson(mut workflow): ValidatedJson<WorkflowDefinition>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    if let Some(error) = personal_profile_error(policy.profile(), &workflow) {
-        return bad_request(error);
-    }
+    crate::profile_normalization::strip_unsupported_execution_profiles(
+        policy.profile(),
+        &mut workflow,
+    );
     match authoring.validate(&workflow).await {
         Ok(workflow) => (StatusCode::OK, Json(ApiResponse::Workflow(workflow))),
         Err(err) => validation_error(err.as_ref()),
