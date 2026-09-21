@@ -302,8 +302,7 @@ fn parking_effects_yield_resume_and_restart_stably() {
             max_events: Some(1),
         },
         WorkflowEffectRequest::ChildRun {
-            workflow_id: Some(Uuid::nil()),
-            workflow_name: None,
+            workflow_id: Uuid::nil(),
             workflow_revision: None,
             workflow_revision_digest: None,
             input: Value::Null,

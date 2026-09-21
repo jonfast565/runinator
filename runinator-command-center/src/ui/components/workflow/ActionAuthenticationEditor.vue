@@ -248,7 +248,13 @@ function setProfile(id: string): void {
   const profile = profiles.profiles.find((candidate) => candidate.id === id);
   emit("update:modelValue", {
     ...actionObject.value,
-    execution_profile: { id, name: profile?.name ?? "execution-profile" },
+    execution_profile: {
+      reference: {
+        kind: "execution_profile",
+        id,
+        authored_path: { key: profile?.name ?? "execution-profile" },
+      },
+    },
   });
 }
 

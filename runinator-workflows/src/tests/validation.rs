@@ -192,21 +192,25 @@ fn accepts_node_output_ref_to_approval_node() {
 }
 
 #[test]
-fn validates_subflow_target_by_id_or_name() {
-    let named = workflow(runinator_models::json!({
+fn validates_only_canonical_subflow_targets() {
+    let target_id = uuid::Uuid::now_v7();
+    let canonical = workflow(runinator_models::json!({
         "start": "start",
         "nodes": [
             { "id": "start", "kind": "start", "transitions": { "next": { "$node": "spawn" } } },
             {
                 "id": "spawn",
                 "kind": "subflow",
-                "subflow": { "workflow_name": "Ticket Work", "type": "fire_and_forget" },
+                "subflow": {
+                    "target": { "kind": "workflow", "id": target_id },
+                    "type": "fire_and_forget"
+                },
                 "transitions": { "on_success": { "$node": "done" } }
             },
             { "id": "done", "kind": "end" }
         ]
     }));
-    validate_workflow(&named).expect("named subflow target validates");
+    validate_workflow(&canonical).expect("canonical subflow target validates");
 
     let missing = workflow(runinator_models::json!({
         "start": "start",

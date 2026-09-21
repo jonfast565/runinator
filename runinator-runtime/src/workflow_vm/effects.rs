@@ -130,7 +130,6 @@ pub(super) fn resolve_effect_request(
         },
         WorkflowEffectRequest::ChildRun {
             workflow_id,
-            workflow_name,
             workflow_revision,
             workflow_revision_digest,
             input,
@@ -139,7 +138,6 @@ pub(super) fn resolve_effect_request(
             run_name,
         } => WorkflowEffectRequest::ChildRun {
             workflow_id,
-            workflow_name,
             workflow_revision,
             workflow_revision_digest,
             input: resolve(input)?,

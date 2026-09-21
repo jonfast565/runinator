@@ -261,7 +261,6 @@ fn vm_node(id: &str, kind: WorkflowNodeKind, next: Option<&str>) -> WorkflowNode
         retry: Default::default(),
         timeout_seconds: None,
         max_iterations: None,
-        subflow_id: None,
         subflow: Default::default(),
         reentry: Default::default(),
         compensation: None,

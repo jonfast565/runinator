@@ -224,7 +224,6 @@ async fn execute<T: RuntimeStore + WorkflowVmStore + DefinitionStore>(
         ),
         WorkflowEffectRequest::ChildRun {
             workflow_id,
-            workflow_name,
             workflow_revision,
             workflow_revision_digest,
             input,
@@ -237,7 +236,6 @@ async fn execute<T: RuntimeStore + WorkflowVmStore + DefinitionStore>(
                 command,
                 ChildRunRequest {
                     workflow_id: *workflow_id,
-                    workflow_name: workflow_name.as_deref(),
                     workflow_revision: *workflow_revision,
                     workflow_revision_digest: workflow_revision_digest.as_deref(),
                     input: input.clone(),
@@ -777,8 +775,7 @@ async fn execute_condition_gate<T: RuntimeStore + WorkflowVmStore>(
     }
 }
 struct ChildRunRequest<'a> {
-    workflow_id: Option<uuid::Uuid>,
-    workflow_name: Option<&'a str>,
+    workflow_id: uuid::Uuid,
     workflow_revision: Option<i64>,
     workflow_revision_digest: Option<&'a str>,
     input: runinator_models::value::Value,
@@ -793,19 +790,23 @@ async fn execute_child_run<T: RuntimeStore + WorkflowVmStore + DefinitionStore>(
 ) -> Result<runinator_models::value::Value, runinator_models::errors::SendableError> {
     let ChildRunRequest {
         workflow_id,
-        workflow_name,
         workflow_revision,
         workflow_revision_digest,
         input,
         wait,
         run_name,
     } = request;
-    let workflow = if let (Some(id), Some(revision), Some(digest)) =
-        (workflow_id, workflow_revision, workflow_revision_digest)
+    let workflow = if let (Some(revision), Some(digest)) =
+        (workflow_revision, workflow_revision_digest)
     {
         Some(
-            crate::repository::support::fetch_workflow_revision_snapshot(db, id, revision, digest)
-                .await?,
+            crate::repository::support::fetch_workflow_revision_snapshot(
+                db,
+                workflow_id,
+                revision,
+                digest,
+            )
+            .await?,
         )
     } else if workflow_revision.is_some() || workflow_revision_digest.is_some() {
         return Err(std::io::Error::new(
@@ -813,12 +814,8 @@ async fn execute_child_run<T: RuntimeStore + WorkflowVmStore + DefinitionStore>(
             "child workflow revision pins require id, revision, and digest",
         )
         .into());
-    } else if let Some(id) = workflow_id {
-        db.fetch_workflow(id).await?
-    } else if let Some(name) = workflow_name {
-        db.fetch_workflow_by_name(name.to_string()).await?
     } else {
-        None
+        db.fetch_workflow(workflow_id).await?
     }
     .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "child workflow not found"))?;
     let workflow_id = workflow.id.ok_or_else(|| {
@@ -1250,8 +1247,7 @@ mod tests {
             &db,
             &command(WorkflowEffectRequest::Timer { due_at: 0 }),
             ChildRunRequest {
-                workflow_id: first.id,
-                workflow_name: None,
+                workflow_id: first.id.unwrap(),
                 workflow_revision: Some(first_revision.revision),
                 workflow_revision_digest: Some(&first_revision.digest),
                 input: runinator_models::value::Value::Null,

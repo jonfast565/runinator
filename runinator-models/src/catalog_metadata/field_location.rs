@@ -40,4 +40,8 @@ impl FieldLocation {
     pub fn top_level(key: &str) -> Self {
         Self::new(LocationBase::TopLevel, &[key])
     }
+
+    pub fn top_level_path(path: &[&str]) -> Self {
+        Self::new(LocationBase::TopLevel, path)
+    }
 }

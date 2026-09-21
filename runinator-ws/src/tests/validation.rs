@@ -91,7 +91,7 @@ fn validation_error_response_exposes_structured_type_diagnostic() {
 }
 
 #[tokio::test]
-async fn validate_workflow_rejects_invalid_subflow_id() {
+async fn validate_workflow_rejects_invalid_subflow_target() {
     let (db, path) = test_db().await;
 
     // create a valid target workflow.
@@ -109,7 +109,7 @@ async fn validate_workflow_rejects_invalid_subflow_id() {
             {
                 "id": "subflow-node",
                 "kind": "subflow",
-                "subflow_id": Uuid::now_v7().to_string(),  // non-existent workflow id
+                "subflow": { "target": { "kind": "workflow", "id": Uuid::now_v7() } },
                 "transitions": { "next": { "$node": "end" } }
             },
             { "id": "end", "kind": "end" }
@@ -131,7 +131,7 @@ async fn validate_workflow_rejects_invalid_subflow_id() {
             {
                 "id": "subflow-node",
                 "kind": "subflow",
-                "subflow_id": target_id,
+                "subflow": { "target": { "kind": "workflow", "id": target_id } },
                 "transitions": { "next": { "$node": "end" } }
             },
             { "id": "end", "kind": "end" }

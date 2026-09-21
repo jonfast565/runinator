@@ -36,9 +36,7 @@ pub enum WorkflowValidationError {
     InvalidTimeout(String),
     #[error("WORKFLOW012 - workflow node '{0}' max_iterations must be greater than zero")]
     InvalidLoopLimit(String),
-    #[error(
-        "WORKFLOW013 - workflow node '{0}' of kind subflow requires subflow_id or subflow.workflow_name"
-    )]
+    #[error("WORKFLOW013 - workflow node '{0}' of kind subflow requires subflow.target")]
     MissingSubflowTarget(String),
     #[error(
         "WORKFLOW014 - workflow node '{0}' reentry.max_visits must be greater than zero when reentry is enabled"
@@ -161,7 +159,7 @@ pub const INVALID_LOOP_LIMIT: ErrorDescriptor = ErrorDescriptor::new(
 pub const MISSING_SUBFLOW_TARGET: ErrorDescriptor = ErrorDescriptor::new(
     "WORKFLOW013",
     "workflow.missing_subflow_target",
-    "Subflow requires subflow_id or subflow.workflow_name",
+    "Subflow requires subflow.target",
 );
 pub const INVALID_REENTRY: ErrorDescriptor = ErrorDescriptor::new(
     "WORKFLOW014",
@@ -195,7 +193,7 @@ pub const INVALID_NODE_PARAMETERS: ErrorDescriptor = ErrorDescriptor::new(
 );
 pub const INVALID_SUBFLOW_ID: ErrorDescriptor = ErrorDescriptor::new(
     "WORKFLOW020",
-    "workflow.invalid_subflow_id",
+    "workflow.invalid_subflow_target",
     "References a non-existent workflow id",
 );
 pub const TYPE_ERROR: ErrorDescriptor = ErrorDescriptor::new(

@@ -192,7 +192,7 @@ pub async fn workflow_contract_impact<T: DefinitionStore + RuntimeStore>(
             continue;
         };
         for node in &workflow.definition.nodes {
-            if node.subflow.target_workflow_id().or(node.subflow_id) != Some(id) {
+            if node.subflow.target_workflow_id() != Some(id) {
                 continue;
             }
 
@@ -410,24 +410,15 @@ async fn validate_workflow_subflows<T: RuntimeStore + DefinitionStore>(
                 node.id, reference.kind
             )));
         }
-        let subflow_id = node.subflow.target_workflow_id().or(node.subflow_id);
-        if let (Some(reference), Some(legacy_id)) = (&node.subflow.target, node.subflow_id)
-            && reference.id != legacy_id
+        if let Some(target_id) = node.subflow.target_workflow_id()
+            && !target_id.is_nil()
+            && !known_subflows.contains(&target_id)
         {
-            return Err(runinator_runtime::errors::SUBFLOW_INVALID_ID.error(format!(
-                "node '{}' has conflicting subflow ids {} and {legacy_id}",
-                node.id, reference.id
-            )));
-        }
-        if let Some(subflow_id) = subflow_id
-            && !subflow_id.is_nil()
-            && !known_subflows.contains(&subflow_id)
-        {
-            match db.fetch_workflow(subflow_id).await {
+            match db.fetch_workflow(target_id).await {
                 Ok(Some(_)) => {} // workflow exists, validation passes
                 _ => {
                     return Err(runinator_runtime::errors::SUBFLOW_INVALID_ID.error(format!(
-                        "node '{}' references non-existent workflow with id {subflow_id}",
+                        "node '{}' references non-existent workflow with id {target_id}",
                         node.id
                     )));
                 }
@@ -1045,46 +1036,28 @@ fn prepare_workflows_against(
             if node.kind != WorkflowNodeKind::Subflow {
                 continue;
             }
-            let authored_path = node.subflow.authored_path();
-            if let Some(reference) = &mut node.subflow.target {
-                if reference.kind != ArtifactKind::Workflow {
-                    return Err(runinator_runtime::errors::SUBFLOW_INVALID_ID.error(format!(
-                        "node '{}' references a {:?}, not a workflow",
-                        node.id, reference.kind
-                    )));
-                }
-                if reference.authored_path.is_none() {
-                    reference.authored_path = authored_path;
-                }
-                if let Some(legacy_id) = node.subflow_id
-                    && legacy_id != reference.id
-                {
-                    return Err(runinator_runtime::errors::SUBFLOW_INVALID_ID.error(format!(
-                        "node '{}' has conflicting subflow ids {} and {legacy_id}",
-                        node.id, reference.id
-                    )));
-                }
-                node.subflow_id = Some(reference.id);
-                continue;
-            }
-            if let Some(id) = node.subflow_id.filter(|id| !id.is_nil()) {
-                node.subflow.target = Some(ArtifactRef::current(
-                    ArtifactKind::Workflow,
-                    id,
-                    authored_path,
-                ));
-                continue;
-            }
-            let Some(path) = authored_path else {
-                continue;
+            let Some(reference) = &mut node.subflow.target else {
+                return Err(crate::errors::IMPORT_UNKNOWN_SUBFLOW.error(format!(
+                    "workflow '{}' node '{}' has no subflow target",
+                    workflow.name, node.id
+                )));
             };
-            let target = resolve_workflow_path(&index, &path, &workflow.name)?;
-            node.subflow_id = Some(target);
-            node.subflow.target = Some(ArtifactRef::current(
-                ArtifactKind::Workflow,
-                target,
-                Some(path),
-            ));
+            if reference.kind != ArtifactKind::Workflow {
+                return Err(runinator_runtime::errors::SUBFLOW_INVALID_ID.error(format!(
+                    "node '{}' references a {:?}, not a workflow",
+                    node.id, reference.kind
+                )));
+            }
+            if !reference.id.is_nil() {
+                continue;
+            }
+            let Some(path) = reference.authored_path.clone() else {
+                return Err(crate::errors::IMPORT_UNKNOWN_SUBFLOW.error(format!(
+                    "workflow '{}' node '{}' has an unresolved subflow target without an authored path",
+                    workflow.name, node.id
+                )));
+            };
+            reference.id = resolve_workflow_path(&index, &path, &workflow.name)?;
         }
     }
     Ok(incoming)
@@ -1499,8 +1472,7 @@ pub async fn delete_workflow<T: DefinitionStore>(
     workflow_id: Uuid,
 ) -> Result<TaskResponse, SendableError> {
     // Namespace aliases are deliberately soft, but a UUID reference is not: removing its target
-    // would leave a definition that can no longer be executed. Check both the new ArtifactRef and
-    // the legacy mirror while older persisted JSON is still being lazily migrated.
+    // would leave a definition that can no longer be executed.
     let mut inbound: Vec<_> = db
         .fetch_workflows()
         .await?
@@ -1509,8 +1481,7 @@ pub async fn delete_workflow<T: DefinitionStore>(
         .filter(|workflow| {
             workflow.definition.nodes.iter().any(|node| {
                 node.kind == WorkflowNodeKind::Subflow
-                    && (node.subflow.target_workflow_id() == Some(workflow_id)
-                        || node.subflow_id == Some(workflow_id))
+                    && node.subflow.target_workflow_id() == Some(workflow_id)
             }) || workflow
                 .definition
                 .metadata

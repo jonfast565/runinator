@@ -46,7 +46,10 @@ fn workflow_namespace_and_qualified_subflow_round_trip() {
         .iter()
         .find(|n| n["kind"] == "subflow")
         .expect("subflow node");
-    assert_eq!(subflow["subflow"]["workflow_name"], "core_sdlc.ticket_work");
+    assert_eq!(
+        subflow["subflow"]["target"]["authored_path"],
+        serde_json::json!({ "namespace": "core_sdlc", "key": "ticket_work" })
+    );
     assert_round_trips(src);
 }
 
@@ -71,8 +74,8 @@ fn typed_workflow_import_resolves_an_alias_and_keeps_its_revision_selector() {
         .find(|node| node["kind"] == "subflow")
         .expect("subflow node");
     assert_eq!(
-        subflow["subflow"]["workflow_name"],
-        "acme.billing.reconcile"
+        subflow["subflow"]["target"]["authored_path"],
+        serde_json::json!({ "namespace": "acme.billing", "key": "reconcile" })
     );
     assert_eq!(subflow["subflow"]["revision"], 42);
 }

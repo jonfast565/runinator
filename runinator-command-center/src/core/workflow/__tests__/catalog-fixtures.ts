@@ -330,7 +330,7 @@ export const testNodeKindCatalog: WorkflowNodeKindMetadata[] = [
   }),
   nodeMeta("subflow", {
     kind: "subflow",
-    subflow_id: "",
+    subflow: { target: null },
     parameters: {},
     retry: { max_attempts: 1 },
     transitions: {},

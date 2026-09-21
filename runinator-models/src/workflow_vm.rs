@@ -462,10 +462,7 @@ pub enum WorkflowEffectRequest {
         max_events: Option<u64>,
     },
     ChildRun {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        workflow_id: Option<Uuid>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        workflow_name: Option<String>,
+        workflow_id: Uuid,
         /// Exact immutable target selected by an authored revision pin. Both this and its digest
         /// are carried in the durable effect receipt so a delayed dispatch cannot observe a later
         /// workflow head.

@@ -1036,8 +1036,14 @@ impl Lowerer {
         }
         let mut subflow_obj = Map::new();
         subflow_obj.insert(
-            "workflow_name".into(),
-            Value::String(subflow.workflow_name.clone()),
+            "target".into(),
+            serde_json::to_value(ArtifactRef::current(
+                ArtifactKind::Workflow,
+                uuid::Uuid::nil(),
+                Some(ArtifactPath::from_qualified(&subflow.workflow_name)),
+            ))
+            .map(Value::from)
+            .map_err(|error| RexRapError::semantic(stmt.span, error.to_string()))?,
         );
         if let Some(revision) = subflow.revision {
             subflow_obj.insert("revision".into(), Value::Number(revision.into()));

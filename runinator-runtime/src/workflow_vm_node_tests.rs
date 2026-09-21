@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 
 use runinator_models::{
+    artifacts::{ArtifactKind, ArtifactRef},
     interrupt::InterruptSource,
     invocation::{InvocationInstruction, InvocationModule, InvocationProgram},
     orchestration::GateKind,
@@ -47,7 +48,6 @@ fn node(id: &str, kind: WorkflowNodeKind, next: Option<&str>) -> WorkflowNode {
         retry: Default::default(),
         timeout_seconds: None,
         max_iterations: None,
-        subflow_id: None,
         subflow: Default::default(),
         reentry: Default::default(),
         compensation: None,
@@ -191,7 +191,11 @@ fn compiled_linear_nodes_freeze_effect_data_and_preserve_settlements() {
     }));
 
     let mut subflow = node("subflow", WorkflowNodeKind::Subflow, Some("audit"));
-    subflow.subflow_id = Some(Uuid::nil());
+    subflow.subflow.target = Some(ArtifactRef::current(
+        ArtifactKind::Workflow,
+        Uuid::nil(),
+        None,
+    ));
     subflow.subflow.subflow_type = WorkflowSubflowType::Wait;
     subflow.parameters = params(runinator_models::json!({
         "release": { "$ref": { "input": ["release"] } }
@@ -414,7 +418,7 @@ fn assert_linear_request(node_id: &str, request: &WorkflowEffectRequest) {
                 ..
             },
         ) => {
-            assert_eq!(*workflow_id, Some(Uuid::nil()));
+            assert_eq!(*workflow_id, Uuid::nil());
             assert!(*wait);
             assert_eq!(input, &runinator_models::json!({ "release": "2026.08.23" }));
         }

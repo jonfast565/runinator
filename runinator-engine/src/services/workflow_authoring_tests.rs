@@ -3,6 +3,7 @@ use std::{path::PathBuf, sync::Arc};
 use runinator_broker_core::{UiEventPublisher, in_memory::InMemoryBroker};
 use runinator_database::sqlite::SqliteDb;
 use runinator_models::{
+    artifacts::ArtifactPath,
     json,
     revisions::{RevisionAuthor, RevisionSource},
     semver::SemVer,
@@ -13,6 +14,7 @@ use runinator_models::{
 };
 use runinator_secrets::secret_cipher::SecretCipher;
 use runinator_store::{DatabaseImpl, RuntimeStore, roles::SettingStore};
+use uuid::Uuid;
 
 use super::*;
 
@@ -68,7 +70,13 @@ fn subflow_workflow(name: &str, target: &str) -> WorkflowDefinition {
                 {
                     "id": "call",
                     "kind": "subflow",
-                    "subflow": { "workflow_name": target },
+                    "subflow": {
+                        "target": {
+                            "kind": "workflow",
+                            "id": Uuid::nil(),
+                            "authored_path": ArtifactPath::from_qualified(target),
+                        }
+                    },
                     "transitions": { "next": { "$node": "end" } }
                 },
                 { "id": "end", "kind": "end" }
@@ -184,8 +192,6 @@ async fn saving_a_subflow_resolves_its_path_to_a_durable_reference() {
         reference.authored_path.as_ref().unwrap().qualified(),
         "acme.billing.reconcile"
     );
-    assert_eq!(call.subflow_id, Some(target_id));
-
     let error = service.delete(target_id).await.unwrap_err();
     assert!(error.to_string().contains("inbound durable references"));
 

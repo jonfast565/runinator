@@ -11,6 +11,7 @@ mod spreads;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
+use runinator_models::artifacts::{ArtifactKind, ArtifactPath, ArtifactRef};
 use runinator_models::orchestration::{
     IngressAction, IngressLifecycle, IngressPolicy, IngressPredicate, IngressPredicateOperator,
     IngressRoute,

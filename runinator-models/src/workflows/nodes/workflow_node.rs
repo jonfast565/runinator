@@ -26,8 +26,6 @@ pub struct WorkflowNode {
     #[serde(default)]
     pub max_iterations: Option<i64>,
     #[serde(default)]
-    pub subflow_id: Option<Uuid>,
-    #[serde(default)]
     pub subflow: WorkflowSubflow,
     #[serde(default)]
     pub reentry: WorkflowReentry,

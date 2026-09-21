@@ -1338,7 +1338,10 @@ impl<'a> Decompiler<'a> {
 
     pub(super) fn subflow_text(&self, node: &WorkflowNode) -> Result<String, RexRapError> {
         let subflow = &node.subflow;
-        let name = subflow.workflow_name.clone().unwrap_or_default();
+        let name = subflow
+            .authored_path()
+            .map(|path| path.qualified())
+            .ok_or_else(|| RexRapError::Decompile("subflow target has no authored path".into()))?;
         let imported = self.resource_alias("workflow", &name);
         let mut args = vec![imported.map(str::to_string).unwrap_or_else(|| quote(&name))];
         let base = self.indent;

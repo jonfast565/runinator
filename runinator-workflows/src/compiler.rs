@@ -620,8 +620,9 @@ fn lower_node(
             output.push(PendingInstruction::instruction(
                 WorkflowInstruction::Effect {
                     request: WorkflowEffectRequest::ChildRun {
-                        workflow_id: node.subflow.target_workflow_id().or(node.subflow_id),
-                        workflow_name: node.subflow.workflow_name.clone(),
+                        workflow_id: node.subflow.target_workflow_id().ok_or_else(|| {
+                            WorkflowValidationError::MissingSubflowTarget(node.id.clone())
+                        })?,
                         workflow_revision: revision_pin.map(|pin| pin.revision),
                         workflow_revision_digest: revision_pin.map(|pin| pin.digest.clone()),
                         input: node.parameters.clone().into(),
@@ -1870,7 +1871,11 @@ mod tests {
         .unwrap();
 
         let mut subflow = node("subflow", WorkflowNodeKind::Subflow, None);
-        subflow.subflow_id = Some(uuid::Uuid::nil());
+        subflow.subflow.target = Some(runinator_models::artifacts::ArtifactRef::current(
+            runinator_models::artifacts::ArtifactKind::Workflow,
+            uuid::Uuid::nil(),
+            None,
+        ));
         subflow.subflow.subflow_type = WorkflowSubflowType::Wait;
         subflow.parameters = serde_json::from_value(serde_json::json!({"release": "42"})).unwrap();
 
@@ -2112,7 +2117,6 @@ mod tests {
             retry: Default::default(),
             timeout_seconds: None,
             max_iterations: None,
-            subflow_id: None,
             subflow: Default::default(),
             reentry: Default::default(),
             compensation: None,

@@ -24,7 +24,7 @@ pub enum LocationBase {
     Condition,
     Action,
     Transitions,
-    /// a direct field on the node object (e.g. `max_iterations`, `subflow_id`, `timeout_seconds`).
+    /// a direct path on the node object (e.g. `max_iterations`, `subflow.target`, `timeout_seconds`).
     TopLevel,
 }
 

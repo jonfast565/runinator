@@ -23,17 +23,7 @@ impl NodeKindSpec for Subflow {
     }
 
     fn check_parameters(&self, node: &WorkflowNode) -> Result<(), WorkflowValidationError> {
-        if node
-            .subflow
-            .target_workflow_id()
-            .or(node.subflow_id)
-            .is_none()
-            && node
-                .subflow
-                .workflow_name
-                .as_ref()
-                .is_none_or(|name| name.trim().is_empty())
-        {
+        if node.subflow.target_workflow_id().is_none() {
             return Err(WorkflowValidationError::MissingSubflowTarget(
                 node.id.as_str().to_string(),
             ));
@@ -60,12 +50,12 @@ impl NodeKindSpec for Subflow {
     fn metadata(&self) -> WorkflowNodeKindMetadata {
         WorkflowNodeKindMetadata {
             fields: vec![field(
-                req("subflow_id", RuninatorType::String),
-                FieldLocation::top_level("subflow_id"),
+                req("target", RuninatorType::Any),
+                FieldLocation::top_level_path(&["subflow", "target"]),
                 Some("subflow"),
             )],
             default_template: json!({
-                "kind": "subflow", "subflow_id": null, "parameters": {},
+                "kind": "subflow", "subflow": { "target": null }, "parameters": {},
                 "retry": { "max_attempts": 1 }, "transitions": {},
             }),
             ..base(

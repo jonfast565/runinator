@@ -132,7 +132,9 @@ export function nodeSummary(node: JsonRecord, subflowNames?: Map<string, string>
   }
 
   if (kind === "subflow") {
-    const subflowId = node.subflow_id != null ? displayValue(node.subflow_id) : "";
+    const subflow = asJsonRecord(node.subflow);
+    const target = asJsonRecord(subflow.target);
+    const subflowId = typeof target.id === "string" ? target.id : "";
     return subflowNames?.get(subflowId) ?? `Workflow ${subflowId || "-"}`;
   }
 

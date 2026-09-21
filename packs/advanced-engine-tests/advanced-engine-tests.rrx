@@ -113,8 +113,8 @@ workflow "Advanced Saga Probe" v1 {
 
 workflow "Pipeline Left Producer" v1 {
     params {
-        value: int
-        expected: int
+        value: integer
+        expected: integer
     }
     key pipeline_left
 
@@ -128,8 +128,8 @@ workflow "Pipeline Left Producer" v1 {
 
 workflow "Pipeline Right Producer" v1 {
     params {
-        value: int
-        expected: int
+        value: integer
+        expected: integer
     }
     key pipeline_right
 
@@ -142,10 +142,10 @@ workflow "Pipeline Right Producer" v1 {
 
 workflow "Pipeline Fanin Verifier" v1 {
     params {
-        value: int
-        left: int
-        right: int
-        expected: int
+        value: integer
+        left: integer
+        right: integer
+        expected: integer
     }
     key pipeline_fanin
 

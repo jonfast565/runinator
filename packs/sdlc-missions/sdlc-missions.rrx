@@ -325,7 +325,7 @@ workflow "Assess Pull Request Feedback" v1 {
         )
 
         compute {
-            let decision: { next_member: string, approved: bool, summary: string, findings: string[] } = assessment.response.structured_output
+            let decision: { next_member: string, approved: boolean, summary: string, findings: string[] } = assessment.response.structured_output
             return {
                 resources_patch: { sdlc: { feedback: decision } },
                 evidence: { role: "feedback_reviewer", decision: decision, reviews: reviews.response, comments: comments.response, prompt: assessment.prompt },

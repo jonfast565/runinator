@@ -51,8 +51,8 @@
     <!-- subflow select: shows available workflows, stored by id. -->
     <template v-else-if="widget === 'subflow'">
       <select
-        :value="stringModelValue"
-        @change="emitString(($event.target as HTMLSelectElement).value)"
+        :value="subflowTargetId"
+        @change="emitSubflow(($event.target as HTMLSelectElement).value)"
       >
         <option value="">(none)</option>
         <option v-for="wf in workflows" :key="String(wf.id)" :value="String(wf.id)">
@@ -211,6 +211,14 @@ const numberModelValue = computed(() =>
   typeof props.modelValue === "number" ? props.modelValue : 0,
 );
 
+const subflowTargetId = computed(() => {
+  if (!props.modelValue || typeof props.modelValue !== "object" || Array.isArray(props.modelValue)) {
+    return "";
+  }
+  const id = (props.modelValue as Record<string, unknown>).id;
+  return typeof id === "string" ? id : "";
+});
+
 // derive a pretty-printed json string from the raw model value for expression editors.
 const jsonModelValue = computed(() =>
   props.modelValue === undefined || props.modelValue === null ? "null" : pretty(props.modelValue),
@@ -295,6 +303,27 @@ function removeAssertion(index: number) {
 
 function emitString(value: string) {
   emit("update:modelValue", value);
+}
+
+function emitSubflow(id: string) {
+  if (!id) {
+    emit("update:modelValue", undefined);
+    return;
+  }
+  const workflow = props.workflows.find((candidate) => candidate.id === id);
+  const key = workflow?.key ?? workflow?.name;
+  emit("update:modelValue", {
+    kind: "workflow",
+    id,
+    ...(key
+      ? {
+          authored_path: {
+            ...(workflow?.namespace ? { namespace: workflow.namespace } : {}),
+            key,
+          },
+        }
+      : {}),
+  });
 }
 
 function emitNumber(raw: string) {

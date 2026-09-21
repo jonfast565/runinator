@@ -30,7 +30,7 @@ const REQUIRES_AUTHORING: &[(WorkflowNodeKind, &str)] = &[
     (WorkflowNodeKind::Race, "at least one branch"),
     (
         WorkflowNodeKind::Subflow,
-        "a subflow_id or subflow.workflow_name",
+        "a subflow.target artifact reference",
     ),
 ];
 

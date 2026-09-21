@@ -463,17 +463,9 @@ fn effect_label(request: &WorkflowEffectRequest) -> String {
         WorkflowEffectRequest::Signal { key, .. } => format!("signal {key}"),
         WorkflowEffectRequest::Input { .. } => "input".into(),
         WorkflowEffectRequest::EventWait { event_type, .. } => format!("event {event_type}"),
-        WorkflowEffectRequest::ChildRun {
-            workflow_name,
-            workflow_id,
-            ..
-        } => format!(
-            "child workflow {}",
-            workflow_name
-                .clone()
-                .or_else(|| workflow_id.map(|id| id.to_string()))
-                .unwrap_or_else(|| "-".into())
-        ),
+        WorkflowEffectRequest::ChildRun { workflow_id, .. } => {
+            format!("child workflow {workflow_id}")
+        }
         WorkflowEffectRequest::AwaitRun { workflow, .. } => format!("await workflow {workflow}"),
         WorkflowEffectRequest::MutexAcquire { key } => format!("mutex {key}"),
         WorkflowEffectRequest::Coordination { kind, .. } => kind.clone(),

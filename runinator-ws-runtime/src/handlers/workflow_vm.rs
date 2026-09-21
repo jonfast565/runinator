@@ -241,15 +241,13 @@ fn legacy_effect_call_site_matches(
         (
             WorkflowEffectRequest::ChildRun {
                 workflow_id: compiled_id,
-                workflow_name: compiled_name,
                 ..
             },
             WorkflowEffectRequest::ChildRun {
                 workflow_id: executed_id,
-                workflow_name: executed_name,
                 ..
             },
-        ) => compiled_id == executed_id && compiled_name == executed_name,
+        ) => compiled_id == executed_id,
         (
             WorkflowEffectRequest::AwaitRun {
                 workflow: compiled_workflow,
