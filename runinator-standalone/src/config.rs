@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
@@ -97,3 +98,14 @@ pub use cli::Cli;
 
 mod standalone_config;
 pub use standalone_config::StandaloneConfig;
+
+/// parse `k=v,k=v` into routing labels. a blank entry or one without `=` is skipped rather than
+/// failing the process, since a stray comma should not stop the stack from starting.
+fn parse_worker_labels(raw: Option<&str>) -> BTreeMap<String, String> {
+    raw.unwrap_or_default()
+        .split(',')
+        .filter_map(|entry| entry.split_once('='))
+        .map(|(key, value)| (key.trim().to_string(), value.trim().to_string()))
+        .filter(|(key, value)| !key.is_empty() && !value.is_empty())
+        .collect()
+}

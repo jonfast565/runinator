@@ -46,6 +46,11 @@ pub struct Cli {
         global = true
     )]
     pub workers: u32,
+    /// comma separated routing labels the in process worker advertises, e.g. `capability=git`.
+    /// a workspace phase that requires a label is pinned to a worker carrying it, and the single
+    /// local worker starts with none, so a labelled phase has nothing to run on until this is set.
+    #[arg(long, env = "RUNINATOR_STANDALONE_WORKER_LABELS", global = true)]
+    pub worker_labels: Option<String>,
     #[arg(
         long,
         env = "RUNINATOR_STANDALONE_ENGINES",
@@ -201,6 +206,7 @@ impl Cli {
             sqlite_path,
             database_url: self.database_url.clone(),
             workers: self.workers,
+            worker_labels: parse_worker_labels(self.worker_labels.as_deref()),
             engines: self.engines,
             wakers: self.wakers,
             worker_concurrency: self.worker_concurrency.max(1),

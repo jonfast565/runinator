@@ -262,8 +262,14 @@ where
         provisioner
             .scale(ReplicaKind::Waker, config.wakers, &NodeSpec::default())
             .await?;
+        // the single local worker advertises whatever routing labels were configured, so a
+        // workspace phase that requires one has something to run on
+        let worker_spec = NodeSpec {
+            labels: config.worker_labels.clone(),
+            ..NodeSpec::default()
+        };
         provisioner
-            .scale(ReplicaKind::Worker, config.workers, &NodeSpec::default())
+            .scale(ReplicaKind::Worker, config.workers, &worker_spec)
             .await?;
         if config.desktop_agent {
             Some(start_desktop_agent(factory.as_ref(), tracker.clone()).await?)

@@ -132,6 +132,7 @@ fn config_file_paths_are_relative_to_the_config_and_keep_spaces() {
         sqlite_path: "data/runinator db.sqlite".into(),
         database_url: None,
         workers: 1,
+        worker_labels: BTreeMap::new(),
         engines: 1,
         wakers: 1,
         worker_concurrency: 1,
@@ -175,4 +176,23 @@ fn windows_paths_explain_the_wsl_mapping() {
 
     let error = cli.resolved_config().unwrap_err().to_string();
     assert!(error.contains("/mnt/<drive>/"));
+}
+
+#[test]
+fn worker_labels_parse_into_routing_pairs() {
+    // a workspace phase that requires `capability=git` is pinned to a worker carrying it, and the
+    // single local worker advertises nothing by default, so the phase has no worker to run on.
+    assert_eq!(
+        parse_worker_labels(Some("capability=git,runner=desktop")),
+        BTreeMap::from([
+            ("capability".to_string(), "git".to_string()),
+            ("runner".to_string(), "desktop".to_string()),
+        ])
+    );
+    // a stray comma or a bare word should not stop the stack from starting
+    assert_eq!(
+        parse_worker_labels(Some("capability=git,,bare,=novalue,nokey=")),
+        BTreeMap::from([("capability".to_string(), "git".to_string())])
+    );
+    assert!(parse_worker_labels(None).is_empty());
 }

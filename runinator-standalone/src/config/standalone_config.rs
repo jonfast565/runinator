@@ -10,6 +10,8 @@ pub struct StandaloneConfig {
     pub sqlite_path: PathBuf,
     pub database_url: Option<String>,
     pub workers: u32,
+    #[serde(default)]
+    pub worker_labels: BTreeMap<String, String>,
     pub engines: u32,
     pub wakers: u32,
     pub worker_concurrency: usize,
