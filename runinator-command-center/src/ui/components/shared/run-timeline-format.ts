@@ -1,4 +1,4 @@
-import type { WorkflowNodeRun } from "../../../core/domain/models";
+import type { WorkflowTimelineEntry } from "../../../core/domain/models";
 
 const FAILED_STATUSES = new Set(["failed", "timed_out"]);
 
@@ -12,7 +12,7 @@ const stepTimestampFormatter = new Intl.DateTimeFormat(undefined, {
   fractionalSecondDigits: 3,
 });
 
-function stepTime(node: WorkflowNodeRun): string | null {
+function stepTime(node: WorkflowTimelineEntry): string | null {
   const timestamps = [node.started_at, node.created_at];
   return (
     timestamps.find((value) => typeof value === "string" && Number.isFinite(Date.parse(value))) ??
@@ -20,13 +20,13 @@ function stepTime(node: WorkflowNodeRun): string | null {
   );
 }
 
-function timelineSequence(node: WorkflowNodeRun): number | null {
+function timelineSequence(node: WorkflowTimelineEntry): number | null {
   const value = node.state?.timeline_sequence;
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 /** The time at which this step began, or was queued when it has not started yet. */
-export function stepTimestamp(node: WorkflowNodeRun): string {
+export function stepTimestamp(node: WorkflowTimelineEntry): string {
   const value = stepTime(node);
 
   if (!value) {
@@ -38,7 +38,10 @@ export function stepTimestamp(node: WorkflowNodeRun): string {
 }
 
 /** Ascending execution order, with a stable ID fallback for simultaneous or unknown times. */
-export function compareStepsAscending(left: WorkflowNodeRun, right: WorkflowNodeRun): number {
+export function compareStepsAscending(
+  left: WorkflowTimelineEntry,
+  right: WorkflowTimelineEntry,
+): number {
   const leftTime = Date.parse(stepTime(left) ?? "");
   const rightTime = Date.parse(stepTime(right) ?? "");
 
@@ -65,7 +68,7 @@ export function compareStepsAscending(left: WorkflowNodeRun, right: WorkflowNode
   return left.id.localeCompare(right.id);
 }
 
-export function isFailedNode(node: WorkflowNodeRun): boolean {
+export function isFailedNode(node: WorkflowTimelineEntry): boolean {
   return FAILED_STATUSES.has(node.status);
 }
 
@@ -98,7 +101,7 @@ export interface TimelineProvenanceTag {
 }
 
 /** Durable records represented by one projected timeline row. */
-export function timelineProvenanceTags(node: WorkflowNodeRun): TimelineProvenanceTag[] {
+export function timelineProvenanceTags(node: WorkflowTimelineEntry): TimelineProvenanceTag[] {
   const tags: TimelineProvenanceTag[] = [];
 
   if (typeof node.state?.vm_event_type === "string") {
@@ -145,7 +148,7 @@ export function timelineProvenanceTags(node: WorkflowNodeRun): TimelineProvenanc
   return tags;
 }
 
-export function previewOf(node: WorkflowNodeRun): string {
+export function previewOf(node: WorkflowTimelineEntry): string {
   const output = node.output_json;
 
   if (output === undefined || output === null) {
@@ -162,7 +165,7 @@ export function previewOf(node: WorkflowNodeRun): string {
   return oneLine.length > 140 ? `${oneLine.slice(0, 140)}…` : oneLine;
 }
 
-export function outputText(node: WorkflowNodeRun): string {
+export function outputText(node: WorkflowTimelineEntry): string {
   const output = node.output_json;
 
   if (output === undefined || output === null) {

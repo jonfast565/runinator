@@ -785,7 +785,7 @@ struct ChildRunRequest<'a> {
 
 async fn execute_child_run<T: EngineStore + WorkflowVmStore + DefinitionStore>(
     db: &T,
-    command: &runinator_comm::EffectCommand,
+    _command: &runinator_comm::EffectCommand,
     request: ChildRunRequest<'_>,
 ) -> Result<runinator_models::value::Value, runinator_models::errors::SendableError> {
     let ChildRunRequest {
@@ -832,7 +832,7 @@ async fn execute_child_run<T: EngineStore + WorkflowVmStore + DefinitionStore>(
             workflow_id,
             workflow_snapshot: workflow,
             parameters: input,
-            state: runinator_models::json!({ "parent_run_id": command.workflow_run_id, "parent_effect_id": command.effect_id }),
+            debug: false,
             name,
             provenance: runinator_models::replicas::WorkflowRunProvenance::default(),
             pipeline_run_id: None,

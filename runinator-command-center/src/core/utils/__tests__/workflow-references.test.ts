@@ -130,7 +130,7 @@ describe("buildSampleContext", () => {
       started_at: null,
       finished_at: null,
     },
-    nodes: [
+    timeline: [
       {
         id: "1",
         workflow_run_id: "r1",
@@ -154,7 +154,7 @@ describe("buildSampleContext", () => {
     ],
   } as unknown as WorkflowRunDetail;
 
-  it("mirrors the reducer context with params/steps/prev/workflow", () => {
+  it("builds expression context from the VM timeline", () => {
     expect(buildSampleContext(detail)).toMatchObject({
       params: { x: 1 },
       steps: { a: { output: { k: "v" } }, b: { output: { n: 2 } } },
@@ -170,10 +170,25 @@ describe("buildSampleContext", () => {
 
 describe("loop-aware references", () => {
   const loopNodes: JsonRecord[] = [
-    { id: "seed", kind: "action", action: { provider: "jira", function: "search" }, transitions: { next: { $node: "each" } } },
-    { id: "each", kind: "loop", parameters: { items: [] }, transitions: { next: { $node: "body" }, on_success: { $node: "after" } } },
+    {
+      id: "seed",
+      kind: "action",
+      action: { provider: "jira", function: "search" },
+      transitions: { next: { $node: "each" } },
+    },
+    {
+      id: "each",
+      kind: "loop",
+      parameters: { items: [] },
+      transitions: { next: { $node: "body" }, on_success: { $node: "after" } },
+    },
     { id: "body", kind: "transform", transitions: { next: { $node: "each" } } },
-    { id: "after", kind: "action", action: { provider: "jira", function: "search" }, transitions: { next: { $node: "future" } } },
+    {
+      id: "after",
+      kind: "action",
+      action: { provider: "jira", function: "search" },
+      transitions: { next: { $node: "future" } },
+    },
     { id: "future", kind: "action", action: { provider: "jira", function: "search" } },
   ];
 

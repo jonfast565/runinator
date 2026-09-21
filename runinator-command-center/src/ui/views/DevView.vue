@@ -23,7 +23,7 @@ import { displayValue } from "../../core/utils/values";
 import type {
   DevPackInspectResult,
   RuninatorType,
-  WorkflowNodeRun,
+  WorkflowTimelineEntry,
   WorkflowRunDetail,
 } from "../../core/domain/models";
 import { workflowInputType } from "../../core/domain/models";
@@ -113,7 +113,7 @@ const lastInspectText = computed(() =>
 const runNodeCounts = computed(() => {
   const counts = { ok: 0, failed: 0, running: 0 };
 
-  for (const node of latestRunDetail.value?.nodes ?? []) {
+  for (const node of latestRunDetail.value?.timeline ?? []) {
     if (node.status === "succeeded") {
       counts.ok += 1;
     } else if (node.status === "failed" || node.status === "timed_out") {
@@ -413,7 +413,7 @@ function selectRunNode(nodeId: string) {
   selectedRunNodeId.value = nodeId;
 }
 
-async function onRunNodeAction(payload: { type: RunNodeActionType; node: WorkflowNodeRun }) {
+async function onRunNodeAction(payload: { type: RunNodeActionType; node: WorkflowTimelineEntry }) {
   if (!latestRunDetail.value) {
     return;
   }

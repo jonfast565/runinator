@@ -11,7 +11,6 @@ use runinator_comm::{
     AgentDirectiveKind, AgentDirectiveRecord, AgentDirectiveResult, AgentDirectiveStatus,
 };
 use runinator_models::value::{Map, Value};
-use runinator_models::workflow_state::WorkflowExecutionState;
 use runinator_models::workflow_vm::{
     WORKFLOW_JOURNAL_VERSION, WorkflowContinuation, WorkflowJournalEntry, WorkflowModule,
 };
@@ -82,7 +81,7 @@ use runinator_store::{
     prelude::*,
 };
 
-const WORKFLOW_RUN_COLUMNS: &str = "id, workflow_id, workflow_snapshot, status, active_node_id, parameters, state_version, created_at, started_at, finished_at, message, name, correlation_key, pipeline_run_id, trigger_source_kind, trigger_actor_type, trigger_actor_replica_id, trigger_actor_display_name, trigger_request_host, trigger_request_ip, trigger_metadata";
+const WORKFLOW_RUN_COLUMNS: &str = "id, workflow_id, workflow_snapshot, status, parameters, created_at, started_at, finished_at, message, name, correlation_key, pipeline_run_id, trigger_source_kind, trigger_actor_type, trigger_actor_replica_id, trigger_actor_display_name, trigger_request_host, trigger_request_ip, trigger_metadata";
 const WORKFLOW_COLUMNS: &str = "id, name, resource_key, namespace, org_id, version, enabled, input_schema, output_schema, definition, created_at, updated_at";
 /// every column `mappers::row_to_ready_node` reads. hoisted because this list appeared verbatim in
 /// seven places, and a mapper reading a column one of them forgot to select panics only on that one
@@ -250,7 +249,6 @@ mod definitions;
 mod delivery;
 mod engine;
 mod execution_profiles;
-mod execution_state_sql;
 mod files;
 mod functions;
 mod ingress;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { workflowEffectId, type WorkflowNodeRun } from "../node-run";
+import { workflowEffectId, type WorkflowTimelineEntry } from "../timeline-entry";
 
-function node(state?: WorkflowNodeRun["state"]): WorkflowNodeRun {
+function node(state?: WorkflowTimelineEntry["state"]): WorkflowTimelineEntry {
   return {
     id: "timeline-row-id",
     workflow_run_id: "run-id",

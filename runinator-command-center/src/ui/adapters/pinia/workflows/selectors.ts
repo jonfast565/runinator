@@ -9,7 +9,7 @@ import type {
   RunSummary,
   RuninatorType,
   WorkflowDefinition,
-  WorkflowNodeRun,
+  WorkflowTimelineEntry,
   WorkflowValidationIssue,
 } from "../../../../core/domain/models";
 import { workflowInputType } from "../../../../core/domain/models";
@@ -113,7 +113,7 @@ export function createWorkflowSelectors(deps: WorkflowSelectorDependencies) {
       lines.push(`Message: ${detail.run.message}`);
     }
 
-    for (const step of detail.nodes) {
+    for (const step of detail.timeline) {
       lines.push(
         `${step.node_id}: ${step.status}, attempt ${String(step.attempt)}, node run ${step.id}${step.message ? `, ${step.message}` : ""}`,
       );
@@ -190,7 +190,7 @@ export function createWorkflowSelectors(deps: WorkflowSelectorDependencies) {
       }
     }
 
-    const walked = traversedEdgeKeys(state.value.workflowRunDetail?.nodes ?? []);
+    const walked = traversedEdgeKeys(state.value.workflowRunDetail?.timeline ?? []);
     return buildGraphEdges(workflowRunWorkflow.value, completed, walked, active);
   });
   const selectedNode = mirroredComputed((): JsonRecord | null => services.getSelectedNode());
@@ -222,7 +222,7 @@ export function createWorkflowSelectors(deps: WorkflowSelectorDependencies) {
       (issue) => issue.edgeKey === `${edge.source}:${semanticKey}`,
     );
   });
-  const selectedNodePendingApproval = computed((): WorkflowNodeRun | null => {
+  const selectedNodePendingApproval = computed((): WorkflowTimelineEntry | null => {
     const detail = state.value.workflowRunDetail;
 
     if (!detail || !state.value.selectedStepId) {
@@ -230,7 +230,7 @@ export function createWorkflowSelectors(deps: WorkflowSelectorDependencies) {
     }
 
     return (
-      detail.nodes
+      detail.timeline
         .filter(
           (node) =>
             node.node_id === state.value.selectedStepId &&

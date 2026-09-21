@@ -16,19 +16,20 @@ impl<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>
     pub(super) async fn run_failed(&self) -> EmissionContext {
         let run = self.run;
         let workflow_name = self.workflow_name().await;
+        let node_id = self.current_node_id().await;
         let reason = run
             .message
             .clone()
             .unwrap_or_else(|| "no failure message recorded".to_string());
         EmissionContext {
             workflow_run_id: Some(run.id),
-            node_id: run.active_node_id.clone(),
+            node_id: node_id.clone(),
             title: format!("{} {}", workflow_name, run.status.as_str()),
             body: format!(
                 "Run {} ended {}{}.\n{}",
                 run.id,
                 run.status.as_str(),
-                run.active_node_id
+                node_id
                     .as_ref()
                     .map(|node| format!(" at node '{node}'"))
                     .unwrap_or_default(),
@@ -112,6 +113,7 @@ impl<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>
     ) -> EmissionContext {
         let run = self.run;
         let workflow_name = self.workflow_name().await;
+        let node_id = self.current_node_id().await;
         let (title, verb) = match event {
             NotificationEvent::RunParked => (
                 format!("{workflow_name} parked over threshold"),
@@ -121,7 +123,7 @@ impl<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>
         };
         EmissionContext {
             workflow_run_id: Some(run.id),
-            node_id: run.active_node_id.clone(),
+            node_id: node_id.clone(),
             title,
             body: format!(
                 "Run {} {} for {} (threshold {}), currently {}{}.",
@@ -130,7 +132,7 @@ impl<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>
                 humanize_seconds(age_seconds),
                 humanize_seconds(threshold_seconds),
                 run.status.as_str(),
-                run.active_node_id
+                node_id
                     .as_ref()
                     .map(|node| format!(" at node '{node}'"))
                     .unwrap_or_default(),
@@ -162,5 +164,19 @@ impl<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>
             return workflow.name;
         }
         run.workflow_id.to_string()
+    }
+
+    async fn current_node_id(&self) -> Option<String> {
+        let module = self.db.fetch_workflow_module(self.run.id).await.ok()??;
+        self.db
+            .fetch_workflow_continuations(self.run.id)
+            .await
+            .ok()?
+            .into_iter()
+            .find_map(|continuation| {
+                module
+                    .graph_location(continuation.instruction_pointer.saturating_sub(1))
+                    .map(|location| location.node_id.clone())
+            })
     }
 }

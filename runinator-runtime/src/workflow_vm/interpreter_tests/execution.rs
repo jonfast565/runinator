@@ -30,7 +30,7 @@ fn compiled_linear_graph_reaches_the_same_terminal_result() {
     let WorkflowVmStep::Complete {
         value,
         continuation,
-    } = step(&module, continuation())
+    } = step(&module, debug_continuation(Vec::new(), false))
     else {
         panic!("expected the compiled linear graph to complete");
     };
@@ -83,7 +83,7 @@ fn output_and_debug_opcodes_are_executable() {
     let WorkflowVmStep::Complete {
         continuation,
         value,
-    } = step(&module, continuation())
+    } = step(&module, debug_continuation(Vec::new(), false))
     else {
         panic!("output and debug instructions should not be unsupported");
     };
@@ -109,18 +109,11 @@ fn configured_breakpoint_parks_before_the_matching_boundary() {
         },
         WorkflowInstruction::Return,
     ]);
-    let config = DebugConfig {
-        enabled: true,
-        mode: Some(runinator_models::workflow_state::DebugMode::Breakpoints),
-        breakpoints: vec!["stop".into()],
-        pause_on_failure: false,
-    };
-
     let WorkflowVmStep::Joined {
         continuation,
         join_key,
         ..
-    } = step_with_debug(&module, continuation(), Some(&config))
+    } = step(&module, debug_continuation(vec!["stop"], false))
     else {
         panic!("matching breakpoint should park the continuation");
     };
@@ -139,14 +132,7 @@ fn empty_breakpoint_set_runs_through_debug_boundaries() {
         },
         WorkflowInstruction::Return,
     ]);
-    let config = DebugConfig {
-        enabled: true,
-        mode: Some(runinator_models::workflow_state::DebugMode::Breakpoints),
-        breakpoints: vec![],
-        pause_on_failure: false,
-    };
-
-    let WorkflowVmStep::Complete { .. } = step_with_debug(&module, continuation(), Some(&config))
+    let WorkflowVmStep::Complete { .. } = step(&module, debug_continuation(Vec::new(), false))
     else {
         panic!("an unset breakpoint should not park the continuation");
     };
@@ -163,15 +149,9 @@ fn run_to_target_is_one_shot_and_branch_local() {
         },
         WorkflowInstruction::Return,
     ]);
-    let mut config = DebugConfig {
-        enabled: true,
-        mode: Some(runinator_models::workflow_state::DebugMode::Breakpoints),
-        breakpoints: vec!["start".into()],
-        pause_on_failure: false,
-    };
     let WorkflowVmStep::Joined {
         mut continuation, ..
-    } = step_with_debug(&module, continuation(), Some(&config))
+    } = step(&module, debug_continuation(vec!["start"], false))
     else {
         panic!("start breakpoint should park");
     };
@@ -187,11 +167,9 @@ fn run_to_target_is_one_shot_and_branch_local() {
         .unwrap();
     frame.paused = false;
     frame.run_to_node_id = Some("target".into());
-    config.breakpoints.clear();
+    frame.breakpoints.clear();
 
-    let WorkflowVmStep::Joined { continuation, .. } =
-        step_with_debug(&module, continuation, Some(&config))
-    else {
+    let WorkflowVmStep::Joined { continuation, .. } = step(&module, continuation) else {
         panic!("run-to target should park");
     };
     assert!(continuation.frames.iter().any(|frame| matches!(frame,
@@ -204,17 +182,11 @@ fn pause_on_failure_stops_once_before_error_routing() {
     let module = WorkflowModule::new(vec![WorkflowInstruction::Fail {
         message: "boom".into(),
     }]);
-    let config = DebugConfig {
-        enabled: true,
-        mode: Some(runinator_models::workflow_state::DebugMode::Breakpoints),
-        breakpoints: vec![],
-        pause_on_failure: true,
-    };
     let WorkflowVmStep::Joined {
         mut continuation,
         join_key,
         ..
-    } = step_with_debug(&module, continuation(), Some(&config))
+    } = step(&module, debug_continuation(Vec::new(), true))
     else {
         panic!("failure should pause before routing");
     };
@@ -234,7 +206,7 @@ fn pause_on_failure_stops_once_before_error_routing() {
     let WorkflowVmStep::Failed {
         message,
         continuation,
-    } = step_with_debug(&module, continuation, Some(&config))
+    } = step(&module, continuation)
     else {
         panic!("resumed failure should route instead of pausing twice");
     };

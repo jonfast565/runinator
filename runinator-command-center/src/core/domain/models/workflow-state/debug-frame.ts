@@ -1,6 +1,5 @@
 import type { JsonValue } from "../../json";
 import type { WorkflowNodeKind } from "../workflow/node-kind";
-import type { DebugMode } from "./debug-mode";
 
 /**
  * `state.debug` wire shape. config and runtime are flattened in json (see
@@ -8,7 +7,6 @@ import type { DebugMode } from "./debug-mode";
  */
 export interface DebugFrame {
   enabled?: boolean;
-  mode?: DebugMode;
   breakpoints?: string[];
   pause_on_failure?: boolean;
   paused?: boolean;

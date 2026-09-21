@@ -27,7 +27,7 @@ async fn source() -> (SqliteDb, Uuid) {
             workflow_snapshot: snapshot,
             parameters: json!({ "value": 5 }),
             config: json!({ "frozen": "original" }),
-            state: Value::Null,
+            debug: false,
             name: None,
             provenance: Default::default(),
             pipeline_run_id: None,

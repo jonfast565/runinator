@@ -105,7 +105,7 @@ export function useWorkflowRunStream() {
         // VM detail read after every push so a newly opened tab gets its journal/effect projection
         // even when the initial status message races the first HTTP read.
 
-        if (detail.nodes.length === 0) {
+        if (detail.timeline.length === 0) {
           workflows.scheduleWorkflowRunDetailRefresh(runId);
         }
 

@@ -60,12 +60,11 @@ export function useWorkflowNodeRuntime(props: WorkflowNodeRuntimeProps) {
   watch(
     () => [
       props.id,
-      workflows.workflowRunDetail?.nodes
-        .filter((node) => node.node_id === props.id)
-        .at(-1)?.status,
+      workflows.workflowRunDetail?.timeline.filter((node) => node.node_id === props.id).at(-1)
+        ?.status,
     ],
     () => {
-      const nodeRun = workflows.workflowRunDetail?.nodes
+      const nodeRun = workflows.workflowRunDetail?.timeline
         .filter((node) => node.node_id === props.id && isInputWaitingStatus(node.status))
         .at(-1);
 
@@ -97,7 +96,7 @@ export function useWorkflowNodeRuntime(props: WorkflowNodeRuntimeProps) {
       return;
     }
 
-    const nodeRun = detail.nodes
+    const nodeRun = detail.timeline
       .filter((node) => node.node_id === props.id && isApprovalWaitingStatus(node.status))
       .at(-1);
 
@@ -124,7 +123,7 @@ export function useWorkflowNodeRuntime(props: WorkflowNodeRuntimeProps) {
       return;
     }
 
-    const nodeRun = detail.nodes
+    const nodeRun = detail.timeline
       .filter((node) => node.node_id === props.id && node.status === "waiting")
       .at(-1);
 
@@ -168,7 +167,7 @@ export function useWorkflowNodeRuntime(props: WorkflowNodeRuntimeProps) {
       return;
     }
 
-    const nodeRun = detail.nodes
+    const nodeRun = detail.timeline
       .filter((node) => node.node_id === props.id && isInputWaitingStatus(node.status))
       .at(-1);
 

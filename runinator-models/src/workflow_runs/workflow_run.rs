@@ -8,15 +8,7 @@ pub struct WorkflowRun {
     #[serde(default)]
     pub workflow_snapshot: Option<WorkflowDefinition>,
     pub status: WorkflowStatus,
-    pub active_node_id: Option<String>,
     pub parameters: Value,
-    /// normalized execution state assembled from the workflow state tables.
-    #[serde(skip)]
-    pub execution_state: WorkflowExecutionState,
-    /// Optimistic-concurrency guard for normalized execution state. A compare-and-swap writer
-    /// passes the value it read and retries when another writer moved the run first.
-    #[serde(default)]
-    pub state_version: i64,
     pub created_at: DateTime<Utc>,
     pub started_at: Option<DateTime<Utc>>,
     pub finished_at: Option<DateTime<Utc>>,

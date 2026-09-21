@@ -294,7 +294,7 @@ where
             workflow_snapshot,
             parameters,
             config,
-            state,
+            debug,
             name,
             provenance,
             pipeline_run_id,
@@ -316,26 +316,19 @@ where
         }
 
         let now = Utc::now().timestamp();
-        let state = WorkflowExecutionState::from_state(&state);
         let mut continuation = WorkflowContinuation::start(run_id, module.version);
-        if state
-            .debug
-            .as_ref()
-            .is_some_and(|debug| debug.config.enabled)
-        {
+        if debug {
             // Every debug launch stops before its first node. This gives the operator a stable
             // chance to place breakpoints before Continue lets the run advance.
             continuation.frames.push(WorkflowFrame::Debug(
                 runinator_models::workflow_vm::WorkflowDebugFrame {
+                    breakpoints: Vec::new(),
                     paused: false,
                     step_requested: true,
                     breakpoint: None,
                     run_to_node_id: None,
                     pending_failure: None,
-                    pause_on_failure: state
-                        .debug
-                        .as_ref()
-                        .is_some_and(|debug| debug.config.pause_on_failure),
+                    pause_on_failure: false,
                     last_output: None,
                     speculative: false,
                 },
@@ -357,7 +350,7 @@ where
 
         let mut tx = self.pool().begin().await?;
         sqlx::query(&self.render(
-            "INSERT INTO workflow_runs (id, workflow_id, workflow_snapshot, status, active_node_id, parameters, created_at, name, pipeline_run_id, trigger_source_kind, trigger_actor_type, trigger_actor_replica_id, trigger_actor_display_name, trigger_request_host, trigger_request_ip, trigger_metadata) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO workflow_runs (id, workflow_id, workflow_snapshot, status, parameters, created_at, name, pipeline_run_id, trigger_source_kind, trigger_actor_type, trigger_actor_replica_id, trigger_actor_display_name, trigger_request_host, trigger_request_ip, trigger_metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ))
         .bind(run_id)
         .bind(workflow_id)
@@ -383,7 +376,6 @@ where
             &runinator_models::json!({ "parameters": parameters, "module": module }),
         )
         .await?;
-        execution_state_sql::write(self, &mut *tx, run_id, &state, false).await?;
         if let Some(attempt_id) = pipeline_member_attempt_id {
             if pipeline_run_id.is_none() {
                 return Err(crate::errors::WORKFLOW_VM_CORRUPT_STATE
@@ -471,8 +463,7 @@ where
         .bind(run_id)
         .fetch_one(&mut *tx)
         .await?;
-        let mut run = mappers::row_to_workflow_run(&row);
-        run.execution_state = state;
+        let run = mappers::row_to_workflow_run(&row);
         tx.commit().await?;
         Ok(run)
     }
@@ -520,6 +511,62 @@ where
         rows.iter()
             .map(mappers::row_to_workflow_continuation)
             .collect()
+    }
+
+    async fn update_workflow_debug_config(
+        &self,
+        workflow_run_id: Uuid,
+        breakpoints: Option<Vec<String>>,
+        pause_on_failure: Option<bool>,
+    ) -> Result<usize, SendableError> {
+        let mut tx = self.pool().begin().await?;
+        let rows = sqlx::query(&self.render(&format!(
+            "SELECT {CONTINUATION_COLUMNS} FROM workflow_continuations WHERE workflow_run_id = ? ORDER BY created_at, id"
+        )))
+        .bind(workflow_run_id)
+        .fetch_all(&mut *tx)
+        .await?;
+        let mut changed = 0_usize;
+        let now = Utc::now().timestamp();
+        for row in &rows {
+            let mut continuation = mappers::row_to_workflow_continuation(row)?;
+            let Some(debug) = continuation
+                .frames
+                .iter_mut()
+                .rev()
+                .find_map(|frame| match frame {
+                    WorkflowFrame::Debug(debug) => Some(debug),
+                    _ => None,
+                })
+            else {
+                continue;
+            };
+            if let Some(value) = breakpoints.as_ref() {
+                debug.breakpoints.clone_from(value);
+            }
+            if let Some(value) = pause_on_failure {
+                debug.pause_on_failure = value;
+            }
+            let expected = continuation.revision;
+            continuation.revision += 1;
+            let updated = sqlx::query(&self.render(
+                "UPDATE workflow_continuations SET continuation_json = ?, version = ?, updated_at = ? WHERE id = ? AND version = ?",
+            ))
+            .bind(serde_json::to_string(&continuation)?)
+            .bind(continuation.revision as i64)
+            .bind(now)
+            .bind(continuation.id)
+            .bind(expected as i64)
+            .execute(&mut *tx)
+            .await?;
+            if updated.affected() != 1 {
+                tx.rollback().await?;
+                return Err(cas_error());
+            }
+            changed += 1;
+        }
+        tx.commit().await?;
+        Ok(changed)
     }
 
     async fn fetch_workflow_effect(

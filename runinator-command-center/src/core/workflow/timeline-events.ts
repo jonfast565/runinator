@@ -1,4 +1,4 @@
-import type { WorkflowNodeRun } from "../domain/models";
+import type { WorkflowTimelineEntry } from "../domain/models";
 
 export interface TimelineEventCategory {
   id: string;
@@ -28,7 +28,7 @@ function categoryLabel(id: string): string {
 }
 
 /** Resolve a timeline row to a category. Unknown explicit categories remain visible and filterable. */
-export function timelineEventCategory(node: WorkflowNodeRun): TimelineEventCategory {
+export function timelineEventCategory(node: WorkflowTimelineEntry): TimelineEventCategory {
   const explicit =
     normalizeCategoryId(node.timeline_category) ??
     normalizeCategoryId(node.state?.timeline_category);

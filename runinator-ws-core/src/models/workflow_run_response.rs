@@ -4,17 +4,22 @@ use super::*;
 #[derive(Debug, Serialize)]
 pub struct WorkflowRunResponse {
     pub run: WorkflowRun,
-    pub nodes: Vec<WorkflowNodeRun>,
-    pub execution_state: runinator_models::workflow_state::WorkflowExecutionState,
+    pub continuations: Vec<runinator_models::workflow_vm::WorkflowContinuation>,
+    pub effects: Vec<runinator_models::workflow_vm::WorkflowEffect>,
+    pub journal: Vec<runinator_models::workflow_vm::WorkflowJournalRecord>,
+    pub cursors: Vec<runinator_models::workflow_vm::WorkflowVmCursor>,
+    pub effect_output: Vec<runinator_models::workflow_vm::WorkflowEffectOutputEvent>,
 }
 
 impl WorkflowRunResponse {
-    pub fn new(run: WorkflowRun, nodes: Vec<WorkflowNodeRun>) -> Self {
-        let execution_state = run.execution_state.clone();
+    pub fn new(run: WorkflowRun) -> Self {
         Self {
             run,
-            nodes,
-            execution_state,
+            continuations: Vec::new(),
+            effects: Vec::new(),
+            journal: Vec::new(),
+            cursors: Vec::new(),
+            effect_output: Vec::new(),
         }
     }
 }

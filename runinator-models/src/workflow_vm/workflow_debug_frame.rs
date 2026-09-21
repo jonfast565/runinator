@@ -3,6 +3,9 @@ use super::*;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WorkflowDebugFrame {
+    /// Source-map labels that pause this continuation before the matching instruction.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub breakpoints: Vec<String>,
     #[serde(default)]
     pub paused: bool,
     #[serde(default)]

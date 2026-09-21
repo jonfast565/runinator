@@ -16,7 +16,6 @@ use runinator_models::{
     replicas::WorkflowRunProvenance,
     value::Value,
     web::TaskResponse,
-    workflow_state::WorkflowExecutionState,
     workflows::{WorkflowRun, WorkflowStatus},
 };
 use runinator_store::{

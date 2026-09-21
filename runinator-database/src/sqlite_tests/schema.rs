@@ -33,17 +33,19 @@ async fn consolidated_schema_keeps_the_bcnf_table_budget() {
     let schema_tables = tables(&db).await;
     assert_eq!(
         schema_tables.len(),
-        109,
+        106,
         "the greenfield schema table budget changed"
     );
     for removed in [
         "runs",
         "run_chunks",
         "run_artifacts",
+        "workflow_run_frames",
+        "workflow_run_cursors",
+        "workflow_cursor_frames",
         "org_memberships",
         "team_members",
         "org_quotas",
-        "workflow_run_execution_states",
     ] {
         assert!(
             !schema_tables.iter().any(|table| table == removed),

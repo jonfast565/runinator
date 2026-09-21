@@ -297,7 +297,7 @@ pub(super) async fn lifecycle<T: DatabaseImpl + WorkflowVmStore>(
             .contains(&identity.id)
     );
     assert!(db.claim_workspace_gc(identity.id).await.unwrap().is_none());
-    db.update_workflow_run_status(run_id, WorkflowStatus::Succeeded, None, None, None)
+    db.update_workflow_run_status(run_id, WorkflowStatus::Succeeded, None)
         .await
         .unwrap();
     let reader = db.pin_workspace_reader(identity.id, 1).await.unwrap();
@@ -522,17 +522,6 @@ async fn waiting_effect<T: DatabaseImpl + WorkflowVmStore>(
         .await
         .unwrap()
         .unwrap();
-    let run = db
-        .create_workflow_run(
-            snapshot.id.unwrap(),
-            snapshot,
-            Value::Null,
-            Value::Null,
-            None,
-            Default::default(),
-        )
-        .await
-        .unwrap();
     let module = WorkflowModule::new(vec![
         WorkflowInstruction::Effect {
             request: WorkflowEffectRequest::Action {
@@ -551,10 +540,12 @@ async fn waiting_effect<T: DatabaseImpl + WorkflowVmStore>(
         },
         WorkflowInstruction::Return,
     ]);
-    let root = WorkflowContinuation::start(run.id, module.version);
-    db.create_workflow_vm(module.clone(), root.clone())
+    let run = create_test_vm_run(db, snapshot, module.clone()).await;
+    let root = db
+        .fetch_workflow_continuations(run.id)
         .await
-        .unwrap();
+        .unwrap()
+        .remove(0);
     let claimed = db
         .claim_runnable_workflow_continuations(
             "workspace-parity".into(),

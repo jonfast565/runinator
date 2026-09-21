@@ -450,35 +450,12 @@ pub async fn fetch_workflow_run(
     state: State<'_, CommandCenterState>,
     workflow_run_id: Uuid,
 ) -> CommandResult<WorkflowRunDetail> {
-    let body: Value = get_json(&state, &format!("workflow_runs/{workflow_run_id}")).await?;
-    let run = serde_json::from_value(
-        body.get("run")
-            .cloned()
-            .ok_or_else(|| CommandError::Unexpected("missing workflow run".into()))?,
-    )
-    .map_err(|err| CommandError::Unexpected(err.to_string()))?;
-    let nodes = serde_json::from_value(body.get("nodes").cloned().unwrap_or(Value::Array(vec![])))
-        .map_err(|err| CommandError::Unexpected(err.to_string()))?;
-    let continuations = get_json(
-        &state,
-        &format!("workflow_runs/{workflow_run_id}/continuations"),
-    )
-    .await?;
-    let effects = get_json(&state, &format!("workflow_runs/{workflow_run_id}/effects")).await?;
-    let journal = get_json(&state, &format!("workflow_runs/{workflow_run_id}/journal")).await?;
-    let vm_cursors = get_json(&state, &format!("workflow_runs/{workflow_run_id}/cursors")).await?;
-    let ai_usage = get_json(&state, &format!("workflow_runs/{workflow_run_id}/ai-usage"))
+    let mut detail: WorkflowRunDetail =
+        get_json(&state, &format!("workflow_runs/{workflow_run_id}")).await?;
+    detail.ai_usage = get_json(&state, &format!("workflow_runs/{workflow_run_id}/ai-usage"))
         .await
         .ok();
-    Ok(WorkflowRunDetail {
-        run,
-        nodes,
-        continuations,
-        effects,
-        journal,
-        vm_cursors,
-        ai_usage,
-    })
+    Ok(detail)
 }
 
 #[tauri::command]

@@ -190,29 +190,13 @@ where
         &self,
         workflow_run_id: Uuid,
     ) -> Result<Option<WorkflowRun>, SendableError> {
-        for _ in 0..3 {
-            let row = sqlx::query(&self.render(&format!(
-                "SELECT {WORKFLOW_RUN_COLUMNS} FROM workflow_runs WHERE id = ?"
-            )))
-            .bind(workflow_run_id)
-            .fetch_optional(self.pool())
-            .await?;
-            let Some(row) = row else { return Ok(None) };
-            let mut run = mappers::row_to_workflow_run(&row);
-            run.execution_state = execution_state_sql::load(self, workflow_run_id).await?;
-            let current =
-                sqlx::query(&self.render("SELECT state_version FROM workflow_runs WHERE id = ?"))
-                    .bind(workflow_run_id)
-                    .fetch_one(self.pool())
-                    .await?
-                    .get::<i64, _>("state_version");
-            if current == run.state_version {
-                return Ok(Some(run));
-            }
-        }
-        Err(Box::new(std::io::Error::other(
-            "workflow execution state changed repeatedly while reading",
+        let row = sqlx::query(&self.render(&format!(
+            "SELECT {WORKFLOW_RUN_COLUMNS} FROM workflow_runs WHERE id = ?"
         )))
+        .bind(workflow_run_id)
+        .fetch_optional(self.pool())
+        .await?;
+        Ok(row.map(|row| mappers::row_to_workflow_run(&row)))
     }
 
     async fn fetch_workflow_runs_for_workflow(
@@ -223,11 +207,7 @@ where
             .bind(workflow_id)
             .fetch_all(self.pool())
             .await?;
-        let mut runs: Vec<_> = rows.iter().map(mappers::row_to_workflow_run).collect();
-        for run in &mut runs {
-            run.execution_state = execution_state_sql::load(self, run.id).await?;
-        }
-        Ok(runs)
+        Ok(rows.iter().map(mappers::row_to_workflow_run).collect())
     }
 
     async fn set_workflow_run_name(
@@ -268,95 +248,23 @@ where
         &self,
         workflow_run_id: Uuid,
         status: WorkflowStatus,
-        active_node_id: Option<String>,
-        state: Option<WorkflowExecutionState>,
         message: Option<String>,
     ) -> Result<(), SendableError> {
         let now = Utc::now().timestamp();
         let terminal = status.is_terminal();
-        let has_state = state.is_some();
-        let mut tx = self.pool().begin().await?;
-        let updated = sqlx::query(&self.render(
-                    "UPDATE workflow_runs SET status = ?, active_node_id = COALESCE(?, active_node_id), state_version = CASE WHEN ? THEN state_version + 1 ELSE state_version END, message = COALESCE(?, message), started_at = CASE WHEN ? = 'running' AND started_at IS NULL THEN ? ELSE started_at END, finished_at = CASE WHEN ? THEN ? ELSE finished_at END WHERE id = ? AND status NOT IN ('succeeded', 'failed', 'timed_out', 'canceled')",
-                ))
-                .bind(status.as_str())
-                .bind(active_node_id)
-                .bind(has_state)
-                .bind(message)
-                .bind(status.as_str())
-                .bind(now)
-                .bind(terminal)
-                .bind(now)
-                .bind(workflow_run_id)
-                .execute(&mut *tx)
-                .await?;
-        if updated.affected() > 0
-            && let Some(state) = state
-        {
-            execution_state_sql::write(self, &mut *tx, workflow_run_id, &state, true).await?;
-        }
-        tx.commit().await?;
+        sqlx::query(&self.render(
+            "UPDATE workflow_runs SET status = ?, message = COALESCE(?, message), started_at = CASE WHEN ? = 'running' AND started_at IS NULL THEN ? ELSE started_at END, finished_at = CASE WHEN ? THEN ? ELSE finished_at END WHERE id = ? AND status NOT IN ('succeeded', 'failed', 'timed_out', 'canceled')",
+        ))
+        .bind(status.as_str())
+        .bind(message)
+        .bind(status.as_str())
+        .bind(now)
+        .bind(terminal)
+        .bind(now)
+        .bind(workflow_run_id)
+        .execute(self.pool())
+        .await?;
         Ok(())
-    }
-
-    async fn update_workflow_run_status_cas(
-        &self,
-        workflow_run_id: Uuid,
-        expected_version: i64,
-        status: WorkflowStatus,
-        active_node_id: Option<String>,
-        state: WorkflowExecutionState,
-        message: Option<String>,
-    ) -> Result<bool, SendableError> {
-        let now = Utc::now().timestamp();
-        let terminal = status.is_terminal();
-        let mut tx = self.pool().begin().await?;
-        let result = sqlx::query(&self.render(
-                    "UPDATE workflow_runs SET status = ?, active_node_id = COALESCE(?, active_node_id), state_version = state_version + 1, message = COALESCE(?, message), started_at = CASE WHEN ? = 'running' AND started_at IS NULL THEN ? ELSE started_at END, finished_at = CASE WHEN ? THEN ? ELSE finished_at END WHERE id = ? AND state_version = ?",
-                ))
-                .bind(status.as_str())
-                .bind(active_node_id)
-                .bind(message)
-                .bind(status.as_str())
-                .bind(now)
-                .bind(terminal)
-                .bind(now)
-                .bind(workflow_run_id)
-                .bind(expected_version)
-                .execute(&mut *tx)
-                .await?;
-        if result.affected() == 0 {
-            tx.rollback().await?;
-            return Ok(false);
-        }
-        execution_state_sql::write(self, &mut *tx, workflow_run_id, &state, true).await?;
-        tx.commit().await?;
-        Ok(true)
-    }
-
-    async fn update_workflow_run_execution_state_cas(
-        &self,
-        workflow_run_id: Uuid,
-        expected_version: i64,
-        state: WorkflowExecutionState,
-    ) -> Result<bool, SendableError> {
-        let mut tx = self.pool().begin().await?;
-        let result = sqlx::query(&self.render(
-                    "UPDATE workflow_runs SET state_version = state_version + 1 WHERE id = ? AND state_version = ?",
-                ))
-                .bind(workflow_run_id)
-                .bind(expected_version)
-                .execute(&mut *tx)
-                .await?;
-        // no row matched: another writer bumped the version between the caller's read and this
-        // write, so the caller's blob is stale and must be rebuilt.
-        if result.affected() == 0 {
-            tx.rollback().await?;
-            return Ok(false);
-        }
-        execution_state_sql::write(self, &mut *tx, workflow_run_id, &state, true).await?;
-        tx.commit().await?;
-        Ok(true)
     }
 
     async fn claim_cooldown(
@@ -1000,11 +908,7 @@ where
         .bind(pipeline_run_id)
         .fetch_all(self.pool())
         .await?;
-        let mut runs: Vec<_> = rows.iter().map(mappers::row_to_workflow_run).collect();
-        for run in &mut runs {
-            run.execution_state = execution_state_sql::load(self, run.id).await?;
-        }
-        Ok(runs)
+        Ok(rows.iter().map(mappers::row_to_workflow_run).collect())
     }
 
     async fn try_record_trigger_firing(
@@ -1032,52 +936,6 @@ where
         Ok(insert.affected() > 0)
     }
 
-    async fn create_workflow_run(
-        &self,
-        workflow_id: Uuid,
-        workflow_snapshot: WorkflowDefinition,
-        parameters: Value,
-        state: Value,
-        name: Option<String>,
-        provenance: WorkflowRunProvenance,
-    ) -> Result<WorkflowRun, SendableError> {
-        let snapshot = serde_json::to_string(&workflow_snapshot)?;
-        let state = WorkflowExecutionState::from_state(&state);
-        let id = Uuid::now_v7();
-        let created_at = Utc::now().timestamp();
-        let mut tx = self.pool().begin().await?;
-        sqlx::query(&self.render(
-            "INSERT INTO workflow_runs (id, workflow_id, workflow_snapshot, status, active_node_id, parameters, created_at, name, trigger_source_kind, trigger_actor_type, trigger_actor_replica_id, trigger_actor_display_name, trigger_request_host, trigger_request_ip, trigger_metadata) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        ))
-        .bind(id)
-        .bind(workflow_id)
-        .bind(snapshot)
-        .bind(WorkflowStatus::Queued.as_str())
-        .bind(parameters.to_string())
-        .bind(created_at)
-        .bind(name)
-        .bind(provenance.source_kind.map(|value| value.as_str().to_string()))
-        .bind(provenance.actor_type.map(|value| value.as_str().to_string()))
-        .bind(provenance.actor_replica_id)
-        .bind(provenance.actor_display_name)
-        .bind(provenance.request_host)
-        .bind(provenance.request_ip)
-        .bind(provenance.metadata.to_string())
-        .execute(&mut *tx)
-        .await?;
-        execution_state_sql::write(self, &mut *tx, id, &state, false).await?;
-        let row = sqlx::query(&self.render(&format!(
-            "SELECT {WORKFLOW_RUN_COLUMNS} FROM workflow_runs WHERE id = ?"
-        )))
-        .bind(id)
-        .fetch_one(&mut *tx)
-        .await?;
-        let mut run = mappers::row_to_workflow_run(&row);
-        run.execution_state = state;
-        tx.commit().await?;
-        Ok(run)
-    }
-
     async fn fetch_workflow_runs_by_name(
         &self,
         name: String,
@@ -1096,11 +954,7 @@ where
             .fetch_all(self.pool())
             .await?
         };
-        let mut runs: Vec<_> = rows.iter().map(mappers::row_to_workflow_run).collect();
-        for run in &mut runs {
-            run.execution_state = execution_state_sql::load(self, run.id).await?;
-        }
-        Ok(runs)
+        Ok(rows.iter().map(mappers::row_to_workflow_run).collect())
     }
 
     async fn fetch_automation_records(

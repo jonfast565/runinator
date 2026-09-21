@@ -8,7 +8,6 @@ use crate::{
     },
     types::{RuninatorField, RuninatorType},
     value::Value,
-    workflow_state::{DebugFrame, DebugMode, WorkflowExecutionState},
     workflows::*,
 };
 use serde_json::json;
@@ -43,51 +42,6 @@ fn slugify_produces_label_safe_slugs() {
     assert_eq!(slugify("  Foo__Bar!! "), "foo-bar");
     assert_eq!(slugify("already-fine"), "already-fine");
     assert_eq!(slugify("***"), "");
-}
-
-// the split DebugFrame must round-trip through a single flat `debug` object so persisted state
-// and the frontend keep seeing the same wire shape.
-#[test]
-fn debug_frame_flattens_to_flat_object() {
-    let blob: Value = json!({
-        "debug": {
-            "enabled": true,
-            "paused": true,
-            "step_requested": false,
-            "mode": "breakpoints",
-            "breakpoints": ["end"],
-            "one_shot_breakpoint": "mid",
-            "current_node_id": "start",
-            "last_output_json": { "ok": true }
-        }
-    })
-    .into();
-
-    let parsed = WorkflowExecutionState::from_state(&blob);
-    let debug = parsed.debug.clone().expect("debug frame present");
-    assert!(debug.config.enabled);
-    assert_eq!(debug.config.mode, Some(DebugMode::Breakpoints));
-    assert_eq!(debug.config.breakpoints, vec!["end".to_string()]);
-    assert!(debug.runtime.paused);
-    assert!(!debug.runtime.step_requested);
-    assert_eq!(debug.runtime.one_shot_breakpoint.as_deref(), Some("mid"));
-    assert_eq!(debug.runtime.current_node_id.as_deref(), Some("start"));
-
-    // re-serialize and confirm the keys stay flat under `debug`.
-    let back = parsed.to_state();
-    assert_eq!(back["debug"]["mode"], Value::from(json!("breakpoints")));
-    assert_eq!(back["debug"]["paused"], Value::from(json!(true)));
-    assert_eq!(back["debug"]["breakpoints"], Value::from(json!(["end"])));
-    assert_eq!(
-        back["debug"]["one_shot_breakpoint"],
-        Value::from(json!("mid"))
-    );
-}
-
-#[test]
-fn debug_mode_defaults_to_step_all() {
-    let frame = DebugFrame::default();
-    assert_eq!(frame.config.mode.unwrap_or_default(), DebugMode::StepAll);
 }
 
 // the custom value's wire form is sorted-key with serde_json-compatible number formatting, so the

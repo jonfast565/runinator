@@ -221,7 +221,7 @@ import { formatErrorMessage } from "../../../core/utils/format";
 import { timelineEventCategory } from "../../../core/workflow/timeline-events";
 import {
   workflowEffectId,
-  type WorkflowNodeRun,
+  type WorkflowTimelineEntry,
   type WorkflowRunDetail,
 } from "../../../core/domain/models";
 import {
@@ -271,7 +271,7 @@ const runInFlight = computed(() => {
 });
 
 const orderedNodes = computed(() => {
-  const nodes = props.detail?.nodes ?? [];
+  const nodes = props.detail?.timeline ?? [];
   return [...nodes].sort(compareStepsAscending);
 });
 
@@ -330,7 +330,7 @@ const executionOrdinals = computed(() => {
   return ordinals;
 });
 
-function nodeExecutionCount(node: WorkflowNodeRun): number {
+function nodeExecutionCount(node: WorkflowTimelineEntry): number {
   if (typeof node.state?.vm_event_type === "string") {
     return 0;
   }
@@ -342,11 +342,11 @@ function nodeExecutionCount(node: WorkflowNodeRun): number {
   return node.status === "queued" ? 0 : 1;
 }
 
-function executionOrdinal(node: WorkflowNodeRun): number {
+function executionOrdinal(node: WorkflowTimelineEntry): number {
   return executionOrdinals.value.get(node.id) ?? 0;
 }
 
-function matchesFilter(node: WorkflowNodeRun, active: TimelineFilter): boolean {
+function matchesFilter(node: WorkflowTimelineEntry, active: TimelineFilter): boolean {
   if (active === "all") {
     return true;
   }
@@ -414,7 +414,7 @@ const failure = computed(() => {
   }
 
   return {
-    nodeId: detail.run.active_node_id ?? "run",
+    nodeId: detail.cursors.find((cursor) => cursor.node_id)?.node_id ?? "run",
     status: detail.run.status,
     message: formatErrorMessage(detail.run.message) || "Run failed.",
   };
@@ -436,8 +436,8 @@ async function copyFailure() {
   }
 }
 
-function isActive(node: WorkflowNodeRun): boolean {
-  if (props.detail?.run.active_node_id && props.detail.run.active_node_id === node.node_id) {
+function isActive(node: WorkflowTimelineEntry): boolean {
+  if (props.detail?.cursors.some((cursor) => cursor.node_id === node.node_id)) {
     return !FAILED_STATUSES.has(node.status) && node.status !== "succeeded";
   }
 
@@ -445,12 +445,12 @@ function isActive(node: WorkflowNodeRun): boolean {
 }
 
 // a node is counting up live when it has started, is still active, and has not finished.
-function isRunningNode(node: WorkflowNodeRun): boolean {
+function isRunningNode(node: WorkflowTimelineEntry): boolean {
   return Boolean(node.started_at) && !node.finished_at && isActive(node);
 }
 
 // finished nodes show their wall-clock duration; running nodes count up against the ticking clock.
-function nodeTiming(node: WorkflowNodeRun): string {
+function nodeTiming(node: WorkflowTimelineEntry): string {
   if (!node.started_at) {
     return "";
   }
@@ -473,7 +473,7 @@ function nodeTiming(node: WorkflowNodeRun): string {
   return "";
 }
 
-function logState(node: WorkflowNodeRun): string {
+function logState(node: WorkflowTimelineEntry): string {
   if (logLoading.value.has(node.id)) {
     return "Loading logs…";
   }
@@ -486,7 +486,7 @@ function logState(node: WorkflowNodeRun): string {
   return cached || "No logs for this step.";
 }
 
-async function loadLogs(node: WorkflowNodeRun) {
+async function loadLogs(node: WorkflowTimelineEntry) {
   if (node.id in logCache.value || logLoading.value.has(node.id)) {
     return;
   }
@@ -515,7 +515,7 @@ async function loadLogs(node: WorkflowNodeRun) {
   }
 }
 
-function onSelect(node: WorkflowNodeRun) {
+function onSelect(node: WorkflowTimelineEntry) {
   const parentNodeId = node.state?.workspace_parent_node_id;
   emit("select", typeof parentNodeId === "string" ? parentNodeId : node.node_id);
   expandedId.value = expandedId.value === node.id ? null : node.id;

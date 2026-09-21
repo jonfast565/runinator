@@ -1,6 +1,6 @@
 import type { JsonRecord, JsonValue } from "../../json";
 
-export interface WorkflowNodeRun {
+export interface WorkflowTimelineEntry {
   id: string;
   workflow_run_id: string;
   node_id: string;
@@ -12,7 +12,7 @@ export interface WorkflowNodeRun {
   /** Presentation category for this lifecycle event. Unknown values remain valid and filterable. */
   timeline_category?: string;
   transition_reason?: string | null;
-  prev_node_run_id?: string | null;
+  previous_entry_id?: string | null;
   /** the thread of control that produced this run, so a run with fan-out (or an interrupt handler)
    * can attribute each step to a branch instead of leaving it unexplained. */
   cursor_id?: string | null;
@@ -28,7 +28,7 @@ export interface WorkflowNodeRun {
  * Timeline rows can be projections of journal entries as well as durable effects. Only the latter
  * own streamed output, and their effect id is kept in the projection state rather than the row id.
  */
-export function workflowEffectId(node: Pick<WorkflowNodeRun, "state">): string | null {
+export function workflowEffectId(node: Pick<WorkflowTimelineEntry, "state">): string | null {
   const effectId = node.state?.effect_id;
   return typeof effectId === "string" && effectId.length > 0 ? effectId : null;
 }

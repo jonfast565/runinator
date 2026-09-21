@@ -216,11 +216,6 @@ pub(super) fn workflow_graph(
                 let status = effect_statuses
                     .get(&(lane.id, node.clone()))
                     .map(|status| format!(" [{}]", effect_status(*status)))
-                    .or_else(|| {
-                        (run.active_node_id.as_deref() == Some(node.as_str())
-                            && !run.status.is_terminal())
-                        .then(|| " [active]".into())
-                    })
                     .unwrap_or_default();
                 format!("{node}{status}")
             })

@@ -38,8 +38,13 @@ function detail(status = "running", withHandler = true): WorkflowRunDetail {
 
   return {
     run: { id: RUN_ID, workflow_id: "wf-1", status, workflow_snapshot: snapshot },
-    nodes: [],
-  } as unknown as WorkflowRunDetail;
+    timeline: [],
+    continuations: [],
+    effects: [],
+    journal: [],
+    cursors: [],
+    effect_output: [],
+  } as WorkflowRunDetail;
 }
 
 async function selectRun(overrides?: WorkflowRunDetail) {

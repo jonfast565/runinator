@@ -25,6 +25,16 @@ pub trait WorkflowVmStore: Send + Sync + 'static {
         workflow_run_id: Uuid,
     ) -> impl Future<Output = Result<Vec<WorkflowContinuation>, SendableError>> + Send;
 
+    /// Update debugger configuration on every durable continuation that has debugging enabled.
+    /// The update is atomic across the run and advances continuation revisions without recording
+    /// a synthetic execution transition.
+    fn update_workflow_debug_config(
+        &self,
+        workflow_run_id: Uuid,
+        breakpoints: Option<Vec<String>>,
+        pause_on_failure: Option<bool>,
+    ) -> impl Future<Output = Result<usize, SendableError>> + Send;
+
     fn fetch_workflow_effect(
         &self,
         effect_id: Uuid,

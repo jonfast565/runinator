@@ -330,7 +330,7 @@ impl ArchiveTableSql for ArchiveTable {
         match self {
             ArchiveTable::WorkflowRuns => archive_columns![
                 "id" => Uuid, "workflow_id" => Uuid, "workflow_snapshot" => OptionalText,
-                "status" => Text, "active_node_id" => OptionalText, "parameters" => Text,
+                "status" => Text, "parameters" => Text,
                 "watch_fired" => Boolean, "run_metadata_json" => OptionalText,
                 "extra_json" => Text, "created_at" => Integer, "started_at" => OptionalInteger,
                 "finished_at" => OptionalInteger, "message" => OptionalText,
@@ -341,7 +341,7 @@ impl ArchiveTableSql for ArchiveTable {
                 "trigger_actor_display_name" => OptionalText,
                 "trigger_request_host" => OptionalText, "trigger_request_ip" => OptionalText,
                 "trigger_metadata" => Text, "pipeline_run_id" => OptionalUuid,
-                "correlation_key" => OptionalText, "state_version" => Integer,
+                "correlation_key" => OptionalText,
             ],
             ArchiveTable::WorkflowVmModules => archive_columns![
                 "workflow_run_id" => Uuid, "version" => Integer, "module_json" => Text,
@@ -724,7 +724,7 @@ impl ArchiveTableSql for ArchiveTable {
     fn archive_source_sql(self, dialect: SqlDialect) -> String {
         match self {
         ArchiveTable::WorkflowRuns => {
-            "SELECT id, workflow_id, workflow_snapshot, status, active_node_id, parameters, watch_fired, run_metadata_json, extra_json, created_at, started_at, finished_at, message, name, trigger_source_kind, trigger_actor_type, trigger_actor_replica_id, trigger_actor_display_name, trigger_request_host, trigger_request_ip, trigger_metadata FROM workflow_runs WHERE id = ?".to_string()
+            "SELECT id, workflow_id, workflow_snapshot, status, parameters, watch_fired, run_metadata_json, extra_json, created_at, started_at, finished_at, message, name, trigger_source_kind, trigger_actor_type, trigger_actor_replica_id, trigger_actor_display_name, trigger_request_host, trigger_request_ip, trigger_metadata FROM workflow_runs WHERE id = ?".to_string()
         }
         ArchiveTable::WorkflowVmModules => {
             "SELECT workflow_run_id, version, module_json, created_at FROM workflow_vm_modules WHERE workflow_run_id = ?".to_string()
@@ -811,7 +811,6 @@ impl ArchiveTableSql for ArchiveTable {
                 "workflow_id": row.get::<Uuid, _>("workflow_id").to_string(),
                 "workflow_snapshot": row.get::<Option<String>, _>("workflow_snapshot"),
                 "status": row.get::<String, _>("status"),
-                "active_node_id": row.get::<Option<String>, _>("active_node_id"),
                 "parameters": row.get::<String, _>("parameters"),
                 "watch_fired": row.get::<bool, _>("watch_fired"),
                 "run_metadata_json": row.get::<Option<String>, _>("run_metadata_json"),

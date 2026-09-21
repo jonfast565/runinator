@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { buildGanttLayout, formatDuration } from "../run-gantt";
-import type { WorkflowNodeRun, WorkflowRunDetail } from "../../domain/models";
+import type { WorkflowTimelineEntry, WorkflowRunDetail } from "../../domain/models";
 
 function node(
-  partial: Partial<WorkflowNodeRun> & { id: string; node_id: string },
-): WorkflowNodeRun {
+  partial: Partial<WorkflowTimelineEntry> & { id: string; node_id: string },
+): WorkflowTimelineEntry {
   return {
     workflow_run_id: "run-1",
     status: "succeeded",
@@ -17,7 +17,7 @@ function node(
 }
 
 function detail(
-  nodes: WorkflowNodeRun[],
+  nodes: WorkflowTimelineEntry[],
   run?: Partial<WorkflowRunDetail["run"]>,
 ): WorkflowRunDetail {
   return {
@@ -30,7 +30,12 @@ function detail(
       finished_at: "2026-07-16T00:00:10Z",
       ...run,
     },
-    nodes,
+    timeline: nodes,
+    continuations: [],
+    effects: [],
+    journal: [],
+    cursors: [],
+    effect_output: [],
   };
 }
 

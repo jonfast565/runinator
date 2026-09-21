@@ -5,11 +5,10 @@ use super::interrupts::{interrupt_handler_continuation, resolve_interrupt};
 use super::*;
 use runinator_models::interrupt::{InterruptMode, InterruptSource};
 use runinator_models::value::Value;
-use runinator_models::workflow_state::DebugConfig;
 use runinator_models::workflow_vm::{
-    WorkflowContinuation, WorkflowContinuationStatus, WorkflowEffectRequest, WorkflowFailure,
-    WorkflowFailureKind, WorkflowFrame, WorkflowInstruction, WorkflowInterruptOutcome,
-    WorkflowModule,
+    WorkflowContinuation, WorkflowContinuationStatus, WorkflowDebugFrame, WorkflowEffectRequest,
+    WorkflowFailure, WorkflowFailureKind, WorkflowFrame, WorkflowInstruction,
+    WorkflowInterruptOutcome, WorkflowModule,
 };
 use runinator_models::{
     orchestration::GateKind,
@@ -23,6 +22,24 @@ use uuid::Uuid;
 
 fn continuation() -> WorkflowContinuation {
     WorkflowContinuation::start(Uuid::now_v7(), 1)
+}
+
+fn debug_continuation(breakpoints: Vec<&str>, pause_on_failure: bool) -> WorkflowContinuation {
+    let mut continuation = continuation();
+    continuation
+        .frames
+        .push(WorkflowFrame::Debug(WorkflowDebugFrame {
+            breakpoints: breakpoints.into_iter().map(str::to_string).collect(),
+            paused: false,
+            step_requested: false,
+            breakpoint: None,
+            run_to_node_id: None,
+            pending_failure: None,
+            pause_on_failure,
+            last_output: None,
+            speculative: false,
+        }));
+    continuation
 }
 
 fn interrupt_module() -> WorkflowModule {

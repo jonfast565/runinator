@@ -1481,19 +1481,6 @@ CREATE TABLE public.workflow_cooldowns (
 );
 
 
---
--- Name: workflow_cursor_frames; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.workflow_cursor_frames (
-    workflow_run_id uuid NOT NULL,
-    cursor_id uuid NOT NULL,
-    frame_kind text NOT NULL,
-    "position" bigint DEFAULT 0 NOT NULL,
-    node_id text,
-    frame_json text NOT NULL
-);
-
 
 --
 -- Name: workflow_effect_dispatches; Type: TABLE; Schema: public; Owner: -
@@ -1627,21 +1614,6 @@ CREATE TABLE public.workflow_revisions (
 );
 
 
---
--- Name: workflow_run_cursors; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.workflow_run_cursors (
-    workflow_run_id uuid NOT NULL,
-    cursor_id uuid NOT NULL,
-    "position" bigint NOT NULL,
-    node_id text NOT NULL,
-    forked_by text,
-    suspended_by uuid,
-    suspended_seconds bigint DEFAULT 0 NOT NULL,
-    last_output_json text
-);
-
 
 --
 -- Name: workflow_run_event_sources; Type: TABLE; Schema: public; Owner: -
@@ -1653,16 +1625,6 @@ CREATE TABLE public.workflow_run_event_sources (
     pending_event_json text
 );
 
-
---
--- Name: workflow_run_frames; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.workflow_run_frames (
-    workflow_run_id uuid NOT NULL,
-    frame_kind text NOT NULL,
-    frame_json text NOT NULL
-);
 
 
 --
@@ -1688,7 +1650,6 @@ CREATE TABLE public.workflow_runs (
     workflow_id uuid NOT NULL,
     workflow_snapshot text,
     status text NOT NULL,
-    active_node_id text,
     parameters text NOT NULL,
     watch_fired boolean DEFAULT false NOT NULL,
     run_metadata_json text,
@@ -1709,8 +1670,7 @@ CREATE TABLE public.workflow_runs (
     trigger_request_ip text,
     trigger_metadata text DEFAULT '{}'::text NOT NULL,
     pipeline_run_id uuid,
-    correlation_key character varying(255),
-    state_version bigint DEFAULT 0 NOT NULL
+    correlation_key character varying(255)
 );
 
 
@@ -2876,13 +2836,6 @@ ALTER TABLE ONLY public.workflow_cooldowns
     ADD CONSTRAINT workflow_cooldowns_pkey PRIMARY KEY (name);
 
 
---
--- Name: workflow_cursor_frames workflow_cursor_frames_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.workflow_cursor_frames
-    ADD CONSTRAINT workflow_cursor_frames_pkey PRIMARY KEY (workflow_run_id, cursor_id, frame_kind, "position");
-
 
 --
 -- Name: workflow_effect_dispatches workflow_effect_dispatches_dedupe_key_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2964,20 +2917,6 @@ ALTER TABLE ONLY public.workflow_revisions
     ADD CONSTRAINT workflow_revisions_pkey PRIMARY KEY (id);
 
 
---
--- Name: workflow_run_cursors workflow_run_cursors_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.workflow_run_cursors
-    ADD CONSTRAINT workflow_run_cursors_pkey PRIMARY KEY (workflow_run_id, cursor_id);
-
-
---
--- Name: workflow_run_cursors workflow_run_cursors_workflow_run_id_position_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.workflow_run_cursors
-    ADD CONSTRAINT workflow_run_cursors_workflow_run_id_position_key UNIQUE (workflow_run_id, "position");
 
 
 --
@@ -2987,13 +2926,6 @@ ALTER TABLE ONLY public.workflow_run_cursors
 ALTER TABLE ONLY public.workflow_run_event_sources
     ADD CONSTRAINT workflow_run_event_sources_pkey PRIMARY KEY (workflow_run_id, node_id);
 
-
---
--- Name: workflow_run_frames workflow_run_frames_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.workflow_run_frames
-    ADD CONSTRAINT workflow_run_frames_pkey PRIMARY KEY (workflow_run_id, frame_kind);
 
 
 --
@@ -4182,13 +4114,6 @@ CREATE INDEX idx_workflow_cooldowns_retention ON public.workflow_cooldowns USING
 
 
 --
--- Name: idx_workflow_cursor_frames_kind; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_workflow_cursor_frames_kind ON public.workflow_cursor_frames USING btree (workflow_run_id, frame_kind, node_id);
-
-
---
 -- Name: idx_workflow_effect_dispatches_effect; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4298,13 +4223,6 @@ CREATE INDEX idx_workflow_revisions_created ON public.workflow_revisions USING b
 --
 
 CREATE UNIQUE INDEX idx_workflow_revisions_seq ON public.workflow_revisions USING btree (workflow_id, revision);
-
-
---
--- Name: idx_workflow_run_cursors_node; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_workflow_run_cursors_node ON public.workflow_run_cursors USING btree (workflow_run_id, node_id);
 
 
 --
@@ -4950,13 +4868,6 @@ ALTER TABLE ONLY public.workflow_continuations
     ADD CONSTRAINT workflow_continuations_workflow_run_id_fkey FOREIGN KEY (workflow_run_id) REFERENCES public.workflow_runs(id) ON DELETE CASCADE;
 
 
---
--- Name: workflow_cursor_frames workflow_cursor_frames_workflow_run_id_cursor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.workflow_cursor_frames
-    ADD CONSTRAINT workflow_cursor_frames_workflow_run_id_cursor_id_fkey FOREIGN KEY (workflow_run_id, cursor_id) REFERENCES public.workflow_run_cursors(workflow_run_id, cursor_id) ON DELETE CASCADE;
-
 
 --
 -- Name: workflow_effect_dispatches workflow_effect_dispatches_effect_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5030,13 +4941,6 @@ ALTER TABLE ONLY public.workflow_revisions
     ADD CONSTRAINT workflow_revisions_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
 
 
---
--- Name: workflow_run_cursors workflow_run_cursors_workflow_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.workflow_run_cursors
-    ADD CONSTRAINT workflow_run_cursors_workflow_run_id_fkey FOREIGN KEY (workflow_run_id) REFERENCES public.workflow_runs(id) ON DELETE CASCADE;
-
 
 --
 -- Name: workflow_run_event_sources workflow_run_event_sources_workflow_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5045,13 +4949,6 @@ ALTER TABLE ONLY public.workflow_run_cursors
 ALTER TABLE ONLY public.workflow_run_event_sources
     ADD CONSTRAINT workflow_run_event_sources_workflow_run_id_fkey FOREIGN KEY (workflow_run_id) REFERENCES public.workflow_runs(id) ON DELETE CASCADE;
 
-
---
--- Name: workflow_run_frames workflow_run_frames_workflow_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.workflow_run_frames
-    ADD CONSTRAINT workflow_run_frames_workflow_run_id_fkey FOREIGN KEY (workflow_run_id) REFERENCES public.workflow_runs(id) ON DELETE CASCADE;
 
 
 --

@@ -5,12 +5,7 @@
 // suspended thread proceeds, but it cannot end the run — anything that settles a run travels
 // through the interrupted thread's own graph edges. see `InterruptMode` for the four decisions.
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
-
-use crate::value::Value;
-use crate::workflow_state::{LoopFrame, TryFrame};
 
 /// what raised an interrupt.
 ///
@@ -171,22 +166,5 @@ fn is_true(value: &bool) -> bool {
 ///
 /// scoped by `attempt`, not just the node run id: a retry reuses one row across every attempt, so a
 /// node-run-id-only key would dedupe every attempt after the first against the retry it fired for.
-pub fn handled_key(source: InterruptSource, node_run_id: Uuid, attempt: i64) -> String {
-    format!("{source}:{node_run_id}:{attempt}")
-}
-
-#[cfg(test)]
-#[path = "interrupt_tests.rs"]
-mod tests;
-
-mod resume_point;
-pub use resume_point::ResumePoint;
-
-mod interrupt_frame;
-pub use interrupt_frame::InterruptFrame;
-
-mod pending_interrupt;
-pub use pending_interrupt::PendingInterrupt;
-
 mod interrupt_declaration;
 pub use interrupt_declaration::InterruptDeclaration;

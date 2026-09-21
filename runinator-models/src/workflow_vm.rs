@@ -972,6 +972,7 @@ mod tests {
                 continuation: crate::invocation::InvocationContinuation::start(),
             }),
             WorkflowFrame::Debug(WorkflowDebugFrame {
+                breakpoints: vec!["node:publish".into()],
                 paused: true,
                 step_requested: true,
                 breakpoint: Some("node:publish".into()),

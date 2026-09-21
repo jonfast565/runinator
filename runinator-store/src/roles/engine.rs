@@ -8,7 +8,6 @@
 //! satisfies it and nothing needs re-plumbing.
 
 use runinator_models::value::Value;
-use runinator_models::workflow_state::WorkflowExecutionState;
 use runinator_models::{
     billing::OrgResourceGroup,
     errors::SendableError,
@@ -113,35 +112,8 @@ pub trait EngineStore: Send + Sync + 'static {
         &self,
         workflow_run_id: Uuid,
         status: WorkflowStatus,
-        active_node_id: Option<String>,
-        state: Option<WorkflowExecutionState>,
         message: Option<String>,
     ) -> impl Future<Output = Result<(), SendableError>> + Send;
-
-    /// Replace a run's state blob only if its version still matches `expected_version`, bumping the
-    /// version on success. Returns false when another writer moved the row first, meaning the caller
-    /// must re-read and reapply its change.
-    fn update_workflow_run_execution_state_cas(
-        &self,
-        workflow_run_id: Uuid,
-        expected_version: i64,
-        state: WorkflowExecutionState,
-    ) -> impl Future<Output = Result<bool, SendableError>> + Send;
-
-    /// Apply a run's status, position and state in one guarded write, only if the state version
-    /// still matches. Returns false when another writer moved the row first.
-    ///
-    /// One statement, so the cursor list and the position mirrored into `active_node_id` can never
-    /// be observed disagreeing — a fan-out is either wholly applied or not at all.
-    fn update_workflow_run_status_cas(
-        &self,
-        workflow_run_id: Uuid,
-        expected_version: i64,
-        status: WorkflowStatus,
-        active_node_id: Option<String>,
-        state: WorkflowExecutionState,
-        message: Option<String>,
-    ) -> impl Future<Output = Result<bool, SendableError>> + Send;
 
     /// Set or clear the user-facing display name of a workflow run.
     fn set_workflow_run_name(
@@ -336,17 +308,6 @@ pub trait EngineStore: Send + Sync + 'static {
         trigger_id: Uuid,
         fire_key: String,
     ) -> impl Future<Output = Result<bool, SendableError>> + Send;
-
-    /// Create a new instance of a workflow.
-    fn create_workflow_run(
-        &self,
-        workflow_id: Uuid,
-        workflow_snapshot: WorkflowDefinition,
-        parameters: Value,
-        state: Value,
-        name: Option<String>,
-        provenance: WorkflowRunProvenance,
-    ) -> impl Future<Output = Result<WorkflowRun, SendableError>> + Send;
 
     /// Fetch workflow runs by display name, optionally restricted to open runs.
     fn fetch_workflow_runs_by_name(

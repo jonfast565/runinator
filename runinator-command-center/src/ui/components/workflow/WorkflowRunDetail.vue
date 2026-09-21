@@ -28,9 +28,9 @@ import type {
   ActionResultMetadata,
   AiUsageRecord,
   DebugFrame,
-  WorkflowNodeRun,
+  WorkflowTimelineEntry,
 } from "../../../core/domain/models";
-import { coerceDebugFrame } from "../../../core/domain/models/workflow-state";
+import { workflowDebugFrame } from "../../../core/domain/models/workflow-state";
 import {
   asArray,
   isRecord,
@@ -238,7 +238,7 @@ async function deleteRun() {
 }
 
 // quick actions emitted by RunNodeActions in the timeline (feature 7).
-async function onNodeAction(payload: { type: RunNodeActionType; node: WorkflowNodeRun }) {
+async function onNodeAction(payload: { type: RunNodeActionType; node: WorkflowTimelineEntry }) {
   const run = workflows.workflowRunDetail?.run;
 
   if (!run) {
@@ -298,9 +298,9 @@ function openProviderForNode(nodeId: string) {
   app.activeTab = "Providers";
 }
 
-const selectedNode = computed<WorkflowNodeRun | null>(() => {
+const selectedNode = computed<WorkflowTimelineEntry | null>(() => {
   return (
-    workflows.workflowRunDetail?.nodes.find(
+    workflows.workflowRunDetail?.timeline.find(
       (item) => item.node_id === workflows.selectedWorkflowRunNodeId,
     ) ?? null
   );
@@ -328,7 +328,7 @@ const selectedNodeOutput = computed<Record<string, unknown> | null>(() => {
 });
 
 const debugState = computed<DebugFrame | null>(() => {
-  return coerceDebugFrame(workflows.workflowRunDetail?.execution_state?.debug) ?? null;
+  return workflowDebugFrame(workflows.workflowRunDetail);
 });
 
 const inputJsonText = computed(() => pretty(debugState.value?.input_json ?? {}));
@@ -343,7 +343,7 @@ const isTerminalRun = computed(() => {
 
 // only show the proportional timeline once at least one node has real start/finish timing.
 const hasNodeTiming = computed(() =>
-  (workflows.workflowRunDetail?.nodes ?? []).some(
+  (workflows.workflowRunDetail?.timeline ?? []).some(
     (node) => node.started_at != null || node.finished_at != null,
   ),
 );
@@ -351,7 +351,7 @@ const hasNodeTiming = computed(() =>
 const nodeCounts = computed(() => {
   const counts = { succeeded: 0, failed: 0, canceled: 0 };
 
-  for (const node of workflows.workflowRunDetail?.nodes ?? []) {
+  for (const node of workflows.workflowRunDetail?.timeline ?? []) {
     if (node.status === "succeeded") {
       counts.succeeded += 1;
     } else if (node.status === "failed" || node.status === "timed_out") {
@@ -370,7 +370,7 @@ const runDurationText = computed(() => {
 });
 
 const selectedNodeResultText = computed(() => {
-  const node = workflows.workflowRunDetail?.nodes.find(
+  const node = workflows.workflowRunDetail?.timeline.find(
     (item) => item.node_id === workflows.selectedWorkflowRunNodeId,
   );
   return pretty(node?.output_json ?? {});
@@ -408,13 +408,13 @@ const hasExtraFields = computed(() => {
 // a flat, creation-ordered view of the run's node runs for debugging. each row carries its own guid
 // and a pointer to the previously created step, forming a linked chain that is easier to follow than
 // the nested `steps.<node>` output tree.
-const flatSteps = computed<WorkflowNodeRun[]>(() => {
-  const nodes = [...(workflows.workflowRunDetail?.nodes ?? [])];
+const flatSteps = computed<WorkflowTimelineEntry[]>(() => {
+  const nodes = [...(workflows.workflowRunDetail?.timeline ?? [])];
   return nodes.sort(compareStepsAscending);
 });
 
 function selectByRunId(runId: string) {
-  const node = workflows.workflowRunDetail?.nodes.find((item) => item.id === runId);
+  const node = workflows.workflowRunDetail?.timeline.find((item) => item.id === runId);
 
   if (node) {
     workflows.selectWorkflowRunNode(node.node_id);

@@ -113,7 +113,7 @@ pub async fn create_workflow_trigger_run<T: RunOperationsStore>(
         Ok(run) => (
             StatusCode::ACCEPTED,
             Json(ApiResponse::WorkflowRun(Box::new(
-                models::WorkflowRunResponse::new(run, Vec::new()),
+                models::WorkflowRunResponse::new(run),
             ))),
         ),
         Err(err) => api_error(err.to_string()),
@@ -156,7 +156,7 @@ pub async fn create_workflow_run<T: RunOperationsStore>(
         Ok(run) => (
             StatusCode::ACCEPTED,
             Json(ApiResponse::WorkflowRun(Box::new(
-                models::WorkflowRunResponse::new(run, Vec::new()),
+                models::WorkflowRunResponse::new(run),
             ))),
         ),
         Err(err) => api_error(err.to_string()),
@@ -680,7 +680,7 @@ pub async fn replay_workflow_run<T: RunOperationsStore>(
         Ok(run) => (
             StatusCode::ACCEPTED,
             Json(ApiResponse::WorkflowRun(Box::new(
-                models::WorkflowRunResponse::new(run, Vec::new()),
+                models::WorkflowRunResponse::new(run),
             ))),
         ),
         Err(err) => bad_request(err.to_string()),
@@ -995,13 +995,7 @@ pub async fn update_workflow_run<T: RunOperationsStore>(
         return reply.into_reply();
     }
     match operations
-        .update_workflow_status(
-            workflow_run_id,
-            request.status,
-            request.active_node_id,
-            None,
-            request.message,
-        )
+        .update_workflow_status(workflow_run_id, request.status, request.message)
         .await
     {
         Ok(resp) => (StatusCode::OK, Json(ApiResponse::TaskResponse(resp))),
@@ -1022,12 +1016,13 @@ pub async fn get_workflow_run<T: RunOperationsStore>(
         return reply.into_reply();
     }
     match operations.fetch_workflow(workflow_run_id).await {
-        Ok(Some(run)) => (
-            StatusCode::OK,
-            Json(ApiResponse::WorkflowRun(Box::new(
-                models::WorkflowRunResponse::new(run, Vec::new()),
-            ))),
-        ),
+        Ok(Some(run)) => match super::workflow_vm::load_run_detail(db.as_ref(), run).await {
+            Ok(detail) => (
+                StatusCode::OK,
+                Json(ApiResponse::WorkflowRun(Box::new(detail))),
+            ),
+            Err(err) => api_error(err.to_string()),
+        },
         Ok(None) => not_found(format!("Workflow run {workflow_run_id} not found")),
         Err(err) => api_error(err.to_string()),
     }

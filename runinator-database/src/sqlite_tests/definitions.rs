@@ -278,21 +278,24 @@ async fn pipeline_round_trip_create_update_delete() {
         .await
         .unwrap()
         .unwrap();
-    let member_run = db
-        .create_workflow_run(
-            member_workflow.id.unwrap(),
-            member_snapshot,
-            runinator_models::json!({}),
-            runinator_models::json!({}),
-            None,
-            Default::default(),
-        )
-        .await
-        .unwrap();
-    db.set_workflow_run_pipeline_run(member_run.id, pipeline_run.id)
-        .await
-        .unwrap();
-    db.bind_pipeline_member_attempt_run(member_attempt.id, member_run.id)
+    let _member_run = db
+        .create_workflow_vm_run(NewWorkflowVmRun {
+            requested_run_id: None,
+            replay_seed: None,
+            workflow_id: member_workflow.id.unwrap(),
+            workflow_snapshot: member_snapshot,
+            parameters: runinator_models::json!({}),
+            config: runinator_models::json!({}),
+            debug: false,
+            name: None,
+            provenance: Default::default(),
+            pipeline_run_id: Some(pipeline_run.id),
+            pipeline_member_attempt_id: Some(member_attempt.id),
+            module: runinator_models::workflow_vm::WorkflowModule::new(vec![
+                runinator_models::workflow_vm::WorkflowInstruction::Return,
+            ]),
+            instruction_pointer: 0,
+        })
         .await
         .unwrap();
     db.delete_pipeline(id).await.unwrap();

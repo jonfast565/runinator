@@ -205,17 +205,6 @@ pub async fn create_workflow_run_for_trigger<T: ScheduleStore + EngineStore + Wo
         return Err(runinator_runtime::errors::WORKFLOW_TRIGGER_NOT_FOUND.error(trigger_id));
     };
     let workflow_snapshot = support::fetch_workflow_snapshot(db, trigger.workflow_id).await?;
-    let mut state = trigger_state(&trigger);
-    if debug {
-        let debug_state = runinator_models::json!({
-            "enabled": true,
-            "paused": false,
-            "step_requested": false
-        });
-        if let Some(object) = state.as_object_mut() {
-            object.insert("debug".into(), debug_state);
-        }
-    }
     super::runs::create_workflow_vm_run(
         db,
         super::runs::WorkflowVmRunRequest {
@@ -223,7 +212,7 @@ pub async fn create_workflow_run_for_trigger<T: ScheduleStore + EngineStore + Wo
             workflow_id: trigger.workflow_id,
             workflow_snapshot,
             parameters,
-            state,
+            debug,
             name: None,
             provenance: runinator_models::replicas::WorkflowRunProvenance {
                 source_kind: Some(runinator_models::replicas::TriggerSourceKind::Manual),
@@ -239,15 +228,4 @@ pub async fn create_workflow_run_for_trigger<T: ScheduleStore + EngineStore + Wo
         },
     )
     .await
-}
-
-fn trigger_state(trigger: &WorkflowTrigger) -> Value {
-    runinator_models::json!({
-        "control": { "pause_requested": false },
-        "trigger": {
-            "id": trigger.id,
-            "kind": trigger.kind,
-            "metadata": trigger.metadata
-        }
-    })
 }

@@ -39,10 +39,9 @@ use runinator_models::{
     telemetry::ReplicaSample,
     types::RuninatorType,
     value::Value,
-    workflow_state::WorkflowExecutionState,
     workflow_vm::{
-        WORKFLOW_EFFECT_PROTOCOL_VERSION, WorkflowContinuation, WorkflowEffect,
-        WorkflowEffectRequest, WorkflowEffectStatus, WorkflowInstruction, WorkflowModule,
+        WORKFLOW_EFFECT_PROTOCOL_VERSION, WorkflowEffect, WorkflowEffectRequest,
+        WorkflowEffectStatus, WorkflowInstruction, WorkflowModule,
     },
     workflows::{
         WorkflowDefinition, WorkflowGraph, WorkflowStatus, WorkflowTrigger, WorkflowTriggerKind,
@@ -57,7 +56,8 @@ use runinator_store::DatabaseImpl;
 use runinator_store::archive::ArchiveTable;
 use runinator_store::roles::{
     ExternalOperationUpdate, NewAdapterDefinition, NewAdapterRevision, NewOrchestrationCommand,
-    NewOrchestrationEpoch, OrchestrationBindingFilter, OrchestrationBindingUpdate, WorkflowVmStore,
+    NewOrchestrationEpoch, NewWorkflowVmRun, OrchestrationBindingFilter,
+    OrchestrationBindingUpdate, WorkflowVmStore,
 };
 
 fn sample_workflow(name: &str) -> WorkflowDefinition {
@@ -93,6 +93,30 @@ fn sample_trigger(workflow_id: Uuid) -> WorkflowTrigger {
     }
 }
 
+async fn create_test_vm_run<T: DatabaseImpl + WorkflowVmStore>(
+    db: &T,
+    snapshot: WorkflowDefinition,
+    module: WorkflowModule,
+) -> runinator_models::workflows::WorkflowRun {
+    db.create_workflow_vm_run(NewWorkflowVmRun {
+        requested_run_id: None,
+        replay_seed: None,
+        workflow_id: snapshot.id.expect("workflow id"),
+        workflow_snapshot: snapshot,
+        parameters: Value::Null,
+        config: Value::Null,
+        debug: false,
+        name: None,
+        provenance: Default::default(),
+        pipeline_run_id: None,
+        pipeline_member_attempt_id: None,
+        module,
+        instruction_pointer: 0,
+    })
+    .await
+    .unwrap()
+}
+
 /// run the full cross-dialect lifecycle against an already-migrated, empty store.
 ///
 /// the store must be exclusive to this call: several assertions count rows or depend on a claim
@@ -119,7 +143,6 @@ pub(crate) async fn assert_dialect_parity<T: DatabaseImpl + WorkflowVmStore>(db:
     assert_execution_profile_collection_lifecycle(db).await;
     assert_catalog_upsert(db).await;
     assert_automation_records(db, Uuid::now_v7()).await;
-    assert_normalized_execution_state_lifecycle(db, &after).await;
     assert_cooldown_claim(db).await;
     assert_agent_enrollment_lifecycle(db).await;
     assert_agent_directive_lifecycle(db).await;
@@ -1327,27 +1350,18 @@ async fn assert_workflow_vm_readback<T: DatabaseImpl + WorkflowVmStore>(
         .await
         .unwrap()
         .expect("workflow snapshot");
-    let run = db
-        .create_workflow_run(
-            snapshot.id.expect("workflow id"),
-            snapshot,
-            Value::Null,
-            Value::Null,
-            None,
-            Default::default(),
-        )
-        .await
-        .unwrap();
     let module = WorkflowModule::new(vec![
         WorkflowInstruction::Effect {
             request: WorkflowEffectRequest::TimerDelay { seconds: 1 },
         },
         WorkflowInstruction::Return,
     ]);
-    let root = WorkflowContinuation::start(run.id, module.version);
-    db.create_workflow_vm(module.clone(), root.clone())
+    let run = create_test_vm_run(db, snapshot, module.clone()).await;
+    let root = db
+        .fetch_workflow_continuations(run.id)
         .await
-        .unwrap();
+        .unwrap()
+        .remove(0);
     assert_eq!(
         db.fetch_workflow_module(run.id).await.unwrap(),
         Some(module.clone())
@@ -1545,22 +1559,18 @@ async fn assert_workflow_vm_mutex_lifecycle<T: DatabaseImpl + WorkflowVmStore>(
     db: &T,
     workflow: &WorkflowDefinition,
 ) {
-    async fn start_run<T: DatabaseImpl>(db: &T, workflow_id: Uuid) -> Uuid {
+    async fn start_run<T: DatabaseImpl + WorkflowVmStore>(db: &T, workflow_id: Uuid) -> Uuid {
         let snapshot = db
             .fetch_workflow(workflow_id)
             .await
             .unwrap()
             .expect("workflow snapshot");
-        db.create_workflow_run(
-            workflow_id,
+        create_test_vm_run(
+            db,
             snapshot,
-            Value::Null,
-            Value::Null,
-            None,
-            Default::default(),
+            WorkflowModule::new(vec![WorkflowInstruction::Return]),
         )
         .await
-        .unwrap()
         .id
     }
     let workflow_id = workflow.id.expect("workflow id");
@@ -1621,7 +1631,7 @@ async fn assert_workflow_vm_mutex_lifecycle<T: DatabaseImpl + WorkflowVmStore>(
     // And a holder that reached a terminal without releasing — a crash between the two writes —
     // is treated as stale rather than deadlocking the key.
     let recovery = start_run(db, workflow_id).await;
-    db.update_workflow_run_status(terminal_successor, WorkflowStatus::Failed, None, None, None)
+    db.update_workflow_run_status(terminal_successor, WorkflowStatus::Failed, None)
         .await
         .unwrap();
     assert!(
@@ -2092,172 +2102,6 @@ async fn assert_due_set_skips_disabled_workflow<T: DatabaseImpl>(
 // the compare-and-swap that keeps two cursors of one run from discarding each other's state. the
 // interesting case is the losing writer: it must be told it lost rather than silently overwriting,
 // and every dialect has to report the affected-row count for that to work.
-fn complex_execution_state(revision: i64) -> WorkflowExecutionState {
-    let primary = Uuid::from_u128(0x100);
-    let branch = Uuid::from_u128(0x200);
-    let handler = Uuid::from_u128(0x300);
-    let loop_run = Uuid::from_u128(0x400);
-    let requested = Uuid::from_u128(0x500 + revision as u128);
-    WorkflowExecutionState::from_state(&json!({
-        "cursors": [
-            {
-                "id": primary,
-                "node_id": format!("approval-{revision}"),
-                "loops": [{
-                    "node_id": "outer-loop",
-                    "index": revision,
-                    "items": [1, { "nested": true }],
-                    "results": [{ "lap": 0 }],
-                    "last_node_run_id": loop_run
-                }],
-                "try": {
-                    "node_id": "try-region",
-                    "phase": "catch",
-                    "pending_status": "failed",
-                    "pending_output": { "error": "retryable" }
-                },
-                "debug": {
-                    "paused": true,
-                    "step_requested": revision > 1,
-                    "one_shot_breakpoint": "resume-here",
-                    "current_node_id": format!("approval-{revision}"),
-                    "current_node_kind": "approval",
-                    "input_json": { "revision": revision },
-                    "context_json": { "tenant": "parity" },
-                    "last_output_json": { "prior": revision - 1 }
-                },
-                "last_output": { "cursor": "primary", "revision": revision },
-                "suspended_by": handler,
-                "handled": [format!("timeout:{loop_run}:1")],
-                "suspended_seconds": 17 + revision
-            },
-            {
-                "id": branch,
-                "node_id": "parallel-branch",
-                "forked_by": "parallel-root",
-                "loops": [{
-                    "node_id": "branch-loop",
-                    "index": 2,
-                    "items": ["a", "b", "c"],
-                    "results": ["A", "B"]
-                }],
-                "try": { "node_id": "branch-try", "phase": "finally" },
-                "debug": {
-                    "current_node_id": "parallel-branch",
-                    "current_node_kind": "task",
-                    "context_json": { "branch": true }
-                },
-                "last_output": ["branch", revision]
-            },
-            {
-                "id": handler,
-                "node_id": "interrupt-handler",
-                "interrupt": {
-                    "interrupted_cursor": primary,
-                    "source": "timeout",
-                    "payload": { "deadline": "expired", "revision": revision },
-                    "resume": {
-                        "node_id": format!("approval-{revision}"),
-                        "loops": [{
-                            "node_id": "outer-loop",
-                            "index": revision,
-                            "items": [1, { "nested": true }],
-                            "results": [{ "lap": 0 }],
-                            "last_node_run_id": loop_run
-                        }],
-                        "try_frame": {
-                            "node_id": "try-region",
-                            "phase": "catch",
-                            "pending_status": "failed"
-                        }
-                    },
-                    "raised_at": "2026-08-14T12:34:56Z"
-                },
-                "last_output": { "handler": "running" }
-            }
-        ],
-        "control": { "pause_requested": true, "reason": "parity" },
-        "debug": {
-            "enabled": true,
-            "mode": "breakpoints",
-            "breakpoints": ["approval-1", "parallel-branch"],
-            "paused": true,
-            "current_node_id": format!("approval-{revision}"),
-            "current_node_kind": "approval",
-            "context_json": { "scope": "run" }
-        },
-        "event_sources": {
-            "webhook": { "pending_event": { "kind": "push", "revision": revision } },
-            "empty-slot": {}
-        },
-        "run_metadata": { "request_id": format!("parity-{revision}"), "attempt": revision },
-        "watch_fired": revision > 1,
-        "pending_interrupts": [
-            {
-                "id": requested,
-                "source": "external",
-                "payload": { "command": "refresh", "revision": revision },
-                "cursor_id": branch,
-                "requested_at": "2026-08-14T12:35:00Z"
-            },
-            {
-                "id": Uuid::from_u128(0x600 + revision as u128),
-                "source": "orphan_signal",
-                "payload": { "signal": "unmatched" },
-                "requested_at": "2026-08-14T12:35:01Z"
-            }
-        ],
-        "custom_state": { "kept": true, "revision": revision }
-    }))
-}
-
-async fn assert_normalized_execution_state_lifecycle<T: DatabaseImpl + WorkflowVmStore>(
-    db: &T,
-    workflow: &WorkflowDefinition,
-) {
-    let initial = complex_execution_state(1);
-    let created = db
-        .create_workflow_run(
-            workflow.id.expect("workflow id"),
-            workflow.clone(),
-            json!({ "source": "normalized-parity" }),
-            initial.to_state(),
-            Some("normalized execution state parity".into()),
-            Default::default(),
-        )
-        .await
-        .unwrap();
-    assert_eq!(created.execution_state.to_state(), initial.to_state());
-    assert_eq!(
-        db.fetch_workflow_run(created.id)
-            .await
-            .unwrap()
-            .expect("created run")
-            .execution_state
-            .to_state(),
-        initial.to_state(),
-        "create and fetch must preserve every normalized projection"
-    );
-
-    let updated = complex_execution_state(2);
-    assert!(
-        db.update_workflow_run_execution_state_cas(
-            created.id,
-            created.state_version,
-            updated.clone(),
-        )
-        .await
-        .unwrap()
-    );
-    let fetched = db
-        .fetch_workflow_run(created.id)
-        .await
-        .unwrap()
-        .expect("updated run");
-    assert_eq!(fetched.state_version, created.state_version + 1);
-    assert_eq!(fetched.execution_state.to_state(), updated.to_state());
-}
-
 // the cooldown gate admits exactly one caller per window, decided by an UPDATE's affected-row
 // count and settled on first use by insert-or-ignore.
 //
@@ -3162,27 +3006,18 @@ async fn assert_workflow_effect_retry_lifecycle<T: DatabaseImpl + WorkflowVmStor
         .await
         .unwrap()
         .expect("workflow snapshot");
-    let run = db
-        .create_workflow_run(
-            snapshot.id.expect("workflow id"),
-            snapshot,
-            Value::Null,
-            Value::Null,
-            None,
-            Default::default(),
-        )
-        .await
-        .unwrap();
     let module = WorkflowModule::new(vec![
         WorkflowInstruction::Effect {
             request: WorkflowEffectRequest::TimerDelay { seconds: 1 },
         },
         WorkflowInstruction::Return,
     ]);
-    let root = WorkflowContinuation::start(run.id, module.version);
-    db.create_workflow_vm(module.clone(), root.clone())
+    let run = create_test_vm_run(db, snapshot, module.clone()).await;
+    let root = db
+        .fetch_workflow_continuations(run.id)
         .await
-        .unwrap();
+        .unwrap()
+        .remove(0);
     let claimed = db
         .claim_runnable_workflow_continuations(
             format!("retry-parity-{}", Uuid::now_v7()),

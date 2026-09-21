@@ -1618,21 +1618,6 @@ CREATE TABLE `workflow_cooldowns` (
   KEY `idx_workflow_cooldowns_retention` (`last_run_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `workflow_cursor_frames`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `workflow_cursor_frames` (
-  `workflow_run_id` binary(16) NOT NULL,
-  `cursor_id` binary(16) NOT NULL,
-  `frame_kind` varchar(64) NOT NULL,
-  `position` bigint(20) NOT NULL DEFAULT 0,
-  `node_id` varchar(512) DEFAULT NULL,
-  `frame_json` text NOT NULL,
-  PRIMARY KEY (`workflow_run_id`,`cursor_id`,`frame_kind`,`position`),
-  KEY `idx_workflow_cursor_frames_kind` (`workflow_run_id`,`frame_kind`,`node_id`),
-  CONSTRAINT `workflow_cursor_frames_ibfk_1` FOREIGN KEY (`workflow_run_id`, `cursor_id`) REFERENCES `workflow_run_cursors` (`workflow_run_id`, `cursor_id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `workflow_effect_dispatches`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1786,24 +1771,6 @@ CREATE TABLE `workflow_revisions` (
   CONSTRAINT `workflow_revisions_ibfk_1` FOREIGN KEY (`workflow_id`) REFERENCES `workflows` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `workflow_run_cursors`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `workflow_run_cursors` (
-  `workflow_run_id` binary(16) NOT NULL,
-  `cursor_id` binary(16) NOT NULL,
-  `position` bigint(20) NOT NULL,
-  `node_id` varchar(512) NOT NULL,
-  `forked_by` text DEFAULT NULL,
-  `suspended_by` binary(16) DEFAULT NULL,
-  `suspended_seconds` bigint(20) NOT NULL DEFAULT 0,
-  `last_output_json` text DEFAULT NULL,
-  PRIMARY KEY (`workflow_run_id`,`cursor_id`),
-  UNIQUE KEY `uq_workflow_run_cursors_position` (`workflow_run_id`,`position`),
-  KEY `idx_workflow_run_cursors_node` (`workflow_run_id`,`node_id`),
-  CONSTRAINT `workflow_run_cursors_ibfk_1` FOREIGN KEY (`workflow_run_id`) REFERENCES `workflow_runs` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `workflow_run_event_sources`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1813,17 +1780,6 @@ CREATE TABLE `workflow_run_event_sources` (
   `pending_event_json` text DEFAULT NULL,
   PRIMARY KEY (`workflow_run_id`,`node_id`),
   CONSTRAINT `workflow_run_event_sources_ibfk_1` FOREIGN KEY (`workflow_run_id`) REFERENCES `workflow_runs` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `workflow_run_frames`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `workflow_run_frames` (
-  `workflow_run_id` binary(16) NOT NULL,
-  `frame_kind` varchar(64) NOT NULL,
-  `frame_json` text NOT NULL,
-  PRIMARY KEY (`workflow_run_id`,`frame_kind`),
-  CONSTRAINT `workflow_run_frames_ibfk_1` FOREIGN KEY (`workflow_run_id`) REFERENCES `workflow_runs` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `workflow_run_pending_interrupts`;
@@ -1849,7 +1805,6 @@ CREATE TABLE `workflow_runs` (
   `workflow_id` binary(16) NOT NULL,
   `workflow_snapshot` longtext DEFAULT NULL,
   `status` varchar(64) NOT NULL,
-  `active_node_id` text DEFAULT NULL,
   `parameters` longtext NOT NULL,
   `watch_fired` tinyint(1) NOT NULL DEFAULT 0,
   `run_metadata_json` longtext DEFAULT NULL,
@@ -1871,7 +1826,6 @@ CREATE TABLE `workflow_runs` (
   `trigger_metadata` text NOT NULL DEFAULT '{}',
   `pipeline_run_id` binary(16) DEFAULT NULL,
   `correlation_key` varchar(255) DEFAULT NULL,
-  `state_version` bigint(20) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `idx_workflow_runs_status` (`status`),
   KEY `idx_workflow_runs_scheduler_claim` (`status`,`scheduler_claimed_until`),

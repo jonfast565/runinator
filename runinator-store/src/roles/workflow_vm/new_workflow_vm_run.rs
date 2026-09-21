@@ -13,7 +13,8 @@ pub struct NewWorkflowVmRun {
     /// Eager configuration snapshot exposed to bytecode as the `config` local. Resolving it when
     /// the run starts makes retries and resumed continuations independent of later setting edits.
     pub config: Value,
-    pub state: Value,
+    /// Start with a durable VM debugger frame and pause at the first debug boundary.
+    pub debug: bool,
     pub name: Option<String>,
     pub provenance: WorkflowRunProvenance,
     /// Owning pipeline run when this is a pipeline member. This is persisted with the run row

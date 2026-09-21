@@ -4,7 +4,7 @@ use runinator_models::interrupt::InterruptSource;
 use runinator_models::pipelines::{PIPELINE_GRAPH_VERSION, Pipeline, PipelineGraph};
 use runinator_models::runs::{TerminalInteraction, TerminalInteractionState};
 use runinator_models::workflow_vm::{
-    WORKFLOW_EFFECT_PROTOCOL_VERSION, WorkflowContinuation, WorkflowEffect, WorkflowEffectOutput,
+    WORKFLOW_EFFECT_PROTOCOL_VERSION, WorkflowEffect, WorkflowEffectOutput,
     WorkflowEffectOutputEvent, WorkflowEffectRequest, WorkflowEffectStatus, WorkflowFrame,
     WorkflowInstruction, WorkflowModule, WorkflowVmInterruptHandler,
 };
@@ -36,7 +36,7 @@ async fn vm_run_start_freezes_run_module_root_and_journal_together() {
             workflow_snapshot: snapshot,
             parameters: parameters.clone(),
             config: config.clone(),
-            state: runinator_models::json!({}),
+            debug: false,
             name: Some("atomic start".into()),
             provenance: Default::default(),
             pipeline_run_id: None,
@@ -81,9 +81,7 @@ async fn debug_vm_run_stops_at_its_first_boundary() {
             workflow_snapshot: snapshot,
             parameters: Value::Null,
             config: Value::Null,
-            state: runinator_models::json!({
-                "debug": { "enabled": true, "mode": "breakpoints", "breakpoints": [] }
-            }),
+            debug: true,
             name: None,
             provenance: Default::default(),
             pipeline_run_id: None,
@@ -162,7 +160,7 @@ async fn vm_run_start_materializes_and_fires_each_periodic_timer_once() {
             workflow_snapshot: snapshot,
             parameters: Value::Null,
             config: Value::Null,
-            state: Value::Null,
+            debug: false,
             name: None,
             provenance: Default::default(),
             pipeline_run_id: None,
@@ -242,7 +240,7 @@ async fn terminal_vm_run_surfaces_the_continuation_failure() {
             workflow_snapshot: snapshot,
             parameters: Value::Null,
             config: Value::Null,
-            state: Value::Null,
+            debug: false,
             name: None,
             provenance: Default::default(),
             pipeline_run_id: None,
@@ -352,7 +350,7 @@ async fn terminal_vm_pipeline_members_are_recoverable_until_the_attempt_settles(
             workflow_snapshot: snapshot,
             parameters: Value::Null,
             config: Value::Null,
-            state: Value::Null,
+            debug: false,
             name: None,
             provenance: Default::default(),
             pipeline_run_id: Some(pipeline_run.id),
@@ -401,17 +399,6 @@ async fn workflow_vm_effect_suspend_is_atomic_and_deduplicated() {
         .id
         .unwrap();
     let snapshot = db.fetch_workflow(workflow_id).await.unwrap().unwrap();
-    let run = db
-        .create_workflow_run(
-            workflow_id,
-            snapshot,
-            Value::Null,
-            Value::Null,
-            None,
-            Default::default(),
-        )
-        .await
-        .unwrap();
     let module = WorkflowModule::new(vec![
         WorkflowInstruction::EnterNode {
             node_id: "timer".into(),
@@ -421,11 +408,24 @@ async fn workflow_vm_effect_suspend_is_atomic_and_deduplicated() {
         },
         WorkflowInstruction::Return,
     ]);
-    let root = WorkflowContinuation::start(run.id, module.version);
-    db.create_workflow_vm(module.clone(), root.clone())
+    let run = db
+        .create_workflow_vm_run(NewWorkflowVmRun {
+            requested_run_id: None,
+            replay_seed: None,
+            workflow_id,
+            workflow_snapshot: snapshot,
+            parameters: Value::Null,
+            config: Value::Null,
+            debug: false,
+            name: None,
+            provenance: Default::default(),
+            pipeline_run_id: None,
+            pipeline_member_attempt_id: None,
+            module: module.clone(),
+            instruction_pointer: 0,
+        })
         .await
         .unwrap();
-
     let claimed = db
         .claim_runnable_workflow_continuations(
             "scheduler".into(),

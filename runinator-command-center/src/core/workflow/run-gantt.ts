@@ -1,4 +1,4 @@
-import type { WorkflowNodeRun, WorkflowRunDetail } from "../domain/models";
+import type { WorkflowTimelineEntry, WorkflowRunDetail } from "../domain/models";
 import { runWorkflowSnapshot } from "../domain/models";
 import { type InterruptOrigin, interruptRegionOrigins } from "./interrupt-regions";
 import { timelineEventCategory } from "./timeline-events";
@@ -70,17 +70,17 @@ function parseMs(value: string | null | undefined): number | null {
 }
 
 /** node start = when it went active (started_at), falling back to when it was created. */
-function nodeStart(node: WorkflowNodeRun): number | null {
+function nodeStart(node: WorkflowTimelineEntry): number | null {
   return parseMs(node.started_at) ?? parseMs(node.created_at);
 }
 
-function timelineSequence(node: WorkflowNodeRun): number | null {
+function timelineSequence(node: WorkflowTimelineEntry): number | null {
   const value = node.state?.timeline_sequence;
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 /** node end = finished_at, or `now` while still in flight, or its start for an instant node. */
-function nodeEnd(node: WorkflowNodeRun, now: number): number {
+function nodeEnd(node: WorkflowTimelineEntry, now: number): number {
   const finished = parseMs(node.finished_at);
 
   if (finished !== null) {
@@ -91,7 +91,7 @@ function nodeEnd(node: WorkflowNodeRun, now: number): number {
   return isRunning(node) ? Math.max(now, start) : start;
 }
 
-function isRunning(node: WorkflowNodeRun): boolean {
+function isRunning(node: WorkflowTimelineEntry): boolean {
   return !node.finished_at && !TERMINAL.has(node.status);
 }
 
@@ -129,7 +129,7 @@ export function buildGanttLayout(
   };
 
   const hiddenCategories = new Set(options.hiddenEventCategories ?? []);
-  const nodes = (detail?.nodes ?? []).filter(
+  const nodes = (detail?.timeline ?? []).filter(
     (node) => !hiddenCategories.has(timelineEventCategory(node).id),
   );
 

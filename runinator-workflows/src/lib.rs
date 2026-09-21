@@ -8,7 +8,6 @@ mod node_kinds;
 mod normalize;
 mod parameters;
 mod refs;
-mod run_state;
 mod simulate;
 mod testkit;
 mod types;
@@ -35,10 +34,6 @@ pub use parameters::{
     parse_switch_parameters, parse_toggle_parameters, parse_try_parameters, parse_wait_parameters,
 };
 pub use refs::expand_workflow_refs;
-pub use run_state::{
-    branch_policy_name, join_satisfied, latest_node_run, latest_status, race_winner,
-    race_winner_since,
-};
 pub use runinator_compute::{
     CallableCatalog, EFFECTFUL_INTRINSIC_NAMES, FunctionTable, HIGHER_ORDER_NAMES,
     IntrinsicLibrary, PureIntrinsics, RuntimeFunction, STD_MODULES, STD_NAMESPACE, VmEnv,

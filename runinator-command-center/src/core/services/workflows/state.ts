@@ -69,7 +69,7 @@ export interface WorkflowServicesState {
    * matching how the backend resolves an omitted cursor.
    */
   selectedCursorId: string;
-  selectedWorkflowNodeRunId: string | null;
+  selectedWorkflowTimelineEntryId: string | null;
   isDirty: boolean;
   watchExpressionsByWorkflowId: Record<string, string[]>;
 }
@@ -152,7 +152,7 @@ export function createWorkflowServicesState(): WorkflowServicesState {
     selectedGraphEdgeId: "",
     selectedWorkflowRunNodeId: "",
     selectedCursorId: "",
-    selectedWorkflowNodeRunId: null,
+    selectedWorkflowTimelineEntryId: null,
     isDirty: false,
     watchExpressionsByWorkflowId: {},
   };

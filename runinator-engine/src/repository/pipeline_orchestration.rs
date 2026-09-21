@@ -69,8 +69,6 @@ pub async fn create_and_start_pipeline_run<T: EngineStore + WorkflowVmStore>(
                         db.update_workflow_run_status(
                             member.id,
                             WorkflowStatus::Canceled,
-                            None,
-                            None,
                             Some("Canceled by pipeline concurrency policy".into()),
                         )
                         .await?;
@@ -206,8 +204,6 @@ pub async fn start_pipeline_run<T: EngineStore + WorkflowVmStore>(
                         db.update_workflow_run_status(
                             member.id,
                             WorkflowStatus::Canceled,
-                            None,
-                            None,
                             Some("Canceled by pipeline concurrency policy".into()),
                         )
                         .await?;
@@ -498,7 +494,7 @@ async fn start_member_run<T: EngineStore + WorkflowVmStore>(
         workflow_snapshot: snapshot,
         parameters,
         config,
-        state: runinator_models::json!({ "control": { "pause_requested": false } }),
+        debug: false,
         name: None,
         provenance: WorkflowRunProvenance {
             source_kind: Some(TriggerSourceKind::Pipeline),

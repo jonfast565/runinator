@@ -3,12 +3,11 @@
 //! The machine stops at durable boundaries. Its caller is responsible for assigning effect ids and
 //! atomically persisting the returned continuation and effect receipt.
 
-use debug::{sync_debug_config, take_pending_debug_failure};
+use debug::take_pending_debug_failure;
 use effects::yield_effect;
 use failure::{fail, handle_classified_failure, route_classified_failure};
 use interrupts::{arrival_interrupt_source, try_raise_detected};
 use runinator_models::value::Value;
-use runinator_models::workflow_state::DebugConfig;
 use runinator_models::workflow_vm::{
     WorkflowContinuation, WorkflowContinuationStatus, WorkflowEffectRequest, WorkflowFailure,
     WorkflowFrame, WorkflowInstruction, WorkflowInterruptOutcome, WorkflowModule,
@@ -64,23 +63,10 @@ pub enum WorkflowVmStep {
 /// interrupt sources are detected without a host re-reading graph ancestry.
 pub fn resume(
     module: &WorkflowModule,
-    continuation: WorkflowContinuation,
-    request: Option<&WorkflowEffectRequest>,
-    result: Result<Value, WorkflowFailure>,
-) -> WorkflowVmStep {
-    resume_with_debug(module, continuation, request, result, None)
-}
-
-/// Resume with the run-scoped debugger configuration that was current when the host claimed this
-/// continuation.
-pub fn resume_with_debug(
-    module: &WorkflowModule,
     mut continuation: WorkflowContinuation,
     request: Option<&WorkflowEffectRequest>,
     result: Result<Value, WorkflowFailure>,
-    debug: Option<&DebugConfig>,
 ) -> WorkflowVmStep {
-    sync_debug_config(&mut continuation, debug);
     // Persisted effect settlement makes the row runnable so a scheduler can claim it, while the
     // effect id remains available for the durable host to load its immutable receipt.
     if !matches!(
@@ -130,22 +116,12 @@ pub fn resume_with_debug(
         Ok(value) => continuation.stack.push(value),
         Err(failure) => return handle_classified_failure(module, continuation, failure),
     }
-    step_with_debug(module, continuation, debug)
+    step(module, continuation)
 }
 
 /// Run a continuation until it reaches its next durable boundary.
 pub fn step(module: &WorkflowModule, continuation: WorkflowContinuation) -> WorkflowVmStep {
-    step_with_debug(module, continuation, None)
-}
-
-/// Run a continuation until its next durable boundary while honoring the supplied run-scoped
-/// debugger configuration.
-pub fn step_with_debug(
-    module: &WorkflowModule,
-    continuation: WorkflowContinuation,
-    debug: Option<&DebugConfig>,
-) -> WorkflowVmStep {
-    step_until(module, continuation, debug, None)
+    step_until(module, continuation, None)
 }
 
 /// Reconstruct a prefix without executing the checkpoint instruction. The returned `Joined`
@@ -155,16 +131,14 @@ pub fn step_to_replay_checkpoint(
     continuation: WorkflowContinuation,
     checkpoint: usize,
 ) -> WorkflowVmStep {
-    step_until(module, continuation, None, Some(checkpoint))
+    step_until(module, continuation, Some(checkpoint))
 }
 
 fn step_until(
     module: &WorkflowModule,
     mut continuation: WorkflowContinuation,
-    debug: Option<&DebugConfig>,
     checkpoint: Option<usize>,
 ) -> WorkflowVmStep {
-    sync_debug_config(&mut continuation, debug);
     if let Err(error) = module.ensure_supported() {
         return fail(continuation, error.to_string());
     }
@@ -238,7 +212,7 @@ fn step_until(
                 interrupts::resume_interrupt(continuation, module, mode)
             }
             WorkflowInstruction::DebugBoundary { label } => {
-                debug::debug_boundary(continuation, debug, label)
+                debug::debug_boundary(continuation, label)
             }
             WorkflowInstruction::SetOutput {
                 event_type,

@@ -32,10 +32,7 @@ use runinator_models::{
         WorkflowContinuation, WorkflowEffect, WorkflowEffectOutputEvent, WorkflowJournalRecord,
         WorkflowVmCursor,
     },
-    workflows::{
-        WorkflowBundle, WorkflowDefinition, WorkflowNodeRun, WorkflowNodeRunArtifact,
-        WorkflowNodeRunChunk, WorkflowRun, WorkflowRunArtifact, WorkflowStatus, WorkflowTrigger,
-    },
+    workflows::{WorkflowBundle, WorkflowDefinition, WorkflowRun, WorkflowStatus, WorkflowTrigger},
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -100,10 +97,6 @@ pub enum ApiResponse {
     WorkflowRun(Box<WorkflowRunResponse>),
     WorkflowRunList(Vec<WorkflowRun>),
     AiUsageReport(AiUsageReport),
-    WorkflowNodeRun(WorkflowNodeRun),
-    WorkflowNodeRunChunks(Vec<WorkflowNodeRunChunk>),
-    WorkflowNodeRunArtifacts(Vec<WorkflowNodeRunArtifact>),
-    WorkflowRunArtifacts(Vec<WorkflowRunArtifact>),
     WorkflowContinuation(WorkflowContinuation),
     WorkflowContinuationList(Vec<WorkflowContinuation>),
     WorkflowEffect(WorkflowEffect),

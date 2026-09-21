@@ -1,4 +1,4 @@
-import type { JsonRecord, WorkflowNodeRun } from "../domain/models";
+import type { JsonRecord, WorkflowTimelineEntry } from "../domain/models";
 import { displayValue } from "./values";
 
 export type ApprovalAction = "approve" | "reject";
@@ -7,7 +7,7 @@ export function isApprovalWaitingStatus(status: unknown): boolean {
   return ["waiting", "approval_required", "pending"].includes(normalizeStatus(status));
 }
 
-export function approvalIdFromNodeRun(nodeRun: WorkflowNodeRun): string | null {
+export function approvalIdFromNodeRun(nodeRun: WorkflowTimelineEntry): string | null {
   return (
     nonEmptyString(nodeRun.state?.approval_id) ??
     nonEmptyString((nodeRun.output_json as Record<string, unknown> | undefined)?.approval_id) ??
@@ -49,8 +49,5 @@ function recordTime(record: JsonRecord): number {
 }
 
 function normalizeStatus(status: unknown): string {
-  return displayValue(status)
-    .trim()
-    .toLowerCase()
-    .replaceAll("-", "_");
+  return displayValue(status).trim().toLowerCase().replaceAll("-", "_");
 }

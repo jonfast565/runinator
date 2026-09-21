@@ -15,7 +15,6 @@ export interface RunSummary {
   finished_at: string | null;
   workflow_run_id?: string | null;
   workflow_node_id?: string | null;
-  active_node_id?: string | null;
   state?: JsonRecord;
   name?: string | null;
   /** optional correlation key, matched by `await workflow ... key` joins. */

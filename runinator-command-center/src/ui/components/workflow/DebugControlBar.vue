@@ -66,7 +66,7 @@ const breakpointSummary = computed(() => {
 const pauseOnFailure = computed(() => workflows.debugState?.pause_on_failure === true);
 const selectedFailure = computed(() => {
   const cursorId = workflows.selectedCursorId;
-  const cursor = workflows.workflowRunDetail?.vm_cursors?.find(
+  const cursor = workflows.workflowRunDetail?.cursors?.find(
     (cursor) => cursor.continuation_id === cursorId,
   );
   return cursor?.pending_failure

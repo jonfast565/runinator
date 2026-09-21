@@ -178,7 +178,7 @@
                               @click="
                                 downloadArtifact(
                                   artifact.workflow_node_run_id ??
-                                    workflows.selectedWorkflowNodeRunId ??
+                                    workflows.selectedWorkflowTimelineEntryId ??
                                     '',
                                   artifact.id,
                                   artifact.name,
@@ -299,7 +299,7 @@ const runDetailScroller = ref<HTMLElement | null>(null);
 const selectedOutput = computed(() => pretty(workflows.workflowRunDetail?.run.output_json ?? {}));
 const selectedWorkflowEffect = computed(() =>
   workflows.workflowRunDetail?.effects?.find(
-    (effect) => effect.id === workflows.selectedWorkflowNodeRunId,
+    (effect) => effect.id === workflows.selectedWorkflowTimelineEntryId,
   ),
 );
 const isInteractiveEffect = computed(() => {
@@ -346,8 +346,8 @@ const selectedLogContext = computed(() => {
   }
 
   const selectedNodeId = workflows.selectedWorkflowRunNodeId;
-  const selectedEffectId = workflows.selectedWorkflowNodeRunId;
-  const node = [...detail.nodes]
+  const selectedEffectId = workflows.selectedWorkflowTimelineEntryId;
+  const node = [...detail.timeline]
     .reverse()
     .find(
       (candidate) =>
@@ -454,9 +454,9 @@ async function runBulkAction(key: string) {
 useWorkflowRunStream();
 
 watch(
-  () => [workflows.selectedWorkflowNodeRunId, workflows.workflowRunDetail] as const,
+  () => [workflows.selectedWorkflowTimelineEntryId, workflows.workflowRunDetail] as const,
   async () => {
-    const id = workflows.selectedWorkflowNodeRunId;
+    const id = workflows.selectedWorkflowTimelineEntryId;
     const [nextArtifacts, nextChunks, nextInteraction] = id
       ? await Promise.all([
           workflowRunExtrasService.fetchNodeRunArtifacts(id),
@@ -467,7 +467,7 @@ watch(
 
     // A rapid step selection can leave an older output request in flight. Do not let its response
     // replace the logs/artifacts for the step that is currently selected.
-    if (id !== workflows.selectedWorkflowNodeRunId) {
+    if (id !== workflows.selectedWorkflowTimelineEntryId) {
       return;
     }
 

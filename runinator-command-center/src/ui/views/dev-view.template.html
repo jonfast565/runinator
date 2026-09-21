@@ -272,7 +272,7 @@
             </div>
             <div>
               <span>Active</span>
-              <strong>{{ latestRunDetail.run.active_node_id ?? "-" }}</strong>
+              <strong>{{ latestRunDetail.cursors.find((cursor) => cursor.node_id)?.node_id ?? "-" }}</strong>
             </div>
             <div>
               <span>Steps</span>

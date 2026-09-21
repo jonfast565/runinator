@@ -26,9 +26,8 @@ import { asJsonRecord, asJsonValue } from "../domain/json";
 import { isJsonRecord } from "../domain/json";
 import {
   buildCursorMarkers,
-  coerceDebugFrame,
-  coerceRunCursors,
   cursorsByNode,
+  workflowDebugFrame,
 } from "../domain/models/workflow-state";
 import type { IconName } from "../domain/icons";
 import type { GraphEdgeLike, GraphEdgeModel, GraphNodeModel } from "./graph-model";
@@ -108,8 +107,8 @@ export function buildGraphNodeModels(
   const issuesByNode = validationIssuesByNode(validateWorkflowIssues(definition, providers));
   const layout = workflowLayoutNodes(definition);
   const fallbackLayout = autoArrangeWorkflowLayout(definition);
-  const detailNodes = detail?.nodes ?? [];
-  const runByNode = latestWorkflowNodeRuns(detailNodes);
+  const detailNodes = detail?.timeline ?? [];
+  const runByNode = latestWorkflowTimelineEntries(detailNodes);
   const executionCounts = workflowRunExecutionCounts(detailNodes);
   const retryingEffectIds = new Set(
     detailNodes.flatMap((node) => {
@@ -119,11 +118,11 @@ export function buildGraphNodeModels(
   );
   const passedWithoutHistory = inferredLinearPassedNodes(workflow, detail, runByNode);
   const terminalEndpointId = terminalEndpointIdForRun(nodes, detail);
-  const debug = coerceDebugFrame(detail?.execution_state?.debug);
+  const debug = workflowDebugFrame(detail);
   const breakpointSet = new Set<string>(debug?.breakpoints ?? []);
   // one lookup built once, so a node carrying two cursors draws two markers rather than the
   // single "current node" highlight the debugger used to have.
-  const runCursors = coerceRunCursors(detail?.execution_state?.cursors);
+  const runCursors = detail?.cursors ?? [];
   const markersByNode = cursorsByNode(
     buildCursorMarkers(
       isTerminalWorkflowRunStatus(detail?.run.status) ? [] : runCursors,
@@ -142,7 +141,7 @@ export function buildGraphNodeModels(
     const run = runByNode.get(id);
     const cursors = markersByNode.get(id) ?? [];
     // A continuation sits on the instruction it is executing before the corresponding mutable
-    // effect/node-run projection necessarily changes from `queued` to `running`. Treat that live
+    // effect projection necessarily changes from `queued` to `running`. Treat that live
     // cursor as the source of truth for the in-flight visual, but never promote a debugger-paused,
     // interrupt-suspended, or unarmed speculative cursor into real execution.
     const cursorIsExecuting = cursors.some(
@@ -156,11 +155,9 @@ export function buildGraphNodeModels(
       (passedWithoutHistory.has(id) ? "succeeded" : undefined);
     const terminalEndpointStatus =
       detail && terminalEndpointId === id ? detail.run.status : undefined;
-    // The run row advances before a node-run row necessarily exists (or before its queued row has
-    // been refreshed). While the run is live, its active-node status is the authoritative signal
-    // for the yellow in-progress state.
+    const cursorAtNode = detail?.cursors.some((cursor) => cursor.node_id === id) ?? false;
     const projectedStatus =
-      detail && !isTerminalWorkflowRunStatus(detail.run.status) && detail.run.active_node_id === id
+      detail && !isTerminalWorkflowRunStatus(detail.run.status) && cursorAtNode
         ? currentEffectIsRetrying
           ? "retrying"
           : (inferredStatus ?? run?.status)
@@ -216,8 +213,8 @@ export function workflowRunSearchText(run: RunSummary, workflowName = ""): strin
     .toLowerCase();
 }
 
-function workflowRunExecutionCounts(nodes: WorkflowRunDetail["nodes"]): Map<string, number> {
-  const byNode = new Map<string, WorkflowRunDetail["nodes"]>();
+function workflowRunExecutionCounts(nodes: WorkflowRunDetail["timeline"]): Map<string, number> {
+  const byNode = new Map<string, WorkflowRunDetail["timeline"]>();
 
   for (const node of nodes) {
     if (isVmLifecycleEvent(node)) {
@@ -253,8 +250,11 @@ function workflowRunExecutionCounts(nodes: WorkflowRunDetail["nodes"]): Map<stri
     }
 
     const journalVisits = rows.filter((row) => row.state?.journal_entry_id != null).length;
-    const legacyCount = Math.max(0, ...rows.map((row) => workflowNodeRunExecutionCount(row)));
-    const executions = Math.max(journalVisits, legacyCount);
+    const projectedCount = Math.max(
+      0,
+      ...rows.map((row) => workflowTimelineEntryExecutionCount(row)),
+    );
+    const executions = Math.max(journalVisits, projectedCount);
 
     if (executions > 0) {
       counts.set(nodeId, executions);
@@ -268,7 +268,7 @@ function normalizedAttempt(attempt: number): number {
   return Number.isFinite(attempt) && attempt > 0 ? Math.floor(attempt) : 0;
 }
 
-function workflowNodeRunExecutionCount(node: WorkflowRunDetail["nodes"][number]): number {
+function workflowTimelineEntryExecutionCount(node: WorkflowRunDetail["timeline"][number]): number {
   if (Number.isFinite(node.attempt) && node.attempt > 0) {
     return Math.floor(node.attempt);
   }
@@ -276,10 +276,10 @@ function workflowNodeRunExecutionCount(node: WorkflowRunDetail["nodes"][number])
   return node.status === "queued" ? 0 : 1;
 }
 
-function latestWorkflowNodeRuns(
-  nodes: WorkflowRunDetail["nodes"],
-): Map<string, WorkflowRunDetail["nodes"][number]> {
-  const latest = new Map<string, WorkflowRunDetail["nodes"][number]>();
+function latestWorkflowTimelineEntries(
+  nodes: WorkflowRunDetail["timeline"],
+): Map<string, WorkflowRunDetail["timeline"][number]> {
+  const latest = new Map<string, WorkflowRunDetail["timeline"][number]>();
 
   for (const node of nodes) {
     if (isVmLifecycleEvent(node)) {
@@ -295,7 +295,7 @@ function latestWorkflowNodeRuns(
   return latest;
 }
 
-function isVmLifecycleEvent(node: WorkflowRunDetail["nodes"][number]): boolean {
+function isVmLifecycleEvent(node: WorkflowRunDetail["timeline"][number]): boolean {
   return ["forked", "interrupted", "interrupt_resolved"].includes(
     typeof node.state?.vm_event_type === "string" ? node.state.vm_event_type : "",
   );
@@ -309,7 +309,7 @@ function isVmLifecycleEvent(node: WorkflowRunDetail["nodes"][number]): boolean {
 function inferredLinearPassedNodes(
   workflow: WorkflowDefinition,
   detail: WorkflowRunDetail | null,
-  runByNode: ReadonlyMap<string, WorkflowRunDetail["nodes"][number]>,
+  runByNode: ReadonlyMap<string, WorkflowRunDetail["timeline"][number]>,
 ): Set<string> {
   const inferred = new Set<string>();
 
@@ -327,8 +327,10 @@ function inferredLinearPassedNodes(
     visited.add(startId);
   }
 
-  if (detail.run.active_node_id) {
-    visited.add(detail.run.active_node_id);
+  for (const cursor of detail.cursors) {
+    if (cursor.node_id) {
+      visited.add(cursor.node_id);
+    }
   }
 
   const incoming = new Map<string, string[]>();
@@ -368,16 +370,15 @@ function inferredLinearPassedNodes(
   return inferred;
 }
 
-// the set of `from->to` edges a run actually walked, reconstructed from the node-run
-// chain (each run's `prev_node_run_id` points at the visit it transitioned from).
+// the set of `from->to` edges a run actually walked, reconstructed from timeline entries.
 export function traversedEdgeKeys(
-  nodes: readonly { id: string; node_id: string; prev_node_run_id?: string | null }[],
+  nodes: readonly { id: string; node_id: string; previous_entry_id?: string | null }[],
 ): Set<string> {
   const byId = new Map(nodes.map((run) => [run.id, run]));
   const keys = new Set<string>();
 
   for (const run of nodes) {
-    const prev = run.prev_node_run_id ? byId.get(run.prev_node_run_id) : undefined;
+    const prev = run.previous_entry_id ? byId.get(run.previous_entry_id) : undefined;
 
     if (prev && prev.node_id !== run.node_id) {
       keys.add(`${prev.node_id}->${run.node_id}`);
@@ -2061,31 +2062,21 @@ function inferredNodeStatus(
     return undefined;
   }
 
-  const cursorReachedNode = coerceRunCursors(detail.execution_state?.cursors).some(
-    (cursor) => cursor.node_id === id,
-  );
+  const cursorReachedNode = detail.cursors.some((cursor) => cursor.node_id === id);
 
-  if (
-    node.kind === "end" &&
-    detail.run.status === "succeeded" &&
-    (detail.run.active_node_id === id || cursorReachedNode)
-  ) {
+  if (node.kind === "end" && detail.run.status === "succeeded" && cursorReachedNode) {
     return "succeeded";
   }
 
-  if (
-    node.kind === "fail" &&
-    detail.run.status === "failed" &&
-    (detail.run.active_node_id === id || cursorReachedNode)
-  ) {
+  if (node.kind === "fail" && detail.run.status === "failed" && cursorReachedNode) {
     return "failed";
   }
 
-  if (detail.run.active_node_id === id && isWorkflowRunDisplayStatus(detail.run.status)) {
+  if (cursorReachedNode && isWorkflowRunDisplayStatus(detail.run.status)) {
     return detail.run.status;
   }
 
-  if (node.kind === "start" && detail.nodes.length > 0) {
+  if (node.kind === "start" && detail.timeline.length > 0) {
     return "succeeded";
   }
 
@@ -2093,7 +2084,7 @@ function inferredNodeStatus(
 }
 
 /**
- * Completion events can precede the refreshed VM cursor and node-run rows. Select the matching
+ * Completion events can precede the refreshed VM cursor. Select the matching
  * terminal directly from the frozen workflow so the graph has an endpoint to paint immediately.
  */
 function terminalEndpointIdForRun(
@@ -2107,14 +2098,7 @@ function terminalEndpointIdForRun(
     return null;
   }
 
-  const activeNodeId = detail?.run.active_node_id;
-  const activeEndpoint = nodes.find((node) => node.id === activeNodeId && node.kind === kind);
-
-  if (typeof activeEndpoint?.id === "string") {
-    return activeEndpoint.id;
-  }
-
-  const cursorEndpoint = coerceRunCursors(detail?.execution_state?.cursors)
+  const cursorEndpoint = (detail?.cursors ?? [])
     .map((cursor) => cursor.node_id)
     .find((nodeId) => nodes.some((node) => node.id === nodeId && node.kind === kind));
 

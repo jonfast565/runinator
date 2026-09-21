@@ -3,8 +3,6 @@ use super::*;
 
 pub(crate) trait WorkflowTriggerExt {
     fn trigger_parameters(&self) -> Value;
-    fn trigger_state(&self) -> Value;
-    fn trigger_state_for_slot(&self, slot: DateTime<Utc>) -> Value;
     fn is_trigger_excluded(&self, slot: DateTime<Utc>) -> Result<bool, SendableError>;
     fn next_allowed_execution(
         &self,
@@ -19,33 +17,6 @@ impl WorkflowTriggerExt for WorkflowTrigger {
             .get("parameters")
             .cloned()
             .unwrap_or_else(|| Value::Object(Default::default()))
-    }
-
-    fn trigger_state(&self) -> Value {
-        runinator_models::json!({
-            "control": { "pause_requested": false },
-            "trigger": {
-                "id": self.id,
-                "kind": self.kind,
-                "metadata": self.metadata
-            }
-        })
-    }
-
-    /// the run state a cron firing starts with, stamped with the schedule slot it stands for. a
-    /// catch-up or backfill run is created well after its slot, so the slot is the only way to tell
-    /// which occurrence a run belongs to.
-    fn trigger_state_for_slot(&self, slot: DateTime<Utc>) -> Value {
-        let mut state = self.trigger_state();
-        let Some(trigger_object) = state
-            .get_mut("trigger")
-            .and_then(|value| value.as_object_mut())
-        else {
-            return state;
-        };
-        trigger_object.insert("scheduled_for".into(), Value::from(slot.timestamp()));
-
-        state
     }
 
     fn is_trigger_excluded(&self, slot: DateTime<Utc>) -> Result<bool, SendableError> {

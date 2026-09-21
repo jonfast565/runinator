@@ -708,7 +708,7 @@ const REGISTRY: Record<string, HttpDescriptor> = {
     method: "GET",
     path: (args) => `workflow_runs/${escape(arg(args, "workflowRunId"))}/journal`,
   },
-  fetch_workflow_vm_cursors: {
+  fetch_workflow_cursors: {
     method: "GET",
     path: (args) => `workflow_runs/${escape(arg(args, "workflowRunId"))}/cursors`,
   },
@@ -840,7 +840,7 @@ const REGISTRY: Record<string, HttpDescriptor> = {
     method: "GET",
     path: (args) => `workflow_runs/${escape(arg(args, "workflowRunId"))}`,
     transform: (raw) => {
-      const body = raw as { run?: unknown; nodes?: unknown; execution_state?: unknown };
+      const body = raw as Record<string, unknown>;
 
       if (body.run == null) {
         throw new Error("missing workflow run");
@@ -848,8 +848,11 @@ const REGISTRY: Record<string, HttpDescriptor> = {
 
       return {
         run: body.run,
-        nodes: body.nodes ?? [],
-        execution_state: body.execution_state,
+        continuations: body.continuations ?? [],
+        effects: body.effects ?? [],
+        journal: body.journal ?? [],
+        cursors: body.cursors ?? [],
+        effect_output: body.effect_output ?? [],
       };
     },
   },

@@ -94,9 +94,7 @@ describe("useWorkflowRunStream", () => {
 
     expect(MockWebSocket.sockets).toHaveLength(2);
     expect(MockWebSocket.sockets[0].close).not.toHaveBeenCalled();
-    expect(MockWebSocket.sockets[1].url).toBe(
-      `ws://127.0.0.1:8080/ws/workflow-runs/${RUN_ID}`,
-    );
+    expect(MockWebSocket.sockets[1].url).toBe(`ws://127.0.0.1:8080/ws/workflow-runs/${RUN_ID}`);
     expect(MockWebSocket.sockets[1].protocols).toEqual([
       "runinator-auth",
       "runinator-token.org-token-2",
@@ -107,18 +105,21 @@ describe("useWorkflowRunStream", () => {
 
 function workflowDetail(id: string, status: string): WorkflowRunDetail {
   return {
+    continuations: [],
+    effects: [],
+    journal: [],
+    cursors: [],
+    effect_output: [],
     run: {
       id,
       workflow_id: WORKFLOW_ID,
       status,
       parameters: {},
-      active_node_id: null,
       created_at: "2026-01-01T00:00:00Z",
       started_at: null,
       finished_at: status === "succeeded" ? "2026-01-01T00:01:00Z" : null,
       message: null,
     },
-    nodes: [],
-    execution_state: {},
+    timeline: [],
   };
 }

@@ -62,7 +62,7 @@ pub(crate) async fn send_workflow_run<T: DatabaseImpl>(
     else {
         return Err(());
     };
-    send_json(tx, &models::WorkflowRunResponse::new(run, Vec::new())).await?;
+    send_json(tx, &models::WorkflowRunResponse::new(run)).await?;
     Ok(())
 }
 

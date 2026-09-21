@@ -1,7 +1,6 @@
 use chrono::{DateTime, Utc};
 use runinator_comm::{AgentDirectiveKind, AgentDirectiveRecord, AgentDirectiveState};
 use runinator_models::value::Value;
-use runinator_models::workflow_state::WorkflowExecutionState;
 use runinator_models::{
     auth::{
         AgentEnrollmentToken, AgentEnrollmentTokenRecord, ApiKey, ApiKeyRecord, AuthSession, Grant,

@@ -1152,5 +1152,5 @@ fn static_string_keys(expr: &WorkflowExpression) -> Option<Vec<String>> {
 }
 
 fn workflow_context_type() -> WorkflowType {
-    runinator_models::workflow_state::WorkflowContextHeader::runinator_type()
+    runinator_models::workflow_outputs::WorkflowContextHeader::runinator_type()
 }

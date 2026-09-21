@@ -412,16 +412,12 @@ impl<
         &self,
         workflow_run_id: Uuid,
         status: WorkflowStatus,
-        active_node_id: Option<String>,
-        state: Option<WorkflowExecutionState>,
         message: Option<String>,
     ) -> Result<TaskResponse, SendableError> {
         let response = repository::update_workflow_run_status(
             self.store.as_ref(),
             workflow_run_id,
             status,
-            active_node_id,
-            state,
             message,
         )
         .await?;

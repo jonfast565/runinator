@@ -1346,7 +1346,7 @@ impl Env {
         // header.
         if head == "run" {
             let run_type =
-                runinator_models::workflow_state::WorkflowContextHeader::runinator_type();
+                runinator_models::workflow_outputs::WorkflowContextHeader::runinator_type();
             return navigate(run_type, rest, head, span, diagnostics);
         }
         // a bare node reference with no recorded output shape is opaque author-time.

@@ -35,8 +35,6 @@ async fn workflow_runs_can_be_named_and_fetched_by_open_name() {
         terminal.id,
         WorkflowStatus::Succeeded,
         None,
-        None,
-        None,
     )
     .await
     .unwrap();

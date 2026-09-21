@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { WorkflowNodeRun } from "../../../../core/domain/models";
+import type { WorkflowTimelineEntry } from "../../../../core/domain/models";
 import {
   compareStepsAscending,
   stepTimestamp,
@@ -9,8 +9,8 @@ import {
 
 function node(
   id: string,
-  timestamps: Pick<WorkflowNodeRun, "created_at" | "started_at">,
-): WorkflowNodeRun {
+  timestamps: Pick<WorkflowTimelineEntry, "created_at" | "started_at">,
+): WorkflowTimelineEntry {
   return {
     id,
     workflow_run_id: "run-1",

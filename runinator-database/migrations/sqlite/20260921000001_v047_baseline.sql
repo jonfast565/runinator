@@ -26,7 +26,6 @@ CREATE TABLE workflow_runs (
     workflow_id BLOB NOT NULL REFERENCES workflows(id),
     workflow_snapshot TEXT NULL,
     status TEXT NOT NULL,
-    active_node_id TEXT NULL,
     parameters TEXT NOT NULL,
     watch_fired BOOLEAN NOT NULL DEFAULT FALSE,
     run_metadata_json TEXT NULL,
@@ -38,7 +37,7 @@ CREATE TABLE workflow_runs (
     name TEXT NULL,
     scheduler_claimed_by TEXT NULL,
     scheduler_claimed_until INTEGER NULL
-, orchestration_version INTEGER NOT NULL DEFAULT 0, trigger_source_kind TEXT NULL, trigger_actor_type TEXT NULL, trigger_actor_replica_id BLOB NULL REFERENCES replicas(replica_id), trigger_actor_display_name TEXT NULL, trigger_request_host TEXT NULL, trigger_request_ip TEXT NULL, trigger_metadata TEXT NOT NULL DEFAULT '{}', pipeline_run_id BLOB NULL REFERENCES pipeline_runs(id), correlation_key TEXT NULL, state_version BIGINT NOT NULL DEFAULT 0);
+, orchestration_version INTEGER NOT NULL DEFAULT 0, trigger_source_kind TEXT NULL, trigger_actor_type TEXT NULL, trigger_actor_replica_id BLOB NULL REFERENCES replicas(replica_id), trigger_actor_display_name TEXT NULL, trigger_request_host TEXT NULL, trigger_request_ip TEXT NULL, trigger_metadata TEXT NOT NULL DEFAULT '{}', pipeline_run_id BLOB NULL REFERENCES pipeline_runs(id), correlation_key TEXT NULL);
 CREATE TABLE workflow_trigger_firings (
     id BLOB PRIMARY KEY,
     trigger_id BLOB NOT NULL REFERENCES workflow_triggers(id) ON DELETE CASCADE,
@@ -469,38 +468,6 @@ CREATE TABLE workflow_mutexes (
 );
 CREATE INDEX idx_workflow_mutexes_holder
     ON workflow_mutexes(holder_run_id);
-CREATE TABLE workflow_run_frames (
-    workflow_run_id BLOB NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
-    frame_kind TEXT NOT NULL,
-    frame_json TEXT NOT NULL,
-    PRIMARY KEY (workflow_run_id, frame_kind)
-);
-CREATE TABLE workflow_run_cursors (
-    workflow_run_id BLOB NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
-    cursor_id BLOB NOT NULL,
-    position INTEGER NOT NULL,
-    node_id TEXT NOT NULL,
-    forked_by TEXT NULL,
-    suspended_by BLOB NULL,
-    suspended_seconds INTEGER NOT NULL DEFAULT 0,
-    last_output_json TEXT NULL,
-    PRIMARY KEY (workflow_run_id, cursor_id),
-    UNIQUE (workflow_run_id, position)
-);
-CREATE INDEX idx_workflow_run_cursors_node ON workflow_run_cursors(workflow_run_id, node_id);
-CREATE TABLE workflow_cursor_frames (
-    workflow_run_id BLOB NOT NULL,
-    cursor_id BLOB NOT NULL,
-    frame_kind TEXT NOT NULL,
-    position INTEGER NOT NULL DEFAULT 0,
-    node_id TEXT NULL,
-    frame_json TEXT NOT NULL,
-    PRIMARY KEY (workflow_run_id, cursor_id, frame_kind, position),
-    FOREIGN KEY (workflow_run_id, cursor_id)
-        REFERENCES workflow_run_cursors(workflow_run_id, cursor_id) ON DELETE CASCADE
-);
-CREATE INDEX idx_workflow_cursor_frames_kind
-    ON workflow_cursor_frames(workflow_run_id, frame_kind, node_id);
 CREATE TABLE workflow_run_event_sources (
     workflow_run_id BLOB NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
     node_id TEXT NOT NULL,

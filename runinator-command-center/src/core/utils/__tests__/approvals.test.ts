@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WorkflowNodeRun } from "../../domain/models";
+import type { WorkflowTimelineEntry } from "../../domain/models";
 import {
   approvalIdFromNodeRun,
   isApprovalWaitingStatus,
@@ -15,7 +15,7 @@ describe("approval utils", () => {
   });
 
   it("reads approval ids from workflow node run state", () => {
-    const nodeRun: WorkflowNodeRun = {
+    const nodeRun: WorkflowTimelineEntry = {
       id: "00000000-0000-0000-0000-000000000001",
       workflow_run_id: "00000000-0000-0000-0000-000000000010",
       node_id: "approval",

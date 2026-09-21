@@ -188,7 +188,7 @@ export type {
   PipelineMemberAttempt,
   PipelineRunEdgeState,
 } from "./pipeline/pipeline-run-detail";
-export { workflowEffectId, type WorkflowNodeRun } from "./workflow/node-run";
+export { workflowEffectId, type WorkflowTimelineEntry } from "./workflow/timeline-entry";
 export type { NodeTransition, NodeTransitionStat } from "./workflow/transition";
 export type { WorkflowRunDetail } from "./workflow/run-detail";
 export { runWorkflowSnapshot } from "./workflow/run-detail";
@@ -310,42 +310,15 @@ export type {
   DevPackTextFile,
 } from "./dev-pack";
 
-export type {
-  CompensationFrame,
-  ControlFrame,
-  CursorMarker,
-  DebugFrame,
-  DebugMode,
-  LoopFrame,
-  MapChild,
-  MapFrame,
-  ParallelFrame,
-  RaceFrame,
-  RunCursor,
-  SpeculativeFrame,
-  TryFrame,
-  WorkflowExecutionState,
-} from "./workflow-state";
+export type { ControlFrame, CursorMarker, DebugFrame } from "./workflow-state";
 export {
   buildCursorMarkers,
   buildTerminalCursorMarker,
-  coerceCompensationFrame,
-  coerceControlFrame,
-  coerceDebugFrame,
-  coerceLoopFrame,
-  coerceLoopFrames,
-  coerceMapFrame,
-  coerceParallelFrame,
-  coerceRaceFrame,
-  coerceRunCursors,
-  coerceTryFrame,
-  coerceWorkflowExecutionState,
   cursorColor,
-  cursorDebug,
   cursorLabel,
   cursorsByNode,
   isCursorPaused,
-  isSpeculative,
+  workflowDebugFrame,
 } from "./workflow-state";
 export { CURSOR_PALETTE } from "./workflow-state";
 

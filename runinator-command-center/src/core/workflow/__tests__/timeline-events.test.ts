@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { WorkflowNodeRun } from "../../domain/models";
+import type { WorkflowTimelineEntry } from "../../domain/models";
 import { timelineEventCategory } from "../timeline-events";
 
-function node(partial: Partial<WorkflowNodeRun> = {}): WorkflowNodeRun {
+function node(partial: Partial<WorkflowTimelineEntry> = {}): WorkflowTimelineEntry {
   return {
     id: "event-1",
     workflow_run_id: "run-1",

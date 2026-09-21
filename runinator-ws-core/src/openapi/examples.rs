@@ -52,12 +52,6 @@ pub enum Example {
     ActionDispatch,
     ActionDispatchList,
     ReadyNodeProcess,
-    NodeRun,
-    NodeRunStatus,
-    NodeRunInput,
-    NodeRunClaim,
-    NodeRunRelease,
-    ArtifactList,
     CatalogItem,
     AutomationRecord,
     GateResolution,
@@ -167,11 +161,18 @@ pub fn example_value(example: Example) -> Option<Value> {
             json!({ "parameters": { "environment": "dev" }, "debug": false, "name": "manual smoke test" })
         }
         Example::WorkflowRun => {
-            json!({ "run": workflow_run_example(), "nodes": [node_run_example()] })
+            json!({
+                "run": workflow_run_example(),
+                "continuations": [],
+                "effects": [],
+                "journal": [],
+                "cursors": [],
+                "effect_output": [],
+            })
         }
         Example::WorkflowRunList => json!([workflow_run_example()]),
         Example::WorkflowRunStatus => {
-            json!({ "status": "running", "active_node_id": "start", "state": {}, "message": "dispatching start node" })
+            json!({ "status": "running", "message": "dispatching workflow" })
         }
         Example::WorkflowRunReplay => json!({ "from_step_id": "deploy" }),
         Example::WorkflowRunRename => json!({ "name": "nightly deploy" }),
@@ -247,22 +248,6 @@ pub fn example_value(example: Example) -> Option<Value> {
         }
         Example::ReadyNodeProcess => {
             json!({ "scheduler_id": "scheduler-1", "workflow_run_id": UUID_EXAMPLE, "node_id": "wait", "next_ready_at": "2026-06-18T13:00:00Z" })
-        }
-        Example::NodeRun => node_run_example(),
-        Example::NodeRunStatus => {
-            json!({ "status": "succeeded", "attempt": 1, "output_json": { "ok": true }, "message": "done" })
-        }
-        Example::NodeRunInput => {
-            json!({ "output_json": { "approved": true }, "message": "approved by reviewer", "resolved_by": "jane" })
-        }
-        Example::NodeRunClaim => {
-            json!({ "replica_id": UUID_EXAMPLE, "claimed_at": "2026-06-18T12:00:00Z", "stale_before": "2026-06-18T11:55:00Z" })
-        }
-        Example::NodeRunRelease => {
-            json!({ "replica_id": UUID_EXAMPLE, "released_at": "2026-06-18T12:05:00Z" })
-        }
-        Example::ArtifactList => {
-            json!([{ "id": UUID_EXAMPLE, "workflow_run_id": UUID_EXAMPLE, "node_id": "report", "artifact_id": UUID_EXAMPLE, "name": "summary", "mime_type": "application/pdf", "size_bytes": 1024, "uri": "s3://bucket/key", "metadata": {}, "created_at": "2026-06-22T12:00:00Z" }])
         }
         Example::CatalogItem => {
             json!({ "item_type": "provider_metadata", "uri": "runinator://providers/std", "value": provider_example() })
@@ -559,16 +544,6 @@ fn workflow_run_example() -> Value {
         "status": "running",
         "name": "manual smoke test",
         "parameters": { "environment": "dev" },
-    })
-}
-
-fn node_run_example() -> Value {
-    json!({
-        "id": UUID_EXAMPLE,
-        "workflow_run_id": UUID_EXAMPLE,
-        "node_id": "deploy",
-        "status": "running",
-        "attempt": 1,
     })
 }
 

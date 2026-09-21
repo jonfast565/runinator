@@ -83,7 +83,7 @@ export function createRunsCommands(api: ConsoleRunsApi = defaultApi) {
 
         while (!signal.aborted) {
           const detail = await api.fetchWorkflowRun(runId);
-          const stamp = `${detail.run.status}:${cell(detail.run.active_node_id)}`;
+          const stamp = `${detail.run.status}:${detail.cursors.map((cursor) => cursor.node_id ?? "").join(",")}`;
 
           // only the changes are printed: a watch that reprinted an unchanged run every two seconds
           // would bury the transition that matters.
@@ -228,12 +228,11 @@ export function createRunsCommands(api: ConsoleRunsApi = defaultApi) {
 
   function runTable(runs: RunSummary[]): ConsoleOutput {
     return table(
-      ["id", "status", "workflow", "active_node", "created"],
+      ["id", "status", "workflow", "created"],
       runs.map((run) => [
         cell(run.id),
         cell(run.status),
         truncate(run.workflow_id, 14),
-        truncate(run.active_node_id, 22),
         time(run.created_at),
       ]),
     );
@@ -242,7 +241,7 @@ export function createRunsCommands(api: ConsoleRunsApi = defaultApi) {
   function printRunDetail(detail: WorkflowRunDetail, print: (output: ConsoleOutput) => void) {
     print(
       text(
-        `run ${detail.run.id} status=${detail.run.status} active_node=${cell(detail.run.active_node_id)}`,
+        `run ${detail.run.id} status=${detail.run.status} cursors=${cell(detail.cursors.map((cursor) => cursor.node_id ?? cursor.continuation_id).join(", "))}`,
       ),
     );
 
@@ -253,7 +252,7 @@ export function createRunsCommands(api: ConsoleRunsApi = defaultApi) {
     print(
       table(
         ["id", "node_id", "status", "attempt", "message"],
-        detail.nodes.map((node) => [
+        detail.timeline.map((node) => [
           cell(node.id),
           truncate(node.node_id, 28),
           cell(node.status),

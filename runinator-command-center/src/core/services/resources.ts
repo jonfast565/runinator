@@ -1,7 +1,7 @@
 import { defaultApi, type ResourcesApi } from "../api/ports/resources";
 
 import type { ResourceEndpoint } from "../navigation/app";
-import type { JsonRecord, WorkflowNodeRun } from "../domain/models";
+import type { JsonRecord, WorkflowTimelineEntry } from "../domain/models";
 import {
   approvalIdFromNodeRun,
   type ApprovalAction,
@@ -197,7 +197,7 @@ export function createResourcesService(app: AppService, api: ResourcesApi = defa
     async resolveWorkflowApproval(
       workflowRunId: string,
       nodeId: string,
-      nodeRun: WorkflowNodeRun,
+      nodeRun: WorkflowTimelineEntry,
       action: ApprovalAction,
     ) {
       const effectId = nonEmptyString(nodeRun.state?.effect_id);
@@ -225,7 +225,7 @@ export function createResourcesService(app: AppService, api: ResourcesApi = defa
     async findWorkflowApprovalId(
       workflowRunId: string,
       nodeId: string,
-      nodeRun: WorkflowNodeRun,
+      nodeRun: WorkflowTimelineEntry,
     ): Promise<string | null> {
       const stateApprovalId = approvalIdFromNodeRun(nodeRun);
 

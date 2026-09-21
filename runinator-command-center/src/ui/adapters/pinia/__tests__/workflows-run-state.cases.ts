@@ -91,8 +91,12 @@ export function registerWorkflowRunStateTests() {
         status: "succeeded",
         workflow_snapshot: undefined,
       },
-      nodes: [],
-      execution_state: {},
+      timeline: [],
+      continuations: [],
+      effects: [],
+      journal: [],
+      cursors: [],
+      effect_output: [],
     });
 
     expect(workflows.workflowRunDetail).toMatchObject({
@@ -100,7 +104,7 @@ export function registerWorkflowRunStateTests() {
         status: "succeeded",
         workflow_snapshot: projected.run.workflow_snapshot,
       },
-      nodes: projected.nodes,
+      timeline: projected.timeline,
     });
   });
 

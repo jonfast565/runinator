@@ -22,21 +22,11 @@
       <Icon name="restart" :size="13" />
       <span>Replay from here</span>
     </button>
-    <button
-      type="button"
-      class="btn btn-sm"
-      :title="copyTitle('input')"
-      @click="copy('input')"
-    >
+    <button type="button" class="btn btn-sm" :title="copyTitle('input')" @click="copy('input')">
       <Icon name="download" :size="13" />
       <span>{{ copied === "input" ? "Copied" : "Copy input" }}</span>
     </button>
-    <button
-      type="button"
-      class="btn btn-sm"
-      :title="copyTitle('output')"
-      @click="copy('output')"
-    >
+    <button type="button" class="btn btn-sm" :title="copyTitle('output')" @click="copy('output')">
       <Icon name="download" :size="13" />
       <span>{{ copied === "output" ? "Copied" : isFailed ? "Copy error" : "Copy output" }}</span>
     </button>
@@ -68,22 +58,25 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import Icon from "./Icon.vue";
-import type { RunSummary, WorkflowNodeRun } from "../../../core/domain/models";
+import type { RunSummary, WorkflowTimelineEntry } from "../../../core/domain/models";
 
 export type RunNodeActionType = "replay-run" | "replay-from" | "open-editor" | "open-provider";
 
-const props = withDefaults(defineProps<{
-  node: WorkflowNodeRun;
-  run: RunSummary;
-  busy?: boolean;
-  showEditorActions?: boolean;
-  runtimeActions?: boolean;
-}>(), { runtimeActions: true });
+const props = withDefaults(
+  defineProps<{
+    node: WorkflowTimelineEntry;
+    run: RunSummary;
+    busy?: boolean;
+    showEditorActions?: boolean;
+    runtimeActions?: boolean;
+  }>(),
+  { runtimeActions: true },
+);
 
 const runtimeActions = computed(() => props.runtimeActions);
 
 const emit = defineEmits<{
-  action: [payload: { type: RunNodeActionType; node: WorkflowNodeRun }];
+  action: [payload: { type: RunNodeActionType; node: WorkflowTimelineEntry }];
 }>();
 
 const copied = ref<"input" | "output" | "">("");

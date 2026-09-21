@@ -3,9 +3,10 @@ use chrono::{DateTime, Utc};
 use runinator_models::settings::SettingKind;
 use runinator_models::value::Value;
 use runinator_models::workflow_vm::{
-    WorkflowContinuation, WorkflowEffect, WorkflowJournalRecord, WorkflowVmCursor,
+    WorkflowContinuation, WorkflowEffect, WorkflowEffectOutputEvent, WorkflowJournalRecord,
+    WorkflowVmCursor,
 };
-use runinator_models::workflows::{WorkflowNodeRun, WorkflowRun};
+use runinator_models::workflows::WorkflowRun;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 

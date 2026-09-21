@@ -1,5 +1,10 @@
 import { asJsonRecord } from "../domain/json";
-import type { JsonRecord, WorkflowJournalRecord, WorkflowNodeRun } from "../domain/models";
+import type {
+  JsonRecord,
+  WorkflowJournalRecord,
+  WorkflowRunDetail,
+  WorkflowTimelineEntry,
+} from "../domain/models";
 
 interface JournalNodeEntry {
   nodeId: string;
@@ -59,9 +64,9 @@ export function journalFailures(journal: WorkflowJournalRecord[]): {
 }
 
 /** project graph-relevant VM mechanics as instant rows anchored to an authored node. */
-export function vmLifecycleNodes(journal: WorkflowJournalRecord[]): WorkflowNodeRun[] {
+export function vmLifecycleEntries(journal: WorkflowJournalRecord[]): WorkflowTimelineEntry[] {
   const lastNodeByContinuation = new Map<string, string>();
-  const nodes: WorkflowNodeRun[] = [];
+  const nodes: WorkflowTimelineEntry[] = [];
 
   for (const record of [...journal].sort((left, right) => left.sequence - right.sequence)) {
     const entry = asJsonRecord(record.entry);
@@ -148,4 +153,75 @@ export function vmLifecycleNodes(journal: WorkflowJournalRecord[]): WorkflowNode
   }
 
   return nodes;
+}
+
+/** Build the operator timeline exclusively from durable VM records. */
+export function vmTimelineEntries(
+  detail: Omit<WorkflowRunDetail, "timeline">,
+): WorkflowTimelineEntry[] {
+  const failures = journalFailures(detail.journal);
+  const cursors = new Map(detail.cursors.map((cursor) => [cursor.continuation_id, cursor]));
+  const entered = detail.journal.flatMap((record): WorkflowTimelineEntry[] => {
+    const entry = asJsonRecord(record.entry);
+    if (entry.type !== "node_entered" || typeof entry.node_id !== "string") {
+      return [];
+    }
+    const failure = failures.byNodeEntryId.get(record.id);
+    const timestamp = new Date(record.created_at * 1000).toISOString();
+    return [
+      {
+        id: record.id,
+        workflow_run_id: record.workflow_run_id,
+        node_id: entry.node_id,
+        status: failure ? "failed" : "succeeded",
+        attempt: 0,
+        parameters: {},
+        timeline_category: record.timeline_category,
+        state: { journal_entry_id: record.id, timeline_sequence: record.sequence },
+        cursor_id: record.continuation_id ?? null,
+        created_at: timestamp,
+        started_at: timestamp,
+        finished_at: failure ? new Date(failure.record.created_at * 1000).toISOString() : timestamp,
+        message: failure?.message ?? null,
+      },
+    ];
+  });
+  const effects = detail.effects.flatMap((effect): WorkflowTimelineEntry[] => {
+    const nodeId = effect.node_id ?? cursors.get(effect.continuation_id)?.node_id;
+    if (!nodeId) {
+      return [];
+    }
+    const request = asJsonRecord(effect.request);
+    const requestType = typeof request.type === "string" ? request.type : "";
+    const status = ["requested", "running", "input_required"].includes(effect.status)
+      ? requestType === "approval"
+        ? "approval_required"
+        : ["input", "signal", "gate", "event_wait"].includes(requestType)
+          ? "waiting"
+          : effect.status
+      : effect.status;
+    return [
+      {
+        id: effect.id,
+        workflow_run_id: effect.workflow_run_id,
+        node_id: nodeId,
+        status,
+        attempt: effect.attempt,
+        parameters: request,
+        output_json: effect.result ?? null,
+        timeline_category: effect.timeline_category,
+        state: { ...request, effect_id: effect.id, timeline_sequence: effect.sequence },
+        cursor_id: effect.continuation_id,
+        created_at: new Date(effect.created_at * 1000).toISOString(),
+        started_at: new Date(effect.created_at * 1000).toISOString(),
+        finished_at: effect.finished_at ? new Date(effect.finished_at * 1000).toISOString() : null,
+        message: effect.message ?? null,
+      },
+    ];
+  });
+  return [...entered, ...effects, ...vmLifecycleEntries(detail.journal)].sort((left, right) => {
+    const leftSequence = Number(left.state?.timeline_sequence ?? Number.MAX_SAFE_INTEGER);
+    const rightSequence = Number(right.state?.timeline_sequence ?? Number.MAX_SAFE_INTEGER);
+    return leftSequence - rightSequence || left.id.localeCompare(right.id);
+  });
 }

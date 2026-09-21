@@ -7,18 +7,16 @@ import type {
   JsonRecord,
   RuninatorType,
   WorkflowDefinition,
+  WorkflowVmCursor,
   WorkflowValidationIssue,
 } from "../../domain/models";
 import { runWorkflowSnapshot, workflowInputType } from "../../domain/models";
 import {
   buildCursorMarkers,
   buildTerminalCursorMarker,
-  coerceControlFrame,
-  coerceDebugFrame,
-  coerceRunCursors,
   isCursorPaused,
+  workflowDebugFrame,
   type CursorMarker,
-  type RunCursor,
 } from "../../domain/models/workflow-state";
 import {
   asArray,
@@ -125,7 +123,7 @@ export function createWorkflowServices(inputDeps: WorkflowServiceDeps) {
   }
 
   function getDebugState(): DebugFrame | null {
-    return coerceDebugFrame(state.workflowRunDetail?.execution_state?.debug) ?? null;
+    return workflowDebugFrame(state.workflowRunDetail);
   }
 
   function isDebugRun(): boolean {
@@ -133,12 +131,13 @@ export function createWorkflowServices(inputDeps: WorkflowServiceDeps) {
   }
 
   function getControlState(): ControlFrame | null {
-    return coerceControlFrame(state.workflowRunDetail?.execution_state?.control) ?? null;
+    const detail = state.workflowRunDetail;
+    return detail ? { pause_requested: detail.cursors.some(isCursorPaused) } : null;
   }
 
   /** every thread of control the run currently holds, in persisted order. */
-  function getCursors(): RunCursor[] {
-    return coerceRunCursors(state.workflowRunDetail?.execution_state?.cursors);
+  function getCursors(): WorkflowVmCursor[] {
+    return state.workflowRunDetail?.cursors ?? [];
   }
 
   /** draw-ready markers for the graph and the cursor rail. */
@@ -186,18 +185,17 @@ export function createWorkflowServices(inputDeps: WorkflowServiceDeps) {
 
     const chosen = state.selectedCursorId;
 
-    if (chosen && cursors.some((cursor) => cursor.id === chosen)) {
+    if (chosen && cursors.some((cursor) => cursor.continuation_id === chosen)) {
       return chosen;
     }
 
-    const frame = getDebugState();
-    const parked = cursors.find((cursor) => isCursorPaused(cursors, cursor.id, frame));
-    return (parked ?? cursors[0]).id;
+    const parked = cursors.find(isCursorPaused);
+    return (parked ?? cursors[0]).continuation_id;
   }
 
-  function getSelectedCursor(): RunCursor | null {
+  function getSelectedCursor(): WorkflowVmCursor | null {
     const id = getSelectedCursorId();
-    return getCursors().find((cursor) => cursor.id === id) ?? null;
+    return getCursors().find((cursor) => cursor.continuation_id === id) ?? null;
   }
 
   /**
@@ -215,7 +213,7 @@ export function createWorkflowServices(inputDeps: WorkflowServiceDeps) {
       return state.workflowRunDetail?.run.status === "debug_paused";
     }
 
-    return isCursorPaused(cursors, id, getDebugState());
+    return cursors.some((cursor) => cursor.continuation_id === id && isCursorPaused(cursor));
   }
 
   function canStepWorkflowRun(): boolean {

@@ -42,6 +42,13 @@ const RUN_ID = "00000000-0000-0000-0000-000000000010";
 const NODE_RUN_ID = "00000000-0000-0000-0000-000000000011";
 const SEARCH_WORKFLOW_ID = "00000000-0000-0000-0000-000000000034";
 const SEARCH_RUN_ID = "00000000-0000-0000-0000-000000000012";
+const emptyVmRecords = {
+  continuations: [],
+  effects: [],
+  journal: [],
+  cursors: [],
+  effect_output: [],
+};
 
 describe("workflow graph utils", () => {
   beforeEach(() => {
@@ -1162,16 +1169,16 @@ describe("workflow graph utils", () => {
   it("marks the active completed end node as succeeded", () => {
     const normalized = normalizeWorkflowDefinition(workflow);
     const nodes = buildGraphNodes(normalized, {
+      ...emptyVmRecords,
       run: {
         id: RUN_ID,
         workflow_id: WORKFLOW_ID,
         status: "succeeded",
-        active_node_id: "end",
         created_at: "",
         started_at: null,
         finished_at: "",
       },
-      nodes: [],
+      timeline: [],
     });
     expect(nodes.find((node) => node.id === "end")?.class).toBe("node-success");
   });
@@ -1209,18 +1216,18 @@ describe("workflow graph utils", () => {
     expect(nodes.find((node) => node.id === "fail")?.data).toMatchObject({ kind: "fail" });
   });
 
-  it("marks the active workflow node as running before its node run appears", () => {
+  it("marks the workflow node under a live VM cursor as running", () => {
     const nodes = buildGraphNodes(workflow, {
+      ...emptyVmRecords,
       run: {
         id: RUN_ID,
         workflow_id: WORKFLOW_ID,
         status: "running",
-        active_node_id: "b",
         created_at: "",
         started_at: null,
         finished_at: null,
       },
-      nodes: [
+      timeline: [
         {
           id: NODE_RUN_ID,
           workflow_run_id: RUN_ID,
@@ -1240,6 +1247,14 @@ describe("workflow graph utils", () => {
           message: null,
         },
       ],
+      cursors: [
+        {
+          continuation_id: "cursor-b",
+          instruction_pointer: 1,
+          node_id: "b",
+          status: "runnable",
+        },
+      ],
     });
     const active = nodes.find((node) => node.id === "b");
     expect(active?.data.status).toBe("running");
@@ -1249,16 +1264,16 @@ describe("workflow graph utils", () => {
 
   it("marks a queued node as running as soon as a live VM cursor reaches it", () => {
     const nodes = buildGraphNodes(workflow, {
+      ...emptyVmRecords,
       run: {
         id: RUN_ID,
         workflow_id: WORKFLOW_ID,
         status: "running",
-        active_node_id: null,
         created_at: "",
         started_at: null,
         finished_at: null,
       },
-      nodes: [
+      timeline: [
         {
           id: NODE_RUN_ID,
           workflow_run_id: RUN_ID,
@@ -1269,9 +1284,14 @@ describe("workflow graph utils", () => {
           message: null,
         },
       ],
-      execution_state: {
-        cursors: [{ id: "cursor-b", node_id: "b" }],
-      },
+      cursors: [
+        {
+          continuation_id: "cursor-b",
+          instruction_pointer: 0,
+          node_id: "b",
+          status: "runnable",
+        },
+      ],
     });
     const active = nodes.find((node) => node.id === "b");
 
@@ -1283,16 +1303,16 @@ describe("workflow graph utils", () => {
 
   it("colors visited, retrying, parked, and failed nodes and counts effect attempts once", () => {
     const detail: WorkflowRunDetail = {
+      ...emptyVmRecords,
       run: {
         id: RUN_ID,
         workflow_id: WORKFLOW_ID,
         status: "failed",
-        active_node_id: "b",
         created_at: "",
         started_at: null,
         finished_at: "",
       },
-      nodes: [
+      timeline: [
         {
           id: "entered-a",
           workflow_run_id: RUN_ID,
@@ -1336,7 +1356,7 @@ describe("workflow graph utils", () => {
       data: { status: "failed", executionCount: 4 },
     });
 
-    detail.nodes.push({
+    detail.timeline.push({
       id: "interrupt-b",
       workflow_run_id: RUN_ID,
       node_id: "b",
@@ -1352,17 +1372,25 @@ describe("workflow graph utils", () => {
       class: "node-danger",
       data: { status: "failed", executionCount: 4 },
     });
-    detail.nodes.pop();
+    detail.timeline.pop();
 
     detail.run.status = "waiting";
     detail.run.finished_at = null;
-    detail.nodes[detail.nodes.length - 1].status = "waiting";
-    detail.nodes[detail.nodes.length - 1].state = { effect_id: "effect-parked" };
+    detail.timeline[detail.timeline.length - 1].status = "waiting";
+    detail.timeline[detail.timeline.length - 1].state = { effect_id: "effect-parked" };
     const parked = buildGraphNodes(workflow, detail);
     expect(parked.find((node) => node.id === "b")?.class).toBe("node-waiting");
 
-    detail.nodes[detail.nodes.length - 1].status = "requested";
-    detail.nodes[detail.nodes.length - 1].state = { effect_id: "effect-b" };
+    detail.timeline[detail.timeline.length - 1].status = "requested";
+    detail.timeline[detail.timeline.length - 1].state = { effect_id: "effect-b" };
+    detail.cursors = [
+      {
+        continuation_id: "cursor-b",
+        instruction_pointer: 1,
+        node_id: "b",
+        status: "runnable",
+      },
+    ];
     const retrying = buildGraphNodes(workflow, detail);
     expect(retrying.find((node) => node.id === "b")?.class).toBe("node-running");
     expect(retrying.find((node) => node.id === "b")?.data.statusLabel).toBe("retrying a3");
@@ -1386,16 +1414,16 @@ describe("workflow graph utils", () => {
       },
     };
     const nodes = buildGraphNodes(linearWorkflow, {
+      ...emptyVmRecords,
       run: {
         id: RUN_ID,
         workflow_id: WORKFLOW_ID,
         status: "failed",
-        active_node_id: "action",
         created_at: "",
         started_at: null,
         finished_at: "",
       },
-      nodes: [
+      timeline: [
         {
           id: "effect-action",
           workflow_run_id: RUN_ID,
@@ -1426,19 +1454,33 @@ describe("workflow graph utils", () => {
       },
     };
     const nodes = buildGraphNodes(terminalWorkflow, {
+      ...emptyVmRecords,
       run: {
         id: RUN_ID,
         workflow_id: WORKFLOW_ID,
         status: "succeeded",
-        active_node_id: "start",
         created_at: "",
         started_at: null,
         finished_at: "",
       },
-      nodes: [],
-      execution_state: {
-        cursors: [{ id: "00000000-0000-0000-0000-000000000014", node_id: "end" }],
-      },
+      timeline: [],
+      cursors: [
+        {
+          continuation_id: "cursor-b",
+          instruction_pointer: 1,
+          node_id: "b",
+          status: "paused",
+          stop_reason: "breakpoint",
+        },
+      ],
+      cursors: [
+        {
+          continuation_id: "00000000-0000-0000-0000-000000000014",
+          instruction_pointer: 0,
+          node_id: "end",
+          status: "completed",
+        },
+      ],
     });
     const end = nodes.find((node) => node.id === "end");
 
@@ -1459,16 +1501,16 @@ describe("workflow graph utils", () => {
       },
     };
     const nodes = buildGraphNodes(terminalWorkflow, {
+      ...emptyVmRecords,
       run: {
         id: RUN_ID,
         workflow_id: WORKFLOW_ID,
         status: "succeeded",
-        active_node_id: "start",
         created_at: "",
         started_at: null,
         finished_at: "",
       },
-      nodes: [],
+      timeline: [],
     });
 
     expect(nodes.find((node) => node.id === "end")?.class).toBe("node-success");
@@ -1476,16 +1518,25 @@ describe("workflow graph utils", () => {
 
   it("marks the active workflow node as debug paused", () => {
     const nodes = buildGraphNodes(workflow, {
+      ...emptyVmRecords,
       run: {
         id: RUN_ID,
         workflow_id: WORKFLOW_ID,
         status: "debug_paused",
-        active_node_id: "b",
         created_at: "",
         started_at: null,
         finished_at: null,
       },
-      nodes: [],
+      timeline: [],
+      cursors: [
+        {
+          continuation_id: "cursor-b",
+          instruction_pointer: 1,
+          node_id: "b",
+          status: "paused",
+          stop_reason: "breakpoint",
+        },
+      ],
     });
 
     expect(nodes.find((node) => node.id === "b")?.data.status).toBe("debug_paused");
@@ -1494,16 +1545,16 @@ describe("workflow graph utils", () => {
 
   it("renders waiting workflow nodes with the waiting state", () => {
     const nodes = buildGraphNodes(workflow, {
+      ...emptyVmRecords,
       run: {
         id: RUN_ID,
         workflow_id: WORKFLOW_ID,
         status: "waiting",
-        active_node_id: "b",
         created_at: "",
         started_at: null,
         finished_at: null,
       },
-      nodes: [
+      timeline: [
         {
           id: NODE_RUN_ID,
           workflow_run_id: RUN_ID,
@@ -1565,16 +1616,26 @@ describe("workflow graph utils", () => {
 
   it("marks the active terminal workflow node from the run status", () => {
     const nodes = buildGraphNodes(workflow, {
+      ...emptyVmRecords,
       run: {
         id: RUN_ID,
         workflow_id: WORKFLOW_ID,
         status: "failed",
-        active_node_id: "b",
         created_at: "",
         started_at: null,
         finished_at: "",
       },
-      nodes: [],
+      timeline: [
+        {
+          id: "failure-b",
+          workflow_run_id: RUN_ID,
+          node_id: "b",
+          status: "failed",
+          attempt: 0,
+          parameters: {},
+          message: "failed",
+        },
+      ],
     });
     expect(nodes.find((node) => node.id === "b")?.class).toBe("node-danger");
   });
@@ -1583,10 +1644,10 @@ describe("workflow graph utils", () => {
 describe("traversedEdgeKeys", () => {
   it("reconstructs walked edges and points fan-out siblings at their parent", () => {
     const nodes = [
-      { id: "r1", node_id: "start", prev_node_run_id: null },
-      { id: "r2", node_id: "fork", prev_node_run_id: "r1" },
-      { id: "r3", node_id: "a", prev_node_run_id: "r2" },
-      { id: "r4", node_id: "b", prev_node_run_id: "r2" },
+      { id: "r1", node_id: "start", previous_entry_id: null },
+      { id: "r2", node_id: "fork", previous_entry_id: "r1" },
+      { id: "r3", node_id: "a", previous_entry_id: "r2" },
+      { id: "r4", node_id: "b", previous_entry_id: "r2" },
     ];
 
     const keys = traversedEdgeKeys(nodes);
@@ -1600,9 +1661,9 @@ describe("traversedEdgeKeys", () => {
 
   it("skips self-references and missing predecessors", () => {
     const nodes = [
-      { id: "r1", node_id: "loop", prev_node_run_id: null },
-      { id: "r2", node_id: "loop", prev_node_run_id: "r1" },
-      { id: "r3", node_id: "next", prev_node_run_id: "missing" },
+      { id: "r1", node_id: "loop", previous_entry_id: null },
+      { id: "r2", node_id: "loop", previous_entry_id: "r1" },
+      { id: "r3", node_id: "next", previous_entry_id: "missing" },
     ];
 
     const keys = traversedEdgeKeys(nodes);

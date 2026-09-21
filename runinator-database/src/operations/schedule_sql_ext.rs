@@ -157,9 +157,7 @@ where
         }
         let parameter_value = trigger.trigger_parameters();
         let parameters = parameter_value.to_string();
-        let state =
-            WorkflowExecutionState::from_state(&trigger.trigger_state_for_slot(context.slot));
-        let insert_sql = "INSERT INTO workflow_runs (id, workflow_id, workflow_snapshot, status, active_node_id, parameters, created_at, name, trigger_source_kind, trigger_actor_type, trigger_actor_replica_id, trigger_actor_display_name, trigger_request_host, trigger_request_ip, trigger_metadata) VALUES (?, ?, ?, ?, NULL, ?, ?, NULL, ?, ?, NULL, ?, NULL, NULL, ?)";
+        let insert_sql = "INSERT INTO workflow_runs (id, workflow_id, workflow_snapshot, status, parameters, created_at, name, trigger_source_kind, trigger_actor_type, trigger_actor_replica_id, trigger_actor_display_name, trigger_request_host, trigger_request_ip, trigger_metadata) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, NULL, ?, NULL, NULL, ?)";
         sqlx::query(&self.render(insert_sql))
             .bind(new_run_id)
             .bind(trigger.workflow_id)
@@ -173,7 +171,6 @@ where
             .bind(trigger.metadata.to_string())
             .execute(&mut *conn)
             .await?;
-        execution_state_sql::write(self, conn, new_run_id, &state, false).await?;
         let mut continuation = WorkflowContinuation::start(new_run_id, module.version);
         continuation.locals.insert("input".into(), parameter_value);
         sqlx::query(&self.render(
@@ -222,8 +219,7 @@ where
         .bind(new_run_id)
         .fetch_one(&mut *conn)
         .await?;
-        let mut run = mappers::row_to_workflow_run(&run_row);
-        run.execution_state = state;
+        let run = mappers::row_to_workflow_run(&run_row);
 
         sqlx::query(&self.render(
             "UPDATE workflow_trigger_firings SET workflow_run_id = ? WHERE trigger_id = ? AND fire_key = ?",

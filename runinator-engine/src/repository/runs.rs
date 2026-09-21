@@ -1,7 +1,6 @@
 use super::support;
 use super::*;
 use runinator_models::interrupt::InterruptSource;
-use runinator_models::workflow_state::WorkflowExecutionState;
 use runinator_models::{auth::ResourceType, settings::SettingBinding};
 use uuid::Uuid;
 
@@ -12,7 +11,7 @@ pub(crate) struct WorkflowVmRunRequest {
     pub workflow_id: Uuid,
     pub workflow_snapshot: WorkflowDefinition,
     pub parameters: Value,
-    pub state: Value,
+    pub debug: bool,
     pub name: Option<String>,
     pub provenance: runinator_models::replicas::WorkflowRunProvenance,
     pub pipeline_run_id: Option<Uuid>,
@@ -51,22 +50,6 @@ pub async fn create_workflow_run_with_id<T: EngineStore + WorkflowVmStore>(
     requested_run_id: Option<Uuid>,
 ) -> Result<WorkflowRun, SendableError> {
     let workflow_snapshot = support::fetch_workflow_snapshot(db, workflow_id).await?;
-    let state = if debug {
-        runinator_models::json!({
-            "control": { "pause_requested": false },
-            "debug": {
-                "enabled": true,
-                "paused": false,
-                "step_requested": false,
-                "mode": "breakpoints",
-                "breakpoints": [],
-                "pause_on_failure": false,
-                "one_shot_breakpoint": null
-            }
-        })
-    } else {
-        runinator_models::json!({ "control": { "pause_requested": false } })
-    };
     let trimmed = support::normalized_run_name(name);
     create_workflow_vm_run(
         db,
@@ -75,7 +58,7 @@ pub async fn create_workflow_run_with_id<T: EngineStore + WorkflowVmStore>(
             workflow_id,
             workflow_snapshot,
             parameters,
-            state,
+            debug,
             name: trimmed,
             provenance,
             pipeline_run_id: None,
@@ -93,7 +76,7 @@ pub(crate) async fn create_workflow_vm_run<T: EngineStore + WorkflowVmStore>(
         workflow_id,
         workflow_snapshot,
         parameters,
-        state,
+        debug,
         name,
         provenance,
         pipeline_run_id,
@@ -121,7 +104,7 @@ pub(crate) async fn create_workflow_vm_run<T: EngineStore + WorkflowVmStore>(
         workflow_snapshot,
         parameters,
         config,
-        state,
+        debug,
         name,
         provenance,
         pipeline_run_id,
@@ -263,11 +246,9 @@ pub async fn update_workflow_run_status<T: EngineStore>(
     db: &T,
     workflow_run_id: Uuid,
     status: WorkflowStatus,
-    active_node_id: Option<String>,
-    state: Option<WorkflowExecutionState>,
     message: Option<String>,
 ) -> Result<TaskResponse, SendableError> {
-    db.update_workflow_run_status(workflow_run_id, status, active_node_id, state, message)
+    db.update_workflow_run_status(workflow_run_id, status, message)
         .await?;
     Ok(TaskResponse {
         success: true,

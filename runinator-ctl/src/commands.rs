@@ -344,7 +344,6 @@ fn print_runs(runs: &[WorkflowRun]) {
                 run.id.to_string(),
                 run.status.as_str().to_string(),
                 run.workflow_id.to_string(),
-                output::truncate(run.active_node_id.as_deref().unwrap_or("-"), 22),
                 output::time(Some(run.created_at)),
                 output::truncate(run.message.as_deref().unwrap_or(""), 48),
             ]
@@ -353,14 +352,7 @@ fn print_runs(runs: &[WorkflowRun]) {
     print!(
         "{}",
         output::table(
-            &[
-                "id",
-                "status",
-                "workflow",
-                "active_node",
-                "created_at",
-                "message"
-            ],
+            &["id", "status", "workflow", "created_at", "message"],
             &rows,
         )
     );
@@ -370,12 +362,11 @@ fn print_run_summary(run: &WorkflowRun) {
     print!(
         "{}",
         output::table(
-            &["id", "workflow", "status", "active_node"],
+            &["id", "workflow", "status"],
             &[vec![
                 run.id.to_string(),
                 run.workflow_id.to_string(),
                 run.status.as_str().to_string(),
-                run.active_node_id.as_deref().unwrap_or("-").to_string(),
             ]],
         )
     );

@@ -283,7 +283,7 @@ fn accepted(run: WorkflowRun) -> (StatusCode, Json<ApiResponse>) {
     (
         StatusCode::ACCEPTED,
         Json(ApiResponse::WorkflowRun(Box::new(
-            models::WorkflowRunResponse::new(run, Vec::new()),
+            models::WorkflowRunResponse::new(run),
         ))),
     )
 }
@@ -313,7 +313,7 @@ async fn replay<
     (
         status,
         Json(ApiResponse::WorkflowRun(Box::new(
-            models::WorkflowRunResponse::new(run, Vec::new()),
+            models::WorkflowRunResponse::new(run),
         ))),
     )
 }

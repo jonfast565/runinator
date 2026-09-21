@@ -108,7 +108,9 @@ export function nodeOutputReferences(
 
     if (node.kind === "loop" && outputType?.type === "struct") {
       for (const [name, field] of Object.entries(outputType.fields)) {
-        if (!scopedLoops.has(nodeId) && !["count", "results"].includes(name)) {continue;}
+        if (!scopedLoops.has(nodeId) && !["count", "results"].includes(name)) {
+          continue;
+        }
         collectTypedReferences(nodeId, [nodeId, name], [nodeId, name], field.ty, references);
       }
 
@@ -130,14 +132,18 @@ function upstreamNodeIds(nodes: JsonRecord[], currentNodeId: string | null): Set
   const backEdges = new Set<string>();
 
   for (const region of loopRegions(nodes)) {
-    for (const member of region.nodes) {backEdges.add(`${member}->${region.loopId}`);}
+    for (const member of region.nodes) {
+      backEdges.add(`${member}->${region.loopId}`);
+    }
   }
 
   for (const node of nodes) {
     const source = String(node.id);
 
     for (const target of nodeTargets(node)) {
-      if (backEdges.has(`${source}->${target}`)) {continue;}
+      if (backEdges.has(`${source}->${target}`)) {
+        continue;
+      }
       const predecessors = reverse.get(target) ?? new Set<string>();
       predecessors.add(source);
       reverse.set(target, predecessors);
@@ -149,7 +155,9 @@ function upstreamNodeIds(nodes: JsonRecord[], currentNodeId: string | null): Set
 
   while (stack.length > 0) {
     const id = stack.pop();
-    if (!id || upstream.has(id)) {continue;}
+    if (!id || upstream.has(id)) {
+      continue;
+    }
     upstream.add(id);
     stack.push(...(reverse.get(id) ?? []));
   }
@@ -166,16 +174,22 @@ function loopRegions(nodes: JsonRecord[]): { loopId: string; nodes: Set<string> 
       const transitions = (loop.transitions ?? {}) as JsonRecord;
       const exit = nodeRefId(transitions.on_success);
       const body = nodeRefId(transitions.next);
-      if (!body) {return [];}
+      if (!body) {
+        return [];
+      }
       const region = new Set<string>();
       const stack = [body];
 
       while (stack.length > 0) {
         const id = stack.pop();
-        if (!id || id === loopId || id === exit || region.has(id)) {continue;}
+        if (!id || id === loopId || id === exit || region.has(id)) {
+          continue;
+        }
         region.add(id);
         const node = byId.get(id);
-        if (node) {stack.push(...nodeTargets(node));}
+        if (node) {
+          stack.push(...nodeTargets(node));
+        }
       }
 
       return [{ loopId, nodes: region }];
@@ -274,7 +288,7 @@ export function buildSampleContext(
   const steps: JsonRecord = {};
   let prev: JsonValue | null = null;
 
-  for (const node of detail.nodes) {
+  for (const node of detail.timeline) {
     if (node.output_json === undefined || node.output_json === null) {
       continue;
     }

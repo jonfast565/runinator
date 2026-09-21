@@ -83,40 +83,25 @@ pub async fn set_debug_pause_on_failure<T: EngineStore + WorkflowVmStore>(
     workflow_run_id: Uuid,
     enabled: bool,
 ) -> Result<TaskResponse, SendableError> {
-    for _ in 0..8 {
-        let Some(mut run) = db.fetch_workflow_run(workflow_run_id).await? else {
-            return Err(crate::errors::DEBUG_NOT_FOUND.error(workflow_run_id));
-        };
-        if run.status.is_terminal() {
-            return Err(crate::errors::DEBUG_TERMINAL.error(workflow_run_id));
-        }
-        let Some(debug) = run.execution_state.debug.as_mut() else {
-            return Err(crate::errors::DEBUG_DISABLED.error(workflow_run_id));
-        };
-        if !debug.config.enabled {
-            return Err(crate::errors::DEBUG_DISABLED.error(workflow_run_id));
-        }
-        debug.config.pause_on_failure = enabled;
-        let expected_version = run.state_version;
-        if db
-            .update_workflow_run_execution_state_cas(
-                workflow_run_id,
-                expected_version,
-                run.execution_state,
-            )
-            .await?
-        {
-            return Ok(TaskResponse {
-                success: true,
-                message: format!(
-                    "Pause on failure {}",
-                    if enabled { "enabled" } else { "disabled" }
-                ),
-            });
-        }
+    let Some(run) = db.fetch_workflow_run(workflow_run_id).await? else {
+        return Err(crate::errors::DEBUG_NOT_FOUND.error(workflow_run_id));
+    };
+    if run.status.is_terminal() {
+        return Err(crate::errors::DEBUG_TERMINAL.error(workflow_run_id));
     }
-    Err(crate::errors::DEBUG_INVALID_PATCH
-        .error("workflow state changed repeatedly while updating pause on failure"))
+    let changed = db
+        .update_workflow_debug_config(workflow_run_id, None, Some(enabled))
+        .await?;
+    if changed == 0 {
+        return Err(crate::errors::DEBUG_DISABLED.error(workflow_run_id));
+    }
+    Ok(TaskResponse {
+        success: true,
+        message: format!(
+            "Pause on failure {}",
+            if enabled { "enabled" } else { "disabled" }
+        ),
+    })
 }
 
 pub async fn run_to_debug_node<T: EngineStore + WorkflowVmStore>(
@@ -130,14 +115,6 @@ pub async fn run_to_debug_node<T: EngineStore + WorkflowVmStore>(
     };
     if run.status.is_terminal() {
         return Err(crate::errors::DEBUG_TERMINAL.error(workflow_run_id));
-    }
-    if !run
-        .execution_state
-        .debug
-        .as_ref()
-        .is_some_and(|debug| debug.config.enabled)
-    {
-        return Err(crate::errors::DEBUG_DISABLED.error(workflow_run_id));
     }
     let module = db
         .fetch_workflow_module(workflow_run_id)
@@ -157,6 +134,14 @@ pub async fn run_to_debug_node<T: EngineStore + WorkflowVmStore>(
         || continuation.status != runinator_models::workflow_vm::WorkflowContinuationStatus::Paused
     {
         return Err(crate::errors::RESUME_NOT_FOUND.error("continuation is not paused"));
+    }
+    if !continuation.frames.iter().any(|frame| {
+        matches!(
+            frame,
+            runinator_models::workflow_vm::WorkflowFrame::Debug(_)
+        )
+    }) {
+        return Err(crate::errors::DEBUG_DISABLED.error(workflow_run_id));
     }
     if module
         .graph_location(continuation.instruction_pointer)
@@ -218,38 +203,22 @@ pub async fn set_debug_breakpoints<T: EngineStore + WorkflowVmStore>(
     normalized.sort();
     normalized.dedup();
 
-    for _ in 0..8 {
-        let Some(mut run) = db.fetch_workflow_run(workflow_run_id).await? else {
-            return Err(crate::errors::DEBUG_NOT_FOUND.error(workflow_run_id));
-        };
-        if run.status.is_terminal() {
-            return Err(crate::errors::DEBUG_TERMINAL.error(workflow_run_id));
-        }
-        let Some(debug) = run.execution_state.debug.as_mut() else {
-            return Err(crate::errors::DEBUG_DISABLED.error(workflow_run_id));
-        };
-        if !debug.config.enabled {
-            return Err(crate::errors::DEBUG_DISABLED.error(workflow_run_id));
-        }
-        debug.config.breakpoints = normalized.clone();
-        let expected_version = run.state_version;
-        if db
-            .update_workflow_run_execution_state_cas(
-                workflow_run_id,
-                expected_version,
-                run.execution_state,
-            )
-            .await?
-        {
-            return Ok(TaskResponse {
-                success: true,
-                message: format!("Updated {} breakpoint(s)", normalized.len()),
-            });
-        }
+    let Some(run) = db.fetch_workflow_run(workflow_run_id).await? else {
+        return Err(crate::errors::DEBUG_NOT_FOUND.error(workflow_run_id));
+    };
+    if run.status.is_terminal() {
+        return Err(crate::errors::DEBUG_TERMINAL.error(workflow_run_id));
     }
-
-    Err(crate::errors::DEBUG_INVALID_PATCH
-        .error("workflow state changed repeatedly while updating breakpoints"))
+    let changed = db
+        .update_workflow_debug_config(workflow_run_id, Some(normalized.clone()), None)
+        .await?;
+    if changed == 0 {
+        return Err(crate::errors::DEBUG_DISABLED.error(workflow_run_id));
+    }
+    Ok(TaskResponse {
+        success: true,
+        message: format!("Updated {} breakpoint(s)", normalized.len()),
+    })
 }
 
 /// advance one thread of control by exactly one node.

@@ -98,7 +98,7 @@ export function createWorkflowCatalogService(
     host.state.workflowNodeDetailExtra = "";
     host.state.selectedWorkflowRunId = null;
     host.state.selectedWorkflowRunNodeId = "";
-    host.state.selectedWorkflowNodeRunId = null;
+    host.state.selectedWorkflowTimelineEntryId = null;
     runs.clearWorkflowRunGates();
     clearWorkflowTriggerState();
 

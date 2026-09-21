@@ -12,8 +12,7 @@ import {
 } from "../../domain/models";
 import { asJsonRecord, isJsonRecord, jsonRecordArray } from "../../domain/json";
 
-import { coerceRunCursors, isCursorPaused } from "../../domain/models/workflow-state";
-import { coerceDebugFrame } from "../../domain/models/workflow-state";
+import { isCursorPaused } from "../../domain/models/workflow-state";
 import { describeBulkResult, runBulk } from "../../utils/bulk";
 
 import { mergeById } from "../../utils/merge";
@@ -32,7 +31,7 @@ import {
 const MAX_OPEN_RUN_TABS = 8;
 const RECENT_RUNS_REFRESH_DEBOUNCE_MS = 300;
 // worker status/chunk events often arrive in bursts; coalesce detail refetches so the UI tracks the
-// latest node status without stampeding /workflow_runs/:id on every broker result.
+// latest VM state without stampeding /workflow_runs/:id on every broker result.
 const WORKFLOW_RUN_DETAIL_REFRESH_DEBOUNCE_MS = 75;
 const DEBUG_PRESET_PREFIX = "runinator.debug.";
 
@@ -228,7 +227,7 @@ export function createWorkflowRunService(
    */
   function selectedCursorId(): string | null {
     const detail = host.state.workflowRunDetail;
-    const cursors = coerceRunCursors(detail?.execution_state?.cursors);
+    const cursors = detail?.cursors ?? [];
 
     if (cursors.length === 0) {
       return null;
@@ -236,13 +235,12 @@ export function createWorkflowRunService(
 
     const chosen = host.state.selectedCursorId;
 
-    if (chosen && cursors.some((cursor) => cursor.id === chosen)) {
+    if (chosen && cursors.some((cursor) => cursor.continuation_id === chosen)) {
       return chosen;
     }
 
-    const frame = coerceDebugFrame(detail?.execution_state?.debug) ?? null;
-    const parked = cursors.find((cursor) => isCursorPaused(cursors, cursor.id, frame));
-    return (parked ?? cursors.at(0))?.id ?? null;
+    const parked = cursors.find(isCursorPaused);
+    return (parked ?? cursors.at(0))?.continuation_id ?? null;
   }
 
   /** point the debugger controls at one thread of control. */
@@ -286,18 +284,6 @@ export function createWorkflowRunService(
     if (!response.success) {
       host.ctx.setError(response.message || "Failed to update breakpoints");
       return;
-    }
-
-    const detail = host.state.workflowRunDetail;
-
-    if (detail.run.id === runId) {
-      detail.execution_state ??= {};
-
-      const debug = coerceDebugFrame(detail.execution_state.debug);
-
-      if (debug) {
-        detail.execution_state.debug = { ...debug, breakpoints: normalized };
-      }
     }
 
     host.ctx.setStatus(response.message || `Updated breakpoints for workflow run ${runId}`);
@@ -517,7 +503,7 @@ export function createWorkflowRunService(
   /**
    * ask the selected run to raise an interrupt.
    *
-   * the web service only records the request; the reducer decides on the next drive whether it can
+   * the web service only records the request; the VM decides on the next drive whether it can
    * be serviced, and every refusal is silent. so the status message says "recorded", not "raised" --
    * Reporting it as raised would make the UI promise something the backend does not guarantee.
    */
@@ -881,7 +867,7 @@ export function createWorkflowRunService(
     const tabDetail = internal.runDetailById.get(runId) ?? null;
     host.state.workflowRunDetail = tabDetail;
     host.state.workflowNodeDetailExtra = "";
-    host.state.selectedWorkflowRunNodeId = tabDetail?.nodes[0]?.node_id ?? "";
+    host.state.selectedWorkflowRunNodeId = tabDetail?.timeline[0]?.node_id ?? "";
 
     if (tabDetail) {
       void syncWorkflowRunGatesForDetail(tabDetail);
@@ -942,18 +928,17 @@ export function createWorkflowRunService(
   function setWorkflowRunDetail(detail: WorkflowRunDetail | null) {
     if (detail) {
       const previous = internal.runDetailById.get(detail.run.id) ?? null;
-      // `/ws/workflow-runs/:id` deliberately carries the lightweight run envelope, whose node
-      // array is empty. Do not let that status push erase the VM history an HTTP detail refresh
-      // just reconstructed; it would make the graph flicker or remain unhighlighted when the
-      // stream races that refresh.
+      // `/ws/workflow-runs/:id` deliberately carries a lightweight run envelope. Do not let that
+      // status push erase VM history returned by an HTTP detail refresh.
 
       if (
         previous &&
-        detail.nodes.length === 0 &&
-        detail.continuations === undefined &&
-        detail.effects === undefined &&
-        detail.journal === undefined &&
-        detail.vm_cursors === undefined
+        detail.timeline.length === 0 &&
+        detail.continuations.length === 0 &&
+        detail.effects.length === 0 &&
+        detail.journal.length === 0 &&
+        detail.cursors.length === 0 &&
+        detail.effect_output.length === 0
       ) {
         detail = {
           ...detail,
@@ -962,16 +947,12 @@ export function createWorkflowRunService(
             ...detail.run,
             workflow_snapshot: detail.run.workflow_snapshot ?? previous.run.workflow_snapshot,
           },
-          nodes: previous.nodes,
+          timeline: previous.timeline,
           continuations: previous.continuations,
           effects: previous.effects,
           journal: previous.journal,
-          vm_cursors: previous.vm_cursors,
-          execution_state: {
-            ...previous.execution_state,
-            ...detail.execution_state,
-            cursors: previous.execution_state?.cursors ?? detail.execution_state?.cursors,
-          },
+          cursors: previous.cursors,
+          effect_output: previous.effect_output,
         };
       }
 
@@ -997,20 +978,18 @@ export function createWorkflowRunService(
     host.notify();
   }
 
-  function workflowRunGateIds(detail: { nodes: { state?: JsonRecord }[] } | null): string[] {
+  function workflowRunGateIds(detail: WorkflowRunDetail | null): string[] {
     if (!detail) {
       return [];
     }
 
-    const ids = detail.nodes
+    const ids = detail.timeline
       .map((node) => node.state?.gate_id)
       .filter((value): value is string => typeof value === "string" && value.length > 0);
     return [...new Set(ids)].sort();
   }
 
-  function workflowRunGateFingerprintForDetail(
-    detail: { nodes: { state?: JsonRecord }[] } | null,
-  ): string {
+  function workflowRunGateFingerprintForDetail(detail: WorkflowRunDetail | null): string {
     return workflowRunGateIds(detail).join(",");
   }
 
@@ -1035,7 +1014,9 @@ export function createWorkflowRunService(
         return [];
       }
 
-      const node = activeDetail?.nodes.find((candidate) => candidate.id === effect.id);
+      const node = activeDetail?.timeline.find(
+        (candidate) => workflowEffectId(candidate) === effect.id,
+      );
 
       if (!node) {
         return [];
@@ -1128,7 +1109,6 @@ export function createWorkflowRunService(
       finished_at: run.finished_at,
       output_json: run.output_json,
       message: run.message,
-      active_node_id: run.active_node_id,
     };
     host.state.workflowRuns = next;
   }
@@ -1172,8 +1152,8 @@ export function createWorkflowRunService(
       host.state.workflowRunDetail = detail;
       host.state.workflowNodeDetailExtra = "";
 
-      if (!detail?.nodes.some((node) => node.node_id === host.state.selectedWorkflowRunNodeId)) {
-        host.state.selectedWorkflowRunNodeId = detail?.nodes[0]?.node_id ?? "";
+      if (!detail?.timeline.some((node) => node.node_id === host.state.selectedWorkflowRunNodeId)) {
+        host.state.selectedWorkflowRunNodeId = detail?.timeline[0]?.node_id ?? "";
       }
 
       syncSelectedWorkflowEffect(detail);
@@ -1186,7 +1166,7 @@ export function createWorkflowRunService(
     }
 
     if (detail) {
-      const hasWaiting = detail.nodes.some(
+      const hasWaiting = detail.timeline.some(
         (n) => n.status === "waiting" || n.status === "approval_required" || n.status === "pending",
       );
 
@@ -1206,7 +1186,7 @@ export function createWorkflowRunService(
   }
 
   /**
-   * `selectedWorkflowNodeRunId` predates durable effects, but downstream output/artifact calls
+   * `selectedWorkflowTimelineEntryId` predates durable effects, but downstream output/artifact calls
    * now correctly expect an effect id. Prefer the selected projected row over a live cursor: a
    * cursor advances after settlement, whereas the effect row retains the step that emitted logs.
    */
@@ -1218,7 +1198,7 @@ export function createWorkflowRunService(
       return null;
     }
 
-    const projectedEffectId = [...detail.nodes]
+    const projectedEffectId = [...detail.timeline]
       .reverse()
       .filter((node) => node.node_id === nodeId)
       .map(workflowEffectId)
@@ -1236,7 +1216,7 @@ export function createWorkflowRunService(
       return effectProjectedByServer;
     }
 
-    const cursor = detail.vm_cursors?.find((candidate) => candidate.node_id === nodeId);
+    const cursor = detail.cursors?.find((candidate) => candidate.node_id === nodeId);
     const continuation = detail.continuations?.find(
       (candidate) => candidate.id === cursor?.continuation_id,
     );
@@ -1248,7 +1228,7 @@ export function createWorkflowRunService(
 
   function syncSelectedWorkflowEffect(detail: WorkflowRunDetail | null) {
     const nodeId = host.state.selectedWorkflowRunNodeId || host.state.selectedStepId;
-    host.state.selectedWorkflowNodeRunId = selectedEffectForNode(detail, nodeId)?.id ?? null;
+    host.state.selectedWorkflowTimelineEntryId = selectedEffectForNode(detail, nodeId)?.id ?? null;
   }
 
   // cancel many runs. terminal runs are dropped rather than sent — cancelling a finished run is a

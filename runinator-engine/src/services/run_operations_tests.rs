@@ -141,13 +141,17 @@ async fn debug_breakpoints_are_deduplicated_and_persisted_on_the_run() {
         .await
         .unwrap();
     assert!(response.success);
-    let refreshed = db.fetch_workflow_run(run.id).await.unwrap().unwrap();
-    let debug = refreshed
-        .execution_state
-        .debug
+    let continuations = db.fetch_workflow_continuations(run.id).await.unwrap();
+    let debug = continuations
+        .iter()
+        .flat_map(|continuation| &continuation.frames)
+        .find_map(|frame| match frame {
+            runinator_models::workflow_vm::WorkflowFrame::Debug(debug) => Some(debug),
+            _ => None,
+        })
         .expect("debug run has a debug frame");
-    assert_eq!(debug.config.breakpoints, vec!["end"]);
-    assert!(debug.config.pause_on_failure);
+    assert_eq!(debug.breakpoints, vec!["end"]);
+    assert!(debug.pause_on_failure);
 
     let _ = std::fs::remove_file(path);
 }

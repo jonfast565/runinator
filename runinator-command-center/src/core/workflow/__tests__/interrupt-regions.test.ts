@@ -7,7 +7,11 @@ import {
   interruptRegionOrigins,
   nodesById,
 } from "../interrupt-regions";
-import type { WorkflowDefinition, WorkflowNodeRun, WorkflowRunDetail } from "../../domain/models";
+import type {
+  WorkflowDefinition,
+  WorkflowTimelineEntry,
+  WorkflowRunDetail,
+} from "../../domain/models";
 
 /** start -> poll -> end, plus an isolated `refresh -> handled` handler region for `wake`. */
 function snapshot(): WorkflowDefinition {
@@ -31,7 +35,9 @@ function snapshot(): WorkflowDefinition {
   } as unknown as WorkflowDefinition;
 }
 
-function node(partial: Partial<WorkflowNodeRun> & { id: string; node_id: string }): WorkflowNodeRun {
+function node(
+  partial: Partial<WorkflowTimelineEntry> & { id: string; node_id: string },
+): WorkflowTimelineEntry {
   return {
     workflow_run_id: "run-1",
     status: "succeeded",
@@ -42,7 +48,7 @@ function node(partial: Partial<WorkflowNodeRun> & { id: string; node_id: string 
   };
 }
 
-function detail(nodes: WorkflowNodeRun[], withSnapshot = true): WorkflowRunDetail {
+function detail(nodes: WorkflowTimelineEntry[], withSnapshot = true): WorkflowRunDetail {
   return {
     run: {
       id: "run-1",
@@ -53,7 +59,12 @@ function detail(nodes: WorkflowNodeRun[], withSnapshot = true): WorkflowRunDetai
       finished_at: "2026-07-16T00:00:10Z",
       ...(withSnapshot ? { workflow_snapshot: snapshot() as never } : {}),
     },
-    nodes,
+    timeline: nodes,
+    continuations: [],
+    effects: [],
+    journal: [],
+    cursors: [],
+    effect_output: [],
   };
 }
 
@@ -93,7 +104,10 @@ describe("interruptRegionOrigins", () => {
     expect(walk.nodes).toEqual(new Set(["refresh", "handled"]));
     expect(walk.missing.size).toBe(0);
 
-    const broken = { ...definition, definition: { ...definition.definition, nodes: nodes.filter((n) => n.id !== "handled") } } as WorkflowDefinition;
+    const broken = {
+      ...definition,
+      definition: { ...definition.definition, nodes: nodes.filter((n) => n.id !== "handled") },
+    } as WorkflowDefinition;
     const brokenWalk = interruptRegionNodes(nodesById(broken), "refresh");
 
     expect(brokenWalk.nodes).toEqual(new Set(["refresh", "handled"]));

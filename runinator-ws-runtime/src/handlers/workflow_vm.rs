@@ -27,8 +27,10 @@ use runinator_models::{
     web::TaskResponse,
     workflow_vm::WorkflowVmCursor,
     workflow_vm::{
-        WorkflowEffect, WorkflowEffectStatus, WorkflowJournalEntry, WorkflowJournalRecord,
+        WorkflowContinuation, WorkflowEffect, WorkflowEffectStatus, WorkflowJournalEntry,
+        WorkflowJournalRecord, WorkflowModule,
     },
+    workflows::WorkflowRun,
 };
 use runinator_store::{
     EngineStore,
@@ -40,7 +42,7 @@ use uuid::Uuid;
 use runinator_ws_core::{
     ValidatedJson,
     events::{EventSender, emit_workflow_run},
-    models::ApiResponse,
+    models::{ApiResponse, WorkflowRunResponse},
     openapi::docs::{EndpointDoc, Example, endpoint},
     responses::{api_error, not_found},
 };
@@ -140,6 +142,78 @@ async fn project_effect_nodes<T: AuthorizationStore + EngineStore + WorkflowVmSt
         effect.node_id = node_by_effect.get(&effect.id).cloned();
     }
     Ok(effects)
+}
+
+pub(crate) async fn load_run_detail<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
+    db: &T,
+    run: WorkflowRun,
+) -> Result<WorkflowRunResponse, runinator_models::errors::SendableError> {
+    let workflow_run_id = run.id;
+    let (continuations, effects, journal, module) = tokio::try_join!(
+        db.fetch_workflow_continuations(workflow_run_id),
+        project_effect_nodes(db, workflow_run_id),
+        db.fetch_workflow_journal(workflow_run_id),
+        db.fetch_workflow_module(workflow_run_id),
+    )?;
+    let cursors = module
+        .as_ref()
+        .map(|module| project_cursors(module, &continuations))
+        .unwrap_or_default();
+    let mut effect_output = Vec::new();
+    for effect in &effects {
+        effect_output.extend(db.fetch_workflow_effect_output(effect.id).await?);
+    }
+    Ok(WorkflowRunResponse {
+        run,
+        continuations,
+        effects,
+        journal,
+        cursors,
+        effect_output,
+    })
+}
+
+fn project_cursors(
+    module: &WorkflowModule,
+    continuations: &[WorkflowContinuation],
+) -> Vec<WorkflowVmCursor> {
+    continuations
+        .iter()
+        .map(|continuation| {
+            let instruction_pointer = if continuation.awaiting_effect_id.is_some() {
+                continuation.instruction_pointer.saturating_sub(1)
+            } else {
+                continuation.instruction_pointer
+            };
+            let location = module.graph_location(instruction_pointer);
+            let debug = continuation
+                .frames
+                .iter()
+                .rev()
+                .find_map(|frame| match frame {
+                    runinator_models::workflow_vm::WorkflowFrame::Debug(debug) => Some(debug),
+                    _ => None,
+                });
+            WorkflowVmCursor {
+                continuation_id: continuation.id,
+                instruction_pointer,
+                node_id: location.map(|entry| entry.node_id.clone()),
+                edge_label: location.and_then(|entry| entry.edge_label.clone()),
+                status: continuation.status,
+                stop_reason: debug.and_then(|frame| {
+                    if frame.pending_failure.is_some() {
+                        Some("failure".to_string())
+                    } else if frame.paused {
+                        Some("breakpoint".to_string())
+                    } else {
+                        None
+                    }
+                }),
+                run_to_node_id: debug.and_then(|frame| frame.run_to_node_id.clone()),
+                pending_failure: debug.and_then(|frame| frame.pending_failure.clone()),
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -592,47 +666,7 @@ pub async fn list_cursors<T: AuthorizationStore + EngineStore + WorkflowVmStore>
     };
     match db.fetch_workflow_continuations(workflow_run_id).await {
         Ok(continuations) => {
-            let cursors = continuations
-                .into_iter()
-                .map(|continuation| {
-                    // A suspended continuation has already advanced past the yielding opcode; the
-                    // operator-facing cursor still belongs to the node that produced the effect.
-                    let instruction_pointer = if continuation.awaiting_effect_id.is_some() {
-                        continuation.instruction_pointer.saturating_sub(1)
-                    } else {
-                        continuation.instruction_pointer
-                    };
-                    let location = module.graph_location(instruction_pointer);
-                    let debug = continuation
-                        .frames
-                        .iter()
-                        .rev()
-                        .find_map(|frame| match frame {
-                            runinator_models::workflow_vm::WorkflowFrame::Debug(debug) => {
-                                Some(debug)
-                            }
-                            _ => None,
-                        });
-                    WorkflowVmCursor {
-                        continuation_id: continuation.id,
-                        instruction_pointer,
-                        node_id: location.map(|entry| entry.node_id.clone()),
-                        edge_label: location.and_then(|entry| entry.edge_label.clone()),
-                        status: continuation.status,
-                        stop_reason: debug.and_then(|frame| {
-                            if frame.pending_failure.is_some() {
-                                Some("failure".to_string())
-                            } else if frame.paused {
-                                Some("breakpoint".to_string())
-                            } else {
-                                None
-                            }
-                        }),
-                        run_to_node_id: debug.and_then(|frame| frame.run_to_node_id.clone()),
-                        pending_failure: debug.and_then(|frame| frame.pending_failure.clone()),
-                    }
-                })
-                .collect();
+            let cursors = project_cursors(&module, &continuations);
             (
                 StatusCode::OK,
                 Json(ApiResponse::WorkflowVmCursors(cursors)),

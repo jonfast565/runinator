@@ -1721,7 +1721,7 @@ fn infer_path_type(segs: &[PathSeg], context: &CompletionContext) -> Option<Runi
 }
 
 pub(crate) fn workflow_context_type() -> RuninatorType {
-    runinator_models::workflow_state::WorkflowContextHeader::runinator_type()
+    runinator_models::workflow_outputs::WorkflowContextHeader::runinator_type()
 }
 
 fn subflow_output_type(detached: bool) -> RuninatorType {

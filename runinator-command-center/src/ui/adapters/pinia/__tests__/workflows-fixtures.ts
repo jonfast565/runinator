@@ -80,14 +80,17 @@ export function workflowDetail(
       workflow_id: WORKFLOW_ID,
       status,
       parameters: {},
-      active_node_id: null,
       created_at: "2026-01-01T00:00:00Z",
       started_at: null,
       finished_at: null,
       message,
     },
-    nodes: [],
-    execution_state: { debug: { enabled: true, breakpoints } },
+    timeline: [],
+    continuations: [debugContinuation(id, breakpoints)],
+    effects: [],
+    journal: [],
+    cursors: [],
+    effect_output: [],
   };
 }
 
@@ -98,7 +101,6 @@ export function waitingGateWorkflowDetail(): WorkflowRunDetail {
       workflow_id: WORKFLOW_ID,
       status: "waiting",
       parameters: {},
-      active_node_id: "gate-1",
       created_at: "2026-01-01T00:00:00Z",
       started_at: null,
       finished_at: null,
@@ -125,7 +127,7 @@ export function waitingGateWorkflowDetail(): WorkflowRunDetail {
         },
       },
     },
-    nodes: [
+    timeline: [
       {
         id: NODE_RUN_ID,
         workflow_run_id: RUN_ID,
@@ -137,7 +139,34 @@ export function waitingGateWorkflowDetail(): WorkflowRunDetail {
         message: "waiting",
       },
     ],
-    execution_state: {},
+    continuations: [],
+    effects: [],
+    journal: [],
+    cursors: [
+      {
+        continuation_id: "continuation-1",
+        instruction_pointer: 0,
+        node_id: "gate-1",
+        status: "waiting",
+      },
+    ],
+    effect_output: [],
+  };
+}
+
+function debugContinuation(runId: string, breakpoints: string[]) {
+  return {
+    version: 1,
+    id: "continuation-1",
+    workflow_run_id: runId,
+    module_version: 1,
+    instruction_pointer: 0,
+    stack: [],
+    locals: {},
+    frames: [{ kind: "debug", breakpoints }],
+    next_effect_sequence: 0,
+    status: "runnable",
+    revision: 0,
   };
 }
 
