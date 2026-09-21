@@ -229,10 +229,16 @@ pub async fn resolve_runtime_secret<T: SettingStore + EngineStore>(
     ) {
         return not_found("credential not found");
     }
-    let admitted = SettingOperations::new(db.clone())
+    // a store failure is not a verdict on the reference, so it must not answer 404 here
+    // the worker retries a 5xx and treats any 4xx as a definitive rejection, so swallowing the
+    // error turned a transient `database is locked` into a permanently missing credential
+    let admitted = match SettingOperations::new(db.clone())
         .run_admitted_setting(query.consumer_run_id, setting_id)
         .await
-        .unwrap_or(false);
+    {
+        Ok(admitted) => admitted,
+        Err(err) => return api_error(err.to_string()),
+    };
     if !admitted {
         return not_found("credential not found");
     }
