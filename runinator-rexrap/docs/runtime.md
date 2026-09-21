@@ -152,5 +152,4 @@ routing behavior.
 - `runinator-worker` executes provider effects.
 - `runinator-waker` relays due timer settlements back to engine ingress.
 
-No live path executes the removed reducer, ready-node queue, node-run state machine, or legacy
-action-dispatch/result records.
+The continuation VM is the sole workflow execution path.

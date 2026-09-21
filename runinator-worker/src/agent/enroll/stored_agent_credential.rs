@@ -8,6 +8,5 @@ pub(super) struct StoredAgentCredential {
     pub(super) instance_id: String,
     #[serde(default)]
     pub(super) labels: BTreeMap<String, String>,
-    #[serde(default)]
-    pub(super) cluster_id: Option<uuid::Uuid>,
+    pub(super) cluster_id: uuid::Uuid,
 }

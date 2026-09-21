@@ -115,7 +115,7 @@ export function createWorkflowSelectors(deps: WorkflowSelectorDependencies) {
 
     for (const step of detail.timeline) {
       lines.push(
-        `${step.node_id}: ${step.status}, attempt ${String(step.attempt)}, node run ${step.id}${step.message ? `, ${step.message}` : ""}`,
+        `${step.node_id}: ${step.status}, attempt ${String(step.attempt)}, timeline event ${step.id}${step.message ? `, ${step.message}` : ""}`,
       );
     }
 

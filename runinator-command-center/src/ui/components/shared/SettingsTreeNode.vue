@@ -74,4 +74,3 @@ function countLeaves(node: TreeNode): number {
   return node.children.reduce((total, child) => total + countLeaves(child), 0);
 }
 </script>
-

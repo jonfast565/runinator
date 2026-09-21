@@ -151,7 +151,7 @@ export function createRunsCommands(api: ConsoleRunsApi = defaultApi) {
       usage: "runs artifacts <run-id>",
       summary: "list the run-level artifacts a workflow run produced",
       run: async ({ args, json: raw, print }) => {
-        const artifacts = await api.fetchWorkflowRunArtifacts(requiredArg(args, 0, "run id"));
+        const artifacts = await api.fetchWorkflowRunEffectArtifacts(requiredArg(args, 0, "run id"));
 
         if (raw) {
           print(json(artifacts));
@@ -162,7 +162,7 @@ export function createRunsCommands(api: ConsoleRunsApi = defaultApi) {
           table(
             ["id", "name", "mime_type", "size", "created"],
             artifacts.map((artifact) => [
-              cell(artifact.id),
+              cell(artifact.event_id),
               truncate(artifact.name, 36),
               cell(artifact.mime_type),
               cell(artifact.size_bytes),

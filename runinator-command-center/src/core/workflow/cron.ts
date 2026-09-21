@@ -57,15 +57,7 @@ const MONTH_LABELS = [
   "December",
 ];
 
-const DAY_LABELS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+const DAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const FIELD_SPECS: Record<CronFieldName, FieldSpec> = {
   minute: { min: 0, max: 59, label: "Minute" },
@@ -122,9 +114,7 @@ export function emptyCronFields(): CronFields {
 /** the preset whose expression this is, or `custom`. */
 export function matchCronPreset(expression: string): string {
   const normalized = expression.trim().replace(/\s+/g, " ");
-  return (
-    CRON_PRESETS.find((preset) => preset.expression === normalized)?.id ?? CUSTOM_PRESET_ID
-  );
+  return CRON_PRESETS.find((preset) => preset.expression === normalized)?.id ?? CUSTOM_PRESET_ID;
 }
 
 function nameIndex(spec: FieldSpec, token: string): number | null {
@@ -323,9 +313,7 @@ export function describeCron(expression: string): string {
   } else if (minutes.length === 1 && hours.length === 1) {
     parts.push(`At ${pad(hours[0])}:${pad(minutes[0])}`);
   } else if (minutes.length === 1) {
-    parts.push(
-      `At ${hours.map((hour) => `${pad(hour)}:${pad(minutes[0])}`).join(", ")}`,
-    );
+    parts.push(`At ${hours.map((hour) => `${pad(hour)}:${pad(minutes[0])}`).join(", ")}`);
   } else {
     parts.push(
       `At minute ${minutes.join(", ")} of ${fields.hour === "*" ? "every hour" : `hour ${hours.join(", ")}`}`,

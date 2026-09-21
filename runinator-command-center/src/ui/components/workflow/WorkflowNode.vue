@@ -325,7 +325,7 @@ const isWaitingState = computed(() =>
   ),
 );
 const isNodeRunning = computed(() => {
-  // `data.running` is the graph projection: it incorporates both the durable node-run history
+  // `data.running` is the graph projection: it incorporates both the durable VM timeline
   // and the live VM cursor. Reading workflowRunDetail here again bypasses that cursor signal and
   // leaves a node looking queued until the effect row catches up.
   return props.data.running ?? false;

@@ -22,7 +22,6 @@ pub mod archive;
 pub mod pack_transaction;
 pub mod resource_access;
 pub mod roles;
-pub mod workflow_mutex;
 
 pub use pack_transaction::PackTransactionStore;
 pub use roles::EngineStore;

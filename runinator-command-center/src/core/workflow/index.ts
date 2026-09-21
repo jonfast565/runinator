@@ -1940,106 +1940,9 @@ export function removeConditionBranch(node: JsonRecord, index: number) {
   node.transitions.branches.splice(index, 1);
 }
 
-export function normalizeWorkflowDefinition(workflow: WorkflowDefinition): WorkflowDefinition {
-  const definition = normalizeDefinition(workflow.definition);
-  return { ...workflow, definition };
-}
-
 export function workflowLayoutNodes(definition: JsonRecord): JsonRecord {
   const layout = asRecord(definition.ui).layout;
-
-  if (!isRecord(layout)) {
-    return {};
-  }
-
-  if (isRecord(layout.nodes)) {
-    return layout.nodes;
-  }
-
-  return layout;
-}
-
-function normalizeDefinition(definition: JsonRecord): JsonRecord {
-  const nextDefinition = cloneRecord(definition);
-  normalizeLayout(nextDefinition);
-  const nodes = recordArray(nextDefinition.nodes);
-  nextDefinition.nodes = nodes;
-
-  const ids = new Set(nodes.map((node: JsonRecord) => String(node.id)).filter(Boolean));
-  ensureEndNode(nodes, ids);
-  ensureFailNode(nodes, ids);
-  const startId = ensureStartNode(nodes, ids);
-  nextDefinition.start = startId;
-  return nextDefinition;
-}
-
-function normalizeLayout(definition: JsonRecord) {
-  const layout = asRecord(definition.ui).layout;
-
-  if (!isRecord(layout)) {
-    return;
-  }
-
-  const directEntries = Object.entries(layout).filter(
-    ([key, value]) => key !== "nodes" && isRecord(value),
-  );
-
-  if (directEntries.length === 0) {
-    return;
-  }
-
-  const layoutNodes = asRecord(layout.nodes);
-  layout.nodes = layoutNodes;
-
-  for (const [id, position] of directEntries) {
-    layoutNodes[id] ??= position;
-  }
-
-  const keysToRemove = new Set(directEntries.map(([key]) => key));
-  const nextLayout = Object.fromEntries(
-    Object.entries(layout).filter(([key]) => !keysToRemove.has(key)),
-  );
-  asRecord(definition.ui).layout = nextLayout;
-}
-
-function ensureEndNode(nodes: JsonRecord[], ids: Set<string>): string {
-  const existing = firstNodeId(nodes, (kind) => kind === "end");
-
-  if (existing) {
-    return existing;
-  }
-
-  const id = uniqueNodeId("end", ids);
-  nodes.push({ id, kind: "end" });
-  return id;
-}
-
-function ensureFailNode(nodes: JsonRecord[], ids: Set<string>): string {
-  const existing = firstNodeId(nodes, (kind) => kind === "fail");
-
-  if (existing) {
-    return existing;
-  }
-
-  const id = uniqueNodeId("fail", ids);
-  nodes.push({ id, kind: "fail" });
-  return id;
-}
-
-function ensureStartNode(nodes: JsonRecord[], ids: Set<string>): string {
-  const existing = firstNodeId(nodes, (kind) => kind === "start");
-
-  if (existing) {
-    return existing;
-  }
-
-  const id = uniqueNodeId("start", ids);
-  nodes.unshift({
-    id,
-    kind: "start",
-    transitions: {},
-  });
-  return id;
+  return isRecord(layout) && isRecord(layout.nodes) ? layout.nodes : {};
 }
 
 function hasSuccessTransition(node: JsonRecord): boolean {
@@ -2129,13 +2032,6 @@ function isWorkflowRunDisplayStatus(status: string | undefined): status is strin
   ].includes(status ?? "");
 }
 
-function firstNodeId(nodes: JsonRecord[], predicate: (kind?: string) => boolean): string | null {
-  const node = nodes.find((item) =>
-    predicate(typeof item.kind === "string" ? item.kind : undefined),
-  );
-  return node?.id ? displayValue(node.id) : null;
-}
-
 function uniqueNodeId(base: string, ids: Set<string>): string {
   if (!ids.has(base)) {
     ids.add(base);
@@ -2150,10 +2046,6 @@ function uniqueNodeId(base: string, ids: Set<string>): string {
       return candidate;
     }
   }
-}
-
-function cloneRecord(value: JsonRecord): JsonRecord {
-  return JSON.parse(JSON.stringify(value)) as JsonRecord;
 }
 
 export function isRecord(value: unknown): value is JsonRecord {

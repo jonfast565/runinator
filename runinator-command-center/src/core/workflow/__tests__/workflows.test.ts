@@ -9,7 +9,6 @@ import {
   autoArrangeWorkflowLayout,
   createWorkflowNode,
   isSameConnectionPointLoop,
-  normalizeWorkflowDefinition,
   removeConditionBranch,
   removeEditableEdge,
   setConditionBranch,
@@ -39,7 +38,7 @@ import {
 
 const WORKFLOW_ID = "00000000-0000-0000-0000-000000000001";
 const RUN_ID = "00000000-0000-0000-0000-000000000010";
-const NODE_RUN_ID = "00000000-0000-0000-0000-000000000011";
+const TIMELINE_ENTRY_ID = "00000000-0000-0000-0000-000000000011";
 const SEARCH_WORKFLOW_ID = "00000000-0000-0000-0000-000000000034";
 const SEARCH_RUN_ID = "00000000-0000-0000-0000-000000000012";
 const emptyVmRecords = {
@@ -70,6 +69,7 @@ describe("workflow graph utils", () => {
     enabled: true,
     input_type: { type: "any" },
     definition: {
+      start: "start",
       nodes: [
         {
           id: "a",
@@ -81,8 +81,11 @@ describe("workflow graph utils", () => {
           id: "b",
           kind: "action",
           action: { provider: "Console", function: "run", configuration: {} },
-          transitions: {},
+          transitions: { next: { $node: "end" } },
         },
+        { id: "start", kind: "start", transitions: { next: { $node: "a" } } },
+        { id: "end", kind: "end" },
+        { id: "fail", kind: "fail" },
       ],
       ui: { layout: { nodes: { a: { x: 10, y: 20 } } } },
     },
@@ -167,6 +170,8 @@ describe("workflow graph utils", () => {
   it("builds transition edges", () => {
     expect(buildGraphEdges(workflow)).toMatchObject([
       { source: "a", target: "b", label: "next", type: "workflow" },
+      { source: "b", target: "end", label: "next", type: "workflow" },
+      { source: "start", target: "a", label: "next", type: "workflow" },
     ]);
     expect(buildGraphEdges(workflow)[0].data).toMatchObject({
       kind: "direct",
@@ -1071,37 +1076,6 @@ describe("workflow graph utils", () => {
     expect(controlNode.parameters.target).toEqual({ $node: "item" });
   });
 
-  it("normalizes legacy definitions with required start and end nodes", () => {
-    const normalized = normalizeWorkflowDefinition(workflow);
-    expect(normalized.definition.start).toBe("start");
-    expect((normalized.definition as any).nodes.map((node: any) => node.kind)).toEqual([
-      "start",
-      "action",
-      "action",
-      "end",
-      "fail",
-    ]);
-    expect(
-      (normalized.definition as any).nodes.find((node: any) => node.id === "start").transitions ??
-        {},
-    ).toEqual({});
-    expect(
-      (normalized.definition as any).nodes.find((node: any) => node.id === "b").transitions?.next,
-    ).toBeUndefined();
-    expect((normalized.definition as any).ui.layout.nodes.a).toEqual({ x: 10, y: 20 });
-  });
-
-  it("uses legacy layout positions", () => {
-    const legacy = {
-      ...workflow,
-      definition: {
-        ...workflow.definition,
-        ui: { layout: { a: { x: 30, y: 40 } } },
-      },
-    };
-    expect(buildGraphNodes(legacy, null)[0].position).toEqual({ x: 30, y: 40 });
-  });
-
   it("auto arranges direct workflow nodes from start to end", () => {
     const arranged = autoArrangeWorkflowLayout({
       start: "start",
@@ -1167,8 +1141,7 @@ describe("workflow graph utils", () => {
   });
 
   it("marks the active completed end node as succeeded", () => {
-    const normalized = normalizeWorkflowDefinition(workflow);
-    const nodes = buildGraphNodes(normalized, {
+    const nodes = buildGraphNodes(workflow, {
       ...emptyVmRecords,
       run: {
         id: RUN_ID,
@@ -1229,7 +1202,7 @@ describe("workflow graph utils", () => {
       },
       timeline: [
         {
-          id: NODE_RUN_ID,
+          id: TIMELINE_ENTRY_ID,
           workflow_run_id: RUN_ID,
           node_id: "a",
           status: "succeeded",
@@ -1275,7 +1248,7 @@ describe("workflow graph utils", () => {
       },
       timeline: [
         {
-          id: NODE_RUN_ID,
+          id: TIMELINE_ENTRY_ID,
           workflow_run_id: RUN_ID,
           node_id: "b",
           status: "queued",
@@ -1547,7 +1520,7 @@ describe("workflow graph utils", () => {
       },
       timeline: [
         {
-          id: NODE_RUN_ID,
+          id: TIMELINE_ENTRY_ID,
           workflow_run_id: RUN_ID,
           node_id: "b",
           status: "waiting",

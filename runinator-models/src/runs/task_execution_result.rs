@@ -7,9 +7,9 @@ pub struct TaskExecutionResult {
     pub message: Option<String>,
     pub output_json: Option<Value>,
     #[serde(default)]
-    pub chunks: Vec<NewRunChunk>,
+    pub chunks: Vec<EffectChunk>,
     #[serde(default)]
-    pub artifacts: Vec<NewRunArtifact>,
+    pub artifacts: Vec<EffectArtifact>,
 }
 
 impl From<ProviderExecutionResponse> for TaskExecutionResult {

@@ -103,11 +103,21 @@ describe("buildPipelineGraph", () => {
     const c = workflow("id-c", "Unrelated");
     const inPipeline = {
       ...chainedTrigger("t-in", "id-a", "Deploy", "success"),
-      configuration: { on: "success", target_workflow: "Deploy", parameters: {}, pipeline_id: "p1" },
+      configuration: {
+        on: "success",
+        target_workflow: "Deploy",
+        parameters: {},
+        pipeline_id: "p1",
+      },
     };
     const otherPipeline = {
       ...chainedTrigger("t-out", "id-a", "Deploy", "complete"),
-      configuration: { on: "complete", target_workflow: "Deploy", parameters: {}, pipeline_id: "p2" },
+      configuration: {
+        on: "complete",
+        target_workflow: "Deploy",
+        parameters: {},
+        pipeline_id: "p2",
+      },
     };
     const graph = buildPipelineGraph(
       [a, b, c],

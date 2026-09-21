@@ -36,10 +36,7 @@ class BulkOperation<T> {
     private readonly operation: (item: T) => Promise<unknown>,
     options: { concurrency?: number; signal?: AbortSignal },
   ) {
-    this.concurrency = Math.max(
-      1,
-      options.concurrency ?? BulkOperation.DEFAULT_CONCURRENCY,
-    );
+    this.concurrency = Math.max(1, options.concurrency ?? BulkOperation.DEFAULT_CONCURRENCY);
     this.signal = options.signal;
   }
 

@@ -103,7 +103,7 @@ fn format_preserves_alias_and_spread() {
 // types, alias declarations, spread recipes), so forms that differ only in resugar hints —
 // aliased vs. fully-expanded source — compare equal on their runtime graph.
 fn runtime_graph(definition: runinator_models::workflows::WorkflowDefinition) -> Value {
-    let mut value = runinator_workflows::normalize_definition(definition.definition).as_value();
+    let mut value = definition.definition.as_value();
     if let Value::Object(root) = &mut value {
         root.remove("metadata");
     }
@@ -271,8 +271,7 @@ fn assert_alias_round_trips(src: &str) -> String {
     let second = compile_str(&rexrap, &default_test_options())
         .unwrap_or_else(|err| panic!("recompile failed: {err}\n--- decompiled ---\n{rexrap}"));
     assert_eq!(
-        runinator_workflows::normalize_definition(first.definition),
-        runinator_workflows::normalize_definition(second.definition),
+        first.definition, second.definition,
         "alias round trip diverged\n--- decompiled ---\n{rexrap}"
     );
     rexrap

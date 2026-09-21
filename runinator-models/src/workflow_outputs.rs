@@ -37,8 +37,5 @@ pub use skipped_output::SkippedOutput;
 mod workflow_context_header;
 pub use workflow_context_header::WorkflowContextHeader;
 
-mod action_idempotency_record;
-pub use action_idempotency_record::ActionIdempotencyRecord;
-
 mod approval_record;
 pub use approval_record::ApprovalRecord;

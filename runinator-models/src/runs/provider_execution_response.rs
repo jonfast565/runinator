@@ -8,7 +8,7 @@ pub struct ProviderExecutionResponse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_json: Option<Value>,
     #[serde(default)]
-    pub chunks: Vec<NewRunChunk>,
+    pub chunks: Vec<EffectChunk>,
     #[serde(default)]
-    pub artifacts: Vec<NewRunArtifact>,
+    pub artifacts: Vec<EffectArtifact>,
 }

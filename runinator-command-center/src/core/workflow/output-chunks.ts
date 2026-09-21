@@ -18,15 +18,18 @@ export interface OutputChunkLine {
  */
 export function outputChunkLines(chunks: RunChunk[]): OutputChunkLine[] {
   return chunks.flatMap((chunk) =>
-    chunk.content.replaceAll("\r\n", "\n").split("\n").map((content, index) => ({
-      id: `${chunk.id}:${String(index)}`,
-      timestamp: chunk.created_at,
-      stream: chunk.stream,
-      attempt: chunk.attempt,
-      effectId: chunk.effect_id,
-      continuationId: chunk.continuation_id,
-      content,
-    })),
+    chunk.content
+      .replaceAll("\r\n", "\n")
+      .split("\n")
+      .map((content, index) => ({
+        id: `${chunk.id}:${String(index)}`,
+        timestamp: chunk.created_at,
+        stream: chunk.stream,
+        attempt: chunk.attempt,
+        effectId: chunk.effect_id,
+        continuationId: chunk.continuation_id,
+        content,
+      })),
   );
 }
 

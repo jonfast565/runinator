@@ -6,7 +6,9 @@ export type JsonArray = JsonValue[];
 export type JsonValue = null | boolean | number | string | JsonArray | JsonObject;
 
 /** strict json object for typed coercion helpers. */
-export interface JsonObject { [key: string]: JsonValue }
+export interface JsonObject {
+  [key: string]: JsonValue;
+}
 
 /**
  * mutable editor/wire object map. intentionally loose so graph editors, vue reactivity,

@@ -144,10 +144,7 @@ function validateDraftKey(previousKey: string, nextKey: string): string {
     return "Key is required";
   }
 
-  if (
-    trimmed !== previousKey &&
-    Object.prototype.hasOwnProperty.call(props.modelValue, trimmed)
-  ) {
+  if (trimmed !== previousKey && Object.prototype.hasOwnProperty.call(props.modelValue, trimmed)) {
     return "Key already exists";
   }
 
@@ -173,4 +170,3 @@ function removeRow(key: string) {
   emit("update:modelValue", removeObjectKey(props.modelValue, key));
 }
 </script>
-

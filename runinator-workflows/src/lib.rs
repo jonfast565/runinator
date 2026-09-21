@@ -5,7 +5,6 @@ use runinator_models::value::{Map, Value};
 mod catalog;
 mod compiler;
 mod node_kinds;
-mod normalize;
 mod parameters;
 mod refs;
 mod simulate;
@@ -24,7 +23,6 @@ pub use node_kinds::{
     ActionCatalog, GraphRole, NodeKindSpec, TargetRule, TargetSlot, graph_role, spec_for,
     target_slots,
 };
-pub use normalize::{normalize_definition, normalize_workflow};
 pub use parameters::{
     evaluate_assertions, evaluate_percentage, evaluate_switch, evaluate_toggle,
     parse_approval_parameters, parse_gate_parameters, parse_input_parameters,

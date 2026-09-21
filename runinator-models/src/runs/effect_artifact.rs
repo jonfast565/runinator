@@ -2,7 +2,7 @@
 use super::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct NewRunArtifact {
+pub struct EffectArtifact {
     pub name: String,
     pub mime_type: String,
     pub size_bytes: i64,
@@ -11,7 +11,7 @@ pub struct NewRunArtifact {
     pub metadata: Value,
 }
 
-impl From<ProviderExecutionEvent> for Option<NewRunArtifact> {
+impl From<ProviderExecutionEvent> for Option<EffectArtifact> {
     fn from(event: ProviderExecutionEvent) -> Self {
         match event {
             ProviderExecutionEvent::Artifact {
@@ -20,7 +20,7 @@ impl From<ProviderExecutionEvent> for Option<NewRunArtifact> {
                 size_bytes,
                 uri,
                 metadata,
-            } => Some(NewRunArtifact {
+            } => Some(EffectArtifact {
                 name,
                 mime_type,
                 size_bytes,

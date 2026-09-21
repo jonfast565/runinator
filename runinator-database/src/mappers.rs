@@ -67,8 +67,7 @@ fn parse_json(raw: String) -> Value {
 
 fn parse_type(raw: String) -> RuninatorType {
     let value = parse_json(raw);
-    serde_json::from_value(value.clone().into())
-        .unwrap_or_else(|_| RuninatorType::from_json_schema(&value))
+    serde_json::from_value(value.into()).expect("database stores canonical Runinator types")
 }
 
 /// define a row mapper generic over any sqlx row, with the column-decode bounds every mapper needs.

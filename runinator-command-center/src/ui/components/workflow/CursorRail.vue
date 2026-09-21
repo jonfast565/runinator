@@ -64,7 +64,9 @@ const workflows = useWorkflowsStore();
  */
 const followCursor = computed({
   get: () => workflows.followCursor,
-  set: (value: boolean) => { workflows.setFollowCursor(value); },
+  set: (value: boolean) => {
+    workflows.setFollowCursor(value);
+  },
 });
 
 const markers = computed(() => workflows.cursorMarkers);
@@ -82,7 +84,6 @@ function continueOne(cursorId: string) {
   workflows.selectCursor(cursorId);
   void workflows.continueSelectedWorkflowRun();
 }
-
 </script>
 
 <style scoped>
@@ -105,7 +106,6 @@ function continueOne(cursorId: string) {
   border-color: var(--accent, #f59e0b);
   background: var(--surface-hover, rgba(127, 127, 127, 0.14));
 }
-
 
 .cursor-swatch {
   width: 0.5rem;

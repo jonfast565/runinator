@@ -39,12 +39,7 @@ pub async fn prepare_agent_credentials(
         && let Some(mut stored) = read_stored(config)?
     {
         let relay_path = if config.locator_mode == LocatorMode::Discover {
-            let cluster_id = stored.cluster_id.ok_or_else(|| {
-                    crate::errors::API_CLIENT.error(
-                        "the stored legacy credential is not bound to a cluster; configure --service-url once before enabling discovery",
-                    )
-                })?;
-            let service = discover_service(config, cluster_id).await?;
+            let service = discover_service(config, stored.cluster_id).await?;
             stored.service_url = runinator_comm::discovery::web::web_service_base_url(&service);
             Some(service.relay_path)
         } else {
@@ -71,12 +66,7 @@ pub async fn prepare_agent_credentials(
     let mut token =
         EnrollToken::decode(&raw_token).map_err(|err| crate::errors::API_CLIENT.error(err))?;
     if config.locator_mode == LocatorMode::Discover {
-        let cluster_id = token.cluster_id.ok_or_else(|| {
-            crate::errors::API_CLIENT.error(
-                "this legacy enrollment token is not bound to a cluster and cannot use automatic discovery",
-            )
-        })?;
-        let service = discover_service(config, cluster_id).await?;
+        let service = discover_service(config, token.cluster_id).await?;
         config.service_url = runinator_comm::discovery::web::web_service_base_url(&service);
         token.service_url = config.service_url.clone();
         if token.spki_pin.is_none() {

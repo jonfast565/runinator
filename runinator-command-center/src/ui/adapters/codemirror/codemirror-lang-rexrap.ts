@@ -9,6 +9,11 @@ export { rexrapCompletion, rexrapStaticCompletionLabels } from "./rexrap-complet
 
 /** codemirror language support for rexrap highlighting and completion. */
 export function rexrap(providerCompletion?: CompletionSource): LanguageSupport {
-  const autocomplete = rexrapParser.data.of({ autocomplete: providerCompletion ?? rexrapCompletion });
-  return new LanguageSupport(rexrapParser, [syntaxHighlighting(rexrapHighlightStyle), autocomplete]);
+  const autocomplete = rexrapParser.data.of({
+    autocomplete: providerCompletion ?? rexrapCompletion,
+  });
+  return new LanguageSupport(rexrapParser, [
+    syntaxHighlighting(rexrapHighlightStyle),
+    autocomplete,
+  ]);
 }

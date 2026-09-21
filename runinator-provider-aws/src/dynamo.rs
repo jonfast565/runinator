@@ -16,7 +16,7 @@ use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use log::info;
 use runinator_models::{
     errors::SendableError,
-    runs::{NewRunArtifact, ProviderExecutionRequest},
+    runs::{EffectArtifact, ProviderExecutionRequest},
 };
 use runinator_provider_support::sanitize_file_stem;
 
@@ -298,7 +298,7 @@ fn export_results(
     let size_bytes = fs::metadata(&output_path).map_err(to_sendable)?.len() as i64;
     info!("Exported {} row(s) to {}", rows, output_path.display());
 
-    let artifact = NewRunArtifact {
+    let artifact = EffectArtifact {
         name: output_path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())

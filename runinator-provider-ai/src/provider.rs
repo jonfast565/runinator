@@ -15,11 +15,11 @@ use runinator_plugin::provider::{Provider, ProviderEventSink};
 
 use crate::claude_code::run_claude_code;
 use crate::codex::run_codex;
+use crate::errors::INVALID_PARAMS;
 use crate::params::{
     default_binary, default_codex_binary, default_codex_sandbox, default_model,
     default_output_format,
 };
-use crate::shell::run_shell_command;
 
 #[derive(Clone)]
 pub struct AiCommandProvider<R = NativeProcessRunner> {
@@ -160,8 +160,9 @@ impl<R: ProcessRunner + Clone + 'static> Provider for AiCommandProvider<R> {
         match request.action_function.as_str() {
             "claude_code" => run_claude_code(&request, sink, token, &self.runner),
             "codex" => run_codex(&request, sink, token, &self.runner),
-            // legacy default: shell-command execution.
-            _ => run_shell_command(&request, sink, token),
+            other => {
+                Err(INVALID_PARAMS.error(format!("unsupported ai-command function '{other}'")))
+            }
         }
     }
 }

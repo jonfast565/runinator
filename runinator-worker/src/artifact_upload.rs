@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use runinator_api::capabilities::ArtifactContentUploader;
 use runinator_comm::EffectCommand;
-use runinator_models::runs::NewRunArtifact;
+use runinator_models::runs::EffectArtifact;
 use tracing::{debug, warn};
 
 /// the largest artifact this will read into memory to upload. beyond it the local path is kept, on
@@ -35,7 +35,7 @@ impl ArtifactUploader {
     }
 
     /// The blob upload is attributed to the effect; no node-run row is created or required.
-    pub async fn relocate_effect(&self, command: &EffectCommand, artifact: &mut NewRunArtifact) {
+    pub async fn relocate_effect(&self, command: &EffectCommand, artifact: &mut EffectArtifact) {
         self.relocate_for_execution(command.workflow_run_id, command.effect_id, artifact)
             .await;
     }
@@ -44,7 +44,7 @@ impl ArtifactUploader {
         &self,
         workflow_run_id: uuid::Uuid,
         execution_id: uuid::Uuid,
-        artifact: &mut NewRunArtifact,
+        artifact: &mut EffectArtifact,
     ) {
         let path = Path::new(&artifact.uri);
         // A URI that is not a local file is already durable (or is a reference chosen by the provider).

@@ -13,7 +13,12 @@
       <span v-if="workflows.isDirty" class="unsaved-label">Unsaved changes</span>
       <span v-else class="workflow-meta"
         >v{{ workflows.workflowDraft.version }} ·
-        <button type="button" class="meta-link" title="Edit the workflow header" @click="workflows.openWorkflowHeader">
+        <button
+          type="button"
+          class="meta-link"
+          title="Edit the workflow header"
+          @click="workflows.openWorkflowHeader"
+        >
           concurrency {{ concurrencyLabel }}
         </button></span
       >
@@ -75,11 +80,7 @@
             :disabled="!catalogMetadata.loaded"
             @click="addNode(kind)"
           >
-            <Icon
-              :name="workflowNodeKindIcon(kind)"
-              :size="14"
-              class="node-menu-icon"
-            />
+            <Icon :name="workflowNodeKindIcon(kind)" :size="14" class="node-menu-icon" />
             <span class="node-menu-text">
               <span class="node-menu-label">{{ workflowNodeKindLabel(kind) }}</span>
               <span class="node-menu-desc">{{ workflowNodeKindDescription(kind) }}</span>
@@ -342,4 +343,3 @@ onBeforeUnmount(() => {
   document.removeEventListener("keydown", onDocumentKeyDown);
 });
 </script>
-

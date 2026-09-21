@@ -19,8 +19,8 @@
     <fieldset class="interrupt-request-section">
       <legend>1. Choose the handler to run</legend>
       <p>
-        Only enabled handlers declared by this run's saved workflow are available. This requests
-        the chosen handler now; it does not wait for the event described below.
+        Only enabled handlers declared by this run's saved workflow are available. This requests the
+        chosen handler now; it does not wait for the event described below.
       </p>
       <div class="interrupt-request-options">
         <label

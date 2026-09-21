@@ -117,7 +117,7 @@ impl ProviderEventSink for EffectOutputSink {
                 let uploader = self.uploader.clone();
                 let outbox = self.outbox.clone();
                 self.spawn(async move {
-                    let mut artifact = NewRunArtifact {
+                    let mut artifact = EffectArtifact {
                         name,
                         mime_type,
                         size_bytes,

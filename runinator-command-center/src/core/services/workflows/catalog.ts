@@ -14,7 +14,6 @@ import { pretty } from "../../utils/format";
 import { cloneJson } from "../../utils/json";
 
 import { createZip, type ZipEntry } from "../../utils/zip";
-import { normalizeWorkflowDefinition } from "../../workflow/index";
 import { validateTriggerEditor } from "../../workflow/trigger-validation";
 import { describeSchedule } from "../../workflow/schedule";
 
@@ -120,7 +119,7 @@ export function createWorkflowCatalogService(
   function selectWorkflow(workflow: WorkflowDefinition) {
     const isSwitch = host.state.selectedWorkflowId !== workflow.id;
     host.state.selectedWorkflowId = workflow.id;
-    Object.assign(host.state.workflowDraft, normalizeWorkflowDefinition(cloneJson(workflow)));
+    Object.assign(host.state.workflowDraft, cloneJson(workflow));
     editor.refreshHeaderDraft();
     editor.setWorkflowJsonSilently(pretty(host.state.workflowDraft.definition));
 
@@ -485,10 +484,6 @@ export function createWorkflowCatalogService(
       return;
     }
 
-    Object.assign(
-      host.state.workflowDraft,
-      normalizeWorkflowDefinition(cloneJson(host.state.workflowDraft)),
-    );
     const saved = await host.ctx.runOperation("Saving workflow", async () =>
       api.saveWorkflowRexRap(await workflowRexRapSaveRequest()),
     );
@@ -499,7 +494,7 @@ export function createWorkflowCatalogService(
       return;
     }
 
-    Object.assign(host.state.workflowDraft, normalizeWorkflowDefinition(cloneJson(savedWorkflow)));
+    Object.assign(host.state.workflowDraft, cloneJson(savedWorkflow));
     host.store.setState((current) => ({
       ...current,
       workflowTriggers: saved.triggers.filter(

@@ -48,7 +48,7 @@ async fn relocation_updates_only_after_a_successful_scoped_upload() {
             fail,
             bytes: bytes.clone(),
         });
-        let mut artifact = NewRunArtifact {
+        let mut artifact = EffectArtifact {
             name: "report".into(),
             mime_type: "text/plain".into(),
             size_bytes: 999,

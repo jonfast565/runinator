@@ -7,7 +7,9 @@
     />
     <div class="pipeline-node-title">{{ data.name }}</div>
     <div class="pipeline-node-meta">
-      <span v-if="!data.enabled" class="pipeline-node-badge pipeline-node-badge-muted">disabled</span>
+      <span v-if="!data.enabled" class="pipeline-node-badge pipeline-node-badge-muted"
+        >disabled</span
+      >
       <span v-if="data.incoming" class="pipeline-node-badge" title="incoming chains">
         ← {{ data.incoming }}
       </span>
@@ -22,13 +24,18 @@
         {{ failureModeLabel[data.failureMode] }}
       </span>
       <span v-if="data.status" class="pipeline-node-badge pipeline-node-badge-status">
-        {{ data.status }}<template v-if="data.attempt && data.attempt > 1"> · #{{ data.attempt }}</template>
+        {{ data.status
+        }}<template v-if="data.attempt && data.attempt > 1"> · #{{ data.attempt }}</template>
       </span>
       <span v-if="data.duration" class="pipeline-node-badge">{{ data.duration }}</span>
       <span v-if="data.hasResult" class="pipeline-node-badge">result</span>
-      <span v-if="data.artifactCount" class="pipeline-node-badge">{{ data.artifactCount }} artifact{{ data.artifactCount === 1 ? "" : "s" }}</span>
+      <span v-if="data.artifactCount" class="pipeline-node-badge"
+        >{{ data.artifactCount }} artifact{{ data.artifactCount === 1 ? "" : "s" }}</span
+      >
     </div>
-    <div v-if="data.message" class="pipeline-node-message" :title="data.message">{{ data.message }}</div>
+    <div v-if="data.message" class="pipeline-node-message" :title="data.message">
+      {{ data.message }}
+    </div>
     <Handle
       class="pipeline-handle pipeline-handle-source"
       type="source"
@@ -102,8 +109,18 @@ const failureModeLabel: Record<PipelineMemberFailureMode, string> = {
   color: var(--warning-fg, #84620d);
 }
 
-.pipeline-node-badge-status { font-weight: 600; }
-.pipeline-node-message { margin-top: 6px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--danger-fg, #b42318); font-size: 11px; }
+.pipeline-node-badge-status {
+  font-weight: 600;
+}
+.pipeline-node-message {
+  margin-top: 6px;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--danger-fg, #b42318);
+  font-size: 11px;
+}
 
 .pipeline-handle {
   width: 9px;

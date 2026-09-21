@@ -405,9 +405,7 @@ const hasExtraFields = computed(() => {
   return Object.keys(selectedNodeOutput.value).some((k) => !knownNames.has(k));
 });
 
-// a flat, creation-ordered view of the run's node runs for debugging. each row carries its own guid
-// and a pointer to the previously created step, forming a linked chain that is easier to follow than
-// the nested `steps.<node>` output tree.
+// a flat, creation-ordered view of VM timeline entries for debugging.
 const flatSteps = computed<WorkflowTimelineEntry[]>(() => {
   const nodes = [...(workflows.workflowRunDetail?.timeline ?? [])];
   return nodes.sort(compareStepsAscending);

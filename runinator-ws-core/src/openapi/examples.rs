@@ -391,7 +391,7 @@ pub fn example_value(example: Example) -> Option<Value> {
         }]),
         Example::AdapterPollStatus => json!({
             "adapter_id": UUID_EXAMPLE, "revision": 2,
-            "checkpoint": { "updated_at": TIMESTAMP_EXAMPLE },
+            "checkpoint": { "streams": { "repository:pull_request": TIMESTAMP_EXAMPLE } },
             "next_poll_at": TIMESTAMP_EXAMPLE, "claimed_until": null,
             "last_attempt_at": TIMESTAMP_EXAMPLE, "last_success_at": TIMESTAMP_EXAMPLE,
             "last_error": null

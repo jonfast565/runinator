@@ -2,13 +2,7 @@
 // mirrors runinator-models/src/schedules.rs.
 
 export type ScheduleWeekday =
-  | "monday"
-  | "tuesday"
-  | "wednesday"
-  | "thursday"
-  | "friday"
-  | "saturday"
-  | "sunday";
+  "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
 
 export type ScheduleRecurrence =
   | { kind: "once"; at: string }
@@ -44,10 +38,7 @@ export interface FreezeWindow {
   updated_at: string;
 }
 
-export type NewFreezeWindow = Omit<
-  FreezeWindow,
-  "id" | "created_at" | "updated_at"
->;
+export type NewFreezeWindow = Omit<FreezeWindow, "id" | "created_at" | "updated_at">;
 
 export interface BackfillRequest {
   from: string;

@@ -18,8 +18,11 @@ export const useProvidersStore = defineStore("providers", () => {
     focusedProvider: computed(() => state.value.focusedProvider),
     focusedAction: computed(() => state.value.focusedAction),
     fetchProviders: () => providersService.fetchProviders(),
-    focusProviderAction: (provider: string, action = "") =>
-      { providersService.focusProviderAction(provider, action); },
-    clearProviders: () => { providersService.clearProviders(); },
+    focusProviderAction: (provider: string, action = "") => {
+      providersService.focusProviderAction(provider, action);
+    },
+    clearProviders: () => {
+      providersService.clearProviders();
+    },
   };
 });

@@ -13,7 +13,9 @@
           <p class="m-0 text-xs text-fg-muted">{{ filteredResources.length }} shown</p>
         </div>
         <select :value="permissions.selectedResourceType" @change="changeResourceType">
-          <option v-for="type in resourceTypes" :key="type.id" :value="type.id">{{ type.label }}</option>
+          <option v-for="type in resourceTypes" :key="type.id" :value="type.id">
+            {{ type.label }}
+          </option>
         </select>
         <button
           class="btn btn-primary"
@@ -62,11 +64,27 @@
           <select v-model="ownerChoice" :disabled="!permissions.selectedResourceId">
             <option value="">Transfer owner…</option>
             <option v-if="canTransferToPlatform" value="platform:">Platform</option>
-            <option v-if="orgs.activeOrgId" :value="`organization:${orgs.activeOrgId}`">{{ orgs.activeOrg?.name ?? "Active organization" }}</option>
-            <option v-for="team in permissions.teams" :key="`team:${team.id}`" :value="`team:${team.id}`">Team: {{ team.name }}</option>
-            <option v-for="user in permissions.users" :key="`user:${user.id}`" :value="`user:${user.id}`">User: {{ user.username }}</option>
+            <option v-if="orgs.activeOrgId" :value="`organization:${orgs.activeOrgId}`">
+              {{ orgs.activeOrg?.name ?? "Active organization" }}
+            </option>
+            <option
+              v-for="team in permissions.teams"
+              :key="`team:${team.id}`"
+              :value="`team:${team.id}`"
+            >
+              Team: {{ team.name }}
+            </option>
+            <option
+              v-for="user in permissions.users"
+              :key="`user:${user.id}`"
+              :value="`user:${user.id}`"
+            >
+              User: {{ user.username }}
+            </option>
           </select>
-          <button class="btn" type="button" :disabled="!ownerChoice" @click="transferOwner">Transfer</button>
+          <button class="btn" type="button" :disabled="!ownerChoice" @click="transferOwner">
+            Transfer
+          </button>
         </div>
         <button
           class="btn"
@@ -205,10 +223,13 @@ const { isLoading: loading, loadingMessage } = useOperationLoading(["Loading res
 const modalOpen = ref(false);
 const owner = ref<JsonRecord | null>(null);
 const ownerChoice = ref("");
-const canTransferToPlatform = computed(() =>
-  orgs.activeOrgId == null &&
-  actions.has("roles:manage") &&
-  ["setting", "execution_profile", "notification_policy"].includes(permissions.selectedResourceType),
+const canTransferToPlatform = computed(
+  () =>
+    orgs.activeOrgId == null &&
+    actions.has("roles:manage") &&
+    ["setting", "execution_profile", "notification_policy"].includes(
+      permissions.selectedResourceType,
+    ),
 );
 
 const resourceTypes: { id: AccessResourceType; label: string }[] = [
@@ -223,7 +244,10 @@ const resourceTypes: { id: AccessResourceType; label: string }[] = [
   { id: "notification_policy", label: "Standalone notification policies" },
   { id: "workspace", label: "Workspaces" },
 ];
-const resourceTypeLabel = computed(() => resourceTypes.find((item) => item.id === permissions.selectedResourceType)?.label ?? "Resource");
+const resourceTypeLabel = computed(
+  () =>
+    resourceTypes.find((item) => item.id === permissions.selectedResourceType)?.label ?? "Resource",
+);
 const ownerLabel = computed(() => {
   const scope = owner.value?.owner as JsonRecord | undefined;
 
@@ -284,14 +308,18 @@ function selectFirstResource() {
 }
 
 async function changeResourceType(event: Event) {
-  await permissions.refreshAccessResources((event.target as HTMLSelectElement).value as AccessResourceType);
+  await permissions.refreshAccessResources(
+    (event.target as HTMLSelectElement).value as AccessResourceType,
+  );
   selectFirstResource();
 }
 
 async function refreshOwner() {
   const resourceId = permissions.selectedResourceId;
   owner.value = resourceId
-    ? await app.runOperation("Loading resource owner", () => fetchResourceOwner(permissions.selectedResourceType, resourceId))
+    ? await app.runOperation("Loading resource owner", () =>
+        fetchResourceOwner(permissions.selectedResourceType, resourceId),
+      )
     : null;
 }
 
@@ -303,17 +331,22 @@ async function transferOwner() {
   }
 
   const [scopeKind, scopeId] = ownerChoice.value.split(":", 2);
-  owner.value = await app.runOperation("Transferring resource owner", () => transferResourceOwner(
-    permissions.selectedResourceType,
-    resourceId,
-    scopeKind as "platform" | "organization" | "team" | "user",
-    scopeKind === "platform" ? null : scopeId,
-  ));
+  owner.value = await app.runOperation("Transferring resource owner", () =>
+    transferResourceOwner(
+      permissions.selectedResourceType,
+      resourceId,
+      scopeKind as "platform" | "organization" | "team" | "user",
+      scopeKind === "platform" ? null : scopeId,
+    ),
+  );
   ownerChoice.value = "";
 }
 
 function permissionLabel(level: string) {
-  return level === "run" && ["setting", "execution_profile", "orchestration_adapter", "library_file"].includes(permissions.selectedResourceType)
+  return level === "run" &&
+    ["setting", "execution_profile", "orchestration_adapter", "library_file"].includes(
+      permissions.selectedResourceType,
+    )
     ? "Use"
     : level;
 }
@@ -359,5 +392,10 @@ watch(
 
 void permissions.refreshAccessResources();
 
-watch(() => permissions.selectedResourceId, () => { void refreshOwner(); });
+watch(
+  () => permissions.selectedResourceId,
+  () => {
+    void refreshOwner();
+  },
+);
 </script>

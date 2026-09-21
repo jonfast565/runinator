@@ -108,7 +108,9 @@ onMounted(async () => {
   terminal.loadAddon(fit);
   terminal.open(host.value);
   terminal.textarea?.setAttribute("aria-label", props.ariaLabel);
-  terminal.onData((data) => { emit("data", data); });
+  terminal.onData((data) => {
+    emit("data", data);
+  });
   observer = new ResizeObserver(fitAndReport);
   observer.observe(host.value);
   render(props.content);
@@ -121,7 +123,9 @@ onMounted(async () => {
 
 watch(
   () => props.content,
-  (content) => { render(content); },
+  (content) => {
+    render(content);
+  },
 );
 
 watch(

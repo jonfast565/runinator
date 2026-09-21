@@ -32,7 +32,7 @@ export function timelineEventCategory(node: WorkflowTimelineEntry): TimelineEven
   const explicit =
     normalizeCategoryId(node.timeline_category) ??
     normalizeCategoryId(node.state?.timeline_category);
-  const id = explicit ?? (typeof node.state?.workspace_phase === "string" ? "system" : "user");
+  const id = explicit ?? "user";
   const known = KNOWN_CATEGORIES[id];
 
   if (known) {

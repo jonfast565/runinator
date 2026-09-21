@@ -2,10 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { computed } from "vue";
 import { useCatalogMetadataStore } from "../catalogMetadata";
-import type {
-  EnumCatalogMetadata,
-  WorkflowNodeKindMetadata,
-} from "../../../../core/domain/models";
+import type { EnumCatalogMetadata, WorkflowNodeKindMetadata } from "../../../../core/domain/models";
 
 vi.mock("../../../../core/api/commandCenterApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../core/api/commandCenterApi")>()),

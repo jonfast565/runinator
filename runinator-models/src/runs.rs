@@ -122,11 +122,11 @@ impl crate::validation::Validate for ProviderTerminalControl {
 mod task_execution_result;
 pub use task_execution_result::TaskExecutionResult;
 
-mod new_run_chunk;
-pub use new_run_chunk::NewRunChunk;
+mod effect_chunk;
+pub use effect_chunk::EffectChunk;
 
-mod new_run_artifact;
-pub use new_run_artifact::NewRunArtifact;
+mod effect_artifact;
+pub use effect_artifact::EffectArtifact;
 
 mod provider_execution_request;
 pub use provider_execution_request::ProviderExecutionRequest;

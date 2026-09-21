@@ -3,7 +3,7 @@ use std::path::Path;
 use runinator_models::{
     errors::SendableError,
     json,
-    runs::{NewRunArtifact, ProviderExecutionRequest, TaskExecutionResult},
+    runs::{EffectArtifact, ProviderExecutionRequest, TaskExecutionResult},
 };
 
 use crate::errors::{IO, NOT_A_DIRECTORY, NOT_A_FILE, UNKNOWN_ACTION, WRITE_DISABLED};
@@ -56,7 +56,7 @@ fn read_file(
     let dest = Path::new(&request.artifact_dir).join(&file_name);
     std::fs::write(&dest, &bytes).map_err(|err| IO.error(format!("{}: {err}", dest.display())))?;
 
-    let artifact = NewRunArtifact {
+    let artifact = EffectArtifact {
         name: file_name,
         mime_type: mime_type.clone(),
         size_bytes,

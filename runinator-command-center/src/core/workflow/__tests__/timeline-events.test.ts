@@ -25,13 +25,6 @@ describe("timelineEventCategory", () => {
     });
   });
 
-  it("recognizes legacy workspace phases as system events", () => {
-    expect(
-      timelineEventCategory(node({ state: { workspace_phase: "workspace.restore.materialize" } }))
-        .id,
-    ).toBe("system");
-  });
-
   it("preserves unknown explicit categories for future filters", () => {
     expect(timelineEventCategory(node({ timeline_category: "orchestration" }))).toEqual({
       id: "orchestration",

@@ -38,28 +38,45 @@ export function defaultSchedule(window = false): ScheduleSpec {
 }
 
 export function validateSchedule(schedule: ScheduleSpec, window = false): string {
-  if (!schedule.timezone.trim()) {return "Choose an IANA timezone.";}
-  if (window && schedule.duration_seconds <= 0) {return "A window needs a positive duration.";}
-  if (!window && schedule.duration_seconds !== 0) {return "A firing schedule cannot have a duration.";}
+  if (!schedule.timezone.trim()) {
+    return "Choose an IANA timezone.";
+  }
+  if (window && schedule.duration_seconds <= 0) {
+    return "A window needs a positive duration.";
+  }
+  if (!window && schedule.duration_seconds !== 0) {
+    return "A firing schedule cannot have a duration.";
+  }
   const recurrence = schedule.recurrence;
 
   if (recurrence.kind === "once") {
     return Number.isNaN(Date.parse(recurrence.at)) ? "Choose a valid occurrence date." : "";
   }
 
-  if (recurrence.kind === "cron") {return validateCron(recurrence.expression) ?? "";}
+  if (recurrence.kind === "cron") {
+    return validateCron(recurrence.expression) ?? "";
+  }
 
   if (recurrence.kind === "weekdays") {
-    if (!recurrence.days.length) {return "Select at least one weekday.";}
+    if (!recurrence.days.length) {
+      return "Select at least one weekday.";
+    }
 
-    if (recurrence.hour < 0 || recurrence.hour > 23 || recurrence.minute < 0 || recurrence.minute > 59) {
+    if (
+      recurrence.hour < 0 ||
+      recurrence.hour > 23 ||
+      recurrence.minute < 0 ||
+      recurrence.minute > 59
+    ) {
       return "Choose a valid local time.";
     }
 
     return "";
   }
 
-  if (Number.isNaN(Date.parse(recurrence.dtstart))) {return "Choose a valid DTSTART.";}
+  if (Number.isNaN(Date.parse(recurrence.dtstart))) {
+    return "Choose a valid DTSTART.";
+  }
   const rule = recurrence.rule.trim().replace(/^RRULE:/i, "");
 
   if (!/^FREQ=(SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(;|$)/i.test(rule)) {
@@ -93,7 +110,9 @@ export function describeSchedule(schedule: ScheduleSpec): string {
 }
 
 export function previewSchedule(schedule: ScheduleSpec, count = 4, from = new Date()): Date[] {
-  if (validateSchedule(schedule, schedule.duration_seconds > 0)) {return [];}
+  if (validateSchedule(schedule, schedule.duration_seconds > 0)) {
+    return [];
+  }
   const recurrence = schedule.recurrence;
 
   if (recurrence.kind === "once") {
@@ -111,7 +130,8 @@ export function previewSchedule(schedule: ScheduleSpec, count = 4, from = new Da
 
   if (recurrence.kind === "rrule") {
     const byDay = /(?:^|;)BYDAY=([^;]+)/i.exec(recurrence.rule)?.[1];
-    const days = byDay?.split(",").map(rruleWeekday).filter(Boolean) as ScheduleWeekday[] | undefined;
+    const days = byDay?.split(",").map(rruleWeekday).filter(Boolean) as
+      ScheduleWeekday[] | undefined;
     const start = new Date(recurrence.dtstart);
 
     if (/FREQ=WEEKLY/i.test(recurrence.rule) && days?.length) {
@@ -119,7 +139,13 @@ export function previewSchedule(schedule: ScheduleSpec, count = 4, from = new Da
       return previewWeekdays(
         {
           ...schedule,
-          recurrence: { kind: "weekdays", days, hour: parts.hour, minute: parts.minute, second: parts.second },
+          recurrence: {
+            kind: "weekdays",
+            days,
+            hour: parts.hour,
+            minute: parts.minute,
+            second: parts.second,
+          },
         },
         count,
         new Date(Math.max(from.getTime(), start.getTime() - 1)),
@@ -130,8 +156,14 @@ export function previewSchedule(schedule: ScheduleSpec, count = 4, from = new Da
       const results: Date[] = [];
       const interval = Number(/(?:^|;)INTERVAL=(\d+)/i.exec(recurrence.rule)?.[1] ?? 1);
 
-      for (let cursor = new Date(start); results.length < count; cursor = new Date(cursor.getTime() + interval * 86_400_000)) {
-        if (cursor > from) {results.push(new Date(cursor));}
+      for (
+        let cursor = new Date(start);
+        results.length < count;
+        cursor = new Date(cursor.getTime() + interval * 86_400_000)
+      ) {
+        if (cursor > from) {
+          results.push(new Date(cursor));
+        }
       }
 
       return results;
@@ -156,7 +188,9 @@ export function formatOccurrence(date: Date, timezone: string): string {
 }
 
 function previewWeekdays(schedule: ScheduleSpec, count: number, from: Date): Date[] {
-  if (schedule.recurrence.kind !== "weekdays") {return [];}
+  if (schedule.recurrence.kind !== "weekdays") {
+    return [];
+  }
   const wanted = new Set(schedule.recurrence.days);
   const results: Date[] = [];
   const cursor = new Date(from.getTime());
@@ -193,17 +227,38 @@ function zonedParts(date: Date, timezone: string) {
   const value = (kind: "hour" | "minute" | "second") =>
     Number(parts.find((part) => part.type === kind)?.value ?? 0);
   const weekdayName = parts.find((part) => part.type === "weekday")?.value ?? "Sun";
-  return { weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekdayName), hour: value("hour"), minute: value("minute"), second: value("second") };
+  return {
+    weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekdayName),
+    hour: value("hour"),
+    minute: value("minute"),
+    second: value("second"),
+  };
 }
 
 function rruleWeekday(value: string): ScheduleWeekday | undefined {
-  return ({ MO: "monday", TU: "tuesday", WE: "wednesday", TH: "thursday", FR: "friday", SA: "saturday", SU: "sunday" } as Record<string, ScheduleWeekday>)[value.replace(/^[+-]?\d+/, "").toUpperCase()];
+  return (
+    {
+      MO: "monday",
+      TU: "tuesday",
+      WE: "wednesday",
+      TH: "thursday",
+      FR: "friday",
+      SA: "saturday",
+      SU: "sunday",
+    } as Record<string, ScheduleWeekday>
+  )[value.replace(/^[+-]?\d+/, "").toUpperCase()];
 }
 
-function pad(value: number): string { return String(value).padStart(2, "0"); }
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
 
 function formatDuration(seconds: number): string {
-  if (seconds % 3_600 === 0) {return `${String(seconds / 3_600)}h`;}
-  if (seconds % 60 === 0) {return `${String(seconds / 60)}m`;}
+  if (seconds % 3_600 === 0) {
+    return `${String(seconds / 3_600)}h`;
+  }
+  if (seconds % 60 === 0) {
+    return `${String(seconds / 60)}m`;
+  }
   return `${String(seconds)}s`;
 }

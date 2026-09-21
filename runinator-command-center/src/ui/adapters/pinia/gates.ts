@@ -12,12 +12,16 @@ export const useGatesStore = defineStore("gates", () => {
     gates: computed(() => state.value.gates),
     selectedGate: computed({
       get: () => state.value.selectedGate,
-      set: (gate) => { gatesService.setSelectedGate(gate); },
+      set: (gate) => {
+        gatesService.setSelectedGate(gate);
+      },
     }),
     filteredGates,
     canResolveSelected: computed(() => gatesService.canResolveSelected()),
     refreshGates: () => gatesService.refreshGates(),
-    clearGates: () => { gatesService.clearGates(); },
+    clearGates: () => {
+      gatesService.clearGates();
+    },
     resolveSelected: (action: "open" | "close", reason?: string) =>
       gatesService.resolveSelected(action, reason),
     removeSelected: () =>

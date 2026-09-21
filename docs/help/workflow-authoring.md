@@ -368,8 +368,8 @@ Workflows declare alerting policies in the REXRAP header, materialized from
 - `notify on parked -> ... after <duration>` fires when a run sits waiting/approval/input/blocked
   past the threshold.
 
-`<channel>` is `app` (in-app only), the `slack` or `email` compatibility alias, or a generic
-`<provider>.<function>` destination. `severity info|warning|critical` defaults to `warning`;
+`<channel>` is `app` (in-app only) or an explicit `<provider>.<function>` destination.
+`severity info|warning|critical` defaults to `warning`;
 `interactive` explicitly projects valid actions for the current durable effect; `with { ... }`
 overrides the generated provider configuration; `disabled` imports the policy switched off. The two
 duration events require `after`, and the compiler rejects them without it — a policy the

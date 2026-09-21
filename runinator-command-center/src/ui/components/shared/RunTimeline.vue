@@ -89,7 +89,7 @@
       <li
         v-for="node in visibleNodes"
         :key="node.id"
-        :data-node-run-id="node.id"
+        :data-timeline-entry-id="node.id"
         class="run-timeline-item grid grid-cols-[22px_minmax(0,1fr)] gap-2"
         :class="{ 'rounded-md': isActive(node) }"
       >
@@ -503,7 +503,7 @@ async function loadLogs(node: WorkflowTimelineEntry) {
   logLoading.value.add(node.id);
 
   try {
-    const chunks = await workflowRunExtrasService.fetchNodeRunChunks(effectId);
+    const chunks = await workflowRunExtrasService.fetchEffectChunks(effectId);
     logCache.value = {
       ...logCache.value,
       [node.id]: chunks.map((chunk) => chunk.content).join("\n"),
@@ -566,7 +566,7 @@ watch(activeNodeRunId, async (id) => {
 
   await nextTick();
   const list = listEl.value;
-  const row = list?.querySelector<HTMLElement>(`[data-node-run-id="${id}"]`);
+  const row = list?.querySelector<HTMLElement>(`[data-timeline-entry-id="${id}"]`);
 
   if (!list || !row || list.scrollHeight <= list.clientHeight) {
     return;

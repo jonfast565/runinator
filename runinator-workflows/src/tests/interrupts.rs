@@ -233,50 +233,6 @@ fn an_unlinked_interrupt_entry_is_rejected() {
     assert!(expect_region_error(&workflow).contains("not linked by metadata"));
 }
 
-/// metadata links are preserved, and legacy body links are migrated to explicit entries.
-#[test]
-fn normalization_preserves_metadata_and_materializes_legacy_entries() {
-    let workflow = with_handler(
-        runinator_models::json!([{ "on": "timeout", "handler": "on_wake", "enabled": false }]),
-        graph_declared_region(),
-    );
-    let normalized = normalize_workflow(&workflow);
-    assert_eq!(
-        normalized.definition.metadata.get("interrupts"),
-        Some(&runinator_models::json!([{
-            "on": "timeout", "handler": "on_wake", "enabled": false
-        }])),
-        "metadata remains the source of the link and enabled state"
-    );
-
-    let legacy = with_handler(
-        runinator_models::json!([{ "on": "wake", "handler": "refresh" }]),
-        refresh_region(),
-    );
-    let normalized = normalize_workflow(&legacy);
-    assert_eq!(
-        declarations_of(&normalized),
-        vec![("wake".into(), "__interrupt_0_entry".into())],
-        "metadata-only declarations gain a graph-visible entry"
-    );
-    validate_workflow(&normalized).expect("the migrated legacy region remains valid");
-}
-
-/// the save path normalizes before it validates, so the region must survive normalization.
-///
-/// this is the shape that used to break: a `resume` carries no success transition, so
-/// `route_success_terminals_to_end` wired it to `end`, which dragged a node that is not
-/// `handler_safe` into the region. validating the raw definition never saw it.
-#[test]
-fn a_handler_region_survives_normalization() {
-    let workflow = with_handler(
-        runinator_models::json!([{ "on": "wake", "handler": "refresh" }]),
-        refresh_region(),
-    );
-    let normalized = normalize_workflow(&workflow);
-    validate_workflow(&normalized).expect("an isolated handler region survives normalization");
-}
-
 #[test]
 fn a_workflow_with_no_interrupts_is_untouched() {
     let workflow = with_handler(runinator_models::json!([]), Vec::new());

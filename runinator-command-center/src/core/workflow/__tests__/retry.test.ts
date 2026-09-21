@@ -69,7 +69,9 @@ describe("describeRetryPolicy", () => {
 
   it("reads the schedule back", () => {
     expect(
-      describeRetryPolicy(policy({ max_attempts: 3, backoff_base_seconds: 2, retry_on: "timeout" })),
+      describeRetryPolicy(
+        policy({ max_attempts: 3, backoff_base_seconds: 2, retry_on: "timeout" }),
+      ),
     ).toBe("Up to 2 retries on timeout only, waiting 2s, then 4s.");
   });
 

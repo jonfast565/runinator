@@ -375,8 +375,7 @@ fn wait_until_desugars_to_condition_poll_loop() {
     "#,
     );
     assert_eq!(
-        runinator_workflows::normalize_definition(sugar.definition),
-        runinator_workflows::normalize_definition(explicit.definition),
+        sugar.definition, explicit.definition,
         "wait-until sugar diverged from the explicit until-loop"
     );
 }

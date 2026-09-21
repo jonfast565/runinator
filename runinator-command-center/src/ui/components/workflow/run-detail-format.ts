@@ -29,9 +29,7 @@ export function formatRunDuration(startedAt?: string | null, finishedAt?: string
 
   const minutes = Math.floor(seconds / 60);
   const remainder = seconds % 60;
-  return remainder === 0
-    ? `${String(minutes)}m`
-    : `${String(minutes)}m ${String(remainder)}s`;
+  return remainder === 0 ? `${String(minutes)}m` : `${String(minutes)}m ${String(remainder)}s`;
 }
 
 export function shortId(id: string): string {

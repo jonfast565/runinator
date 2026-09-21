@@ -81,9 +81,7 @@ const activeId = computed(() => {
   return props.tabs.some((tab) => tab.id === id) ? id : (props.tabs.at(0)?.id ?? "");
 });
 
-const collapsedKey = computed(() =>
-  props.storageKey ? `${props.storageKey}::collapsed` : "",
-);
+const collapsedKey = computed(() => (props.storageKey ? `${props.storageKey}::collapsed` : ""));
 
 function select(id: string) {
   // clicking the active tab of an expanded stack minimizes it, which is how eclipse's tabs behave.

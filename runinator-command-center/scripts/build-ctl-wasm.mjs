@@ -10,7 +10,15 @@ const built = resolve(workspace, "target/wasm32-unknown-unknown/release/runinato
 
 const cargo = spawnSync(
   "cargo",
-  ["build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "runinator-ctl-wasm"],
+  [
+    "build",
+    "--locked",
+    "--release",
+    "--target",
+    "wasm32-unknown-unknown",
+    "-p",
+    "runinator-ctl-wasm",
+  ],
   { cwd: workspace, stdio: "inherit" },
 );
 

@@ -465,7 +465,7 @@ impl<R: ProcessRunner + Clone + 'static> Provider for GitProvider<R> {
                     message: Some("git patch archived".into()),
                     output_json: Some(output),
                     chunks: Vec::new(),
-                    artifacts: vec![NewRunArtifact {
+                    artifacts: vec![EffectArtifact {
                         name: path
                             .file_name()
                             .and_then(|value| value.to_str())

@@ -1,4 +1,9 @@
-import { invokeViaHttp, apiBaseUrl, wsBaseUrl, setHttpAuthToken } from "../../../core/api/httpRuntime";
+import {
+  invokeViaHttp,
+  apiBaseUrl,
+  wsBaseUrl,
+  setHttpAuthToken,
+} from "../../../core/api/httpRuntime";
 import type { CommandRuntime } from "../../../core/api/runtime";
 
 export const browserCommandRuntime: CommandRuntime = {

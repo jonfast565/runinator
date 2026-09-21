@@ -42,7 +42,8 @@
               <div>
                 <p class="m-0 text-sm font-semibold">Private calendar URL</p>
                 <p class="mb-2 mt-1 text-xs text-fg-muted">
-                  In Outlook, choose Add calendar → Subscribe from web. Treat this URL like a secret.
+                  In Outlook, choose Add calendar → Subscribe from web. Treat this URL like a
+                  secret.
                 </p>
               </div>
               <button class="btn btn-icon btn-ghost" title="Copy URL" @click="copyCalendarUrl">
@@ -52,12 +53,19 @@
             <input :value="calendarUrl" readonly aria-label="Calendar subscription URL" />
             <div class="mt-2 flex items-center justify-between gap-3">
               <span class="text-xs text-success">{{ calendarCopyStatus }}</span>
-              <button class="btn btn-ghost text-danger" :disabled="calendarBusy" @click="revokeSubscription">
+              <button
+                class="btn btn-ghost text-danger"
+                :disabled="calendarBusy"
+                @click="revokeSubscription"
+              >
                 Revoke URL
               </button>
             </div>
           </template>
-          <div v-else class="flex min-h-24 items-center justify-center text-center text-sm text-fg-muted">
+          <div
+            v-else
+            class="flex min-h-24 items-center justify-center text-center text-sm text-fg-muted"
+          >
             Create a revocable feed URL for Outlook, Apple Calendar, or any RFC 5545 client.
           </div>
         </div>
@@ -161,7 +169,9 @@
         empty-description="A freeze window suspends cron trigger firing over a date range, for a workflow, an org, or the whole platform."
       >
         <template #cell-scope="{ row }">{{ scopeLabel(row) }}</template>
-        <template #cell-starts_at="{ row }">{{ row.schedule ? describeSchedule(row.schedule) : formatDate(row.starts_at) }}</template>
+        <template #cell-starts_at="{ row }">{{
+          row.schedule ? describeSchedule(row.schedule) : formatDate(row.starts_at)
+        }}</template>
         <template #cell-ends_at="{ row }">{{ formatDate(row.ends_at) }}</template>
         <template #cell-state="{ row }">{{ stateLabel(row) }}</template>
         <template #cell-actions="{ row }">
@@ -269,7 +279,9 @@ async function copyCalendarUrl() {
 }
 
 async function revokeSubscription() {
-  if (!calendarSubscriptionId.value) {return;}
+  if (!calendarSubscriptionId.value) {
+    return;
+  }
   calendarBusy.value = true;
 
   try {
@@ -393,7 +405,10 @@ function startEdit(window: FreezeWindow) {
     schedule: window.schedule ?? {
       recurrence: { kind: "once", at: window.starts_at },
       timezone: "UTC",
-      duration_seconds: Math.max(1, Math.round((Date.parse(window.ends_at) - Date.parse(window.starts_at)) / 1000)),
+      duration_seconds: Math.max(
+        1,
+        Math.round((Date.parse(window.ends_at) - Date.parse(window.starts_at)) / 1000),
+      ),
     },
     enabled: window.enabled,
   };

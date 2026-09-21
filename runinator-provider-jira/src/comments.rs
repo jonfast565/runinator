@@ -4,7 +4,7 @@ use std::path::Path;
 use runinator_jira::{JiraClient, JiraOperation};
 use runinator_models::{
     errors::SendableError,
-    runs::{NewRunArtifact, TaskExecutionResult},
+    runs::{EffectArtifact, TaskExecutionResult},
 };
 use runinator_provider_support::polling::{PollPage, poll_pages};
 use serde_json::{Value, json};
@@ -56,7 +56,7 @@ pub(crate) fn jira_fetch_comments(
     }
 
     let mut images: Vec<Value> = Vec::new();
-    let mut artifacts: Vec<NewRunArtifact> = Vec::new();
+    let mut artifacts: Vec<EffectArtifact> = Vec::new();
     for attachment in &attachments {
         let content_url = attachment
             .get("content")
@@ -92,7 +92,7 @@ pub(crate) fn jira_fetch_comments(
             fs::write(&dest, &bytes)
                 .map_err(|e| IO_ERROR.error(format!("could not write {}: {e}", dest.display())))?;
             path = dest.to_string_lossy().into_owned();
-            artifacts.push(NewRunArtifact {
+            artifacts.push(EffectArtifact {
                 name: stem.clone(),
                 mime_type: mime_type.to_string(),
                 size_bytes: bytes.len() as i64,

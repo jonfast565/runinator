@@ -141,9 +141,7 @@ export function declarationIssues(definition: JsonRecord): WorkflowValidationIss
       );
     } else if (onConflict === "allow") {
       issues.push(
-        warning(
-          "Concurrency policy 'allow' never declines a firing, so the limit has no effect",
-        ),
+        warning("Concurrency policy 'allow' never declines a firing, so the limit has no effect"),
       );
     }
   }
@@ -193,16 +191,20 @@ function pushInterruptIssues(
     }
 
     if (source !== "timer" && seenSources.has(source)) {
-      issues.push(handlerError(`${label}: source '${source}' already has a handler; one handler per source`));
+      issues.push(
+        handlerError(`${label}: source '${source}' already has a handler; one handler per source`),
+      );
     }
 
     seenSources.add(source);
 
     if (
-      source === "timer"
-      && (!Number.isInteger(declaration.intervalSeconds) || (declaration.intervalSeconds ?? 0) <= 0)
+      source === "timer" &&
+      (!Number.isInteger(declaration.intervalSeconds) || (declaration.intervalSeconds ?? 0) <= 0)
     ) {
-      issues.push(handlerError(`${label}: timer handlers require a positive whole-second interval`));
+      issues.push(
+        handlerError(`${label}: timer handlers require a positive whole-second interval`),
+      );
     }
 
     if (source !== "timer" && declaration.intervalSeconds !== undefined) {
@@ -224,7 +226,10 @@ function pushInterruptIssues(
 
     if (reachable.has(handler)) {
       issues.push(
-        handlerError(`${label} is reachable from the workflow start; a region must be entered only by its interrupt`, handler),
+        handlerError(
+          `${label} is reachable from the workflow start; a region must be entered only by its interrupt`,
+          handler,
+        ),
       );
     }
 
@@ -242,17 +247,29 @@ function pushInterruptIssues(
       sawResume ||= kind === "resume";
 
       if (kindsKnown && !findNodeKindMetadata(kind)?.handler_safe) {
-        issues.push(handlerError(`${label}: '${id}' is a ${kind} node, which is not allowed inside a handler region`, id));
+        issues.push(
+          handlerError(
+            `${label}: '${id}' is a ${kind} node, which is not allowed inside a handler region`,
+            id,
+          ),
+        );
       }
 
       if (id !== handler && reachable.has(id)) {
-        issues.push(handlerError(`${label}: region node '${id}' is also reachable from the workflow start`, id));
+        issues.push(
+          handlerError(
+            `${label}: region node '${id}' is also reachable from the workflow start`,
+            id,
+          ),
+        );
       }
 
       const owner = claimed.get(id);
 
       if (owner !== undefined && owner !== handler) {
-        issues.push(handlerError(`${label}: region node '${id}' already belongs to handler '${owner}'`, id));
+        issues.push(
+          handlerError(`${label}: region node '${id}' already belongs to handler '${owner}'`, id),
+        );
       }
 
       claimed.set(id, handler);
@@ -260,7 +277,10 @@ function pushInterruptIssues(
 
     if (!sawResume) {
       issues.push(
-        handlerError(`${label}: region never reaches a resume node, so it can never return control`, handler),
+        handlerError(
+          `${label}: region never reaches a resume node, so it can never return control`,
+          handler,
+        ),
       );
     }
 
@@ -271,7 +291,12 @@ function pushInterruptIssues(
 
       for (const target of nodeTargets(node)) {
         if (nodes.has(target)) {
-          issues.push(handlerError(`${label}: '${outsideId}' transitions into the region at '${target}'`, outsideId));
+          issues.push(
+            handlerError(
+              `${label}: '${outsideId}' transitions into the region at '${target}'`,
+              outsideId,
+            ),
+          );
         }
       }
     }
@@ -327,7 +352,9 @@ function pushWatchIssues(
       issues.push(error(`${label}: handler node does not exist`));
     } else if (!REXRAP_IDENT.test(watch.handler)) {
       issues.push(
-        error(`${label}: handler id is not a legal rexrap identifier, so the workflow will not compile`),
+        error(
+          `${label}: handler id is not a legal rexrap identifier, so the workflow will not compile`,
+        ),
       );
     }
   }

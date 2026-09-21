@@ -47,5 +47,4 @@ describe("display preferences", () => {
       "orchestration",
     ]);
   });
-
 });

@@ -116,18 +116,13 @@ export interface FunctionArtifact {
 }
 
 // the fully qualified package name, `namespace.name` or just `name`.
-export function qualifiedPackageName(pkg: {
-  namespace?: string | null;
-  name: string;
-}): string {
+export function qualifiedPackageName(pkg: { namespace?: string | null; name: string }): string {
   return pkg.namespace ? `${pkg.namespace}.${pkg.name}` : pkg.name;
 }
 
 // the dotted call an author writes, e.g. `functions.image-tools.resize`.
 export function functionCallPath(entry: FunctionCatalogEntry): string {
-  const pkg = entry.namespace
-    ? `${entry.namespace}.${entry.package_name}`
-    : entry.package_name;
+  const pkg = entry.namespace ? `${entry.namespace}.${entry.package_name}` : entry.package_name;
   return `functions.${pkg}.${entry.export_name}`;
 }
 

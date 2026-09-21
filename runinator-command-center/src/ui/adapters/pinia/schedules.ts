@@ -11,7 +11,9 @@ export const useSchedulesStore = defineStore("schedules", () => {
     freezeWindows: computed(() => state.value.freezeWindows),
     activeOnly: computed({
       get: () => state.value.activeOnly,
-      set: (value) => { schedulesService.setActiveOnly(value); },
+      set: (value) => {
+        schedulesService.setActiveOnly(value);
+      },
     }),
     activeCount: computed(() => schedulesService.activeCount()),
     refreshFreezeWindows: () => schedulesService.refreshFreezeWindows(),

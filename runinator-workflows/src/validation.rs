@@ -325,8 +325,7 @@ pub fn interrupt_region_is_supported(entry: &str, nodes: &[WorkflowNode]) -> boo
 /// and the runtime simply never matches a source it cannot name. that is the fail-open rule.
 ///
 /// metadata is the source of truth for the source-to-entry link and its enabled state. the graph
-/// describes the linked region, while normalization wraps metadata-only legacy regions in an
-/// explicit entry node.
+/// describes the linked region through an explicit entry node.
 pub fn interrupt_declarations(
     workflow: &WorkflowDefinition,
     _nodes: &[WorkflowNode],

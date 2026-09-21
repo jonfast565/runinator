@@ -318,16 +318,14 @@ fn ordered(text: &str, first: &str, second: &str) -> bool {
         _ => false,
     }
 }
-/// compile -> decompile -> compile and assert the normalized graphs match.
+/// compile -> decompile -> compile and assert the canonical graphs match.
 fn assert_round_trips(src: &str) {
     let first = compile(src);
     let rexrap = decompile(&first).expect("decompile");
     let second = compile_str(&rexrap, &default_test_options())
         .unwrap_or_else(|err| panic!("recompile failed: {err}\n--- decompiled ---\n{rexrap}"));
-    let normalized_first = runinator_workflows::normalize_definition(first.definition.clone());
-    let normalized_second = runinator_workflows::normalize_definition(second.definition.clone());
     assert_eq!(
-        normalized_first, normalized_second,
+        first.definition, second.definition,
         "round trip diverged\n--- decompiled ---\n{rexrap}"
     );
 }
@@ -341,8 +339,7 @@ fn assert_round_trips_unordered(src: &str) {
         .unwrap_or_else(|err| panic!("recompile failed: {err}\n--- decompiled ---\n{rexrap}"));
 
     let sorted_nodes = |definition: &runinator_models::workflows::WorkflowGraph| {
-        let normalized = runinator_workflows::normalize_definition(definition.clone());
-        let value = serde_json::to_value(&normalized).expect("serialize graph");
+        let value = serde_json::to_value(definition).expect("serialize graph");
         let mut nodes = value
             .get("nodes")
             .and_then(|n| n.as_array())
@@ -375,8 +372,7 @@ fn assert_round_trips_explicit(src: &str) -> String {
         .unwrap_or_else(|err| panic!("recompile failed: {err}\n--- explicit ---\n{rexrap}"));
 
     let sorted_nodes = |definition: &runinator_models::workflows::WorkflowGraph| {
-        let normalized = runinator_workflows::normalize_definition(definition.clone());
-        let value = serde_json::to_value(&normalized).expect("serialize graph");
+        let value = serde_json::to_value(definition).expect("serialize graph");
         let mut nodes = value
             .get("nodes")
             .and_then(|n| n.as_array())

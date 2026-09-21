@@ -884,7 +884,7 @@ async fn member_result<T: EngineStore + WorkflowVmStore>(
         for output in db.fetch_workflow_effect_output(effect.id).await? {
             if let runinator_models::workflow_vm::WorkflowEffectOutput::Artifact { artifact } =
                 output.output
-                && let Ok(artifact) = artifact.decode::<runinator_models::runs::NewRunArtifact>()
+                && let Ok(artifact) = artifact.decode::<runinator_models::runs::EffectArtifact>()
             {
                 artifacts.push(runinator_models::json!({
                     "effect_id": effect.id,

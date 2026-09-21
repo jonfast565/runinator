@@ -79,7 +79,11 @@ describe("runBulk", () => {
 describe("describeBulkResult", () => {
   it("describes a clean batch", () => {
     expect(
-      describeBulkResult({ succeeded: [1, 2], failed: [], allFailed: false }, "Disabled", "workflow"),
+      describeBulkResult(
+        { succeeded: [1, 2], failed: [], allFailed: false },
+        "Disabled",
+        "workflow",
+      ),
     ).toBe("Disabled 2 workflows");
   });
 

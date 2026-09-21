@@ -42,12 +42,12 @@ export function useBulkSelection<Row>(
   });
 
   const selectedSet = computed(() => new Set(selectedKeys.value));
-  const selectedRows = computed(() => rows.value.filter((row) => selectedSet.value.has(keyOf(row))));
+  const selectedRows = computed(() =>
+    rows.value.filter((row) => selectedSet.value.has(keyOf(row))),
+  );
   const count = computed(() => selectedRows.value.length);
   const hasSelection = computed(() => count.value > 0);
-  const allSelected = computed(
-    () => rows.value.length > 0 && count.value === rows.value.length,
-  );
+  const allSelected = computed(() => rows.value.length > 0 && count.value === rows.value.length);
   const someSelected = computed(() => hasSelection.value && !allSelected.value);
 
   function isSelected(row: Row): boolean {

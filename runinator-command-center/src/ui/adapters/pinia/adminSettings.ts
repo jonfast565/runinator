@@ -24,17 +24,31 @@ export const useAdminSettingsStore = defineStore("adminSettings", () => {
     updateServerSetting: (key: string, value: number | boolean) => {
       adminSettingsService.updateServerSetting(key, value);
     },
-    updateMaxRefreshes: (value: number) => { adminSettingsService.updateMaxRefreshes(value); },
-    clear: () => { adminSettingsService.clear(); },
+    updateMaxRefreshes: (value: number) => {
+      adminSettingsService.updateMaxRefreshes(value);
+    },
+    clear: () => {
+      adminSettingsService.clear();
+    },
     updateLanguageField: (
       language: string,
-      field: "image" | "setup_script" | "environment_text" | "executable" | "build_args_text" | "run_args_text",
+      field:
+        | "image"
+        | "setup_script"
+        | "environment_text"
+        | "executable"
+        | "build_args_text"
+        | "run_args_text",
       value: string,
-    ) => { adminSettingsService.updateLanguageField(language, field, value); },
+    ) => {
+      adminSettingsService.updateLanguageField(language, field, value);
+    },
     updateLanguageLimit: (
       language: string,
       field: "memory_mb" | "cpu_millis" | "pids" | "tmpfs_mb" | "max_output_bytes",
       value: number,
-    ) => { adminSettingsService.updateLanguageLimit(language, field, value); },
+    ) => {
+      adminSettingsService.updateLanguageLimit(language, field, value);
+    },
   };
 });

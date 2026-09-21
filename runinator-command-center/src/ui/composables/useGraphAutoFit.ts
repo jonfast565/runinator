@@ -7,10 +7,7 @@ import { onBeforeUnmount, onMounted, type Ref } from "vue";
  * container. Observing that boundary keeps graph components independent of every layout control
  * that can affect them. Hidden views report a zero-sized box and are ignored until restored.
  */
-export function useGraphAutoFit(
-  container: Ref<HTMLElement | null>,
-  fitGraph: () => unknown,
-) {
+export function useGraphAutoFit(container: Ref<HTMLElement | null>, fitGraph: () => unknown) {
   let observer: ResizeObserver | undefined;
   let animationFrame = 0;
 

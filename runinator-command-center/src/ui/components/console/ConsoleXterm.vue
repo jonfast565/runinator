@@ -51,7 +51,9 @@ const content = computed(() => {
       lines.push(...formatOutput(output));
     }
 
-    const cell = entry.cellId ? props.cells.find((candidate) => candidate.id === entry.cellId) : null;
+    const cell = entry.cellId
+      ? props.cells.find((candidate) => candidate.id === entry.cellId)
+      : null;
 
     if (cell) {
       const how =
@@ -102,11 +104,16 @@ function formatOutput(output: ConsoleOutput): string[] {
     Math.max(column.length, ...output.rows.map((row) => (row[index] ?? "").length)),
   );
   const row = (values: string[]) =>
-    values.map((value, index) => value.padEnd(widths[index] ?? value.length)).join("  ").trimEnd();
+    values
+      .map((value, index) => value.padEnd(widths[index] ?? value.length))
+      .join("  ")
+      .trimEnd();
   return [
     `${MUTED}${safe(row(output.columns))}${RESET}`,
     `${MUTED}${widths.map((width) => "─".repeat(width)).join("  ")}${RESET}`,
-    ...(output.rows.length ? output.rows.map((values) => safe(row(values))) : [`${MUTED}(none)${RESET}`]),
+    ...(output.rows.length
+      ? output.rows.map((values) => safe(row(values)))
+      : [`${MUTED}(none)${RESET}`]),
   ];
 }
 

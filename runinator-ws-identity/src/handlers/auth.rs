@@ -1586,8 +1586,8 @@ pub async fn create_agent_enrollment_token<T: AuthStore + RbacStore + EngineStor
     }
     let mut generated =
         EnrollToken::generate(request.service_url.clone(), request.spki_pin.clone());
-    if request.cluster_id.is_some() {
-        generated.cluster_id = request.cluster_id;
+    if let Some(cluster_id) = request.cluster_id {
+        generated.cluster_id = cluster_id;
     }
     let now = Utc::now();
     if let Err(err) = db.purge_expired_enrollment_tokens(now).await {

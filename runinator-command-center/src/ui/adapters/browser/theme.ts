@@ -7,23 +7,10 @@ function setResolvedTheme(theme: "light" | "dark") {
 }
 
 function listenForSystemTheme(media: MediaQueryList, update: () => void) {
-  if (typeof media.addEventListener === "function") {
-    media.addEventListener("change", update);
-
-    return () => {
-      media.removeEventListener("change", update);
-    };
-  }
-
-  // Safari 13 and older expose the original MediaQueryList listener API.
-  const legacyMedia = media as unknown as {
-    addListener: (listener: () => void) => void;
-    removeListener: (listener: () => void) => void;
-  };
-  legacyMedia.addListener(update);
+  media.addEventListener("change", update);
 
   return () => {
-    legacyMedia.removeListener(update);
+    media.removeEventListener("change", update);
   };
 }
 

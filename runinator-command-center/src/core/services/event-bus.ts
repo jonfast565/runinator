@@ -8,7 +8,9 @@ export function createStore<T>(initial: T) {
     getState: () => state,
     setState(updater: (current: T) => T) {
       state = updater(state);
-      listeners.forEach((listener) => { listener(); });
+      listeners.forEach((listener) => {
+        listener();
+      });
     },
     subscribe(listener: Listener) {
       listeners.add(listener);

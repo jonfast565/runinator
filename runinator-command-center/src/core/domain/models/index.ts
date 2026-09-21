@@ -231,8 +231,7 @@ export type { EnumCatalogMetadata, EnumOptionMetadata } from "./catalog/enum-met
 export type { RunSummary } from "./run/run-summary";
 export type { RunChunk } from "./run/run-chunk";
 
-export type { RunArtifact } from "./artifact/run-artifact";
-export type { WorkflowRunArtifact } from "./artifact/workflow-run-artifact";
+export type { WorkflowEffectArtifact } from "./artifact/workflow-effect-artifact";
 export type { FileDescriptor, WorkflowFile, WorkflowFileScope } from "./file";
 
 export type { GateKind } from "./gate/gate-kind";

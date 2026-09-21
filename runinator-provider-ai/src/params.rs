@@ -25,9 +25,6 @@ pub(crate) fn default_codex_sandbox() -> String {
 
 runinator_provider_support::provider_parse_params!(crate::errors::INVALID_PARAMS);
 
-mod ai_command_params;
-pub(crate) use ai_command_params::AiCommandParams;
-
 mod claude_code_params;
 pub(crate) use claude_code_params::ClaudeCodeParams;
 

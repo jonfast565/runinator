@@ -413,7 +413,7 @@ pub async fn download_effect_artifact<
     else {
         return (StatusCode::NOT_FOUND, "effect output is not an artifact").into_response();
     };
-    let artifact = match artifact.decode::<runinator_models::runs::NewRunArtifact>() {
+    let artifact = match artifact.decode::<runinator_models::runs::EffectArtifact>() {
         Ok(artifact) => artifact,
         Err(_) => return (StatusCode::NOT_FOUND, "artifact metadata is invalid").into_response(),
     };

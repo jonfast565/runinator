@@ -20,7 +20,7 @@ vi.mock("../../api/commandCenterApi", () => ({
   restoreWorkflowRevision: vi.fn(),
   cancelWorkflowRun: vi.fn(),
   fetchWorkflowRun: vi.fn(),
-  fetchWorkflowRunArtifacts: vi.fn(),
+  fetchWorkflowRunEffectArtifacts: vi.fn(),
   pauseWorkflowRun: vi.fn(),
   renameWorkflowRun: vi.fn(),
   replayWorkflowRun: vi.fn(),

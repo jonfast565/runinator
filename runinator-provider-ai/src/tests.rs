@@ -58,7 +58,7 @@ fn codex_advertises_isolated_authentication_and_agent_semantics() {
 }
 
 #[test]
-fn test_ai_command_provider_execution() {
+fn removed_shell_command_function_is_rejected() {
     let provider = AiCommandProvider;
     let request = ProviderExecutionRequest {
         run_id: Some(uuid::Uuid::now_v7()),
@@ -66,38 +66,6 @@ fn test_ai_command_provider_execution() {
         action_function: "execute".into(),
         parameters: json!({
             "command": "cat",
-            "input": { "test": "data" }
-        }),
-        timeout_secs: 30,
-        artifact_dir: "".into(),
-        events_jsonl_path: "".into(),
-        idempotency_key: None,
-        workspace_path: None,
-        execution_profile: None,
-        credential_injections: Default::default(),
-    };
-
-    let result = provider
-        .execute_service(
-            request,
-            None,
-            runinator_plugin::cancel::CancellationToken::new(),
-        )
-        .unwrap();
-    assert_eq!(result.message.unwrap(), "AI command completed");
-    let output = result.output_json.unwrap();
-    assert_eq!(output["test"], "data");
-}
-
-#[test]
-fn test_ai_command_fails_on_nonzero_exit() {
-    let provider = AiCommandProvider;
-    let request = ProviderExecutionRequest {
-        run_id: Some(uuid::Uuid::now_v7()),
-        action_name: "ai".into(),
-        action_function: "execute".into(),
-        parameters: json!({
-            "command": "exit 1",
         }),
         timeout_secs: 30,
         artifact_dir: "".into(),
@@ -113,7 +81,12 @@ fn test_ai_command_fails_on_nonzero_exit() {
         None,
         runinator_plugin::cancel::CancellationToken::new(),
     );
-    assert!(result.is_err());
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("unsupported ai-command function")
+    );
 }
 
 #[test]

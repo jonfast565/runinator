@@ -164,10 +164,7 @@ jira.transition(base_url:params.jira.base_url,email:params.jira.email,key:first.
     assert_eq!(format_str(&formatted).expect("format twice"), formatted);
     let first = compile(src);
     let second = compile_str(&formatted, &CompileOptions::default()).expect("compile formatted");
-    assert_eq!(
-        runinator_workflows::normalize_definition(first.definition),
-        runinator_workflows::normalize_definition(second.definition)
-    );
+    assert_eq!(first.definition, second.definition);
 }
 #[test]
 fn formats_toggle_and_split_idempotently() {
@@ -210,8 +207,5 @@ fn format_parenthesizes_eventless_scalar_output() {
 
     let first = compile(src);
     let second = compile_str(&formatted, &CompileOptions::default()).expect("compile formatted");
-    assert_eq!(
-        runinator_workflows::normalize_definition(first.definition),
-        runinator_workflows::normalize_definition(second.definition)
-    );
+    assert_eq!(first.definition, second.definition);
 }

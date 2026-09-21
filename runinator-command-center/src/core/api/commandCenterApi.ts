@@ -74,7 +74,7 @@ import type {
   WorkflowDefinition,
   WorkflowRevision,
   WorkflowRunCreated,
-  WorkflowRunArtifact,
+  WorkflowEffectArtifact,
   WorkflowFile,
   WorkflowRunDetail,
   WorkflowTimelineEntry,
@@ -680,9 +680,7 @@ export async function startServiceDiscovery() {
   return command("start_service_discovery");
 }
 
-export async function fetchWorkflowRunArtifacts(workflowRunId: string) {
-  // Workflow VM output is the sole source of artifact history after the VM cutover. The former
-  // `/workflow_runs/{id}/artifacts` endpoint read the removed workflow_run_artifacts table.
+export async function fetchWorkflowRunEffectArtifacts(workflowRunId: string) {
   const effects = await fetchWorkflowEffects(workflowRunId);
   const output = await Promise.all(effects.map((effect) => fetchWorkflowEffectOutput(effect.id)));
 
@@ -695,14 +693,9 @@ export async function fetchWorkflowRunArtifacts(workflowRunId: string) {
       const artifact = asJsonRecord(event.output.artifact);
       return [
         {
-          id: event.event_id,
+          event_id: event.event_id,
           workflow_run_id: event.workflow_run_id,
-          // VM effects, rather than node-run rows, own this output. The effect id is the durable
-          // execution identity that lets an operator correlate the artifact to the VM debugger.
-          node_id: event.effect_id,
-          // A VM artifact is addressed by its effect-output event and URI; legacy run_artifact ids
-          // no longer exist, so the old `/artifacts/{id}/download` endpoint cannot serve it.
-          artifact_id: null,
+          effect_id: event.effect_id,
           name: typeof artifact.name === "string" ? artifact.name : "artifact",
           mime_type:
             typeof artifact.mime_type === "string"
@@ -712,7 +705,7 @@ export async function fetchWorkflowRunArtifacts(workflowRunId: string) {
           uri: typeof artifact.uri === "string" ? artifact.uri : "",
           metadata: asJsonRecord(artifact.metadata),
           created_at: new Date(event.created_at * 1000).toISOString(),
-        } satisfies WorkflowRunArtifact,
+        } satisfies WorkflowEffectArtifact,
       ];
     }),
   );

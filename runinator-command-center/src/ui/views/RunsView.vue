@@ -165,7 +165,7 @@
                         <tr v-if="!artifacts.length" class="muted">
                           <td colspan="6">No artifacts available.</td>
                         </tr>
-                        <tr v-for="artifact in artifacts" :key="artifact.id">
+                        <tr v-for="artifact in artifacts" :key="artifact.event_id">
                           <td>{{ artifact.name }}</td>
                           <td>{{ artifact.mime_type }}</td>
                           <td>{{ artifact.size_bytes }}</td>
@@ -177,10 +177,8 @@
                               type="button"
                               @click="
                                 downloadArtifact(
-                                  artifact.workflow_node_run_id ??
-                                    workflows.selectedWorkflowTimelineEntryId ??
-                                    '',
-                                  artifact.id,
+                                  artifact.effect_id,
+                                  artifact.event_id,
                                   artifact.name,
                                 )
                               "
@@ -218,9 +216,9 @@
                         <tr v-if="!runArtifacts.length" class="muted">
                           <td colspan="6">No artifacts available.</td>
                         </tr>
-                        <tr v-for="artifact in runArtifacts" :key="artifact.id">
+                        <tr v-for="artifact in runArtifacts" :key="artifact.event_id">
                           <td>{{ artifact.name }}</td>
-                          <td>{{ artifact.node_id }}</td>
+                          <td>{{ artifact.effect_id }}</td>
                           <td>{{ artifact.mime_type }}</td>
                           <td>{{ artifact.size_bytes }}</td>
                           <td>{{ formatDate(artifact.created_at) }}</td>
@@ -229,7 +227,11 @@
                               class="btn btn-sm"
                               type="button"
                               @click="
-                                downloadArtifact(artifact.node_id, artifact.id, artifact.name)
+                                downloadArtifact(
+                                  artifact.effect_id,
+                                  artifact.event_id,
+                                  artifact.name,
+                                )
                               "
                             >
                               Download
@@ -277,10 +279,9 @@ import { useAppStore } from "../../ui/adapters/pinia/app";
 import { useWorkflowsStore } from "../../ui/adapters/pinia/workflows";
 import {
   workflowEffectId,
-  type RunArtifact,
   type RunChunk,
   type TerminalInteraction,
-  type WorkflowRunArtifact,
+  type WorkflowEffectArtifact,
 } from "../../core/domain/models";
 import { formatDate, pretty } from "../../core/utils/format";
 import { countActiveRuns, isActiveRunStatus } from "../../core/utils/status";
@@ -289,8 +290,8 @@ const app = useAppStore();
 const workflows = useWorkflowsStore();
 const { isLoading: loadingRuns, loadingMessage: loadingRunsMessage } =
   useOperationLoading("Loading workflow runs");
-const artifacts = ref<RunArtifact[]>([]);
-const runArtifacts = ref<WorkflowRunArtifact[]>([]);
+const artifacts = ref<WorkflowEffectArtifact[]>([]);
+const runArtifacts = ref<WorkflowEffectArtifact[]>([]);
 const logChunks = ref<RunChunk[]>([]);
 const terminalInteraction = ref<TerminalInteraction | null>(null);
 const lastLogChunkAt = ref(0);
@@ -459,8 +460,8 @@ watch(
     const id = workflows.selectedWorkflowTimelineEntryId;
     const [nextArtifacts, nextChunks, nextInteraction] = id
       ? await Promise.all([
-          workflowRunExtrasService.fetchNodeRunArtifacts(id),
-          workflowRunExtrasService.fetchNodeRunChunks(id),
+          workflowRunExtrasService.fetchEffectArtifacts(id),
+          workflowRunExtrasService.fetchEffectChunks(id),
           workflowRunExtrasService.fetchTerminalInteraction(id),
         ])
       : [[], [], null];

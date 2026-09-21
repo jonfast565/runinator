@@ -43,7 +43,7 @@ describe("buildSimPreview", () => {
     expect(preview.rows[2].branch).toBeNull();
     expect(preview.reachedCount).toBe(3);
     expect(preview.error).toBeNull();
-    expect(preview.outputJson).toContain("\"ok\": true");
+    expect(preview.outputJson).toContain('"ok": true');
   });
 
   it("marks a stuck walk as bad and surfaces the error, and reports null output", () => {

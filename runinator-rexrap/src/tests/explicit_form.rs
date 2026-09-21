@@ -71,8 +71,7 @@ fn terse_decompile_preserves_authored_control_block_id() {
     );
     let second = compile_str(&rexrap, &default_test_options()).expect("recompile");
     assert_eq!(
-        runinator_workflows::normalize_definition(first.definition),
-        runinator_workflows::normalize_definition(second.definition),
+        first.definition, second.definition,
         "control id round trip diverged:\n{rexrap}"
     );
 }
@@ -147,10 +146,7 @@ fn explicit_and_implicit_caps_are_equivalent() {
         }
     "#,
     );
-    assert_eq!(
-        runinator_workflows::normalize_definition(explicit.definition),
-        runinator_workflows::normalize_definition(implicit.definition),
-    );
+    assert_eq!(explicit.definition, implicit.definition,);
 }
 #[test]
 fn explicit_start_and_next_arrows_parse_and_match_implicit() {
@@ -189,10 +185,7 @@ fn explicit_start_and_next_arrows_parse_and_match_implicit() {
         }
     "#,
     );
-    assert_eq!(
-        runinator_workflows::normalize_definition(explicit.definition),
-        runinator_workflows::normalize_definition(implicit.definition),
-    );
+    assert_eq!(explicit.definition, implicit.definition,);
 }
 #[test]
 fn explicit_start_target_must_resolve() {

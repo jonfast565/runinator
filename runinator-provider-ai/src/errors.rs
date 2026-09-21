@@ -6,20 +6,6 @@ use crate::provider::AiCommandProvider;
 // the runtime error code; the message renders as "AI00N - <summary>: <detail>".
 pub(crate) const INVALID_PARAMS: ErrorDescriptor =
     ErrorDescriptor::new("AI001", "ai_command.invalid_params", "Invalid parameters");
-pub(crate) const CANCELED: ErrorDescriptor =
-    ErrorDescriptor::new("AI002", "ai_command.canceled", "Command canceled");
-pub(crate) const TIMEOUT: ErrorDescriptor =
-    ErrorDescriptor::new("AI003", "ai_command.timeout", "Command timed out");
-pub(crate) const NONZERO_EXIT: ErrorDescriptor = ErrorDescriptor::new(
-    "AI004",
-    "ai_command.nonzero_exit",
-    "Command exited with a non-zero status",
-);
-pub(crate) const INVALID_JSON: ErrorDescriptor = ErrorDescriptor::new(
-    "AI005",
-    "ai_command.invalid_json",
-    "Command output was not valid JSON",
-);
 pub(crate) const CLAUDE_CANCELED: ErrorDescriptor = ErrorDescriptor::new(
     "AI006",
     "ai_command.claude_code.canceled",
@@ -87,10 +73,6 @@ pub(crate) const CLAUDE_SCHEMA: ErrorDescriptor = ErrorDescriptor::new(
 
 pub(crate) const DICTIONARY: &[ErrorDescriptor] = &[
     INVALID_PARAMS,
-    CANCELED,
-    TIMEOUT,
-    NONZERO_EXIT,
-    INVALID_JSON,
     CLAUDE_CANCELED,
     CLAUDE_SPAWN,
     CLAUDE_TIMEOUT,

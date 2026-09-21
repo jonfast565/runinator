@@ -18,7 +18,7 @@ pub struct EnrollToken {
     pub secret: Vec<u8>,
     pub service_url: String,
     pub spki_pin: Option<String>,
-    pub cluster_id: Option<Uuid>,
+    pub cluster_id: Uuid,
 }
 
 impl EnrollToken {
@@ -27,10 +27,10 @@ impl EnrollToken {
         Self {
             token_id: URL_SAFE_NO_PAD.encode(crate::random_secret(TOKEN_ID_BYTES)),
             secret: crate::random_secret(TOKEN_SECRET_BYTES),
-            cluster_id: Some(Uuid::new_v5(
+            cluster_id: Uuid::new_v5(
                 &Uuid::NAMESPACE_URL,
                 service_url.trim_end_matches('/').as_bytes(),
-            )),
+            ),
             service_url,
             spki_pin,
         }
@@ -43,26 +43,22 @@ impl EnrollToken {
             URL_SAFE_NO_PAD.encode(&self.secret),
             URL_SAFE_NO_PAD.encode(self.service_url.as_bytes()),
         ];
-        if let Some(cluster_id) = self.cluster_id {
-            parts.push(
-                self.spki_pin
-                    .as_deref()
-                    .map(|pin| URL_SAFE_NO_PAD.encode(pin.as_bytes()))
-                    .unwrap_or_default(),
-            );
-            let mut binding = Vec::with_capacity(48);
-            binding.extend_from_slice(cluster_id.as_bytes());
-            binding.extend_from_slice(&self.binding_proof(cluster_id));
-            parts.push(URL_SAFE_NO_PAD.encode(binding));
-        } else if let Some(pin) = self.spki_pin.as_deref() {
-            parts.push(URL_SAFE_NO_PAD.encode(pin.as_bytes()));
-        }
+        parts.push(
+            self.spki_pin
+                .as_deref()
+                .map(|pin| URL_SAFE_NO_PAD.encode(pin.as_bytes()))
+                .unwrap_or_default(),
+        );
+        let mut binding = Vec::with_capacity(48);
+        binding.extend_from_slice(self.cluster_id.as_bytes());
+        binding.extend_from_slice(&self.binding_proof(self.cluster_id));
+        parts.push(URL_SAFE_NO_PAD.encode(binding));
         parts.join(".")
     }
 
     pub fn decode(raw: &str) -> Result<Self, String> {
         let parts = raw.split('.').collect::<Vec<_>>();
-        if !matches!(parts.len(), 4..=6) || parts[0] != TOKEN_PREFIX {
+        if parts.len() != 6 || parts[0] != TOKEN_PREFIX {
             return Err("invalid enrollment token".to_string());
         }
         let token_id_bytes = URL_SAFE_NO_PAD
@@ -84,28 +80,31 @@ impl EnrollToken {
             .ok()
             .flatten()
             .and_then(|bytes| String::from_utf8(bytes).ok());
-        let cluster_id = parts.get(5).and_then(|value| {
-            let binding = URL_SAFE_NO_PAD.decode(value).ok()?;
+        let cluster_id = {
+            let binding = URL_SAFE_NO_PAD.decode(parts[5]).ok();
+            let Some(binding) = binding else {
+                return Err("invalid enrollment token".to_string());
+            };
             if binding.len() != 48 {
-                return None;
+                return Err("invalid enrollment token".to_string());
             }
-            let cluster_id = Uuid::from_slice(&binding[..16]).ok()?;
+            let cluster_id = Uuid::from_slice(&binding[..16])
+                .map_err(|_| "invalid enrollment token".to_string())?;
             let token = Self {
                 token_id: parts[1].to_string(),
                 secret: secret.clone(),
                 service_url: service_url.clone(),
                 spki_pin: spki_pin.clone(),
-                cluster_id: Some(cluster_id),
+                cluster_id,
             };
-            token
-                .verify_binding(cluster_id, &binding[16..])
-                .then_some(cluster_id)
-        });
+            if !token.verify_binding(cluster_id, &binding[16..]) {
+                return Err("invalid enrollment token".to_string());
+            }
+            cluster_id
+        };
         if token_id_bytes.len() != TOKEN_ID_BYTES
             || secret.len() != TOKEN_SECRET_BYTES
             || service_url.is_empty()
-            || (parts.len() == 5 && spki_pin.is_none())
-            || (parts.len() == 6 && cluster_id.is_none())
         {
             return Err("invalid enrollment token".to_string());
         }

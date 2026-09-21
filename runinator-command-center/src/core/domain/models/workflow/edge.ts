@@ -1,7 +1,4 @@
-import type {
-  WorkflowConnectionHandle,
-  WorkflowDirectTransitionKey,
-} from "./transitions";
+import type { WorkflowConnectionHandle, WorkflowDirectTransitionKey } from "./transitions";
 import type { WorkflowValidationSeverity } from "./validation";
 
 export type WorkflowEditorEdgeKind = "direct" | "branch" | "control";

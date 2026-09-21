@@ -73,15 +73,6 @@ fn merge_overlay(target: &mut Value, overlay: Value) {
     }
 }
 
-fn deserialize_workflow_type<'de, D>(deserializer: D) -> Result<RuninatorType, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    let value = Value::deserialize(deserializer)?;
-    serde_json::from_value(value.clone().into())
-        .or_else(|_| Ok(RuninatorType::from_json_schema(&value)))
-}
-
 // note: raw json workflow bundles use an explicit client method because the server requires
 // a risk-acknowledgment header before accepting them.
 

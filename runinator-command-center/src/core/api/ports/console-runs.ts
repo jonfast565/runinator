@@ -6,7 +6,7 @@ export type ConsoleRunsApi = Pick<
   | "cancelWorkflowRun"
   | "fetchWorkflowEffectOutput"
   | "fetchWorkflowRun"
-  | "fetchWorkflowRunArtifacts"
+  | "fetchWorkflowRunEffectArtifacts"
   | "fetchWorkflowRuns"
   | "pauseWorkflowRun"
   | "renameWorkflowRun"

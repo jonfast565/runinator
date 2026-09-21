@@ -43,11 +43,9 @@ REXRAP `returns T` now writes `WorkflowDefinition.output_type`. Omitting `return
 their published output type to REXRAP subflow checking. Definitions, compiled packs, exports,
 revisions, and revision restores carry both input and output contracts.
 
-Legacy JSON without `output_type`, and legacy database rows whose `output_schema` is null, recover
-the old declaration from `definition.metadata.rexrap.output_type`. Otherwise they use `Any`.
-An explicit `Any` is authoritative. Historical revision digests and pins are not rewritten; newly
-published revisions use an output-aware, domain-separated SHA-256 digest with the existing
-`sha256:` wire prefix.
+Every definition and revision carries its explicit `output_type`. `Any` is authoritative when the
+author intentionally publishes an unknown return shape. Revision digests use the output-aware,
+domain-separated SHA-256 format.
 
 Compatibility is structural and conservative:
 

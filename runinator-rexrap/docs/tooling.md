@@ -13,9 +13,8 @@ runinatorctl rexrap decompile workflow.json -o workflow.rrx
 runinatorctl rexrap decompile workflow.json --explicit
 ```
 
-`check` reports parser and semantic diagnostics with source spans. RexRap commands default to
-strict typing. `--typing permissive` exists for investigating legacy definitions; pack imports stay
-strict.
+`check` reports parser and semantic diagnostics with source spans. RexRap commands and pack imports
+use strict typing.
 
 `decompile --explicit` emits inferred entry edges, sequential transitions, generated defaults, and
 other normally implicit graph structure. Compile → decompile → compile and formatter idempotence

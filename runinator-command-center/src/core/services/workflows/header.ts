@@ -163,7 +163,9 @@ export function createWorkflowHeaderService(host: WorkflowServiceHost, editor: W
     editor.removeWorkflowNodes(regionNodeIds);
     populateWorkflowHeader();
 
-    host.ctx.setStatus(`Deleted interrupt handler and ${String(regionNodeIds.length)} region node(s)`);
+    host.ctx.setStatus(
+      `Deleted interrupt handler and ${String(regionNodeIds.length)} region node(s)`,
+    );
   }
 
   // -- watches ---------------------------------------------------------------------------------
@@ -278,7 +280,10 @@ export function createWorkflowHeaderService(host: WorkflowServiceHost, editor: W
       return false;
     }
 
-    if (source !== "timer" && host.state.headerDraft.interrupts.some((entry) => entry.source === source)) {
+    if (
+      source !== "timer" &&
+      host.state.headerDraft.interrupts.some((entry) => entry.source === source)
+    ) {
       host.ctx.setError(`Source '${source}' already has a handler; one handler per source`);
       return false;
     }

@@ -11,7 +11,7 @@ export interface InterruptDeclaration {
   intervalSeconds?: number;
 }
 
-/** what a node run belongs to, when it belongs to a handler region rather than the main flow. */
+/** what a timeline entry belongs to when it is in a handler region rather than the main flow. */
 export interface InterruptOrigin {
   source: string;
   handler: string;
@@ -105,7 +105,9 @@ export interface RegionWalk {
 }
 
 /** index a definition's nodes by id, skipping entries without a string id. */
-export function nodesById(definition: WorkflowDefinition | null | undefined): Map<string, JsonRecord> {
+export function nodesById(
+  definition: WorkflowDefinition | null | undefined,
+): Map<string, JsonRecord> {
   const byId = new Map<string, JsonRecord>();
 
   for (const entry of asArray(definition?.definition.nodes)) {

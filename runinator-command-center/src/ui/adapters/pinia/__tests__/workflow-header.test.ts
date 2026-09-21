@@ -45,7 +45,7 @@ function workflow(): WorkflowDefinition {
 }
 
 function draftMetadata(): JsonRecord {
-  return (useWorkflowsStore().workflowDraft.definition).metadata as JsonRecord;
+  return useWorkflowsStore().workflowDraft.definition.metadata as JsonRecord;
 }
 
 /** one node out of the draft graph, for assertions about what the scaffold actually wrote. */
@@ -98,7 +98,7 @@ describe("workflow header draft", () => {
     workflows.setHeaderConcurrency({ maxConcurrentRuns: 5, onConflict: "skip" });
 
     expect(draftMetadata().concurrency).toEqual({ max_concurrent_runs: 5, on_conflict: "skip" });
-    expect(workflows.workflowJson).toContain("\"max_concurrent_runs\": 5");
+    expect(workflows.workflowJson).toContain('"max_concurrent_runs": 5');
     expect(workflows.isDirty).toBe(true);
   });
 
@@ -230,7 +230,9 @@ describe("scaffoldInterruptHandler", () => {
     const workflows = useWorkflowsStore();
     await workflows.selectWorkflow(workflow());
 
-    const edge = workflows.graphEdges.find((item) => item.source === "work" && item.target === "end");
+    const edge = workflows.graphEdges.find(
+      (item) => item.source === "work" && item.target === "end",
+    );
     const before = new Map(workflows.graphNodes.map((node) => [node.id, node.position]));
 
     expect(edge).toBeDefined();
@@ -324,7 +326,6 @@ describe("scaffoldInterruptHandler", () => {
     expect(ids).not.toEqual(expect.arrayContaining(["on_wake", "resume_wake"]));
     expect(interruptDeclarations(workflows.workflowDraft)).toEqual([]);
   });
-
 });
 
 describe("the interrupts panel", () => {

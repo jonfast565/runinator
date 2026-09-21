@@ -2,10 +2,9 @@ import { defaultApi, type WorkflowRunExtrasApi } from "../api/ports/workflow-run
 
 import type {
   JsonValue,
-  RunArtifact,
   TerminalInteraction,
+  WorkflowEffectArtifact,
   WorkflowEffectOutputEvent,
-  WorkflowRunArtifact,
 } from "../domain/models";
 import type { AppService } from "./app";
 
@@ -14,7 +13,7 @@ export function createWorkflowRunExtrasService(
   api: WorkflowRunExtrasApi = defaultApi,
 ) {
   return {
-    fetchNodeRunArtifacts(effectId: string) {
+    fetchEffectArtifacts(effectId: string) {
       return app
         .runOperation("Loading workflow effect artifacts", async () =>
           (await api.fetchWorkflowEffectOutput(effectId))
@@ -23,21 +22,21 @@ export function createWorkflowRunExtrasService(
               const artifact = event.output.type === "artifact" ? event.output.artifact : {};
               return {
                 ...(artifact as Record<string, unknown>),
-                id: event.event_id,
-                run_id: event.workflow_run_id,
-                workflow_node_run_id: null,
+                event_id: event.event_id,
+                effect_id: event.effect_id,
+                workflow_run_id: event.workflow_run_id,
                 created_at: new Date(event.created_at * 1000).toISOString(),
-              } as RunArtifact;
+              } as WorkflowEffectArtifact;
             }),
         )
-        .catch(() => [] as RunArtifact[]);
+        .catch(() => [] as WorkflowEffectArtifact[]);
     },
     fetchRunArtifacts(runId: string) {
       return app
-        .runOperation("Loading run artifacts", () => api.fetchWorkflowRunArtifacts(runId))
-        .catch(() => [] as WorkflowRunArtifact[]);
+        .runOperation("Loading run artifacts", () => api.fetchWorkflowRunEffectArtifacts(runId))
+        .catch(() => [] as WorkflowEffectArtifact[]);
     },
-    fetchNodeRunChunks(effectId: string) {
+    fetchEffectChunks(effectId: string) {
       return app.runOperation("Loading workflow effect log", async () =>
         (await api.fetchWorkflowEffectOutput(effectId))
           .filter(
@@ -48,8 +47,6 @@ export function createWorkflowRunExtrasService(
             id: event.event_id,
             effect_id: event.effect_id,
             continuation_id: event.continuation_id,
-            run_id: event.workflow_run_id,
-            workflow_node_run_id: null,
             stream: event.output.type === "chunk" ? event.output.stream : "log",
             content: event.output.type === "chunk" ? event.output.content : "",
             attempt: event.attempt,

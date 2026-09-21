@@ -12,7 +12,7 @@ use runinator_comm::{ConsumerProfile, EffectResult, EffectResultKind};
 use runinator_models::{
     errors::{SendableError, error_code_or_unknown},
     orchestration::{IdempotencyClaim, IdempotentActionResult},
-    runs::{NewRunArtifact, ProviderTerminalControl, RunStatus},
+    runs::{EffectArtifact, ProviderTerminalControl, RunStatus},
     value::Value,
     workflow_vm::{WorkflowEffectRequest, WorkflowEffectStatus},
     workflows::{WorkflowAction, WorkflowObject},

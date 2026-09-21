@@ -212,7 +212,11 @@ const numberModelValue = computed(() =>
 );
 
 const subflowTargetId = computed(() => {
-  if (!props.modelValue || typeof props.modelValue !== "object" || Array.isArray(props.modelValue)) {
+  if (
+    !props.modelValue ||
+    typeof props.modelValue !== "object" ||
+    Array.isArray(props.modelValue)
+  ) {
     return "";
   }
   const id = (props.modelValue as Record<string, unknown>).id;

@@ -828,7 +828,7 @@ fn workflow_bundle_uses_importer_shape() {
                 "name": "dev workflow",
                 "version": "1.0.0",
                 "enabled": true,
-                "input_type": {},
+                "input_type": { "type": "struct", "fields": {} },
                 "definition": {}
             }
         ],

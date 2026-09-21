@@ -11,9 +11,9 @@ describe("REXRAP expression conversion", () => {
     expect(expressionJsonToRexRap({ $ref: { node: "create_ticket", output: ["id"] } })).toBe(
       "create_ticket.id",
     );
-    expect(expressionJsonToRexRap({ $concat: ["ticket ", { $ref: { params: ["ticket_id"] } }] })).toBe(
-      '"ticket " ++ params.ticket_id',
-    );
+    expect(
+      expressionJsonToRexRap({ $concat: ["ticket ", { $ref: { params: ["ticket_id"] } }] }),
+    ).toBe('"ticket " ++ params.ticket_id');
     expect(expressionJsonToRexRap({ $coalesce: [{ $ref: { prev: ["name"] } }, "unknown"] })).toBe(
       'prev.name ?? "unknown"',
     );

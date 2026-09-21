@@ -7,7 +7,9 @@
       </div>
       <span v-if="error" class="text-danger-fg">{{ error }}</span>
       <span v-else class="text-fg-inverse-faint">
-        {{ active ? "Click the terminal and type; Ctrl+C is sent to the process." : "Session ended." }}
+        {{
+          active ? "Click the terminal and type; Ctrl+C is sent to the process." : "Session ended."
+        }}
       </span>
     </div>
     <div v-if="interaction" class="workflow-terminal-prompt" role="status">

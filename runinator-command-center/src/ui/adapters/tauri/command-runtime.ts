@@ -1,5 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import { invokeViaHttp, apiBaseUrl, wsBaseUrl, setHttpAuthToken } from "../../../core/api/httpRuntime";
+import {
+  invokeViaHttp,
+  apiBaseUrl,
+  wsBaseUrl,
+  setHttpAuthToken,
+} from "../../../core/api/httpRuntime";
 import { isTauriRuntime as detectTauri } from "./runtime";
 import type { CommandRuntime } from "../../../core/api/runtime";
 

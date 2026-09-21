@@ -21,7 +21,6 @@ import {
   createWorkflowNode,
   directTransitionKeys,
   isSameConnectionPointLoop,
-  normalizeWorkflowDefinition,
   parameterSemanticKey,
   removeWorkflowEdge,
   removeWorkflowEdgeHandles,
@@ -868,10 +867,6 @@ export function createWorkflowEditorService(
 
     host.state.workflowDraft.definition = parsed;
     refreshHeaderDraft();
-    Object.assign(
-      host.state.workflowDraft,
-      normalizeWorkflowDefinition(cloneJson(host.state.workflowDraft)),
-    );
     setWorkflowJsonSilently(pretty(host.state.workflowDraft.definition));
     host.state.isDirty = true;
     scheduleWorkflowRexRapRefresh();
@@ -881,10 +876,6 @@ export function createWorkflowEditorService(
   function syncWorkflowDraftToJson() {
     // a graph edit is now the source of truth, so save should serialize the draft, not recompile rexrap.
     host.state.workflowEditorMode = "graph";
-    Object.assign(
-      host.state.workflowDraft,
-      normalizeWorkflowDefinition(cloneJson(host.state.workflowDraft)),
-    );
     setWorkflowJsonSilently(pretty(host.state.workflowDraft.definition));
     host.state.isDirty = true;
     scheduleWorkflowRexRapRefresh();
@@ -921,10 +912,6 @@ export function createWorkflowEditorService(
     }
 
     refreshHeaderDraft();
-    Object.assign(
-      host.state.workflowDraft,
-      normalizeWorkflowDefinition(cloneJson(host.state.workflowDraft)),
-    );
     setWorkflowJsonSilently(pretty(host.state.workflowDraft.definition));
     host.state.isDirty = true;
     return true;

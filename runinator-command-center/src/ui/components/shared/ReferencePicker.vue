@@ -76,4 +76,3 @@ const filteredGroups = computed<ReferenceGroup[]>(() => {
     .filter((group) => group.references.length > 0);
 });
 </script>
-

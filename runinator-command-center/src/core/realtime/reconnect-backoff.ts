@@ -30,7 +30,10 @@ export class ReconnectBackoff {
   // next delay to wait before reconnecting; grows with repeated failures and
   // is jittered so concurrent clients don't retry in lockstep.
   next(): number {
-    const rawMs = Math.min(Math.max(this.initialMs * this.factor ** this.attempt, this.initialMs), this.maxMs);
+    const rawMs = Math.min(
+      Math.max(this.initialMs * this.factor ** this.attempt, this.initialMs),
+      this.maxMs,
+    );
     this.attempt += 1;
 
     // full jitter within [initialMs/2, rawMs], so retries spread out immediately

@@ -18,9 +18,7 @@ export function workflowNodeKind(value: unknown): WorkflowNodeKind {
     : "action";
 }
 
-export function workflowNodeActionConfig(
-  node: JsonRecord,
-): { provider: string; action: string } {
+export function workflowNodeActionConfig(node: JsonRecord): { provider: string; action: string } {
   const action = isJsonRecord(node.action) ? node.action : {};
   return {
     provider: displayValue(action.provider),
@@ -138,9 +136,15 @@ export function nodeSummary(node: JsonRecord, subflowNames?: Map<string, string>
     return subflowNames?.get(subflowId) ?? `Workflow ${subflowId || "-"}`;
   }
 
-  if (kind === "start") {return "Start";}
-  if (kind === "end") {return "Success";}
-  if (kind === "fail") {return "Workflow failure";}
+  if (kind === "start") {
+    return "Start";
+  }
+  if (kind === "end") {
+    return "Success";
+  }
+  if (kind === "fail") {
+    return "Workflow failure";
+  }
 
   if (kind === "interrupt") {
     return "Handler entry";
@@ -161,9 +165,7 @@ export function approvalPrompt(node: JsonRecord, state?: JsonRecord): string | u
 
   return (
     describeValue(
-      state?.prompt ??
-        asJsonRecord(state?.approval).prompt ??
-        asJsonRecord(node.parameters).prompt,
+      state?.prompt ?? asJsonRecord(state?.approval).prompt ?? asJsonRecord(node.parameters).prompt,
     ) || "Approval required"
   );
 }

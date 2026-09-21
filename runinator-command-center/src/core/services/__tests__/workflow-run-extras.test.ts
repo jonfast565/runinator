@@ -28,9 +28,7 @@ function interaction(
 
 describe("activeTerminalInteraction", () => {
   it("returns the latest required prompt until matching acceptance", () => {
-    expect(activeTerminalInteraction([interaction(0, 1, "input_required")])?.prompt).toBe(
-      "Code",
-    );
+    expect(activeTerminalInteraction([interaction(0, 1, "input_required")])?.prompt).toBe("Code");
     expect(
       activeTerminalInteraction([
         interaction(0, 1, "input_required"),

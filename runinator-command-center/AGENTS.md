@@ -10,10 +10,10 @@ standalone `runinator-desktop-agent`.
 
 The frontend has a framework-agnostic core and a Vue presentation layer:
 
-| Layer | Path | Rule |
-| --- | --- | --- |
-| Core | `src/core/` | No Vue, Pinia, Vue Flow, CodeMirror, Tauri, or `src/ui/` imports. |
-| UI | `src/ui/` | Views, components, composables, and framework/platform adapters. |
+| Layer | Path        | Rule                                                              |
+| ----- | ----------- | ----------------------------------------------------------------- |
+| Core  | `src/core/` | No Vue, Pinia, Vue Flow, CodeMirror, Tauri, or `src/ui/` imports. |
+| UI    | `src/ui/`   | Views, components, composables, and framework/platform adapters.  |
 
 Business logic belongs in `src/core/services/` or pure `src/core/utils/`; Pinia adapters remain thin.
 Graph transforms live in `src/core/workflow/`, Vue Flow rendering in `src/ui/adapters/vue-flow/`, browser

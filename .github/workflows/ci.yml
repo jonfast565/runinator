@@ -99,6 +99,9 @@ jobs:
       - name: Check Rust type layout
         run: python3 scripts/check-rust-type-layout.py
 
+      - name: Check removed compatibility identifiers
+        run: python3 scripts/check-removed-compatibility.py
+
       - name: Run workspace tests
         run: cargo test --workspace
 

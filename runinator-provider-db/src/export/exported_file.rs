@@ -22,8 +22,8 @@ impl ExportedFile {
         })
     }
 
-    pub fn to_artifact(&self) -> NewRunArtifact {
-        NewRunArtifact {
+    pub fn to_artifact(&self) -> EffectArtifact {
+        EffectArtifact {
             name: self
                 .path
                 .file_name()

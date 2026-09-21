@@ -11,9 +11,7 @@ const source = {
 describe("function package manifests", () => {
   it("requires and preserves a dotted namespace", () => {
     const manifest = parseManifest(JSON.stringify(source));
-    expect(publishRequest(manifest, "sha256:abc").package.namespace).toBe(
-      "runinator.examples",
-    );
+    expect(publishRequest(manifest, "sha256:abc").package.namespace).toBe("runinator.examples");
   });
 
   it("rejects the pre-namespace manifest shape", () => {

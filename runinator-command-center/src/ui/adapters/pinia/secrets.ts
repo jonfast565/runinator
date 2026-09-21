@@ -1,10 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, reactive } from "vue";
 import type { CredentialSummary, SettingKind } from "../../../core/domain/models";
-import {
-  blankSecretDraft,
-  type SecretDraft,
-} from "../../../core/services/secrets";
+import { blankSecretDraft, type SecretDraft } from "../../../core/services/secrets";
 import { appService, secretsService } from "../../../core/services";
 import { secretKey } from "../../../core/utils/secrets";
 import { mirrorServiceState } from "./sync";
@@ -46,7 +43,9 @@ export const useSecretsStore = defineStore("secrets", () => {
     configSchemas: computed(() => state.value.configSchemas),
     selectedSecretKey: computed({
       get: () => state.value.selectedSecretKey,
-      set: (key) => { secretsService.setSelectedSecretKey(key); },
+      set: (key) => {
+        secretsService.setSelectedSecretKey(key);
+      },
     }),
     draft,
     selectedSecret: computed(() => secretsService.selectedSecret()),
@@ -86,8 +85,9 @@ export const useSecretsStore = defineStore("secrets", () => {
       secretsService.clearSelection();
       Object.assign(draft, blankDraft(kind));
     },
-    moveSecretSelection: (delta: number) =>
-      { secretsService.moveSecretSelection(delta, appService.normalizedSearch); },
+    moveSecretSelection: (delta: number) => {
+      secretsService.moveSecretSelection(delta, appService.normalizedSearch);
+    },
     secretsForScopes: (credentialScopes: string[]) =>
       secretsService.secretsForScopes(credentialScopes),
   };

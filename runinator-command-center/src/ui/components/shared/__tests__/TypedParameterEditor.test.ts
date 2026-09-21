@@ -183,11 +183,7 @@ function stringParameter(name: string, label: string): ActionParameterMetadata {
   };
 }
 
-function enumParameter(
-  name: string,
-  label: string,
-  values: string[],
-): ActionParameterMetadata {
+function enumParameter(name: string, label: string, values: string[]): ActionParameterMetadata {
   return {
     name,
     label,

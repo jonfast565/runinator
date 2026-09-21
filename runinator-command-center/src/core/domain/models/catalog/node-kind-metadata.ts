@@ -6,12 +6,7 @@ import type { WorkflowNodeKind } from "../workflow/node-kind";
 // `LocationBase`: node kinds do not all store inputs under `parameters` (wait -> node.wait, loop ->
 // node.max_iterations, action -> node.action, condition -> node.transitions, ...).
 export type NodeFieldLocationBase =
-  | "parameters"
-  | "wait"
-  | "condition"
-  | "action"
-  | "transitions"
-  | "top_level";
+  "parameters" | "wait" | "condition" | "action" | "transitions" | "top_level";
 
 export interface FieldLocation {
   base: NodeFieldLocationBase;

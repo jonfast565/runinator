@@ -1,9 +1,9 @@
 import type { JsonRecord } from "../../json";
 
-export interface RunArtifact {
-  id: string;
-  run_id: string;
-  workflow_node_run_id?: string | null;
+export interface WorkflowEffectArtifact {
+  event_id: string;
+  effect_id: string;
+  workflow_run_id: string;
   name: string;
   mime_type: string;
   size_bytes: number;

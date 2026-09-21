@@ -27,7 +27,7 @@ export function useKeyboardShortcuts() {
     }
 
     if (event.key === "F10") {
-        event.preventDefault();
+      event.preventDefault();
 
       void workflows.stepSelectedWorkflowRun();
 

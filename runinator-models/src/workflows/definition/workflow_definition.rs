@@ -24,7 +24,6 @@ pub struct WorkflowDefinition {
     #[serde(default)]
     pub enabled: bool,
     #[serde(default)]
-    #[serde(deserialize_with = "deserialize_workflow_type")]
     pub input_type: RuninatorType,
     /// Published return contract; omitted declarations remain unknown (`Any`).
     #[serde(default)]

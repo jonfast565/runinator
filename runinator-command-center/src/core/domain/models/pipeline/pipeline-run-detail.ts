@@ -27,7 +27,10 @@ export interface PipelineMemberAttempt {
   finished_at: string | null;
 }
 
-export interface PipelineRunEdgeState { link_id: string; state: string }
+export interface PipelineRunEdgeState {
+  link_id: string;
+  state: string;
+}
 export interface PipelineRunJoinState {
   target: string;
   mode: "all" | "any" | "first_success";

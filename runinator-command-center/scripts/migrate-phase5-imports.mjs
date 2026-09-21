@@ -50,14 +50,38 @@ const CODEMIRROR_UTILS = [
 function prefixReplacements(prefix, targetPrefix) {
   const rules = [];
 
-  rules.push([new RegExp(`(from ["'])${prefix}stores/`, "g"), `$1${targetPrefix}ui/adapters/pinia/`]);
-  rules.push([new RegExp(`(from ["'])${prefix}types/models`, "g"), `$1${targetPrefix}core/domain/models`]);
-  rules.push([new RegExp(`(from ["'])${prefix}types/app`, "g"), `$1${targetPrefix}core/navigation/app`]);
-  rules.push([new RegExp(`(from ["'])${prefix}types/json`, "g"), `$1${targetPrefix}core/domain/json`]);
-  rules.push([new RegExp(`(from ["'])${prefix}types/icons`, "g"), `$1${targetPrefix}core/domain/icons`]);
-  rules.push([new RegExp(`(from ["'])${prefix}api/httpRuntime`, "g"), `$1${targetPrefix}core/api/httpRuntime`]);
-  rules.push([new RegExp(`(from ["'])${prefix}api/tauriRuntime`, "g"), `$1${targetPrefix}ui/adapters/tauri/runtime`]);
-  rules.push([new RegExp(`(from ["'])${prefix}utils/workflows`, "g"), `$1${targetPrefix}core/workflow`]);
+  rules.push([
+    new RegExp(`(from ["'])${prefix}stores/`, "g"),
+    `$1${targetPrefix}ui/adapters/pinia/`,
+  ]);
+  rules.push([
+    new RegExp(`(from ["'])${prefix}types/models`, "g"),
+    `$1${targetPrefix}core/domain/models`,
+  ]);
+  rules.push([
+    new RegExp(`(from ["'])${prefix}types/app`, "g"),
+    `$1${targetPrefix}core/navigation/app`,
+  ]);
+  rules.push([
+    new RegExp(`(from ["'])${prefix}types/json`, "g"),
+    `$1${targetPrefix}core/domain/json`,
+  ]);
+  rules.push([
+    new RegExp(`(from ["'])${prefix}types/icons`, "g"),
+    `$1${targetPrefix}core/domain/icons`,
+  ]);
+  rules.push([
+    new RegExp(`(from ["'])${prefix}api/httpRuntime`, "g"),
+    `$1${targetPrefix}core/api/httpRuntime`,
+  ]);
+  rules.push([
+    new RegExp(`(from ["'])${prefix}api/tauriRuntime`, "g"),
+    `$1${targetPrefix}ui/adapters/tauri/runtime`,
+  ]);
+  rules.push([
+    new RegExp(`(from ["'])${prefix}utils/workflows`, "g"),
+    `$1${targetPrefix}core/workflow`,
+  ]);
 
   for (const util of CORE_UTILS) {
     rules.push([

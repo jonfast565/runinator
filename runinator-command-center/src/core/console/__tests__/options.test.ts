@@ -1,7 +1,14 @@
 // covers how flags are pulled off a command line and read back.
 
 import { describe, expect, it } from "vitest";
-import { ConsoleParseError, flag, flagList, keyValueFlags, numberFlag, requiredArg } from "../options";
+import {
+  ConsoleParseError,
+  flag,
+  flagList,
+  keyValueFlags,
+  numberFlag,
+  requiredArg,
+} from "../options";
 
 describe("reading flags", () => {
   it("parses KEY=VALUE pairs, json where it parses", () => {

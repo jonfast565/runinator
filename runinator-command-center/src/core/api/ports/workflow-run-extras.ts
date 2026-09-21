@@ -5,6 +5,6 @@ export type WorkflowRunExtrasApi = Pick<
   typeof Api,
   | "deliverSignal"
   | "fetchWorkflowEffectOutput"
-  | "fetchWorkflowRunArtifacts"
+  | "fetchWorkflowRunEffectArtifacts"
   | "settleWorkflowEffect"
 >;

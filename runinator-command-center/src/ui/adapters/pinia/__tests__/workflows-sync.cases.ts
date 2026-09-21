@@ -4,7 +4,12 @@ import { compileRexRap, decompileToRexRap } from "../../../../core/api/commandCe
 import { catalogMetadataService } from "../../../../core/services";
 import { setWorkflowCatalogs } from "../../../../core/workflow/catalog-registry";
 import { testNodeKindCatalog } from "../../../../core/workflow/__tests__/catalog-fixtures";
-import { WORKFLOW_ID, workflowDefinition, flushWorkflowSync, graphCentroid } from "./workflows-fixtures";
+import {
+  WORKFLOW_ID,
+  workflowDefinition,
+  flushWorkflowSync,
+  graphCentroid,
+} from "./workflows-fixtures";
 
 export function registerWorkflowSyncTests() {
   it("syncs json edits into the draft and rexrap view", async () => {
@@ -205,4 +210,5 @@ export function registerWorkflowSyncTests() {
     expect(workflows.workflowNodeKinds).toEqual(
       testNodeKindCatalog.filter((entry) => entry.addable).map((entry) => entry.kind),
     );
-  });}
+  });
+}

@@ -3,5 +3,5 @@ use super::*;
 
 pub struct DynamoDumpResult {
     pub rows: usize,
-    pub artifact: NewRunArtifact,
+    pub artifact: EffectArtifact,
 }

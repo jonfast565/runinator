@@ -9,7 +9,7 @@ COMMAND="${1:-start}"
 WORKFLOWS_FILE="${RUNINATOR_WORKFLOWS_FILE:-$ROOT_DIR/packs/hello-world}"
 SMOKE_WORKFLOWS_FILE="${RUNINATOR_SMOKE_WORKFLOWS_FILE:-$ROOT_DIR/packs/hello-world}"
 SMOKE_WORKFLOW="${RUNINATOR_SMOKE_WORKFLOW:-Hello World Test}"
-LOG_PROCESS=""
+LOG_COMPONENT=""
 LOG_LINES="${RUNINATOR_LOG_LINES:-80}"
 API_BASE_URL="${RUNINATOR_API_BASE_URL:-http://127.0.0.1:8080/}"
 LOCAL_SERVICE_API_KEY_DEFAULT="${RUNINATOR_LOCAL_SERVICE_API_KEY:-localdev.runinator-local-dev-service-key}"
@@ -35,8 +35,8 @@ while [[ $# -gt 0 ]]; do
       SMOKE_WORKFLOW="${2:?--smoke-workflow requires a value}"
       shift 2
       ;;
-    --process)
-      LOG_PROCESS="${2:?--process requires a value}"
+    --component)
+      LOG_COMPONENT="${2:?--component requires a value}"
       shift 2
       ;;
     --lines)
@@ -54,7 +54,7 @@ while [[ $# -gt 0 ]]; do
         continue
       fi
       echo "unknown option: $1" >&2
-      echo "usage: bash scripts/run-local.sh [COMMAND] [--topology standalone|supervisor] [--workflows-file PATH] [--process NAME] [--lines N]" >&2
+      echo "usage: bash scripts/run-local.sh [COMMAND] [--topology standalone|supervisor] [--workflows-file PATH] [--component NAME] [--lines N]" >&2
       exit 2
       ;;
   esac
@@ -198,8 +198,12 @@ smoke_sync() {
 show_logs() {
   local watch_flag="${1:-}"
   local args=(logs --lines "$LOG_LINES")
-  if [[ -n "$LOG_PROCESS" ]]; then
-    args+=(--process "$LOG_PROCESS")
+  if [[ -n "$LOG_COMPONENT" ]]; then
+    if [[ "$TOPOLOGY" == "supervisor" ]]; then
+      args+=(--process "$LOG_COMPONENT")
+    else
+      args+=(--component "$LOG_COMPONENT")
+    fi
   fi
   if [[ "$watch_flag" == "watch" ]]; then
     args+=(--watch)
@@ -221,7 +225,7 @@ Useful commands:
   bash scripts/run-local.sh status
   bash scripts/run-local.sh watch
   bash scripts/run-local.sh logs
-  bash scripts/run-local.sh logs --process web-service
+  bash scripts/run-local.sh logs --component web-service
   bash scripts/run-local.sh sync
   bash scripts/run-local.sh dev
   bash scripts/run-local.sh smoke-sync
@@ -306,7 +310,7 @@ MSG
     cargo run "${runtime_args[@]}" status
     ;;
   *)
-    echo "usage: bash scripts/run-local.sh [COMMAND] [--topology standalone|supervisor] [--workflows-file PATH] [--process NAME] [--lines N]" >&2
+    echo "usage: bash scripts/run-local.sh [COMMAND] [--topology standalone|supervisor] [--workflows-file PATH] [--component NAME] [--lines N]" >&2
     exit 2
     ;;
 esac

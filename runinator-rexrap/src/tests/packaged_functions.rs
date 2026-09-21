@@ -203,8 +203,7 @@ fn round_trips_through_decompile_without_a_catalog() {
     let second = compile_str(&rexrap, &function_options(vec![catalog_entry(3)]))
         .unwrap_or_else(|err| panic!("recompile failed: {err}\n--- decompiled ---\n{rexrap}"));
     assert_eq!(
-        runinator_workflows::normalize_definition(first.definition.clone()),
-        runinator_workflows::normalize_definition(second.definition.clone()),
+        first.definition, second.definition,
         "round trip diverged\n--- decompiled ---\n{rexrap}"
     );
 }

@@ -3,7 +3,7 @@ import { runWorkflowSnapshot } from "../domain/models";
 import { type InterruptOrigin, interruptRegionOrigins } from "./interrupt-regions";
 import { timelineEventCategory } from "./timeline-events";
 
-// statuses that mean a node run has settled; anything else is still in flight and its bar counts up.
+// statuses that mean a timeline entry has settled; anything else is still in flight.
 const TERMINAL = new Set(["succeeded", "failed", "timed_out", "canceled"]);
 
 // a minimum bar width (in axis %) so that instant control nodes still render as a visible tick.
@@ -50,7 +50,7 @@ export interface GanttLayout {
   /** total run wall-clock in ms (axis span). */
   totalMs: number;
   ticks: GanttTick[];
-  /** node run id of the bottleneck, or null when nothing has a measurable duration. */
+  /** timeline entry id of the bottleneck, or null when nothing has a measurable duration. */
   bottleneckId: string | null;
   /** node id (authored id) of the bottleneck, for labelling. */
   bottleneckNodeId: string | null;

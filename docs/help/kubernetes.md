@@ -51,11 +51,7 @@ filesystem, backed by a PVC.
 
 Filesystem-backed buckets use a v2 layout under `objects/`. Each object is one atomic file holding
 the payload and a small metadata footer, so whole and ranged reads never expose storage metadata.
-On first startup after upgrading from the legacy `data/` + `meta/` layout, the blob service blocks
-readiness while it verifies and migrates one object at a time. A committed v2 copy is created before
-its legacy pair is removed, bounding temporary space to the largest object. The migration resumes
-after interruption, but the old binary cannot read objects written in v2; take a PVC snapshot or
-equivalent backup before deploying this format change.
+Pre-0.47 filesystem layouts are unsupported; start with an empty object-store root or a v2 root.
 
 To poke at it with the AWS CLI:
 

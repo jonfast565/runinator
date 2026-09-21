@@ -83,9 +83,7 @@ describe("describeCron", () => {
     expect(describeCron("*/5 * * * *")).toBe("Every 5 minutes (UTC)");
     expect(describeCron("0 * * * *")).toBe("Hourly at :00 (UTC)");
     expect(describeCron("30 2 * * *")).toBe("At 02:30 (UTC)");
-    expect(describeCron("0 9 * * 1-5")).toBe(
-      "At 09:00, on Monday through Friday (UTC)",
-    );
+    expect(describeCron("0 9 * * 1-5")).toBe("At 09:00, on Monday through Friday (UTC)");
     expect(describeCron("0 0 1 * *")).toBe("At 00:00, on day 1 of the month (UTC)");
   });
 
@@ -123,9 +121,7 @@ describe("nextCronRuns", () => {
   });
 
   it("honours month and day-of-month restrictions", () => {
-    expect(nextCronRuns("0 0 1 1 *", 1, from).map(formatCronRun)).toEqual([
-      "2027-01-01 00:00 UTC",
-    ]);
+    expect(nextCronRuns("0 0 1 1 *", 1, from).map(formatCronRun)).toEqual(["2027-01-01 00:00 UTC"]);
   });
 
   // vixie semantics: with both day fields restricted, either one matching is enough.

@@ -90,7 +90,9 @@ export const usePermissionsStore = defineStore("permissions", () => {
         permissionsService.clearApiKeySelection(state.value.selectedUserId),
       );
     },
-    clearRevealedApiKey: () => { permissionsService.clearRevealedApiKey(); },
+    clearRevealedApiKey: () => {
+      permissionsService.clearRevealedApiKey();
+    },
     saveApiKeyDraft: () => permissionsService.saveApiKeyDraft({ ...apiKeyDraft }),
     revokeSelectedApiKey: () => permissionsService.revokeSelectedApiKey(),
     rotateSelectedApiKey: () => permissionsService.rotateSelectedApiKey(),
@@ -111,8 +113,9 @@ export const usePermissionsStore = defineStore("permissions", () => {
     addSelectedTeamMember: (userId: string) => permissionsService.addSelectedTeamMember(userId),
     removeSelectedTeamMember: (userId: string) =>
       permissionsService.removeSelectedTeamMember(userId),
-    refreshAccessResources: (resourceType?: import("../../../core/services/permissions").AccessResourceType) =>
-      permissionsService.refreshAccessResources(resourceType),
+    refreshAccessResources: (
+      resourceType?: import("../../../core/services/permissions").AccessResourceType,
+    ) => permissionsService.refreshAccessResources(resourceType),
     selectResource: async (resourceId: string | null) => {
       Object.assign(grantDraft, await permissionsService.selectResource(resourceId));
     },

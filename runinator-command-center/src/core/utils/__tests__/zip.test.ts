@@ -72,6 +72,8 @@ describe("readZipTextEntry", () => {
   });
 
   it("reports nothing for bytes that are not an archive", async () => {
-    expect(await readZipTextEntry(new TextEncoder().encode("not a zip").buffer, () => true)).toBeNull();
+    expect(
+      await readZipTextEntry(new TextEncoder().encode("not a zip").buffer, () => true),
+    ).toBeNull();
   });
 });

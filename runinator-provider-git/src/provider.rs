@@ -9,7 +9,7 @@ use runinator_models::{
         ActionMetadata, ParameterMetadata, ProviderMetadata, ProviderRuntimeMetadata,
         ResultMetadata, RuninatorType,
     },
-    runs::{NewRunArtifact, ProviderExecutionRequest, TaskExecutionResult},
+    runs::{EffectArtifact, ProviderExecutionRequest, TaskExecutionResult},
 };
 use runinator_plugin::provider::{Provider, ProviderEventSink};
 use serde::Serialize;

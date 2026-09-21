@@ -2,7 +2,7 @@
 
 Use this guide to start, operate, and inspect a local Runinator stack. The default topology is the
 single-process `runinator-standalone` modular monolith; the process supervisor remains available as
-an explicit compatibility mode.
+an explicit process-isolation topology.
 
 ## Prerequisites
 
@@ -78,7 +78,7 @@ bash scripts/run-local.sh foreground
 bash scripts/run-local.sh status
 bash scripts/run-local.sh watch
 bash scripts/run-local.sh logs
-bash scripts/run-local.sh logs --process web-service
+bash scripts/run-local.sh logs --component web-service
 bash scripts/run-local.sh logs-watch --lines 40
 bash scripts/run-local.sh observe
 bash scripts/run-local.sh observe-foreground
@@ -209,7 +209,7 @@ daemon changes process context. Use `--ctl-path` or `RUNINATOR_STANDALONE_CTL_PA
 executable discovery is not appropriate. WSL paths under its Linux filesystem and `/mnt` work,
 including spaces; pass `/mnt/c/...` rather than a Windows `C:\\...` drive path.
 
-For process-isolation debugging, select the legacy supervisor explicitly:
+For process-isolation debugging, select the supervisor explicitly:
 
 ```bash
 bash scripts/run-local.sh start --topology supervisor
@@ -342,14 +342,13 @@ Local runtime files are written under `~/.runinator/` by default. When using
 SQLite, this includes the database at `~/.runinator/runinator.db` (which also
 holds config and secrets in the `settings` table, with each value encrypted at rest by
 `RUNINATOR_CREDENTIAL_KEY`), application logs under `~/.runinator/logs/`, and
-standalone state and its combined log under `~/.runinator/standalone/`. The compatibility
-supervisor uses `~/.runinator/supervisor/` instead.
+standalone state and its combined log under `~/.runinator/standalone/`. The supervisor uses
+`~/.runinator/supervisor/` instead.
 `bash scripts/run-local.sh sync` and `dev` re-apply `packs/hello-world` by
 default; use `--workflows-file` or `RUNINATOR_WORKFLOWS_FILE` to target another
 `.rrx` source or pack directory.
-`runinator-standalone logs` tails its combined daemon log and accepts `--component` (or the
-compatibility alias `--process`) to filter lines. In supervisor mode, child process stdout and
-stderr are collected under
+`runinator-standalone logs` tails its combined daemon log and accepts `--component` to filter
+lines. In supervisor mode, child process stdout and stderr are collected under
 `~/.runinator/supervisor/logs/` with one file per process start:
 
 ```text
@@ -412,8 +411,8 @@ controls, runtime dashboards, ANSI log rendering, and terminal capture. Its oper
 Overview, Components, Workflows, Runs, and Logs tabs. It can scale supported groups, launch a
 workflow through guided type-aware fields (with JSON as the advanced input), inspect and control
 runs, review whole-run or selected-step replay plans, and filter retained process logs. Local
-standalone attachment supplements API data from an atomic, versioned `dashboard.json` beside the
-compatible `state.json`; remote views reconnect and retain the last successful display while stale.
+standalone attachment supplements API data from an atomic, versioned `dashboard.json`; remote
+views reconnect and retain the last successful display while stale.
 
 ## Cross-platform Local Run (xtask)
 

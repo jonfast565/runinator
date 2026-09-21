@@ -24,8 +24,8 @@
                 <strong>REXRAP view paused — the graph isn't well-formed yet.</strong>
                 <span>{{ workflows.workflowRexRapError }}</span>
                 <span class="workflow-rexrap-error-hint">
-                  Fix the issues in the Diagnostics panel on the canvas; the REXRAP editor re-enables
-                  automatically once the graph compiles.
+                  Fix the issues in the Diagnostics panel on the canvas; the REXRAP editor
+                  re-enables automatically once the graph compiles.
                 </span>
               </div>
             </div>

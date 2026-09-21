@@ -13,11 +13,7 @@ vi.mock("../../api/commandCenterApi", () => ({
   fetchEnumCatalogs: vi.fn(),
 }));
 
-import {
-  fetchEnumCatalogs,
-  fetchNodeKinds,
-  fetchTriggerKinds,
-} from "../../api/commandCenterApi";
+import { fetchEnumCatalogs, fetchNodeKinds, fetchTriggerKinds } from "../../api/commandCenterApi";
 
 const nodeKinds: WorkflowNodeKindMetadata[] = [
   {

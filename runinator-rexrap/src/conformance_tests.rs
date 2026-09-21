@@ -462,12 +462,8 @@ fn every_node_kind_round_trips_through_rexrap() {
             panic!("{kind:?} failed to recompile\n{err}\n--- decompiled ---\n{rexrap}")
         });
 
-        let normalize = |definition: WorkflowDefinition| {
-            runinator_workflows::normalize_definition(definition.definition)
-        };
         assert_eq!(
-            normalize(first),
-            normalize(second),
+            first.definition, second.definition,
             "{kind:?} round trip diverged\n--- source ---\n{src}\n--- decompiled ---\n{rexrap}"
         );
     }

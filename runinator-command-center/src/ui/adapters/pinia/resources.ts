@@ -16,19 +16,27 @@ export const useResourcesStore = defineStore("resources", () => {
     resources,
     selectedResourceEndpoint: computed({
       get: () => state.value.selectedResourceEndpoint,
-      set: (endpoint: string) => { resourcesService.setSelectedResourceEndpoint(endpoint); },
+      set: (endpoint: string) => {
+        resourcesService.setSelectedResourceEndpoint(endpoint);
+      },
     }),
     resourceRecords: computed({
       get: () => state.value.resourceRecords,
-      set: (records) => { resourcesService.setResourceRecords(records); },
+      set: (records) => {
+        resourcesService.setResourceRecords(records);
+      },
     }),
     selectedResourceRecord: computed({
       get: () => state.value.selectedResourceRecord,
-      set: (record) => { resourcesService.setSelectedResourceRecord(record); },
+      set: (record) => {
+        resourcesService.setSelectedResourceRecord(record);
+      },
     }),
     hideResolved: computed({
       get: () => state.value.hideResolved,
-      set: (value: boolean) => { resourcesService.setHideResolved(value); },
+      set: (value: boolean) => {
+        resourcesService.setHideResolved(value);
+      },
     }),
     canResolveApproval,
     canDeleteSelected,
@@ -36,7 +44,9 @@ export const useResourcesStore = defineStore("resources", () => {
     filteredResourceRecords,
     refreshResources: () => resourcesService.refreshResources(),
     refreshResourcesFor: (endpoint: string) => resourcesService.refreshResourcesFor(endpoint),
-    clearResources: () => { resourcesService.clearResources(); },
+    clearResources: () => {
+      resourcesService.clearResources();
+    },
     handleApprovalAction: (approvalId: string, action: "approve" | "reject") =>
       resourcesService.handleApprovalAction(approvalId, action),
     resolveApproval: (action: "approve" | "reject") => resourcesService.resolveApproval(action),
@@ -48,6 +58,8 @@ export const useResourcesStore = defineStore("resources", () => {
       }),
     recordType: resourcesService.recordType,
     recordSummary: resourcesService.recordSummary,
-    moveResourceSelection: (delta: number) => { resourcesService.moveResourceSelection(delta); },
+    moveResourceSelection: (delta: number) => {
+      resourcesService.moveResourceSelection(delta);
+    },
   };
 });

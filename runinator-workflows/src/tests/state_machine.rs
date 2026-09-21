@@ -1,5 +1,5 @@
-//! whole-workflow behaviour: driving a definition through its states, predicate edge ordering, and
-//! normalizing a legacy definition into the current shape.
+//! whole-workflow behaviour: driving a canonical definition through its states and predicate edge
+//! ordering.
 
 use super::*;
 
@@ -174,42 +174,4 @@ fn predicate_edges_without_priority_keep_declaration_order() {
     )
     .unwrap();
     assert_eq!(next.unwrap(), "first");
-}
-
-#[test]
-fn normalizes_legacy_workflow_with_start_and_end_nodes() {
-    let wf = workflow(runinator_models::json!({
-        "start": "build",
-        "nodes": [
-            { "id": "build", "kind": "action", "action": { "provider": "console", "function": "run", "timeout_seconds": 60, "configuration": {} }, "transitions": {} }
-        ],
-        "ui": {
-            "layout": {
-                "build": { "x": 10, "y": 20 }
-            }
-        }
-    }));
-
-    let normalized = normalize_workflow(&wf);
-    let definition = normalized.definition.as_value();
-    let definition = definition.as_object().unwrap();
-    assert_eq!(definition["start"], "start");
-    assert_eq!(definition["ui"]["layout"]["nodes"]["build"]["x"], 10);
-    let (_, nodes) = validate_workflow(&normalized).expect("normalized workflow is valid");
-    assert!(
-        nodes
-            .iter()
-            .any(|node| node.kind == WorkflowNodeKind::Start)
-    );
-    assert!(nodes.iter().any(|node| node.kind == WorkflowNodeKind::End));
-    assert!(nodes.iter().any(|node| node.kind == WorkflowNodeKind::Fail));
-    let build = nodes.iter().find(|node| node.id == "build").unwrap();
-    assert_eq!(
-        build
-            .transitions
-            .next
-            .as_ref()
-            .map(|target| target.as_str()),
-        Some("end")
-    );
 }

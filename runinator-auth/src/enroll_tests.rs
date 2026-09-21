@@ -34,6 +34,20 @@ fn discovery_binding_authenticates_the_service_metadata() {
 }
 
 #[test]
+fn pre_047_unbound_tokens_are_rejected() {
+    let encoded = EnrollToken::generate("https://runi.example/", None).encode();
+    let parts = encoded.split('.').collect::<Vec<_>>();
+    assert_eq!(
+        EnrollToken::decode(&parts[..4].join(".")).unwrap_err(),
+        "invalid enrollment token"
+    );
+    assert_eq!(
+        EnrollToken::decode(&parts[..5].join(".")).unwrap_err(),
+        "invalid enrollment token"
+    );
+}
+
+#[test]
 fn malformed_tokens_have_one_opaque_error() {
     for raw in ["", "lbx1.a.b.c", "runi1.a.b.c", "runi1.a.b.c.d.e"] {
         assert_eq!(

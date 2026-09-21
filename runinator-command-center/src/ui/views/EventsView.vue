@@ -78,7 +78,7 @@
                 <td class="col-low">{{ String(record.provider ?? "") }}</td>
                 <td class="col-low">{{ String(record.workflow_run_id ?? "") }}</td>
                 <td class="col-low">
-                  {{ String(record.node_id ?? record.workflow_node_run_id ?? "") }}
+                  {{ String(record.node_id ?? "") }}
                 </td>
                 <td>{{ String(record.created_at ?? "") }}</td>
               </tr>

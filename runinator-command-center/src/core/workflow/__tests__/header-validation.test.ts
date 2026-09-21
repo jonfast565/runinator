@@ -44,7 +44,9 @@ describe("interrupt declarations", () => {
   });
 
   it("rejects a source the grammar does not know", () => {
-    const broken = definition({ metadata: { interrupts: [{ on: "webhook", handler: "refresh" }] } });
+    const broken = definition({
+      metadata: { interrupts: [{ on: "webhook", handler: "refresh" }] },
+    });
 
     expect(messages(broken)).toContainEqual(expect.stringContaining("unknown source 'webhook'"));
   });
@@ -132,7 +134,11 @@ describe("interrupt declarations", () => {
     const broken = definition({
       nodes: [
         { id: "start", kind: "start", transitions: { next: { $node: "poll" } } },
-        { id: "poll", kind: "wait", transitions: { next: { $node: "end" }, on_failure: { $node: "handled" } } },
+        {
+          id: "poll",
+          kind: "wait",
+          transitions: { next: { $node: "end" }, on_failure: { $node: "handled" } },
+        },
         { id: "end", kind: "end" },
         { id: "refresh", kind: "audit", transitions: { next: { $node: "handled" } } },
         { id: "handled", kind: "resume" },
@@ -213,7 +219,9 @@ describe("watch guards", () => {
   const watch = (entry: JsonValue) => definition({ metadata: { watches: [entry] } });
 
   it("accepts a renderable condition pointing at a real node", () => {
-    expect(headerIssues(watch({ condition: { value: { $ref: "input.abort" } }, handler: "end" }))).toEqual([]);
+    expect(
+      headerIssues(watch({ condition: { value: { $ref: "input.abort" } }, handler: "end" })),
+    ).toEqual([]);
   });
 
   it("rejects a handler that does not exist", () => {

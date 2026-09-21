@@ -90,7 +90,10 @@ export interface BuildPipelineGraphOptions {
 }
 
 /** does a chained trigger belong to the pipeline currently being rendered? */
-function belongsToPipeline(trigger: WorkflowTrigger, pipelineId: string | null | undefined): boolean {
+function belongsToPipeline(
+  trigger: WorkflowTrigger,
+  pipelineId: string | null | undefined,
+): boolean {
   if (pipelineId == null) {
     return true;
   }
@@ -104,8 +107,7 @@ export function buildPipelineGraph(
   triggersByWorkflowId: Record<string, WorkflowTrigger[]>,
   options: BuildPipelineGraphOptions = {},
 ): PipelineGraph {
-  const memberSet =
-    options.memberIds != null ? new Set(options.memberIds) : null;
+  const memberSet = options.memberIds != null ? new Set(options.memberIds) : null;
   const identified = workflows.filter(
     (wf): wf is WorkflowDefinition & { id: string } =>
       wf.id != null && (memberSet == null || memberSet.has(wf.id)),
