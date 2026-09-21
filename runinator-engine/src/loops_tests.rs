@@ -149,6 +149,39 @@ fn outcome_state_patch_preserves_unrelated_resource_context() {
     );
 }
 
+#[test]
+fn the_first_patch_seeds_resources_on_a_fresh_binding() {
+    // a binding is created with resources as json null, so the first phase to return a patch has
+    // no object to merge into. dropping it left resources null for the whole mission, and every
+    // later patch was dropped with it, so a member reading orchestration.resources saw nothing.
+    let mut resources = Value::Null;
+    merge_orchestration_resources(
+        &mut resources,
+        &runinator_models::json!({ "dev": { "ticket": { "key": "SCORCH-12110" } } }),
+    );
+    assert_eq!(
+        resources,
+        runinator_models::json!({ "dev": { "ticket": { "key": "SCORCH-12110" } } })
+    );
+
+    // the next phase still merges into what the first one left
+    merge_orchestration_resources(
+        &mut resources,
+        &runinator_models::json!({ "dev": { "plan": "written" } }),
+    );
+    assert_eq!(
+        resources,
+        runinator_models::json!({
+            "dev": { "ticket": { "key": "SCORCH-12110" }, "plan": "written" }
+        })
+    );
+
+    // a scalar patch is still ignored rather than seeding anything
+    let mut scalar = Value::Null;
+    merge_orchestration_resources(&mut scalar, &runinator_models::json!("nope"));
+    assert_eq!(scalar, Value::Null);
+}
+
 // two timestamps in the same 300s window must floor to the identical key, so N-up samplers that read
 // slightly different wall clocks still converge to one (org, backend, kind, sampled_at) row.
 #[test]

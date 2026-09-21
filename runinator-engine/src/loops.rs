@@ -962,7 +962,16 @@ fn phase_result_pointer<'a>(
 /// rest of the durable mission context. Scalar or array patches are ignored deliberately: phase
 /// resource state is always an object at this boundary.
 fn merge_orchestration_resources(resources: &mut Value, patch: &Value) {
-    let (Some(resources), Some(patch)) = (resources.as_object_mut(), patch.as_object()) else {
+    let Some(patch) = patch.as_object() else {
+        return;
+    };
+    // a binding is created with resources as json null, so the first patch has no object to merge
+    // into. seed one rather than dropping it, which would leave resources null for the whole
+    // mission and silently discard every later patch too.
+    if !resources.is_object() {
+        *resources = Value::Object(Default::default());
+    }
+    let Some(resources) = resources.as_object_mut() else {
         return;
     };
     for (key, value) in patch {
