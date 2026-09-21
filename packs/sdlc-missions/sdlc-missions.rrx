@@ -242,7 +242,7 @@ workflow "Publish Pull Request" v1 {
             repo: string(params.profile.repository.name),
             title: string(params.issue.key) ++ ": " ++ string(params.issue.fields.summary),
             head: string(params.profile.automation.branch_prefix) ++ string(params.issue.key),
-            base: string(params.profile.repository.base_branch),
+            base_branch: string(params.profile.repository.base_branch),
             body: "Runinator SDLC mission for ${string(params.issue.key)}. Candidate revision: ${revision.sha}."
         )
 

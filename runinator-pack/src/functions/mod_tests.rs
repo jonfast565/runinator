@@ -30,8 +30,8 @@ const MANIFEST: &str = r#"{
     {
       "name": "resize",
       "handler": "src.images.resize",
-      "input": [{ "name": "source", "type": "string", "required": true }],
-      "output": [{ "name": "uri", "type": "string" }]
+      "input": [{ "name": "source", "type": { "type": "string" }, "required": true }],
+      "output": [{ "name": "uri", "type": { "type": "string" } }]
     }
   ]
 }"#;

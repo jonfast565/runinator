@@ -242,7 +242,7 @@ workflow "Publish Candidate" v1 {
             repo: params.repository.name,
             title: "${params.ticket.key}: ${params.ticket.summary}",
             head: params.automation.branch,
-            base: params.repository.base_branch,
+            base_branch: params.repository.base_branch,
             body: "Automated candidate for ${params.ticket.key}. Human review, merge, and deployment remain manual."
         )
 
