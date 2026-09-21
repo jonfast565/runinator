@@ -37,7 +37,7 @@ fn parses_workflow_and_run_recovery_commands() {
             "--json-file",
             "signal.json",
         ],
-        vec!["runs", "interrupt", ID, "operator"],
+        vec!["runs", "interrupt", ID, "operator", "--continuation", ID],
         vec!["runs", "resolve-input", ID, "--json-file", "result.json"],
         vec!["runs", "terminal", "resize", ID, "120", "40"],
         vec![

@@ -20,7 +20,7 @@ runinatorctl runs breakpoints set RUN_UUID --breakpoint review --breakpoint publ
 runinatorctl runs to-node RUN_UUID CONTINUATION_UUID publish
 runinatorctl runs pause-on-failure RUN_UUID true
 runinatorctl runs signal RUN_UUID approval_received --json-file signal.json
-runinatorctl runs interrupt RUN_UUID operator --json-file interrupt.json
+runinatorctl runs interrupt RUN_UUID operator --continuation CONTINUATION_UUID --json-file interrupt.json
 runinatorctl runs resolve-input EFFECT_UUID --json-file answer.json
 runinatorctl runs terminal input EFFECT_UUID $'yes\n'
 runinatorctl runs terminal resize EFFECT_UUID 120 40
