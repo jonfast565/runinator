@@ -1,9 +1,10 @@
 #![cfg(feature = "ws")]
 
 use chrono::Utc;
-use runinator_broker::{
-    ws::{client::WsBroker, server::serve},
-    Broker, ConnectionState, ControlCommand, EffectMessage, EffectResultMessage,
+use runinator_broker::ws::{client::WsBroker, server::serve};
+use runinator_broker_core::{
+    in_memory::InMemoryBroker, Broker, BrokerError, ConnectionState, ControlCommand, EffectMessage,
+    EffectResultMessage,
 };
 use runinator_comm::{
     ActionTarget, AgentCommand, AgentDirectiveKind, ConsumerProfile, ControlAction, EffectCommand,
@@ -17,7 +18,7 @@ async fn spawn_server() -> (tokio::task::JoinHandle<()>, String) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let server = tokio::spawn(async move {
-        let _ = serve(listener, runinator_broker::in_memory::InMemoryBroker::new()).await;
+        let _ = serve(listener, InMemoryBroker::new()).await;
     });
     (server, format!("ws://{addr}/"))
 }
@@ -88,8 +89,6 @@ async fn ws_broker_round_trips_executor_routed_effects() {
 /// independently, the fast cycle would hang behind the slow one instead of completing quickly.
 #[tokio::test]
 async fn ws_broker_concurrent_receive_for_does_not_block_concurrent_requests() {
-    use runinator_broker::ConsumerProfile;
-
     let (server, url) = spawn_server().await;
     let broker = std::sync::Arc::new(WsBroker::connect(url, None));
 
@@ -228,10 +227,7 @@ async fn assert_rejected_credentials_are_fatal(status: &'static str) {
     let receive =
         tokio::time::timeout(Duration::from_secs(2), broker.receive_effect("worker")).await;
     assert!(
-        matches!(
-            receive,
-            Ok(Err(runinator_broker::BrokerError::Unauthorized(_)))
-        ),
+        matches!(receive, Ok(Err(BrokerError::Unauthorized(_)))),
         "blocking receive did not propagate unauthorized: {receive:?}"
     );
     tokio::time::sleep(Duration::from_secs(1)).await;

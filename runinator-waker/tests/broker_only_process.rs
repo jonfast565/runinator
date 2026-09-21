@@ -5,7 +5,7 @@ use std::{
 };
 
 use chrono::Utc;
-use runinator_broker::{
+use runinator_broker_core::{
     Broker, EffectResult, EffectResultKind, WakeCommand, WakeMessage, WsIngressCommand,
     in_memory::InMemoryBroker,
 };

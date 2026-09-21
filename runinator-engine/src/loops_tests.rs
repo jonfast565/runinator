@@ -64,7 +64,7 @@ fn pipeline_attempt(
 }
 
 #[test]
-fn phase_pointers_resolve_workflow_results_and_legacy_envelope_paths() {
+fn phase_pointers_resolve_canonical_workflow_results() {
     let mut attempt = pipeline_attempt("implementation", PipelineMemberAttemptStatus::Succeeded, 0);
     attempt.result = runinator_models::json!({
         "result": { "next_member": "review", "evidence": { "passed": true } },
@@ -76,13 +76,11 @@ fn phase_pointers_resolve_workflow_results_and_legacy_envelope_paths() {
         Some("review")
     );
     assert_eq!(
-        phase_result_pointer(&attempt, "/result/evidence/passed").and_then(Value::as_bool),
+        phase_result_pointer(&attempt, "/evidence/passed").and_then(Value::as_bool),
         Some(true)
     );
-    assert_eq!(
-        phase_result_pointer(&attempt, "/artifacts/0/name").and_then(Value::as_str),
-        Some("report.md")
-    );
+    assert!(phase_result_pointer(&attempt, "/result/evidence/passed").is_none());
+    assert!(phase_result_pointer(&attempt, "/artifacts/0/name").is_none());
 }
 
 #[test]

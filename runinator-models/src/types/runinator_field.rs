@@ -37,31 +37,30 @@ impl RuninatorField {
 
     pub(super) fn from_native_value(value: Value) -> Result<Self, String> {
         let Some(object) = value.as_object() else {
-            return Ok(Self::required(RuninatorType::from_native_value(value)?));
+            return Err("field must be an object".into());
         };
-        if object.contains_key("ty") {
-            let ty = object
-                .get("ty")
-                .cloned()
-                .map(RuninatorType::from_native_value)
-                .transpose()?
-                .ok_or_else(|| "field ty is required".to_string())?;
-            let required = match object.get("required") {
-                Some(Value::Bool(required)) => *required,
-                Some(_) => return Err("field required must be a boolean".into()),
-                None => true,
-            };
-            let default = object.get("default").cloned();
-            return Ok(Self {
-                ty,
-                required,
-                default,
-            });
+        if object
+            .keys()
+            .any(|key| !matches!(key.as_str(), "ty" | "required" | "default"))
+        {
+            return Err("field contains an unknown key".into());
         }
-        if matches!(object.get("required"), Some(Value::Bool(_))) {
-            return Err("field required requires field ty".into());
-        }
-        Ok(Self::required(RuninatorType::from_native_value(value)?))
+        let ty = object
+            .get("ty")
+            .cloned()
+            .map(RuninatorType::from_native_value)
+            .transpose()?
+            .ok_or_else(|| "field ty is required".to_string())?;
+        let required = match object.get("required") {
+            Some(Value::Bool(required)) => *required,
+            Some(_) => return Err("field required must be a boolean".into()),
+            None => true,
+        };
+        Ok(Self {
+            ty,
+            required,
+            default: object.get("default").cloned(),
+        })
     }
 
     pub(super) fn to_native_value(&self) -> Value {

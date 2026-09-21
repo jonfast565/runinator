@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, future::Future, pin::Pin, sync::Arc, time::Dura
 use async_trait::async_trait;
 use chrono::Utc;
 use runinator_adapter_client::AdapterPoller;
-use runinator_broker::{Broker, IngressMessage, UiEventPublisher};
+use runinator_broker_core::{Broker, BrokerError, IngressMessage, UiEventPublisher};
 use runinator_comm::WsIngressCommand;
 use runinator_engine::{BackgroundEngineStore, EngineConfig, run_background_engine_with_adapter};
 use runinator_models::{
@@ -257,7 +257,7 @@ async fn publish_engine_presence(
     runtime_id: &str,
     node_id: &str,
     offline: bool,
-) -> Result<(), runinator_broker::BrokerError> {
+) -> Result<(), BrokerError> {
     let command = if offline {
         WsIngressCommand::replica_offline(replica_id, runtime_id.to_string())
     } else {

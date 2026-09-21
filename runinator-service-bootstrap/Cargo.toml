@@ -6,7 +6,9 @@ license-file = "../LICENSE"
 
 [dependencies]
 runinator-blob = { path = "../runinator-blob", default-features = false, features = ["client"] }
+runinator-blob-core = { path = "../runinator-blob-core" }
 runinator-broker = { path = "../runinator-broker", default-features = false }
+runinator-broker-core = { path = "../runinator-broker-core" }
 runinator-db-cli = { path = "../runinator-db-cli", default-features = false }
 runinator-platform = { path = "../runinator-platform" }
 

@@ -14,7 +14,7 @@ use std::{
 };
 
 use runinator_api::{AsyncApiClient, StaticLocator};
-use runinator_broker::{Broker, BrokerError, ControlDelivery};
+use runinator_broker_core::{Broker, BrokerError, ControlDelivery};
 use runinator_comm::{ConsumerProfile, ControlAction, ControlKind};
 use runinator_models::errors::{SendableError, error_code_or_unknown};
 use runinator_models::runs::ProviderTerminalControl;

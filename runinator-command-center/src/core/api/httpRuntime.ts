@@ -1082,7 +1082,7 @@ const REGISTRY: Record<string, HttpDescriptor> = {
   evaluate_expression: {
     method: "POST",
     path: () => "rexrap/evaluate",
-    body: (args) => ({ expression: arg(args, "expression"), context: arg(args, "context") }),
+    body: (args) => ({ source: arg(args, "source"), context: arg(args, "context") }),
   },
   fetch_providers: { method: "GET", path: () => "providers" },
   fetch_node_kinds: { method: "GET", path: () => "node-kinds" },

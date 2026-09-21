@@ -228,16 +228,20 @@ pub fn format_rexrap(source: String, document: Option<String>) -> CommandResult<
     runinator_rexrap::format_str(&source).map_err(|err| CommandError::Unexpected(err.to_string()))
 }
 
-/// resolve a lowered REXRAP expression against a sample context (e.g. a prior run's data) so the editor
+/// resolve an authored REXRAP expression against a sample context (e.g. a prior run's data) so the editor
 /// can preview the value a reference/transform/compute expression produces. evaluates the pure
 /// compute tier (stdlib + higher-order intrinsics) but not effectful ops, so a preview never runs
 /// side effects; an unresolvable reference or effectful call surfaces as a command error.
 #[tauri::command]
-pub fn evaluate_expression(expression: Value, context: Value) -> CommandResult<Value> {
-    let expr = runinator_models::value::Value::from(expression);
+pub fn evaluate_expression(source: String, context: Value) -> CommandResult<Value> {
     let ctx = runinator_models::value::Value::from(context);
-    let resolved = runinator_workflows::resolve_value_refs_pure(&expr, &ctx)
-        .map_err(|err| CommandError::Unexpected(err.to_string()))?;
+    let resolved = runinator_rexrap::evaluate_fragment(
+        &source,
+        runinator_rexrap::RexRapFragmentKind::Expression,
+        &ctx,
+        &runinator_rexrap::CompileOptions::default(),
+    )
+    .map_err(|err| CommandError::Unexpected(err.to_string()))?;
     serde_json::to_value(&resolved).map_err(|err| CommandError::Unexpected(err.to_string()))
 }
 

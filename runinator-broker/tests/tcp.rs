@@ -1,7 +1,7 @@
 use chrono::Utc;
-use runinator_broker::{
-    tcp::{client::TcpBroker, server::serve},
-    Broker, ControlCommand, EffectMessage, EffectResultMessage,
+use runinator_broker::tcp::{client::TcpBroker, server::serve};
+use runinator_broker_core::{
+    in_memory::InMemoryBroker, Broker, ControlCommand, EffectMessage, EffectResultMessage,
 };
 use runinator_comm::{
     ActionTarget, AgentCommand, AgentDirectiveKind, ConsumerProfile, ControlAction, EffectCommand,
@@ -15,10 +15,7 @@ use uuid::Uuid;
 async fn tcp_broker_delivers_control_messages() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let server = tokio::spawn(serve(
-        listener,
-        runinator_broker::in_memory::InMemoryBroker::new(),
-    ));
+    let server = tokio::spawn(serve(listener, InMemoryBroker::new()));
     let broker = TcpBroker::new(addr.to_string());
 
     broker
@@ -44,10 +41,7 @@ async fn tcp_broker_delivers_control_messages() {
 async fn tcp_broker_heartbeat_checks_the_broker_without_queueing_work() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let server = tokio::spawn(serve(
-        listener,
-        runinator_broker::in_memory::InMemoryBroker::new(),
-    ));
+    let server = tokio::spawn(serve(listener, InMemoryBroker::new()));
     let broker = TcpBroker::new(addr.to_string());
 
     broker.heartbeat().await.unwrap();
@@ -59,10 +53,7 @@ async fn tcp_broker_heartbeat_checks_the_broker_without_queueing_work() {
 async fn tcp_broker_delivers_targeted_agent_directives() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let server = tokio::spawn(serve(
-        listener,
-        runinator_broker::in_memory::InMemoryBroker::new(),
-    ));
+    let server = tokio::spawn(serve(listener, InMemoryBroker::new()));
     let broker = TcpBroker::new(addr.to_string());
     let replica_id = Uuid::now_v7();
     broker
@@ -83,10 +74,7 @@ async fn tcp_broker_delivers_targeted_agent_directives() {
 async fn tcp_broker_round_trips_executor_routed_effects() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let server = tokio::spawn(serve(
-        listener,
-        runinator_broker::in_memory::InMemoryBroker::new(),
-    ));
+    let server = tokio::spawn(serve(listener, InMemoryBroker::new()));
     let broker = TcpBroker::new(addr.to_string());
     assert_effect_round_trip(&broker).await;
     server.abort();

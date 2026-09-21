@@ -84,7 +84,7 @@ fn exhausted_delivery_moves_to_a_fsynced_dead_letter() {
 
 #[tokio::test]
 async fn startup_drain_preserves_recorded_order() {
-    use runinator_broker::{Broker, in_memory::InMemoryBroker};
+    use runinator_broker_core::{Broker, in_memory::InMemoryBroker};
 
     let directory = tempfile::tempdir().unwrap();
     let outbox = FileOutbox::open(directory.path().join("results.jsonl")).unwrap();
@@ -125,7 +125,7 @@ async fn startup_drain_preserves_recorded_order() {
 
 #[tokio::test]
 async fn startup_drain_republishes_vm_effect_results() {
-    use runinator_broker::{Broker, in_memory::InMemoryBroker};
+    use runinator_broker_core::{Broker, in_memory::InMemoryBroker};
 
     let directory = tempfile::tempdir().unwrap();
     let outbox = FileOutbox::open(directory.path().join("results.jsonl")).unwrap();

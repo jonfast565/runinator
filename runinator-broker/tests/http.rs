@@ -2,9 +2,10 @@
 
 use chrono::Utc;
 use reqwest::Url;
-use runinator_broker::{
-    http::{client::HttpBroker, server::serve},
-    Broker, ControlCommand, EffectMessage, EffectResultMessage, EventMessage,
+use runinator_broker::http::{client::HttpBroker, server::serve};
+use runinator_broker_core::{
+    in_memory::InMemoryBroker, Broker, ControlCommand, EffectMessage, EffectResultMessage,
+    EventMessage,
 };
 use runinator_comm::{
     ActionTarget, AgentCommand, AgentDirectiveKind, ConsumerProfile, ControlAction, EffectCommand,
@@ -19,10 +20,7 @@ use uuid::Uuid;
 async fn http_broker_delivers_control_messages() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let server = tokio::spawn(serve(
-        listener,
-        runinator_broker::in_memory::InMemoryBroker::new(),
-    ));
+    let server = tokio::spawn(serve(listener, InMemoryBroker::new()));
     let broker = HttpBroker::new(
         Url::parse(&format!("http://{addr}/")).unwrap(),
         reqwest::Client::new(),
@@ -51,10 +49,7 @@ async fn http_broker_delivers_control_messages() {
 async fn http_broker_heartbeat_checks_the_health_endpoint() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let server = tokio::spawn(serve(
-        listener,
-        runinator_broker::in_memory::InMemoryBroker::new(),
-    ));
+    let server = tokio::spawn(serve(listener, InMemoryBroker::new()));
     let broker = HttpBroker::new(
         Url::parse(&format!("http://{addr}/")).unwrap(),
         reqwest::Client::new(),
@@ -69,10 +64,7 @@ async fn http_broker_heartbeat_checks_the_health_endpoint() {
 async fn http_broker_delivers_targeted_agent_directives() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let server = tokio::spawn(serve(
-        listener,
-        runinator_broker::in_memory::InMemoryBroker::new(),
-    ));
+    let server = tokio::spawn(serve(listener, InMemoryBroker::new()));
     let broker = HttpBroker::new(
         Url::parse(&format!("http://{addr}/")).unwrap(),
         reqwest::Client::new(),
@@ -96,10 +88,7 @@ async fn http_broker_delivers_targeted_agent_directives() {
 async fn http_broker_round_trips_executor_routed_effects() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let server = tokio::spawn(serve(
-        listener,
-        runinator_broker::in_memory::InMemoryBroker::new(),
-    ));
+    let server = tokio::spawn(serve(listener, InMemoryBroker::new()));
     let broker = HttpBroker::new(
         Url::parse(&format!("http://{addr}/")).unwrap(),
         reqwest::Client::new(),
@@ -112,10 +101,7 @@ async fn http_broker_round_trips_executor_routed_effects() {
 async fn http_broker_fans_out_events_to_every_subscriber() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let server = tokio::spawn(serve(
-        listener,
-        runinator_broker::in_memory::InMemoryBroker::new(),
-    ));
+    let server = tokio::spawn(serve(listener, InMemoryBroker::new()));
     let broker = Arc::new(HttpBroker::new(
         Url::parse(&format!("http://{addr}/")).unwrap(),
         reqwest::Client::new(),
@@ -260,7 +246,7 @@ async fn http_broker_auth_gates_and_scopes_by_replica() {
     use runinator_auth::AuthConfig;
     use runinator_broker::http::auth::BrokerAuth;
     use runinator_broker::http::server::serve_with_auth;
-    use runinator_broker::ConsumerProfile;
+    use runinator_broker_core::ConsumerProfile;
     use runinator_comm::ActionTarget;
 
     let secret = b"broker-integration-secret".to_vec();
@@ -268,7 +254,7 @@ async fn http_broker_auth_gates_and_scopes_by_replica() {
     let addr = listener.local_addr().unwrap();
     let server = tokio::spawn(serve_with_auth(
         listener,
-        runinator_broker::in_memory::InMemoryBroker::new(),
+        InMemoryBroker::new(),
         Some(Arc::new(BrokerAuth::new(secret.clone(), None))),
     ));
     let base = Url::parse(&format!("http://{addr}/")).unwrap();

@@ -952,8 +952,6 @@ async fn settle_current_orchestration_epoch<
     Ok(())
 }
 
-/// resolve an authored phase pointer against the workflow result while retaining compatibility
-/// with pointers that addressed the pipeline-attempt envelope.
 fn phase_result_pointer<'a>(
     attempt: &'a PipelineMemberAttempt,
     pointer: &str,
@@ -962,7 +960,6 @@ fn phase_result_pointer<'a>(
         .result
         .get("result")
         .and_then(|result| result.pointer(pointer))
-        .or_else(|| attempt.result.pointer(pointer))
 }
 
 /// Merge an author-selected state patch without granting phase output the ability to discard the

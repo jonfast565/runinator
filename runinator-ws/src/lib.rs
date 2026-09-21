@@ -51,10 +51,6 @@ pub(crate) use runinator_ws_core::{events, models};
 pub(crate) use runinator_ws_middleware::{auth, circuit_breaker, overload, rate_limit};
 
 pub use router::{CorsConfig, DEFAULT_CORS_ALLOWED_ORIGINS, RouterDependencies, build_router};
-pub use runinator_ws_core::{AppEvent, AppEventKind, EventSender};
-pub use runinator_ws_middleware::{
-    AuthOptions, CircuitBreakerConfig, OverloadConfig, RateLimitConfig,
-};
 pub use server::{ReplicaAdvertisement, WebserverRuntime, run_webserver};
 
 #[cfg(all(test, feature = "sqlite"))]

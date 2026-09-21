@@ -14,6 +14,7 @@ runinator-models = { path = "../runinator-models" }
 runinator-platform = { path = "../runinator-platform" }
 opentelemetry = "0.32"
 runinator-broker = { path = "../runinator-broker", default-features = false }
+runinator-broker-core = { path = "../runinator-broker-core" }
 runinator-observability = { path = "../runinator-observability" }
 runinator-tui = { path = "../runinator-tui" }
 

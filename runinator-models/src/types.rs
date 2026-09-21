@@ -879,32 +879,14 @@ impl RuninatorType {
     }
 
     fn from_native_value(value: Value) -> Result<Self, String> {
-        if let Value::String(name) = value {
-            return Self::from_type_name(&name).ok_or_else(|| format!("unknown type '{name}'"));
-        }
         let object = value
             .as_object()
-            .ok_or_else(|| "type must be an object or string".to_string())?;
-        if object.contains_key("anyOf") {
-            let variants = object
-                .get("anyOf")
-                .and_then(Value::as_array)
-                .ok_or_else(|| "anyOf must be an array".to_string())?
-                .iter()
-                .cloned()
-                .map(Self::from_native_value)
-                .collect::<Result<Vec<_>, _>>()?;
-            if variants.is_empty() {
-                return Err("union variants must not be empty".into());
-            }
-            return Ok(Self::Union(variants));
-        }
+            .ok_or_else(|| "type must be an object".to_string())?;
         let Some(type_name) = object.get("type").and_then(Value::as_str) else {
-            return Ok(Self::from_json_schema(&Value::Object(object.clone())));
+            return Err("type name is required".into());
         };
         match type_name {
-            "null" | "boolean" | "integer" | "number" | "duration" | "string" | "file" | "any"
-            | "json" => {
+            "null" | "boolean" | "integer" | "number" | "duration" | "string" | "file" | "any" => {
                 Self::from_type_name(type_name).ok_or_else(|| format!("unknown type '{type_name}'"))
             }
             "enum" => {
@@ -942,7 +924,6 @@ impl RuninatorType {
             "map" => Ok(Self::map(
                 object
                     .get("values")
-                    .or_else(|| object.get("additional"))
                     .cloned()
                     .map(Self::from_native_value)
                     .transpose()?
@@ -1008,7 +989,6 @@ impl RuninatorType {
                     ret: Box::new(ret),
                 })
             }
-            "object" => Ok(Self::from_json_schema(&Value::Object(object.clone()))),
             other => Err(format!("unknown type '{other}'")),
         }
     }
@@ -1022,7 +1002,7 @@ impl RuninatorType {
             "duration" => Some(Self::Duration),
             "string" => Some(Self::String),
             "file" => Some(Self::File),
-            "any" | "json" => Some(Self::Any),
+            "any" => Some(Self::Any),
             _ => None,
         }
     }

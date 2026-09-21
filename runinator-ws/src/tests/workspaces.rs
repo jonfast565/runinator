@@ -1,7 +1,7 @@
 //! Workspace management enforces stored resource permissions.
 use super::*;
 use axum::response::IntoResponse;
-use runinator_blob::FsBlobStore;
+use runinator_blob_core::FsBlobStore;
 use runinator_engine::services::WorkspaceService;
 use runinator_models::{
     rbac::{ResourceOwnership, ScopeRef},

@@ -8,7 +8,6 @@ use axum::{
 };
 use runinator_models::{
     auth::{AuthContext, PrincipalKind},
-    operating_profile::OperatingProfile,
     rbac::{Action, ScopeKind, ScopeRef},
     workflows::WorkflowBundle,
 };

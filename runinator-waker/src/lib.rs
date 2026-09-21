@@ -6,7 +6,9 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use chrono::Utc;
-use runinator_broker::{Broker, IngressMessage, WakeCommand, WsIngressCommand};
+use runinator_broker_core::{
+    Broker, BrokerError, IngressMessage, WakeCommand, WakeDelivery, WsIngressCommand,
+};
 use runinator_models::errors::error_code_or_unknown;
 use runinator_models::{
     replicas::{ReplicaKind, ReplicaRegistrationRequest},
@@ -121,7 +123,7 @@ pub async fn publish_replica_availability(
     replica_id: uuid::Uuid,
     runtime_id: &str,
     attributes: runinator_models::value::Value,
-) -> Result<(), runinator_broker::BrokerError> {
+) -> Result<(), BrokerError> {
     let registration = ReplicaRegistrationRequest {
         replica_id: Some(replica_id),
         replica_type: ReplicaKind::Waker,
@@ -311,7 +313,7 @@ async fn handle_wake(
     group: &str,
     max_sleep: Duration,
     notify: &Notify,
-    delivery: runinator_broker::WakeDelivery,
+    delivery: WakeDelivery,
 ) {
     let now = Utc::now();
     metrics::wake_received((delivery.command.due_at() - now).num_milliseconds() as f64);
@@ -361,7 +363,7 @@ async fn handle_wake(
 /// the result is relayed verbatim: it was built (and its timestamp stamped at `due_at`) by the
 /// infrastructure effect host that armed this timer, so the waker never needs to know what kind of
 /// effect it is settling.
-async fn settle(broker: &dyn Broker, group: &str, delivery: &runinator_broker::WakeDelivery) {
+async fn settle(broker: &dyn Broker, group: &str, delivery: &WakeDelivery) {
     runinator_tui::activity(
         "waker",
         format!("settling wake {}", delivery.command.dedupe_key()),
@@ -398,7 +400,7 @@ async fn settle(broker: &dyn Broker, group: &str, delivery: &runinator_broker::W
     };
     // a duplicate means the settle is already in flight; treat it as success and ack the wake.
     match broker.publish_ingress(message).await {
-        Ok(()) | Err(runinator_broker::BrokerError::Duplicate(_)) => {
+        Ok(()) | Err(BrokerError::Duplicate(_)) => {
             metrics::wake_driven();
             info!("settle published");
             if let Err(err) = broker.ack_wake(group, delivery.delivery_id).await {

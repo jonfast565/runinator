@@ -72,8 +72,8 @@ fn config_parser_rejects_control_plane_options() {
 }
 
 /// a terminal effect result carried by a wake, as the infrastructure effect host builds it.
-fn effect_result(due_at: chrono::DateTime<chrono::Utc>) -> runinator_broker::EffectResult {
-    runinator_broker::EffectResult {
+fn effect_result(due_at: chrono::DateTime<chrono::Utc>) -> runinator_broker_core::EffectResult {
+    runinator_broker_core::EffectResult {
         workspace_commit: None,
         version: runinator_models::workflow_vm::WORKFLOW_EFFECT_PROTOCOL_VERSION,
         event_id: uuid::Uuid::now_v7(),
@@ -82,7 +82,7 @@ fn effect_result(due_at: chrono::DateTime<chrono::Utc>) -> runinator_broker::Eff
         continuation_id: uuid::Uuid::now_v7(),
         attempt: 0,
         ai_usage: None,
-        kind: runinator_broker::EffectResultKind::Status {
+        kind: runinator_broker_core::EffectResultKind::Status {
             status: runinator_models::workflow_vm::WorkflowEffectStatus::Succeeded,
             output: None,
             message: None,
@@ -95,10 +95,10 @@ fn effect_result(due_at: chrono::DateTime<chrono::Utc>) -> runinator_broker::Eff
 
 #[tokio::test]
 async fn due_wake_is_not_blocked_by_a_not_yet_due_wake() {
-    use runinator_broker::{Broker, WakeCommand, WakeMessage, WsIngressCommand};
+    use runinator_broker_core::{Broker, WakeCommand, WakeMessage, WsIngressCommand};
     use std::sync::Arc;
 
-    let broker: Arc<dyn Broker> = Arc::new(runinator_broker::in_memory::InMemoryBroker::new());
+    let broker: Arc<dyn Broker> = Arc::new(runinator_broker_core::in_memory::InMemoryBroker::new());
     let now = chrono::Utc::now();
 
     // a far-future wake delivered first, then a due wake queued behind it.
@@ -154,10 +154,10 @@ async fn due_wake_is_not_blocked_by_a_not_yet_due_wake() {
 
 #[tokio::test]
 async fn a_relayed_settle_carries_the_armed_result_verbatim() {
-    use runinator_broker::{Broker, WakeCommand, WakeMessage, WsIngressCommand};
+    use runinator_broker_core::{Broker, WakeCommand, WakeMessage, WsIngressCommand};
     use std::sync::Arc;
 
-    let broker: Arc<dyn Broker> = Arc::new(runinator_broker::in_memory::InMemoryBroker::new());
+    let broker: Arc<dyn Broker> = Arc::new(runinator_broker_core::in_memory::InMemoryBroker::new());
     let due_at = chrono::Utc::now() - chrono::Duration::seconds(1);
     let result = effect_result(due_at);
     broker
@@ -206,11 +206,11 @@ async fn a_relayed_settle_carries_the_armed_result_verbatim() {
 
 #[tokio::test]
 async fn a_policy_bearing_wake_updates_the_active_runtime_settings() {
-    use runinator_broker::{Broker, WakeCommand, WakeMessage};
+    use runinator_broker_core::{Broker, WakeCommand, WakeMessage};
     use runinator_models::server_settings::WakerSettings;
     use std::sync::Arc;
 
-    let broker: Arc<dyn Broker> = Arc::new(runinator_broker::in_memory::InMemoryBroker::new());
+    let broker: Arc<dyn Broker> = Arc::new(runinator_broker_core::in_memory::InMemoryBroker::new());
     let due_at = chrono::Utc::now() - chrono::Duration::seconds(1);
     let expected = WakerSettings {
         max_concurrent_wakes: 48,
@@ -260,10 +260,10 @@ async fn a_policy_bearing_wake_updates_the_active_runtime_settings() {
 
 #[tokio::test]
 async fn a_due_orchestration_deadline_is_relayed_as_an_opaque_nudge() {
-    use runinator_broker::{Broker, WakeCommand, WakeMessage, WsIngressCommand};
+    use runinator_broker_core::{Broker, WakeCommand, WakeMessage, WsIngressCommand};
     use std::sync::Arc;
 
-    let broker: Arc<dyn Broker> = Arc::new(runinator_broker::in_memory::InMemoryBroker::new());
+    let broker: Arc<dyn Broker> = Arc::new(runinator_broker_core::in_memory::InMemoryBroker::new());
     let due_at = chrono::Utc::now() - chrono::Duration::seconds(1);
     let binding_id = uuid::Uuid::now_v7();
     broker

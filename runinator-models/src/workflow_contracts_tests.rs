@@ -6,7 +6,10 @@ use std::collections::BTreeMap;
 #[test]
 fn input_is_contravariant_and_output_covariant() {
     let old: WorkflowDefinition = serde_json::from_value(serde_json::json!({
-        "id": null, "name": "test", "input_type": "integer", "output_type": "number"
+        "id": null,
+        "name": "test",
+        "input_type": { "type": "integer" },
+        "output_type": { "type": "number" }
     }))
     .unwrap();
     let mut new = old.clone();

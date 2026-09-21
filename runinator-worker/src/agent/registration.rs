@@ -7,7 +7,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use chrono::Utc;
-use runinator_broker::{Broker, IngressMessage};
+use runinator_broker_core::{Broker, BrokerError, IngressMessage};
 use runinator_comm::WsIngressCommand;
 use runinator_models::replicas::{ReplicaKind, ReplicaRegistrationRequest};
 use runinator_models::value::{Map, Value};
@@ -31,7 +31,7 @@ pub async fn announce_agent_replica(
     report_context: &AgentReportContext,
     replica_id: Uuid,
     runtime_id: &str,
-) -> Result<(), runinator_broker::BrokerError> {
+) -> Result<(), BrokerError> {
     let availability = AgentAvailability::from_config(config);
     publish_agent_availability(
         broker,
@@ -123,7 +123,7 @@ async fn mark_offline(
 async fn publish_agent_availability(
     broker: &dyn Broker,
     publication: AvailabilityPublication<'_>,
-) -> Result<(), runinator_broker::BrokerError> {
+) -> Result<(), BrokerError> {
     let AvailabilityPublication {
         availability,
         reporter,

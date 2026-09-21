@@ -20,6 +20,7 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 runinator-engine = { path = "../runinator-engine" }
 runinator-comm = { path = "../runinator-comm" }
 runinator-broker = { path = "../runinator-broker", default-features = false }
+runinator-broker-core = { path = "../runinator-broker-core" }
 runinator-service-bootstrap = { path = "../runinator-service-bootstrap", default-features = false }
 runinator-database = { path = "../runinator-database", default-features = false }
 runinator-db-cli = { path = "../runinator-db-cli", default-features = false }

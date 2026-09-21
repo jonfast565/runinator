@@ -6,10 +6,9 @@ use super::*;
 use runinator_engine::services::{CatalogOperations, WorkflowAuthoring};
 
 #[tokio::test]
-async fn rexrap_evaluate_accepts_legacy_lowered_expression() {
+async fn rexrap_evaluate_accepts_source_expression() {
     let request = crate::handlers::rexrap::EvaluateExpressionRequest {
-        expression: Some(json!({ "$concat": ["hello ", { "$ref": { "params": ["name"] } }] })),
-        source: None,
+        source: "\"hello \" ++ params.name".into(),
         kind: RexRapFragmentKind::Expression,
         context: json!({ "input": { "name": "Ada" } }),
     };
@@ -24,8 +23,7 @@ async fn rexrap_evaluate_accepts_legacy_lowered_expression() {
 #[tokio::test]
 async fn rexrap_evaluate_accepts_source_fragments() {
     let request = crate::handlers::rexrap::EvaluateExpressionRequest {
-        expression: None,
-        source: Some("params.count >= 3 && exists params.count".into()),
+        source: "params.count >= 3 && exists params.count".into(),
         kind: RexRapFragmentKind::Condition,
         context: json!({ "input": { "count": 3 } }),
     };

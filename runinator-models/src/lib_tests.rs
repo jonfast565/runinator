@@ -466,8 +466,8 @@ fn runinator_type_round_trips_recursive_shapes() {
 }
 
 #[test]
-fn runinator_type_imports_legacy_json_schema() {
-    let ty: RuninatorType = serde_json::from_value(json!({
+fn runinator_type_rejects_json_schema_as_native_metadata() {
+    let result = serde_json::from_value::<RuninatorType>(json!({
         "type": "object",
         "required": ["items"],
         "properties": {
@@ -476,16 +476,9 @@ fn runinator_type_imports_legacy_json_schema() {
                 "items": { "type": "integer" }
             }
         }
-    }))
-    .unwrap();
+    }));
 
-    assert_eq!(
-        ty,
-        RuninatorType::typed_structure([(
-            "items",
-            RuninatorField::required(RuninatorType::array(RuninatorType::Integer))
-        )])
-    );
+    assert!(result.is_err());
 }
 
 #[test]
@@ -560,8 +553,8 @@ fn runinator_type_checked_json_schema_rejects_unsupported_edges() {
 }
 
 #[test]
-fn runinator_type_accepts_legacy_schema_field_required_arrays() {
-    let ty: RuninatorType = serde_json::from_value(json!({
+fn runinator_type_rejects_json_schema_fields() {
+    let result = serde_json::from_value::<RuninatorType>(json!({
         "type": "struct",
         "fields": {
             "config": {
@@ -572,19 +565,9 @@ fn runinator_type_accepts_legacy_schema_field_required_arrays() {
                 }
             }
         }
-    }))
-    .unwrap();
+    }));
 
-    assert_eq!(
-        ty,
-        RuninatorType::typed_structure([(
-            "config",
-            RuninatorField::required(RuninatorType::typed_structure([(
-                "name",
-                RuninatorField::required(RuninatorType::String)
-            )]))
-        )])
-    );
+    assert!(result.is_err());
 }
 
 #[test]
@@ -718,7 +701,7 @@ fn runinator_type_rejects_malformed_field_metadata_and_empty_unions() {
             .contains("field required must be a boolean")
     );
 
-    let legacy_required_without_ty = serde_json::from_value::<RuninatorType>(json!({
+    let missing_ty = serde_json::from_value::<RuninatorType>(json!({
         "type": "struct",
         "fields": {
             "name": {
@@ -729,9 +712,9 @@ fn runinator_type_rejects_malformed_field_metadata_and_empty_unions() {
     }))
     .unwrap_err();
     assert!(
-        legacy_required_without_ty
+        missing_ty
             .to_string()
-            .contains("field required requires field ty")
+            .contains("field contains an unknown key")
     );
 
     let empty_union = serde_json::from_value::<RuninatorType>(json!({
@@ -906,18 +889,18 @@ fn retry_defaults_fill_optional_policy_fields() {
 fn provider_metadata_requires_canonical_type_key() {
     let parameter = json!({
         "name": "message",
-        "type": "string",
+        "type": { "type": "string" },
         "required": true
     });
     assert!(serde_json::from_value::<ParameterMetadata>(parameter).is_ok());
 
     let parameter = json!({
         "name": "message",
-        "ty": "string",
+        "ty": { "type": "string" },
         "required": true
     });
     assert!(serde_json::from_value::<ParameterMetadata>(parameter).is_err());
 
-    let result = json!({ "name": "message", "ty": "string" });
+    let result = json!({ "name": "message", "ty": { "type": "string" } });
     assert!(serde_json::from_value::<ResultMetadata>(result).is_err());
 }

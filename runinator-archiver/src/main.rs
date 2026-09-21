@@ -12,9 +12,9 @@ use tokio::sync::Notify;
 use chrono::{Duration as ChronoDuration, Utc};
 use clap::Parser;
 use runinator_broker::{
-    Broker, BrokerClientConfig, BrokerConnectionMode, BrokerConsumerProfile, IngressMessage,
-    select_broker_connection,
+    BrokerClientConfig, BrokerConnectionMode, BrokerConsumerProfile, select_broker_connection,
 };
+use runinator_broker_core::{Broker, BrokerError, IngressMessage};
 use runinator_comm::WsIngressCommand;
 use runinator_db_cli::dispatch_database;
 use runinator_models::replicas::{ReplicaKind, ReplicaRegistrationRequest};
@@ -213,7 +213,7 @@ async fn publish_replica_availability(
     instance_id: &str,
     host: Option<String>,
     attributes: runinator_models::value::Value,
-) -> Result<(), runinator_broker::BrokerError> {
+) -> Result<(), BrokerError> {
     let command = WsIngressCommand::replica_available(
         ReplicaRegistrationRequest {
             replica_id: Some(replica_id),

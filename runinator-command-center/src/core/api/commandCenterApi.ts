@@ -816,8 +816,8 @@ export async function renderRexRapProgram(program: unknown) {
   return command<string>("render_rexrap_program", { program });
 }
 
-export async function evaluateExpression(expression: unknown, context: unknown) {
-  return command<unknown>("evaluate_expression", { expression, context });
+export async function evaluateExpression(source: string, context: unknown) {
+  return command<unknown>("evaluate_expression", { source, context });
 }
 
 function requireTauriDevPack() {

@@ -9,7 +9,7 @@ pub struct WebserverRuntime<T> {
     pub port: u16,
     pub listener: Option<TcpListener>,
     pub broker: Arc<dyn Broker>,
-    pub blobs: Arc<dyn runinator_blob::BlobStore>,
+    pub blobs: Arc<dyn runinator_blob_core::BlobStore>,
     pub advertisement: ReplicaAdvertisement,
     pub auth: crate::auth::AuthOptions,
     pub cors: crate::router::CorsConfig,

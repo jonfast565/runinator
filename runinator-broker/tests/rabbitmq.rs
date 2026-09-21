@@ -1,13 +1,13 @@
 #![cfg(feature = "rabbitmq")]
 
 use chrono::Utc;
-use runinator_broker::{
-    adapters::rabbitmq::{RabbitMqBroker, RabbitMqBrokerConfig},
-    ActionTarget, Broker, ConsumerProfile, ControlCommand, EffectMessage, EffectResultMessage,
+use runinator_broker::adapters::rabbitmq::{RabbitMqBroker, RabbitMqBrokerConfig};
+use runinator_broker_core::{
+    Broker, ConsumerProfile, ControlCommand, EffectMessage, EffectResultMessage,
 };
 use runinator_comm::{
-    AgentCommand, AgentDirectiveKind, ControlAction, EffectCommand, EffectExecutor, EffectResult,
-    EffectResultKind,
+    ActionTarget, AgentCommand, AgentDirectiveKind, ControlAction, EffectCommand, EffectExecutor,
+    EffectResult, EffectResultKind,
 };
 use tokio::time::{timeout, Duration};
 use uuid::Uuid;

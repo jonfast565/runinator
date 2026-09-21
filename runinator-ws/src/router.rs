@@ -10,8 +10,8 @@ use std::sync::Arc;
 use axum::http::HeaderValue;
 use axum::response::IntoResponse;
 use axum::{Extension, Router, extract::DefaultBodyLimit, middleware::from_fn_with_state};
-use runinator_blob::BlobStore;
-use runinator_broker::Broker;
+use runinator_blob_core::BlobStore;
+use runinator_broker_core::Broker;
 use runinator_engine::services::{
     AutomationOperations, CatalogOperations, ConsoleOperations, DebugOperations,
     ExecutionProfileOperations, FunctionInvocations, FunctionPackages, NotificationOperations,

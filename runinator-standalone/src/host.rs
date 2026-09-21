@@ -2,8 +2,9 @@ use std::{net::Ipv4Addr, path::PathBuf, sync::Arc, time::Duration};
 
 use clap::ValueEnum;
 use runinator_adapter_client::HttpAdapterHostClient;
-use runinator_blob::{BlobStore, FsBlobStore};
-use runinator_broker::{Broker, BrokerClientConfig, BrokerConsumerProfile, build_broker_client};
+use runinator_blob_core::{BlobStore, FsBlobStore, REQUIRED_BUCKETS};
+use runinator_broker::{BrokerClientConfig, BrokerConsumerProfile, build_broker_client};
+use runinator_broker_core::{Broker, in_memory::InMemoryBroker};
 use runinator_database::{BootstrapOptions, bootstrap_database};
 use runinator_db_cli::{
     DatabaseBackend, dispatch_database, prepare_sqlite_path, required_database_url,
@@ -14,10 +15,8 @@ use runinator_platform::{env, startup::Shutdown};
 use runinator_provisioner::{Provisioner, ProvisionerRegistry};
 use runinator_store::DatabaseImpl;
 use runinator_worker::{AgentRuntime, NoopObserver};
-use runinator_ws::{
-    AuthOptions, CircuitBreakerConfig, CorsConfig, OverloadConfig, RateLimitConfig,
-    ReplicaAdvertisement, WebserverRuntime, run_webserver,
-};
+use runinator_ws::{CorsConfig, ReplicaAdvertisement, WebserverRuntime, run_webserver};
+use runinator_ws_middleware::{AuthOptions, CircuitBreakerConfig, OverloadConfig, RateLimitConfig};
 use tokio::{net::TcpListener, task::JoinHandle};
 
 use crate::{
@@ -114,7 +113,7 @@ where
     let blob_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.blob_port)).await?;
     let adapter_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.adapter_port)).await?;
 
-    let memory_broker = runinator_broker::in_memory::InMemoryBroker::new();
+    let memory_broker = InMemoryBroker::new();
     let broker: Arc<dyn Broker> = build_broker_client(
         &broker_config(&config, "runinator-standalone"),
         BrokerConsumerProfile::WorkflowRuntime,
@@ -124,7 +123,7 @@ where
 
     let blob_config = runinator_blob::BlobServerConfig::from_env()?;
     let blob_store = FsBlobStore::open(&blob_config.data_dir).await?;
-    for bucket in runinator_blob::REQUIRED_BUCKETS {
+    for bucket in REQUIRED_BUCKETS {
         blob_store.create_bucket(bucket).await?;
     }
     let blob_service = Arc::new(runinator_blob::server::BlobService::new(

@@ -356,31 +356,6 @@ fn valid_header_name(name: &str) -> bool {
         })
 }
 
-fn deserialize_type<'de, D>(deserializer: D) -> Result<RuninatorType, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let value = Value::deserialize(deserializer)?;
-    if let Some(raw) = value.as_str() {
-        return Ok(match raw {
-            "string" => RuninatorType::String,
-            "integer" => RuninatorType::Integer,
-            "number" => RuninatorType::Number,
-            "boolean" => RuninatorType::Boolean,
-            "string_array" => RuninatorType::array(RuninatorType::String),
-            "number_array" => RuninatorType::array(RuninatorType::Number),
-            "object" => RuninatorType::map(RuninatorType::Any),
-            "json" => RuninatorType::Any,
-            other => {
-                return Err(serde::de::Error::custom(format!(
-                    "unknown legacy value type '{other}'"
-                )));
-            }
-        });
-    }
-    serde_json::from_value(value.into()).map_err(serde::de::Error::custom)
-}
-
 mod provider_metadata;
 pub use provider_metadata::ProviderMetadata;
 

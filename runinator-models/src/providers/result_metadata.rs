@@ -5,7 +5,7 @@ use super::*;
 #[serde(deny_unknown_fields)]
 pub struct ResultMetadata {
     pub name: String,
-    #[serde(rename = "type", deserialize_with = "deserialize_type")]
+    #[serde(rename = "type")]
     pub ty: RuninatorType,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,

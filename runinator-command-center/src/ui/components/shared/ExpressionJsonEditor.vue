@@ -100,7 +100,7 @@ const referenceGroups = computed(() => workflowReferenceGroups(props.context));
 // a preview is only meaningful when a prior run's data is available to resolve against.
 const hasSample = computed(() => Boolean(props.context?.sampleContext));
 
-// resolve the current lowered expression against the sample context, debounced so it does not fire
+// resolve the current authored expression against the sample context, debounced so it does not fire
 // on every keystroke. a resolver error (e.g. a config/secret ref absent in the preview) is shown in
 // place rather than thrown.
 function schedulePreview() {
@@ -125,18 +125,16 @@ async function runPreview() {
     return;
   }
 
-  let expression: unknown;
+  const source = view?.state.doc.toString().trim();
 
-  try {
-    expression = JSON.parse(props.modelValue || "null");
-  } catch {
-    return; // mid-edit invalid json; keep the last good preview.
+  if (!source) {
+    return;
   }
 
   const token = ++previewToken;
 
   try {
-    const resolved = await expressionService.evaluateSilent(expression, sample);
+    const resolved = await expressionService.evaluateSilent(source, sample);
 
     if (token !== previewToken) {
       return;

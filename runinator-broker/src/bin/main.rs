@@ -1,7 +1,7 @@
 #[cfg(feature = "http")]
 use runinator_broker::http;
-use runinator_broker::in_memory::InMemoryBroker;
 use runinator_broker::tcp;
+use runinator_broker_core::in_memory::InMemoryBroker;
 use runinator_platform::{env, startup::ProcessResources};
 use std::net::SocketAddr;
 

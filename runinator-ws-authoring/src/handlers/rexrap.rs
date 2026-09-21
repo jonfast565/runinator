@@ -346,92 +346,25 @@ pub async fn render_rexrap_program(
         .map_err(|err| (StatusCode::BAD_REQUEST, err.to_string()))
 }
 
-/// resolve a lowered expression against a sample context for the editor's preview. mirrors the
-/// desktop `evaluate_expression` command so the web client has the same behavior. evaluates the pure
+/// resolve authored REXRAP against a sample context for the editor's preview. mirrors the desktop
+/// `evaluate_expression` command so the web client has the same behavior. evaluates the pure
 /// compute tier (stdlib + higher-order intrinsics) but not effectful ops, so a preview never runs
 /// side effects.
 pub async fn evaluate_expression(
     ValidatedJson(request): ValidatedJson<EvaluateExpressionRequest>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(source) = request.source {
-        return runinator_rexrap::evaluate_fragment(
-            &source,
-            request.kind,
-            &request.context,
-            &CompileOptions::default(),
-        )
-        .map(Json)
-        .map_err(|err| (StatusCode::BAD_REQUEST, err.to_string()));
-    }
-    let Some(expression) = request.expression else {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            "request must include either expression or source".into(),
-        ));
-    };
-    evaluate_lowered_fragment(&expression, request.kind, &request.context)
-        .map(Json)
-        .map_err(|err| (StatusCode::BAD_REQUEST, err))
+    runinator_rexrap::evaluate_fragment(
+        &request.source,
+        request.kind,
+        &request.context,
+        &CompileOptions::default(),
+    )
+    .map(Json)
+    .map_err(|err| (StatusCode::BAD_REQUEST, err.to_string()))
 }
 
 fn default_fragment_kind() -> RexRapFragmentKind {
     RexRapFragmentKind::Expression
-}
-
-fn evaluate_lowered_fragment(
-    value: &Value,
-    kind: RexRapFragmentKind,
-    context: &Value,
-) -> Result<Value, String> {
-    match kind {
-        RexRapFragmentKind::Expression => {
-            runinator_workflows::validate_expression(value).map_err(|err| err.to_string())?;
-            runinator_workflows::resolve_value_refs_pure(value, context)
-                .map_err(|err| err.to_string())
-        }
-        RexRapFragmentKind::Condition => {
-            runinator_workflows::validate_condition_value(value).map_err(|err| err.to_string())?;
-            runinator_workflows::evaluate_condition(value, context)
-                .map(Value::Bool)
-                .map_err(|err| err.to_string())
-        }
-        RexRapFragmentKind::Do => {
-            let program =
-                runinator_workflows::parse_program(value).map_err(|err| err.to_string())?;
-            let catalog = runinator_workflows::CallableCatalog::builtin();
-            let module = runinator_models::invocation::InvocationModule::new(
-                runinator_workflows::assemble_program(&program, &catalog)
-                    .map_err(|err| err.to_string())?,
-            );
-            Ok(compute_step_value(runinator_workflows::start(
-                &module,
-                &runinator_workflows::VmEnv::pure(context, &catalog),
-            )))
-        }
-    }
-}
-
-fn compute_step_value(step: runinator_models::invocation::InvocationStep) -> Value {
-    let mut map = runinator_models::value::Map::new();
-    match step {
-        runinator_models::invocation::InvocationStep::Complete { value } => {
-            map.insert("outcome".into(), Value::String("return".into()));
-            map.insert("value".into(), value);
-        }
-        runinator_models::invocation::InvocationStep::Goto { target } => {
-            map.insert("outcome".into(), Value::String("goto".into()));
-            map.insert("target".into(), Value::String(target));
-        }
-        runinator_models::invocation::InvocationStep::Failed { message } => {
-            map.insert("outcome".into(), Value::String("failed".into()));
-            map.insert("message".into(), Value::String(message));
-        }
-        runinator_models::invocation::InvocationStep::Yield { effect, .. } => {
-            map.insert("outcome".into(), Value::String("yield".into()));
-            map.insert("target".into(), Value::String(effect.target.display_name()));
-        }
-    }
-    Value::Object(map)
 }
 
 /// flatten a `RexRapError` into a single error diagnostic anchored to its span when it has one.

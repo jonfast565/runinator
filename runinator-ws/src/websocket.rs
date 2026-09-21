@@ -11,11 +11,11 @@ use axum::{
 };
 use futures::{SinkExt, StreamExt};
 use runinator_broker::{
-    Broker,
     dispatch::dispatch,
     tcp::types::{TcpRequest, TcpResponse},
     ws::types::{WsRequestFrame, WsResponseFrame},
 };
+use runinator_broker_core::Broker;
 use runinator_engine::services::ReplicaRegistry;
 use runinator_models::auth::{AuthContext, Permission, ResourceType};
 use runinator_models::rbac::{Action, ScopeKind, ScopeRef, SystemRole};
@@ -976,7 +976,7 @@ mod tests {
     #[tokio::test]
     async fn waker_relay_accepts_only_waker_lifecycle_and_wake_operations() {
         let (db, path) = test_db().await;
-        let broker = runinator_broker::in_memory::InMemoryBroker::new();
+        let broker = runinator_broker_core::in_memory::InMemoryBroker::new();
         let context = relay_context(SystemRole::Waker, Uuid::now_v7());
         let replica_id = Uuid::now_v7();
         let command = runinator_comm::WsIngressCommand::replica_available(
@@ -993,7 +993,7 @@ mod tests {
             &context,
             RelayRole::Waker,
             TcpRequest::PublishIngress {
-                message: runinator_broker::IngressMessage {
+                message: runinator_broker_core::IngressMessage {
                     dedupe_key: Some(command.dedupe_key()),
                     command,
                     enqueued_at: chrono::Utc::now(),
@@ -1021,7 +1021,7 @@ mod tests {
     #[tokio::test]
     async fn archiver_relay_cannot_register_as_a_different_replica_kind() {
         let (db, path) = test_db().await;
-        let broker = runinator_broker::in_memory::InMemoryBroker::new();
+        let broker = runinator_broker_core::in_memory::InMemoryBroker::new();
         let context = relay_context(SystemRole::Replica, Uuid::now_v7());
         let command = runinator_comm::WsIngressCommand::replica_available(
             match availability(ReplicaKind::Waker, Uuid::now_v7(), "wrong-kind") {
@@ -1037,7 +1037,7 @@ mod tests {
             &context,
             RelayRole::Archiver,
             TcpRequest::PublishIngress {
-                message: runinator_broker::IngressMessage {
+                message: runinator_broker_core::IngressMessage {
                     dedupe_key: Some(command.dedupe_key()),
                     command,
                     enqueued_at: chrono::Utc::now(),

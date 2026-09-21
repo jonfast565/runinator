@@ -3,7 +3,7 @@
 use std::{future::Future, pin::Pin, sync::Arc, time::Duration};
 
 use chrono::Utc;
-use runinator_broker::{AgentDelivery, Broker, IngressMessage};
+use runinator_broker_core::{AgentDelivery, Broker, IngressMessage};
 use runinator_comm::{
     AgentDirectiveKind, AgentDirectiveResult, AgentDirectiveStatus, ConsumerProfile,
     WsIngressCommand,

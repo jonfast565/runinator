@@ -2,7 +2,7 @@
 
 use super::*;
 use axum::{Extension, body::Body, http::Request};
-use runinator_blob::{BlobStore, FsBlobStore, WORKFLOW_FILE_BUCKET};
+use runinator_blob_core::{BlobStore, FsBlobStore, WORKFLOW_FILE_BUCKET};
 use runinator_engine::services::WorkflowFiles;
 use runinator_models::{
     auth::AuthContext, licensing::LicenseStatus, operating_profile::OperatingProfile,

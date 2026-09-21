@@ -3,7 +3,7 @@ use axum::{
     body::Body,
     http::{Request, StatusCode, header},
 };
-use runinator_broker::UiEventPublisher;
+use runinator_broker_core::UiEventPublisher;
 use runinator_engine::services::SchedulingOperations;
 use tower::ServiceExt;
 

@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use runinator_broker::{
-    Broker, BrokerBuildError, BrokerClientConfig, BrokerConsumerProfile, BrokerError,
-    build_broker_client,
+    BrokerBuildError, BrokerClientConfig, BrokerConsumerProfile, build_broker_client,
 };
+use runinator_broker_core::{Broker, BrokerError};
 use runinator_models::errors::{RuntimeError, SendableError};
 
 use crate::config;

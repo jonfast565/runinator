@@ -86,8 +86,9 @@ async fn import_skips_workflow_when_name_already_exists() {
     let mut changed = workflow(None, "Core Team SDLC Pipeline");
     changed.version = runinator_models::semver::SemVer::new(2, 0, 0);
     changed.definition = WorkflowGraph::from_value(json!({
-        "start": "done",
+        "start": "start",
         "nodes": [
+            { "id": "start", "kind": "start", "transitions": { "next": { "$node": "done" } } },
             { "id": "done", "kind": "end" }
         ]
     }))
@@ -131,8 +132,9 @@ async fn import_overwrite_updates_existing_workflow_in_place() {
     let mut changed = workflow(None, "Core Team SDLC Pipeline");
     changed.version = runinator_models::semver::SemVer::new(2, 0, 0);
     changed.definition = WorkflowGraph::from_value(json!({
-        "start": "done",
+        "start": "start",
         "nodes": [
+            { "id": "start", "kind": "start", "transitions": { "next": { "$node": "done" } } },
             { "id": "done", "kind": "end" }
         ]
     }))
@@ -331,8 +333,9 @@ async fn import_upserts_existing_workflow_when_id_is_present() {
     let mut changed = initial.workflows[0].clone();
     changed.version = runinator_models::semver::SemVer::new(2, 0, 0);
     changed.definition = WorkflowGraph::from_value(json!({
-        "start": "done",
+        "start": "start",
         "nodes": [
+            { "id": "start", "kind": "start", "transitions": { "next": { "$node": "done" } } },
             { "id": "done", "kind": "end" }
         ]
     }))

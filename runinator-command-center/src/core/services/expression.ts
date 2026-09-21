@@ -4,13 +4,13 @@ import type { AppService } from "./app";
 
 export function createExpressionService(app: AppService, api: ExpressionApi = defaultApi) {
   return {
-    evaluate(expression: unknown, context: unknown) {
+    evaluate(source: string, context: unknown) {
       return app.runOperation("Evaluating expression", () =>
-        api.evaluateExpression(expression, context),
+        api.evaluateExpression(source, context),
       );
     },
-    evaluateSilent(expression: unknown, context: unknown) {
-      return api.evaluateExpression(expression, context);
+    evaluateSilent(source: string, context: unknown) {
+      return api.evaluateExpression(source, context);
     },
   };
 }

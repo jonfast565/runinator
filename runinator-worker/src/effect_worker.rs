@@ -7,7 +7,7 @@ use std::{
 };
 
 use runinator_api::{AsyncApiClient, StaticLocator};
-use runinator_broker::{Broker, BrokerError, EffectDelivery, EffectResultMessage};
+use runinator_broker_core::{Broker, BrokerError, EffectDelivery, EffectResultMessage};
 use runinator_comm::{ConsumerProfile, EffectResult, EffectResultKind};
 use runinator_models::{
     errors::{SendableError, error_code_or_unknown},

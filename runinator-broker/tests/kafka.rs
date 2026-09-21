@@ -1,10 +1,8 @@
 #![cfg(feature = "kafka")]
 
 use chrono::Utc;
-use runinator_broker::{
-    adapters::kafka::{KafkaBroker, KafkaBrokerConfig},
-    Broker, ControlCommand, EffectMessage, EffectResultMessage,
-};
+use runinator_broker::adapters::kafka::{KafkaBroker, KafkaBrokerConfig};
+use runinator_broker_core::{Broker, ControlCommand, EffectMessage, EffectResultMessage};
 use runinator_comm::{
     ActionTarget, AgentCommand, AgentDirectiveKind, ConsumerProfile, ControlAction, EffectCommand,
     EffectExecutor, EffectResult, EffectResultKind,

@@ -40,7 +40,7 @@ async fn routes_receive_the_database_extension() {
 #[tokio::test]
 async fn profile_download_honors_worker_authority_and_run_admission() {
     use axum::{body::to_bytes, extract::Query};
-    use runinator_blob::{BlobStore, FsBlobStore, sha256_hex};
+    use runinator_blob_core::{BlobStore, FsBlobStore, sha256_hex};
     use runinator_models::{
         execution_profiles::ExecutionProfilePublishRequest, rbac::PlatformRole,
     };
@@ -108,7 +108,8 @@ async fn profile_download_honors_worker_authority_and_run_admission() {
     }
     let mut definition = workflow(None, "Profile consumer");
     definition.definition = WorkflowGraph::from_value(json!({
-        "start": "probe", "nodes": [
+        "start": "start", "nodes": [
+            { "id": "start", "kind": "start", "transitions": { "next": { "$node": "probe" } } },
             { "id": "probe", "kind": "action", "action": {
                 "provider": "ai-command", "function": "claude_code",
                 "configuration": { "prompt": "Reply yes" },
@@ -240,7 +241,7 @@ async fn profile_download_honors_worker_authority_and_run_admission() {
 #[tokio::test]
 async fn org_scoped_profile_bundle_stays_invisible_to_another_organization() {
     use axum::extract::Query;
-    use runinator_blob::{BlobStore, FsBlobStore, sha256_hex};
+    use runinator_blob_core::{BlobStore, FsBlobStore, sha256_hex};
     use runinator_models::{
         execution_profiles::ExecutionProfilePublishRequest, rbac::PlatformRole,
     };
@@ -307,7 +308,8 @@ async fn org_scoped_profile_bundle_stays_invisible_to_another_organization() {
     let mut definition = workflow(None, "Org scoped profile consumer");
     definition.org_id = Some(owning_org);
     definition.definition = WorkflowGraph::from_value(json!({
-        "start": "probe", "nodes": [
+        "start": "start", "nodes": [
+            { "id": "start", "kind": "start", "transitions": { "next": { "$node": "probe" } } },
             { "id": "probe", "kind": "action", "action": {
                 "provider": "ai-command", "function": "claude_code",
                 "configuration": { "prompt": "Reply yes" },

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use runinator_broker::{Broker, EmbeddedEngineSignals, UiEventPublisher};
+use runinator_broker_core::{Broker, EmbeddedEngineSignals, UiEventPublisher};
 use runinator_database::{load_jwt_secret, load_jwt_secret_previous};
 use runinator_models::auth::AuthContext;
 use runinator_models::errors::SendableError;

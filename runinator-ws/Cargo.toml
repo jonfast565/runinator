@@ -23,7 +23,9 @@ metrics = "0.24"
 opentelemetry = "0.32"
 
 runinator-blob = { path = "../runinator-blob", default-features = false, features = ["client"] }
+runinator-blob-core = { path = "../runinator-blob-core" }
 runinator-broker = { path = "../runinator-broker", default-features = false }
+runinator-broker-core = { path = "../runinator-broker-core" }
 runinator-service-bootstrap = { path = "../runinator-service-bootstrap", default-features = false }
 runinator-ws-core = { path = "../runinator-ws-core" }
 runinator-ws-middleware = { path = "../runinator-ws-middleware" }

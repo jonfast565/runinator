@@ -4,7 +4,7 @@
 use super::*;
 
 use runinator_adapter_client::{AdapterHostClient, HttpAdapterHostClient};
-use runinator_broker::UiEventPublisher;
+use runinator_broker_core::UiEventPublisher;
 use runinator_engine::services::WorkflowAuthoring;
 use runinator_models::{
     orchestration::AdapterTransport,

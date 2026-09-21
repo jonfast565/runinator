@@ -14,7 +14,8 @@ use std::time::Duration;
 
 use clap::Parser;
 use log::info;
-use runinator_broker::{Broker, BrokerConnectionMode, IngressMessage, select_broker_connection};
+use runinator_broker::{BrokerConnectionMode, select_broker_connection};
+use runinator_broker_core::{Broker, BrokerError, IngressMessage};
 use runinator_comm::WsIngressCommand;
 use runinator_engine::{EngineConfig, EventSender, run_background_engine};
 use runinator_models::errors::SendableError;
@@ -332,7 +333,7 @@ async fn publish_replica_availability(
     runtime_id: &str,
     instance: &str,
     attributes: Value,
-) -> Result<(), runinator_broker::BrokerError> {
+) -> Result<(), BrokerError> {
     let command = WsIngressCommand::replica_available(
         ReplicaRegistrationRequest {
             replica_id: Some(replica_id),

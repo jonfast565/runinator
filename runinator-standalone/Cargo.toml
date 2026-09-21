@@ -20,7 +20,9 @@ runinator-api = { path = "../runinator-api" }
 runinator-auth = { path = "../runinator-auth" }
 runinator-adapter-host = { path = "../runinator-adapter-host" }
 runinator-blob = { path = "../runinator-blob", features = ["client", "server"] }
+runinator-blob-core = { path = "../runinator-blob-core" }
 runinator-broker = { path = "../runinator-broker", features = ["tcp"] }
+runinator-broker-core = { path = "../runinator-broker-core" }
 runinator-comm = { path = "../runinator-comm" }
 runinator-database = { path = "../runinator-database", default-features = false }
 runinator-db-cli = { path = "../runinator-db-cli", default-features = false }
@@ -37,6 +39,7 @@ runinator-store = { path = "../runinator-store" }
 runinator-worker = { path = "../runinator-worker", default-features = false, features = ["tcp", "db-sqlite"] }
 runinator-waker = { path = "../runinator-waker", default-features = false, features = ["tcp"] }
 runinator-ws = { path = "../runinator-ws", default-features = false, features = ["http", "tcp", "ws"] }
+runinator-ws-middleware = { path = "../runinator-ws-middleware" }
 
 [features]
 default = ["sqlite"]

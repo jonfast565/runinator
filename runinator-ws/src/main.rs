@@ -10,10 +10,8 @@ use runinator_service_bootstrap::{
 };
 use uuid::Uuid;
 
-use runinator_ws::{
-    AuthOptions, CircuitBreakerConfig, CorsConfig, OverloadConfig, RateLimitConfig,
-    ReplicaAdvertisement, WebserverRuntime, run_webserver,
-};
+use runinator_ws::{CorsConfig, ReplicaAdvertisement, WebserverRuntime, run_webserver};
+use runinator_ws_middleware::{AuthOptions, CircuitBreakerConfig, OverloadConfig, RateLimitConfig};
 
 use crate::config::CliArgs;
 use runinator_comm::discovery::{WebServiceAdvertiserConfig, spawn_web_service_advertiser};

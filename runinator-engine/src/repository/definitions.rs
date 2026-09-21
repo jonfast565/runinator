@@ -454,10 +454,9 @@ async fn validate_workflow_subflows<T: EngineStore + DefinitionStore>(
 pub fn validate_workflow_definition(
     workflow: &WorkflowDefinition,
 ) -> Result<WorkflowDefinition, SendableError> {
-    let workflow = runinator_workflows::normalize_workflow(workflow);
-    runinator_workflows::validate_workflow(&workflow)
+    runinator_workflows::validate_workflow(workflow)
         .map_err(|err| -> SendableError { Box::new(err) })?;
-    Ok(workflow)
+    Ok(workflow.clone())
 }
 
 /// every authored workflow.
@@ -481,19 +480,18 @@ pub async fn fetch_workflows_with_managed<T: DefinitionStore>(
     include_managed: bool,
 ) -> Result<Vec<WorkflowDefinition>, SendableError> {
     let workflows = db.fetch_workflows().await?;
-    let mut normalized = Vec::with_capacity(workflows.len());
+    let mut authored = Vec::with_capacity(workflows.len());
     for workflow in workflows {
-        let workflow = normalize_persisted_workflow(db, workflow).await?;
         // both generated kinds are hidden by the same rule: a function adapter and a console
         // scratch workflow are each one row per published export / per cell run, and either alone
         // would bury the authored workflows.
         let generated = super::function_adapters::is_adapter_workflow(&workflow)
             || super::console::is_console_workflow(&workflow);
         if include_managed || !generated {
-            normalized.push(workflow);
+            authored.push(workflow);
         }
     }
-    Ok(normalized)
+    Ok(authored)
 }
 
 pub async fn fetch_workflow<T: EngineStore + DefinitionStore>(
@@ -503,7 +501,7 @@ pub async fn fetch_workflow<T: EngineStore + DefinitionStore>(
     let Some(workflow) = db.fetch_workflow(workflow_id).await? else {
         return Ok(None);
     };
-    Ok(Some(normalize_persisted_workflow(db, workflow).await?))
+    Ok(Some(workflow))
 }
 
 pub async fn set_workflow_org<T: DefinitionStore>(
@@ -521,7 +519,7 @@ pub async fn fetch_workflow_by_name<T: EngineStore + DefinitionStore>(
     let Some(workflow) = db.fetch_workflow_by_name(name).await? else {
         return Ok(None);
     };
-    Ok(Some(normalize_persisted_workflow(db, workflow).await?))
+    Ok(Some(workflow))
 }
 
 // true when an incoming record should overwrite the stored one: it must carry a
@@ -1411,20 +1409,6 @@ pub async fn export_workflow_bundle<T: DefinitionStore + EngineStore + ScheduleS
         workflows,
         triggers,
     })
-}
-
-async fn normalize_persisted_workflow<T: DefinitionStore>(
-    db: &T,
-    workflow: WorkflowDefinition,
-) -> Result<WorkflowDefinition, SendableError> {
-    let normalized = runinator_workflows::normalize_workflow(&workflow);
-    if normalized.definition == workflow.definition {
-        return Ok(workflow);
-    }
-    // deliberately writes past the revision-recording path: this fires on a *read* and only rewrites
-    // a stored definition into its canonical form. it is a lazy migration, not an authored change,
-    // and recording it would fill a workflow's history with revisions nobody made.
-    db.upsert_workflow(&normalized).await
 }
 
 // duplicate a workflow into a new row that shares its name but carries a bumped semantic

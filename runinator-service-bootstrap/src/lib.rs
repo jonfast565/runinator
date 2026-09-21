@@ -5,8 +5,9 @@
 
 use std::{error::Error, fmt, path::PathBuf, sync::Arc};
 
-use runinator_blob::{BlobError, BlobStore};
-use runinator_broker::{Broker, build_broker_client};
+use runinator_blob_core::{BlobError, BlobStore};
+use runinator_broker::build_broker_client;
+use runinator_broker_core::Broker;
 use runinator_db_cli::{DatabaseBackend, prepare_sqlite_path, required_database_url};
 use runinator_platform::startup::ProcessResources;
 

@@ -8,7 +8,7 @@ use std::{
     sync::Mutex,
 };
 
-use runinator_broker::{Broker, EffectResultMessage};
+use runinator_broker_core::{Broker, EffectResultMessage};
 use runinator_models::errors::SendableError;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;

@@ -27,7 +27,7 @@ mod workspaces;
 use std::sync::Arc;
 
 use axum::{Extension, Json, extract::Path, http::StatusCode};
-use runinator_broker::in_memory::InMemoryBroker;
+use runinator_broker_core::in_memory::InMemoryBroker;
 use runinator_database::{
     BootstrapOptions, bootstrap_database, load_jwt_secret, seed_bootstrap_admin,
     seed_bootstrap_service_api_key, sqlite::SqliteDb,
