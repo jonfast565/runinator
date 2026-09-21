@@ -86,7 +86,7 @@ pub fn decompile_definition(
     };
 
     // top-level `fn` definitions render before the workflow block (document = func_def* ~ workflow).
-    decompiler.emit_functions(&metadata.functions())?;
+    decompiler.emit_functions(&metadata.functions()?)?;
 
     if let Some(namespace) = &definition.namespace {
         decompiler.line(&format!("namespace {namespace} {{"));

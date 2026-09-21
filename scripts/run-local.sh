@@ -230,7 +230,7 @@ Useful commands:
 
 Command-center:
   Run the Tauri UI with bash scripts/run-local.sh ui.
-  The standalone runtime imports packs/hello-world on startup. Use --topology supervisor for the legacy multi-process stack.
+  The standalone runtime imports packs/hello-world on startup. Use --topology supervisor for the multi-process stack.
   Use smoke-sync to import and run the tiny hello-world pack against an already running stack.
 MSG
     ;;

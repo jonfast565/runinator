@@ -18,26 +18,6 @@ pub struct StatementFields {
     pub extra: BTreeMap<String, Value>,
 }
 
-/// a statement entry in a list: either bare sql text or a full statement object.
-#[derive(Debug, Deserialize)]
-#[serde(untagged)]
-pub enum StatementInput {
-    Text(String),
-    Fields(Box<StatementFields>),
-}
-
-impl StatementInput {
-    pub fn into_fields(self) -> StatementFields {
-        match self {
-            StatementInput::Text(text) => StatementFields {
-                sql: Some(text),
-                ..Default::default()
-            },
-            StatementInput::Fields(fields) => *fields,
-        }
-    }
-}
-
 /// a validated SQL statement.
 #[cfg_attr(
     not(any(feature = "postgres", feature = "mariadb", feature = "sqlite")),

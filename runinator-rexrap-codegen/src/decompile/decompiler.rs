@@ -351,9 +351,8 @@ impl<'a> Decompiler<'a> {
 
     /// the handler regions to emit, as `(source, interval_seconds, first node of the body, enabled)`.
     ///
-    /// metadata owns the source-to-entry link and enabled state. when its handler is an `interrupt`
-    /// node, that structural entry is marked visited and the emitted body begins at its `next`.
-    /// metadata pointing directly at a body remains supported for definitions from before entries.
+    /// metadata owns the source-to-entry link and enabled state. its handler must be an `interrupt`
+    /// node; that structural entry is marked visited and the emitted body begins at its `next`.
     pub(super) fn interrupt_regions(
         &mut self,
         graph: &WorkflowGraph,
@@ -373,7 +372,7 @@ impl<'a> Decompiler<'a> {
                 let enabled = interrupt
                     .get("enabled")
                     .and_then(Value::as_bool)
-                    .unwrap_or(true);
+                    .ok_or_else(|| RexRapError::Decompile("interrupt missing enabled".into()))?;
                 let interval_seconds = interrupt.get("interval_seconds").and_then(Value::as_i64);
                 let body = match graph.nodes.iter().find(|node| node.id == handler) {
                     Some(node) if node.kind == WorkflowNodeKind::Interrupt => {
@@ -388,7 +387,16 @@ impl<'a> Decompiler<'a> {
                                 ))
                             })?
                     }
-                    _ => handler.to_string(),
+                    Some(_) => {
+                        return Err(RexRapError::Decompile(format!(
+                            "interrupt handler '{handler}' is not an interrupt entry"
+                        )));
+                    }
+                    None => {
+                        return Err(RexRapError::Decompile(format!(
+                            "interrupt entry '{handler}' was not found"
+                        )));
+                    }
                 };
                 Ok((source.to_string(), interval_seconds, body, enabled))
             })

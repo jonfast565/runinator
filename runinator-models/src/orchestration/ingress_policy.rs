@@ -13,21 +13,7 @@ pub struct IngressPolicy {
 }
 
 impl IngressPolicy {
-    /// Resolve the one policy action for an event in the admission's current lifecycle.
-    /// A missing route intentionally means that the event is recorded nowhere and starts nothing.
-    pub fn action_for(
-        &self,
-        event_type: &str,
-        lifecycle: IngressLifecycle,
-    ) -> Option<IngressAction> {
-        self.routes
-            .iter()
-            .find(|route| route.event_type == event_type && route.lifecycle == lifecycle)
-            .map(|route| route.action)
-    }
-
-    /// Resolve an action while honoring every predicate on the route. Callers handling a concrete
-    /// event must use this form; `action_for` remains for compatibility and policy introspection.
+    /// Resolve an action while honoring every predicate on the route.
     pub fn action_for_payload(
         &self,
         event_type: &str,
@@ -40,8 +26,7 @@ impl IngressPolicy {
             .map(|route| route.action)
     }
 
-    /// Return each route matching the concrete event in author order. Orchestration evaluates all
-    /// dispatch matches; legacy one-action ingress behavior consumes the first match.
+    /// Return each route matching the concrete event in author order.
     pub fn routes_for_payload<'a>(
         &'a self,
         event_type: &str,

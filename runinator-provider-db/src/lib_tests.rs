@@ -10,7 +10,7 @@ use crate::engine::Engine;
 use crate::export::{ExportFormat, ExportSpec, export_rows};
 use crate::helpers::{next_available_stem, normalize_timeout};
 use crate::rowset::{ColumnInfo, ColumnKind, ExecOutcome, RowSet};
-use crate::statement::{StatementFields, StatementInput, StatementSpec};
+use crate::statement::{StatementFields, StatementSpec};
 use runinator_provider_support::sanitize_file_stem;
 
 fn fields(value: Value) -> StatementFields {
@@ -73,18 +73,14 @@ fn sql_engines_require_sql() {
 }
 
 #[test]
-fn a_bare_string_is_a_valid_statement_entry() {
-    let inputs: Vec<StatementInput> =
-        serde_json::from_value(json!(["select 1", {"sql": "select 2", "name": "second"}])).unwrap();
-
-    let mut inputs = inputs.into_iter();
-    let first = inputs.next().unwrap().into_fields();
-    assert_eq!(first.sql.as_deref(), Some("select 1"));
-    assert!(first.name.is_none());
-
-    let second = inputs.next().unwrap().into_fields();
-    assert_eq!(second.sql.as_deref(), Some("select 2"));
-    assert_eq!(second.name.as_deref(), Some("second"));
+fn a_bare_string_statement_entry_is_rejected() {
+    assert!(
+        serde_json::from_value::<Vec<StatementFields>>(json!([
+            "select 1",
+            {"sql": "select 2", "name": "second"}
+        ]))
+        .is_err()
+    );
 }
 
 #[test]

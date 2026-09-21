@@ -71,6 +71,7 @@ row_mapper!(row_to_agent_enrollment_token_record(row) -> AgentEnrollmentTokenRec
             labels: serde_json::from_str(&row.get::<String, _>("labels_json"))
                 .unwrap_or_default(),
             service_url: row.get::<String, _>("service_url"),
+            cluster_id: row.get::<Uuid, _>("cluster_id"),
             spki_pin: row.get::<Option<String>, _>("spki_pin"),
             permanent: row.get::<bool, _>("permanent"),
             expires_at: DateTime::<Utc>::from_timestamp(row.get::<i64, _>("expires_at"), 0)

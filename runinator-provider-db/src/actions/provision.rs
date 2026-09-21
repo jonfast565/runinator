@@ -8,7 +8,7 @@ use crate::actions::{check_cancelled, open};
 use crate::connector::{ProvisionSpec, SeedSpec};
 use crate::engine::Engine;
 use crate::helpers::{build_runtime, normalize_timeout, to_sendable};
-use crate::statement::{StatementInput, StatementSpec};
+use crate::statement::{StatementFields, StatementSpec};
 
 #[derive(Deserialize)]
 pub struct ProvisionRequest {
@@ -22,7 +22,7 @@ pub struct ProvisionRequest {
     pub database: Option<String>,
     /// ddl applied after the database exists, in order, inside one transaction where supported.
     #[serde(default)]
-    pub schema: Vec<StatementInput>,
+    pub schema: Vec<StatementFields>,
     /// rows inserted after the schema is in place.
     #[serde(default)]
     pub seed: Vec<SeedSpec>,
@@ -48,7 +48,7 @@ pub fn run(
     let schema = request
         .schema
         .into_iter()
-        .map(|input| StatementSpec::resolve(input.into_fields(), request.engine))
+        .map(|fields| StatementSpec::resolve(fields, request.engine))
         .collect::<Result<Vec<_>, SendableError>>()?;
 
     check_cancelled(&token)?;

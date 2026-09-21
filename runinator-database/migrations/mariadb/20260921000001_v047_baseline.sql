@@ -72,6 +72,7 @@ CREATE TABLE `agent_enrollment_tokens` (
   `org_id` binary(16) DEFAULT NULL,
   `labels_json` text NOT NULL,
   `service_url` text NOT NULL,
+  `cluster_id` binary(16) NOT NULL,
   `spki_pin` text DEFAULT NULL,
   `expires_at` bigint(20) NOT NULL,
   `consumed_at` bigint(20) DEFAULT NULL,

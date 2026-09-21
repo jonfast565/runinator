@@ -1,7 +1,7 @@
 //! VM provider-effect worker and its control/directive side loops.
 //!
-//! The legacy action protocol deliberately has no consumer here. A worker executes only durable
-//! `EffectCommand`s, whose continuation/effect identities are settled by the VM effect host.
+//! A worker executes only durable `EffectCommand`s, whose continuation/effect identities are
+//! settled by the VM effect host.
 
 use std::{
     collections::HashMap,

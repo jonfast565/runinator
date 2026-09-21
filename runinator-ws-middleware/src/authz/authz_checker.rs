@@ -90,8 +90,7 @@ impl<'a, T: AuthorizationStore> AuthzChecker<'a, T> {
         needed: Permission,
     ) {
         // Authorization is the middleware's own durable concern. Keep this best-effort audit
-        // write on the `EngineStore` contract instead of reaching into the engine solely for a
-        // compatibility helper.
+        // write on the `EngineStore` contract instead of reaching into the engine.
         let record = runinator_models::json!({
             "actor_id": self.ctx.principal_id.map(|id| id.to_string()),
             "actor_kind": self.ctx.actor_kind(),

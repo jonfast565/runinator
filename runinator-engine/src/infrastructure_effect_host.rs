@@ -2,7 +2,7 @@
 //!
 //! Provider workers and this host consume different executor classes. External interactions stay
 //! registered by their durable effect receipt; automatic coordination executes here without
-//! reconstructing a legacy node run.
+//! reconstructing graph-side execution state.
 
 use std::{sync::Arc, time::Duration};
 

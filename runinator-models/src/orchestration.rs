@@ -350,29 +350,6 @@ mod ingress_policy_tests {
     use super::*;
 
     #[test]
-    fn resolves_routes_by_event_and_lifecycle() {
-        let policy = IngressPolicy {
-            scope: "issue.lifecycle".into(),
-            routes: vec![IngressRoute {
-                event_type: "changed".into(),
-                lifecycle: IngressLifecycle::Active,
-                action: IngressAction::Queue,
-                predicates: vec![],
-                intent: None,
-            }],
-            setting_bindings: vec![],
-        };
-        assert_eq!(
-            policy.action_for("changed", IngressLifecycle::Active),
-            Some(IngressAction::Queue)
-        );
-        assert_eq!(
-            policy.action_for("changed", IngressLifecycle::Terminal),
-            None
-        );
-    }
-
-    #[test]
     fn rejects_invalid_lifecycle_action_pairs() {
         let policy = IngressPolicy {
             scope: "issue.lifecycle".into(),

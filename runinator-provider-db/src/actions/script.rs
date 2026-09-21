@@ -12,13 +12,13 @@ use crate::errors::INVALID_ARGUMENT;
 use crate::export::{ExportSpec, export_rows};
 use crate::helpers::{build_runtime, normalize_timeout, to_sendable};
 use crate::rowset::StepOutcome;
-use crate::statement::{StatementInput, StatementSpec};
+use crate::statement::{StatementFields, StatementSpec};
 
 #[derive(Deserialize)]
 pub struct ScriptRequest {
     pub engine: Engine,
     pub connection: String,
-    pub statements: Vec<StatementInput>,
+    pub statements: Vec<StatementFields>,
     /// run every statement inside one transaction, rolling back on the first failure.
     #[serde(default)]
     pub transaction: bool,
@@ -45,7 +45,7 @@ pub fn run(
     let statements = request
         .statements
         .into_iter()
-        .map(|input| StatementSpec::resolve(input.into_fields(), request.engine))
+        .map(|fields| StatementSpec::resolve(fields, request.engine))
         .collect::<Result<Vec<_>, SendableError>>()?;
 
     check_cancelled(&token)?;

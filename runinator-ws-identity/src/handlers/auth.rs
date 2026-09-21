@@ -1598,6 +1598,7 @@ pub async fn create_agent_enrollment_token<T: AuthStore + RbacStore + EngineStor
         org_id: request.org_id,
         labels: request.labels,
         service_url: request.service_url,
+        cluster_id: generated.cluster_id,
         spki_pin: request.spki_pin,
         permanent: request.permanent,
         expires_at: now + Duration::seconds(request.ttl_seconds as i64),
@@ -1721,7 +1722,7 @@ async fn authorize_enrollment<T: AuthStore + RbacStore + EngineStore>(
         secret,
         service_url: stored.token.service_url.clone(),
         spki_pin: stored.token.spki_pin.clone(),
-        cluster_id: None,
+        cluster_id: stored.token.cluster_id,
     };
     // keep this verification before every authorization-field check: one opaque response and one
     // constant-time HMAC path prevent token-id and scope probing from becoming an oracle.

@@ -15,7 +15,7 @@ pub struct FreezeWindow {
     pub reason: Option<String>,
     pub starts_at: DateTime<Utc>,
     pub ends_at: DateTime<Utc>,
-    /// Recurring definition. Absent rows are legacy one-shot windows represented by the concrete
+    /// Recurring definition. Absent rows are one-shot windows represented by the concrete
     /// `starts_at`/`ends_at` pair above.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schedule: Option<ScheduleSpec>,

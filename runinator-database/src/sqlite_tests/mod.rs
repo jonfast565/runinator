@@ -42,8 +42,19 @@ fn workflow(name: &str) -> WorkflowDefinition {
         output_type: Default::default(),
         id: None,
         name: name.to_string(),
-        key: None,
-        namespace: None,
+        key: Some(
+            name.to_ascii_lowercase()
+                .chars()
+                .map(|character| {
+                    if character.is_ascii_alphanumeric() {
+                        character
+                    } else {
+                        '-'
+                    }
+                })
+                .collect(),
+        ),
+        namespace: Some("tests".to_string()),
         org_id: None,
         version: runinator_models::semver::SemVer::new(1, 0, 0),
         enabled: true,

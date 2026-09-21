@@ -22,7 +22,7 @@ use tracing::{error, info, warn};
 
 const EFFECT_RESULT_CONSUMER_ID: &str = "runinator-ws-effects";
 
-/// Consume effect results independently of the legacy node-run result channel. A stale attempt is
+/// Consume effect results through the canonical effect-result channel. A stale attempt is
 /// harmless: `settle_workflow_effect` returns `false`, after which this delivery is acknowledged.
 pub async fn run_effect_result_consumer<T: crate::engine::BackgroundEngineStore>(
     db: Arc<T>,

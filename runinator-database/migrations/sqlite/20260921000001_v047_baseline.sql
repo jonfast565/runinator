@@ -409,6 +409,7 @@ CREATE TABLE agent_enrollment_tokens (
     org_id BLOB NULL,
     labels_json TEXT NOT NULL,
     service_url TEXT NOT NULL,
+    cluster_id BLOB NOT NULL,
     spki_pin TEXT NULL,
     expires_at INTEGER NOT NULL,
     consumed_at INTEGER NULL,

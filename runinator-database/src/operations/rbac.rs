@@ -458,8 +458,8 @@ where
         .ok_or_else(|| invalid_rbac("resource ownership not found"))?;
 
         // Moving ownership to an org or an org-scoped team also moves the resource's authoritative
-        // tenant. User ownership remains inside the current tenant. Keeping this and the legacy
-        // top-level table's org_id in the same transaction prevents ancestry from disagreeing with
+        // tenant. User ownership remains inside the current tenant. Keeping this and the resource
+        // table's org_id in the same transaction prevents ancestry from disagreeing with
         // the row returned by the resource API.
         let (tenant_kind, tenant_id) = match (owner.kind, owner.id) {
             (ScopeKind::Platform, None) => (ScopeKind::Platform, None),

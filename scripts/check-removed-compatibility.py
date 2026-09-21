@@ -22,6 +22,7 @@ REMOVED = {
     "node-run identity key": re.compile(r"\b(?:owner_)?node" + r"_run_id\b"),
     "platform reconciliation helper": re.compile(r"\breconcile_platform" + r"_organization\b"),
     "deprecated process flag": re.compile(r"--pro" + r"cess\b"),
+    "metadata signature fallback": re.compile(r"\bfallback" + r"_signature\b"),
     "run artifact model": re.compile(r"\bNewRun" + r"Artifact\b"),
     "run chunk model": re.compile(r"\bNewRun" + r"Chunk\b"),
 }

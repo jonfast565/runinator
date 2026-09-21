@@ -1,5 +1,7 @@
 #[allow(unused_imports)]
 use super::*;
+use runinator_models::value::Map;
+use runinator_rexrap_syntax::errors::RexRapError;
 
 pub(crate) struct MetadataReader<'a> {
     pub(super) metadata: &'a Value,
@@ -224,13 +226,27 @@ impl<'a> MetadataReader<'a> {
         result
     }
 
-    pub(crate) fn functions(&self) -> Vec<FnEntry> {
-        let signatures = self.object("/rexrap/functions");
-        self.array("/functions")
+    pub(crate) fn functions(&self) -> Result<Vec<FnEntry>, RexRapError> {
+        let entries = self.array("/functions");
+        if entries.is_empty() {
+            return Ok(Vec::new());
+        }
+        let signatures = self.object("/rexrap/functions").ok_or_else(|| {
+            RexRapError::Decompile("function signature metadata is required".into())
+        })?;
+        entries
             .iter()
-            .filter_map(|entry| {
-                let object = entry.as_object()?;
-                let name = object.get("name").and_then(Value::as_str)?.to_string();
+            .map(|entry| {
+                let object = entry.as_object().ok_or_else(|| {
+                    RexRapError::Decompile("function metadata entry must be an object".into())
+                })?;
+                let name = object
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        RexRapError::Decompile("function metadata entry requires a name".into())
+                    })?
+                    .to_string();
                 let recursive = object
                     .get("recursive")
                     .and_then(Value::as_object)
@@ -241,11 +257,15 @@ impl<'a> MetadataReader<'a> {
                     None => FnBodyForm::Expr(object.get("body").cloned().unwrap_or(Value::Null)),
                 };
                 let signature = signatures
-                    .and_then(|map| map.get(&name))
+                    .get(&name)
                     .and_then(Value::as_str)
                     .map(str::to_string)
-                    .unwrap_or_else(|| fallback_signature(object));
-                Some(FnEntry {
+                    .ok_or_else(|| {
+                        RexRapError::Decompile(format!(
+                            "function '{name}' is missing canonical signature metadata"
+                        ))
+                    })?;
+                Ok(FnEntry {
                     name,
                     signature,
                     recursive,

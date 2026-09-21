@@ -465,6 +465,7 @@ async fn store_enrollment_token(
             org_id: Some(Uuid::new_v4()),
             labels,
             service_url: token.service_url.clone(),
+            cluster_id: token.cluster_id,
             spki_pin: None,
             permanent,
             expires_at,

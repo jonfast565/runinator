@@ -1,7 +1,7 @@
 //! Operator reads for the compiled workflow VM.
 //!
 //! These intentionally expose durable continuations, effects, and journal records directly.
-//! A VM-backed run must never reconstruct its history from legacy node-run rows.
+//! VM-backed runs expose their durable continuation, effect, and journal history directly.
 
 use std::{
     collections::{BTreeMap, HashMap},
@@ -381,7 +381,7 @@ pub async fn control_effect_terminal<T: AuthorizationStore + EngineStore + Workf
 }
 
 /// Stream an artifact owned by one durable VM effect-output event. This deliberately addresses the
-/// event rather than a legacy run_artifacts row: the journal output is the authoritative history.
+/// event; the journal output is the authoritative history.
 pub async fn download_effect_artifact<
     T: AuthorizationStore + EngineStore + WorkflowVmStore + FileStore,
 >(

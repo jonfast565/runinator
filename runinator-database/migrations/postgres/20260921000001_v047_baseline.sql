@@ -78,6 +78,7 @@ CREATE TABLE public.agent_enrollment_tokens (
     org_id uuid,
     labels_json text NOT NULL,
     service_url text NOT NULL,
+    cluster_id uuid NOT NULL,
     spki_pin text,
     expires_at bigint NOT NULL,
     consumed_at bigint,

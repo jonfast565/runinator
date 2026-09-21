@@ -103,7 +103,7 @@ pub async fn list_library_files<T: AuthorizationStore + FileStore>(
 }
 
 /// Upload bytes before a run starts. The caller owns the staged descriptor until run creation
-/// claims it; this removes the start/upload race that existed with legacy artifacts.
+/// claims it, removing the start/upload race.
 pub async fn stage_workflow_file<T: AuthorizationStore + FileStore>(
     Extension(service): Extension<Arc<WorkflowFiles<T>>>,
     Extension(ctx): Extension<AuthContext>,

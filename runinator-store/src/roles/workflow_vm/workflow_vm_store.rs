@@ -75,7 +75,7 @@ pub trait WorkflowVmStore: Send + Sync + 'static {
 
     /// Immutable VM journal records for every run of one workflow definition. Records are grouped
     /// by run and ordered by their durable per-run sequence so callers can reconstruct each
-    /// continuation's graph path without consulting legacy node-run rows.
+    /// continuation's graph path from VM-native state.
     fn fetch_workflow_journals_for_workflow(
         &self,
         workflow_id: Uuid,
@@ -264,7 +264,7 @@ pub trait WorkflowVmStore: Send + Sync + 'static {
         message: String,
     ) -> impl Future<Output = Result<Vec<Uuid>, SendableError>> + Send;
 
-    /// Atomically acquire a named run-scoped mutex without creating a legacy node-run waiter.
+    /// Atomically acquire a named run-scoped mutex.
     fn claim_workflow_vm_mutex(
         &self,
         name: String,

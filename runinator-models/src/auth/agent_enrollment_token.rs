@@ -11,6 +11,7 @@ pub struct AgentEnrollmentToken {
     #[serde(default)]
     pub labels: BTreeMap<String, String>,
     pub service_url: String,
+    pub cluster_id: Uuid,
     #[serde(default)]
     pub spki_pin: Option<String>,
     /// When true, redemption creates a non-expiring machine credential. Otherwise the issued

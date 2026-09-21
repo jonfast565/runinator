@@ -27,8 +27,10 @@ use tokio::sync::broadcast;
 
 use crate::events::{AppEventKind, EventSender};
 use crate::models;
-use crate::openapi::docs::{EndpointDoc, EndpointPolicy, Example, endpoint_with_policy};
 use crate::repository;
+use runinator_ws_core::openapi::docs::{
+    EndpointDoc, EndpointPolicy, Example, endpoint_with_policy,
+};
 use runinator_ws_middleware::auth::WEBSOCKET_AUTH_PROTOCOL;
 use runinator_ws_middleware::authz::{AuthContextExt, AuthzChecker, IntoReply};
 

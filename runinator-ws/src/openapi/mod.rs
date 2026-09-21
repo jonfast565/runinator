@@ -18,12 +18,10 @@ use crate::websocket;
 
 mod control_surface;
 
-// the doc vocabulary is shared with every handler crate, so it lives in runinator-ws-core; these
-// re-exports keep the `crate::openapi::docs` path the handlers and the WebSocket module already use.
-pub(crate) use runinator_ws_core::openapi::{docs, examples};
-
-use docs::{EndpointDoc, Example, RequestDoc, endpoint};
-use examples::{UUID_EXAMPLE, example_value};
+use runinator_ws_core::openapi::{
+    docs::{self, EndpointDoc, Example, RequestDoc, endpoint},
+    examples::{UUID_EXAMPLE, example_value},
+};
 
 /// every module's endpoint documentation, in the order the tags should read.
 ///

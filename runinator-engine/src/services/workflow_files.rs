@@ -2,7 +2,7 @@
 //!
 //! File bytes are written exactly once to the shared blob store. The store role records the
 //! authorization and lifecycle metadata that lets the VM retain a portable descriptor instead of
-//! a legacy run-artifact row.
+//! an execution-table projection.
 
 use std::sync::Arc;
 

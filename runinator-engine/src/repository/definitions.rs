@@ -1292,7 +1292,10 @@ async fn materialize_workflow_triggers<T: ScheduleStore + EngineStore>(
             .cloned()
             .unwrap_or_else(|| Value::Object(Default::default()));
         let enabled = spec.get("enabled").and_then(Value::as_bool).unwrap_or(true);
-        let kind = spec.get("kind").and_then(Value::as_str).unwrap_or("cron");
+        let kind = spec
+            .get("kind")
+            .and_then(Value::as_str)
+            .ok_or_else(|| invalid_definition("workflow trigger kind is required"))?;
         let trigger = match kind {
             "chained" => {
                 let Some(target) = spec
@@ -1323,8 +1326,7 @@ async fn materialize_workflow_triggers<T: ScheduleStore + EngineStore>(
                     updated_at: None,
                 }
             }
-            // absent kind ⇒ cron for back-compat with packs compiled before the kind discriminator.
-            _ => {
+            "cron" => {
                 let cron = spec
                     .get("cron")
                     .and_then(Value::as_str)
@@ -1375,6 +1377,11 @@ async fn materialize_workflow_triggers<T: ScheduleStore + EngineStore>(
                     created_at: None,
                     updated_at: None,
                 }
+            }
+            other => {
+                return Err(invalid_definition(format!(
+                    "unsupported workflow trigger kind '{other}'"
+                )));
             }
         };
         db.upsert_workflow_trigger(&trigger).await?;

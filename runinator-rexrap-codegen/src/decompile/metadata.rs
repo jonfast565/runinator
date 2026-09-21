@@ -1,40 +1,11 @@
 use std::collections::{HashMap, HashSet};
 
-use runinator_models::{
-    types::RuninatorType,
-    value::{Map, Value},
-};
-
-/// a `fn` definition recovered for decompilation.
+use runinator_models::{types::RuninatorType, value::Value};
 
 /// a recovered function body: a single lowered expression or a compute program.
 pub(super) enum FnBodyForm {
     Expr(Value),
     Program(Vec<Value>),
-}
-
-fn fallback_signature(object: &Map) -> String {
-    let params = object
-        .get("params")
-        .and_then(Value::as_array)
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(|param| {
-                    param.as_str().map(str::to_string).or_else(|| {
-                        param
-                            .as_object()
-                            .and_then(|param| param.get("name"))
-                            .and_then(Value::as_str)
-                            .map(str::to_string)
-                    })
-                })
-                .map(|name| format!("{name}: any"))
-                .collect::<Vec<_>>()
-                .join(", ")
-        })
-        .unwrap_or_default();
-    format!("({params})")
 }
 
 mod parallel_surface;

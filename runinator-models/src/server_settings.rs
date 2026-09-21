@@ -633,7 +633,7 @@ pub fn server_setting_catalog() -> Vec<ServerSettingDefinition> {
             "archiver.idempotency_retention_seconds",
             "Archiver",
             "Idempotency retention",
-            "Retention for completed or legacy idempotency keys. Zero disables this policy.",
+            "Retention for completed or abandoned idempotency keys. Zero disables this policy.",
             "seconds",
             604_800,
             0,
