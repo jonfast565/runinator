@@ -215,7 +215,7 @@ async fn import_pipeline_creates_managed_chained_triggers_idempotently() {
     assert_eq!(imported[0].graph.links.len(), 1);
 
     let dev_id = db
-        .fetch_workflow_by_name("SDLC: Development".into())
+        .fetch_workflow_by_name("sdlc.development".into())
         .await
         .unwrap()
         .unwrap()

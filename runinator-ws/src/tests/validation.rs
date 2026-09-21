@@ -17,7 +17,11 @@ fn registered_provider_items_become_provider_metadata() {
         "document": {
             "name": "github",
             "actions": [
-                { "function_name": "create_pr", "description": "Create a pull request" }
+                {
+                    "function_name": "create_pr",
+                    "description": "Create a pull request",
+                    "credential_scopes": []
+                }
             ]
         }
     })])
