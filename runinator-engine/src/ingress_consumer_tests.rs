@@ -383,15 +383,18 @@ async fn an_armed_timer_settles_through_the_wake_and_ingress_channels() {
         .await
         .expect("the host should arm a wake")
         .unwrap();
-    assert_eq!(wake.command.effect_id(), command.effect_id);
+    assert_eq!(wake.command.effect_id(), Some(command.effect_id));
 
     // the relay's sleep is the waker's own contract and is tested there; what matters here is that
     // the result it carries is what settles the effect.
     broker
         .publish_ingress(IngressMessage {
             command: WsIngressCommand::settle_effect(
-                wake.command.result.clone(),
-                wake.command.trace_id,
+                wake.command
+                    .effect_result()
+                    .expect("deadline wake must carry a result")
+                    .clone(),
+                wake.command.trace_id(),
             ),
             dedupe_key: None,
             enqueued_at: chrono::Utc::now(),

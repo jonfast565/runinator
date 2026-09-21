@@ -176,8 +176,7 @@ pub trait Broker: Send + Sync + 'static {
     /// Publish a workflow control message on the control channel.
     async fn publish_control(&self, command: ControlCommand) -> Result<(), BrokerError>;
 
-    /// Wait for and retrieve the next control delivery for the supplied consumer group,
-    /// regardless of target (the legacy untargeted path).
+    /// Wait for and retrieve the next control delivery for a shared consumer group.
     async fn receive_control(&self, consumer: &str) -> Result<ControlDelivery, BrokerError>;
 
     /// Wait for and retrieve the next control delivery whose target matches `profile`.

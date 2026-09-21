@@ -164,7 +164,7 @@ impl Broker for InMemoryBroker {
     }
 
     async fn receive_control(&self, _consumer: &str) -> Result<ControlDelivery, BrokerError> {
-        // the legacy untargeted path: hand over the head of the queue regardless of target.
+        // shared consumers take the head of the queue; routed consumers use `receive_control_for`.
         self.receive_control_matching(|_| true).await
     }
 

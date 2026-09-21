@@ -268,7 +268,7 @@ async fn run_process() -> Result<(), SendableError> {
             cluster_id,
             enrollment_enabled: true,
             spki_pin: announce_spki_pin.clone(),
-            version: Some(env!("CARGO_PKG_VERSION").to_string()),
+            version: env!("CARGO_PKG_VERSION").to_string(),
             interval_seconds: gossip_interval_seconds,
             shutdown: notify.clone(),
             service_port: port,

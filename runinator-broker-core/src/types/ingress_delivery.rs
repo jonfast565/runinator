@@ -7,7 +7,6 @@ pub struct IngressDelivery {
     pub delivery_id: Uuid,
     pub command: WsIngressCommand,
     pub dedupe_key: String,
-    #[serde(default = "utc_now")]
     pub enqueued_at: DateTime<Utc>,
 }
 

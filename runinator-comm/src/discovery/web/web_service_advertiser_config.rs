@@ -13,7 +13,7 @@ pub struct WebServiceAdvertiserConfig {
     pub cluster_id: Uuid,
     pub enrollment_enabled: bool,
     pub spki_pin: Option<String>,
-    pub version: Option<String>,
+    pub version: String,
     pub interval_seconds: u64,
     pub shutdown: Arc<Notify>,
     pub service_port: u16,

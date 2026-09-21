@@ -320,7 +320,7 @@ async fn broker_ui_event_publisher_fans_out_to_every_subscriber() {
 
 #[tokio::test]
 async fn receive_control_for_routes_targeted_controls_to_the_matching_replica() {
-    use runinator_comm::{ConsumerProfile, ControlCommand, ControlKind};
+    use runinator_comm::{ConsumerProfile, ControlAction, ControlCommand};
 
     let broker = InMemoryBroker::new();
     let holder = Uuid::now_v7();
@@ -328,7 +328,7 @@ async fn receive_control_for_routes_targeted_controls_to_the_matching_replica() 
     let run_id = Uuid::now_v7();
 
     // a cancel routed to the executor-holding replica, queued behind nothing special.
-    let targeted = ControlCommand::for_node_run(run_id, Uuid::now_v7(), ControlKind::Cancel)
+    let targeted = ControlCommand::for_effect(run_id, Uuid::now_v7(), ControlAction::Cancel)
         .targeting_replica(holder);
     broker.publish_control(targeted).await.unwrap();
 
@@ -353,18 +353,21 @@ async fn receive_control_for_routes_targeted_controls_to_the_matching_replica() 
 }
 
 #[tokio::test]
-async fn receive_control_for_hands_untargeted_controls_to_any_non_exclusive_profile() {
-    use runinator_comm::{ConsumerProfile, ControlCommand, ControlKind};
+async fn receive_control_for_hands_any_target_controls_to_non_exclusive_profiles() {
+    use runinator_comm::{ConsumerProfile, ControlAction, ControlCommand};
 
     let broker = InMemoryBroker::new();
     let run_id = Uuid::now_v7();
     broker
-        .publish_control(ControlCommand::new(run_id, ControlKind::Cancel))
+        .publish_control(ControlCommand::for_effect(
+            run_id,
+            Uuid::now_v7(),
+            ControlAction::Cancel,
+        ))
         .await
         .unwrap();
 
-    // the worker's control profile is never exclusive, so a run-wide `Any` control matches a
-    // replica-bound profile too (a desktop worker must still see run-wide cancels).
+    // an `Any` routing target matches a non-exclusive replica-bound worker.
     let profile = ConsumerProfile::shared("desktop").with_replica_id(Uuid::now_v7());
     let delivery = broker.receive_control_for(&profile).await.unwrap();
     assert_eq!(delivery.command.workflow_run_id, run_id);
@@ -372,10 +375,11 @@ async fn receive_control_for_hands_untargeted_controls_to_any_non_exclusive_prof
 
 #[tokio::test]
 async fn stale_queued_controls_are_dropped_not_delivered() {
-    use runinator_comm::{ControlCommand, ControlKind};
+    use runinator_comm::{ControlAction, ControlCommand};
 
     let mut state = BrokerState::default();
-    let delivery: ControlDelivery = ControlCommand::new(Uuid::now_v7(), ControlKind::Cancel).into();
+    let delivery: ControlDelivery =
+        ControlCommand::for_effect(Uuid::now_v7(), Uuid::now_v7(), ControlAction::Cancel).into();
     state.control_queue.push_back(delivery);
 
     // fresh controls survive the sweep; one past the ttl is dropped.
@@ -389,16 +393,20 @@ async fn stale_queued_controls_are_dropped_not_delivered() {
 
 #[tokio::test]
 async fn nack_control_requeues_for_the_matching_consumer() {
-    use runinator_comm::{ConsumerProfile, ControlCommand, ControlKind};
+    use runinator_comm::{ConsumerProfile, ControlAction, ControlCommand};
 
     let broker = InMemoryBroker::new();
     let run_id = Uuid::now_v7();
     broker
-        .publish_control(ControlCommand::new(run_id, ControlKind::Pause))
+        .publish_control(ControlCommand::for_effect(
+            run_id,
+            Uuid::now_v7(),
+            ControlAction::Pause,
+        ))
         .await
         .unwrap();
 
-    // the legacy untargeted path takes it; a nack must return it for redelivery.
+    // the shared path takes it; a nack must return it for redelivery.
     let first = broker.receive_control("worker-a").await.unwrap();
     broker
         .nack_control("worker-a", first.delivery_id)

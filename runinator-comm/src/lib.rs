@@ -21,14 +21,6 @@ use runinator_models::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-fn default_service_scheme() -> String {
-    "http".to_string()
-}
-
-fn default_relay_path() -> String {
-    "/ws/broker".to_string()
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum GossipMessage {
@@ -114,7 +106,7 @@ mod effect_protocol_tests {
     #[test]
     fn incompatible_effect_protocol_is_rejected_before_handling() {
         let raw = format!(
-            r#"{{"version":{},"command_id":"00000000-0000-0000-0000-000000000000","effect_id":"00000000-0000-0000-0000-000000000000","workflow_run_id":"00000000-0000-0000-0000-000000000000","continuation_id":"00000000-0000-0000-0000-000000000000","attempt":0,"request":{{"type":"timer","due_at":1}},"executor":"infrastructure","idempotency_key":"x"}}"#,
+            r#"{{"version":{},"command_id":"00000000-0000-0000-0000-000000000000","effect_id":"00000000-0000-0000-0000-000000000000","workflow_run_id":"00000000-0000-0000-0000-000000000000","continuation_id":"00000000-0000-0000-0000-000000000000","attempt":0,"request":{{"type":"timer","due_at":1}},"executor":"infrastructure","target":{{"kind":"any"}},"trace_id":"00000000-0000-0000-0000-000000000000","trace_context":{{}},"idempotency_key":"x"}}"#,
             WORKFLOW_EFFECT_PROTOCOL_VERSION + 1
         );
         let command: EffectCommand = serde_json::from_str(&raw).unwrap();
@@ -144,7 +136,7 @@ mod effect_protocol_tests {
         };
         assert_eq!(
             serde_json::to_string(&command).unwrap(),
-            r#"{"version":1,"command_id":"00000000-0000-0000-0000-000000000000","effect_id":"00000000-0000-0000-0000-000000000000","workflow_run_id":"00000000-0000-0000-0000-000000000000","continuation_id":"00000000-0000-0000-0000-000000000000","attempt":0,"request":{"type":"timer","due_at":1},"executor":"infrastructure","target":{"kind":"any"},"trace_id":"00000000-0000-0000-0000-000000000000","idempotency_key":"key"}"#
+            r#"{"version":1,"command_id":"00000000-0000-0000-0000-000000000000","effect_id":"00000000-0000-0000-0000-000000000000","workflow_run_id":"00000000-0000-0000-0000-000000000000","continuation_id":"00000000-0000-0000-0000-000000000000","attempt":0,"request":{"type":"timer","due_at":1},"executor":"infrastructure","target":{"kind":"any"},"trace_id":"00000000-0000-0000-0000-000000000000","trace_context":{},"idempotency_key":"key"}"#
         );
     }
 }
@@ -251,9 +243,7 @@ pub enum WsIngressCommand {
     /// waker -> engine: a timer wake came due; settle its effect with the carried result.
     SettleEffect {
         result: EffectResult,
-        /// carried over from the originating [`WakeCommand::trace_id`]. defaults for
-        /// backward-compatible deserialization of older messages.
-        #[serde(default = "Uuid::now_v7")]
+        /// carried over from the originating wake.
         trace_id: Uuid,
     },
     /// waker -> engine: a workflow-owned periodic timer elapsed. The engine records the pending
@@ -261,7 +251,6 @@ pub enum WsIngressCommand {
     TimerInterrupt {
         timer: TimerInterruptWake,
         due_at: DateTime<Utc>,
-        #[serde(default = "Uuid::now_v7")]
         trace_id: Uuid,
     },
     /// waker -> engine: a durable coalescing deadline arrived. The reducer reloads pending state
@@ -269,7 +258,6 @@ pub enum WsIngressCommand {
     OrchestrationIntent {
         wake: OrchestrationIntentWake,
         due_at: DateTime<Utc>,
-        #[serde(default = "Uuid::now_v7")]
         trace_id: Uuid,
     },
     /// worker -> WS: a control request from an executing action.
@@ -487,7 +475,7 @@ mod effect_result;
 pub use effect_result::EffectResult;
 
 mod control_command;
-pub use control_command::ControlCommand;
+pub use control_command::{ControlAction, ControlCommand};
 
 mod agent_command;
 pub use agent_command::AgentCommand;

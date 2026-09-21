@@ -49,7 +49,7 @@ fn a_declared_timeout_fires_a_grace_period_after_the_workers_own_deadline() {
     // later than the worker's own 120s deadline, so a live worker always reports first and the
     // backstop only lands when nothing answered at all.
     assert_eq!(
-        (wake.due_at - dispatched_at).num_seconds(),
+        (wake.due_at() - dispatched_at).num_seconds(),
         120 + DEADLINE_GRACE_SECONDS
     );
     assert_eq!(
@@ -58,7 +58,7 @@ fn a_declared_timeout_fires_a_grace_period_after_the_workers_own_deadline() {
             dispatched_at,
             DEADLINE_GRACE_SECONDS,
         ),
-        Some(wake.due_at),
+        Some(wake.due_at()),
         "the broker command must expire at the same instant as the durable timeout backstop"
     );
 }
@@ -72,7 +72,7 @@ fn an_undeclared_timeout_uses_the_same_default_the_worker_applies() {
     // the majority of actions declare no timeout; covering only declared ones would leave them
     // parked forever behind a dead worker.
     assert_eq!(
-        (wake.due_at - dispatched_at).num_seconds(),
+        (wake.due_at() - dispatched_at).num_seconds(),
         DEFAULT_ACTION_TIMEOUT_SECONDS + DEADLINE_GRACE_SECONDS
     );
 }
@@ -84,7 +84,7 @@ fn a_nonpositive_timeout_still_yields_a_future_deadline() {
 
     // the worker clamps with `.max(1)`; a deadline at or before dispatch would settle an action
     // the instant it was handed out.
-    assert!(wake.due_at > dispatched_at);
+    assert!(wake.due_at() > dispatched_at);
 }
 
 #[test]
@@ -93,9 +93,12 @@ fn the_deadline_settles_timed_out_and_is_stamped_at_the_due_instant() {
     let command = command(action(Some(30)), 0);
     let wake = deadline_wake(&command, dispatched_at).expect("an action should get a deadline");
 
-    assert_eq!(wake.result.effect_id, command.effect_id);
-    assert_eq!(wake.result.timestamp, wake.due_at);
-    match &wake.result.kind {
+    let result = wake
+        .effect_result()
+        .expect("deadline wake must settle an effect");
+    assert_eq!(result.effect_id, command.effect_id);
+    assert_eq!(result.timestamp, wake.due_at());
+    match &result.kind {
         EffectResultKind::Status {
             status, message, ..
         } => {
@@ -179,10 +182,10 @@ async fn arming_publishes_one_wake_per_attempt_and_none_for_a_non_action() {
     .await
     .expect("arming should publish a wake")
     .unwrap();
-    assert_eq!(delivery.command.effect_id(), action.effect_id);
-    assert_eq!(delivery.command.waker_settings, Some(settings));
+    assert_eq!(delivery.command.effect_id(), Some(action.effect_id));
+    assert_eq!(delivery.command.waker_settings(), Some(&settings));
     assert_eq!(
-        (delivery.command.due_at - dispatched_at).num_seconds(),
+        (delivery.command.due_at() - dispatched_at).num_seconds(),
         45 + DEADLINE_GRACE_SECONDS
     );
 

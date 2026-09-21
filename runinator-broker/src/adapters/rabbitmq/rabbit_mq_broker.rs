@@ -166,7 +166,7 @@ impl Broker for RabbitMqBroker {
             EffectExecutor::Provider => &self.config.effect_queue,
             EffectExecutor::Infrastructure => &self.config.infrastructure_effect_queue,
         };
-        let expires_at = message.effective_expires_at();
+        let expires_at = message.expires_at;
         let payload = serde_json::to_string(&message)
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
         let ch = self.inner.ensure_connected(&self.config).await?;

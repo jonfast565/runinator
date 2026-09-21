@@ -5,7 +5,6 @@ use super::*;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EventMessage {
     pub event: UiEvent,
-    #[serde(default = "utc_now")]
     pub enqueued_at: DateTime<Utc>,
 }
 

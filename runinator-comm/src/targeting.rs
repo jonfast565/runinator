@@ -4,8 +4,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// runtime routing key stamped on an [`crate::EffectCommand`] by the engine. selects which
-/// worker(s) may receive the action. `Any` preserves pre-targeting behavior, so existing serialized
-/// commands (which carry no target) deserialize as `Any`.
+/// worker(s) may receive the action.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ActionTarget {

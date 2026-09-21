@@ -6,7 +6,7 @@ use runinator_broker::{
     Broker, ControlCommand, EffectMessage, EffectResultMessage,
 };
 use runinator_comm::{
-    ActionTarget, AgentCommand, AgentDirectiveKind, ConsumerProfile, ControlKind, EffectCommand,
+    ActionTarget, AgentCommand, AgentDirectiveKind, ConsumerProfile, ControlAction, EffectCommand,
     EffectExecutor, EffectResult, EffectResultKind,
 };
 use tokio::time::{timeout, Duration};
@@ -83,9 +83,10 @@ async fn kafka_broker_delivers_control_messages() {
         return;
     };
     broker
-        .publish_control(ControlCommand::new(
+        .publish_control(ControlCommand::for_effect(
             Uuid::from_u128(4242),
-            ControlKind::Cancel,
+            Uuid::from_u128(4243),
+            ControlAction::Cancel,
         ))
         .await
         .unwrap();
@@ -101,7 +102,7 @@ async fn kafka_broker_delivers_control_messages() {
             .await
             .unwrap();
         if delivery.command.workflow_run_id == Uuid::from_u128(4242) {
-            assert!(matches!(delivery.command.kind, ControlKind::Cancel));
+            assert!(matches!(delivery.command.action, ControlAction::Cancel));
             break;
         }
     }

@@ -15,7 +15,7 @@ use std::{
 
 use runinator_api::{AsyncApiClient, StaticLocator};
 use runinator_broker::{Broker, BrokerError, ControlDelivery};
-use runinator_comm::{ConsumerProfile, ControlKind};
+use runinator_comm::{ConsumerProfile, ControlAction, ControlKind};
 use runinator_models::errors::{SendableError, error_code_or_unknown};
 use runinator_models::runs::ProviderTerminalControl;
 use runinator_plugin::{
@@ -226,7 +226,7 @@ async fn handle_control_delivery(
     delivery: ControlDelivery,
 ) -> Result<(), SendableError> {
     let command = delivery.command;
-    let control_kind = command.kind;
+    let control_kind = command.action.kind();
     metrics::control_command(match control_kind {
         ControlKind::Cancel => "cancel",
         ControlKind::Pause => "pause",
@@ -239,33 +239,27 @@ async fn handle_control_delivery(
             workflow_run_id: command.workflow_run_id,
         });
     }
-    if control_kind == ControlKind::Cancel {
-        let effects: Vec<InFlightAction> = {
-            let guard = in_flight.lock().await;
-            match command.effect_id {
-                Some(effect_id) => guard.get(&effect_id).cloned().into_iter().collect(),
-                None => guard
-                    .values()
-                    .filter(|effect| effect.workflow_run_id == command.workflow_run_id)
-                    .cloned()
-                    .collect(),
-            }
-        };
+    if matches!(&command.action, ControlAction::Cancel) {
+        let effects: Vec<InFlightAction> = in_flight
+            .lock()
+            .await
+            .get(&command.effect_id)
+            .cloned()
+            .into_iter()
+            .collect();
         for effect in &effects {
             effect.canceled_by_control.store(true, Ordering::Release);
             effect.token.cancel();
         }
-        info!(run_id = %command.workflow_run_id, effect_id = ?command.effect_id, canceled = effects.len(), "processed provider-effect cancellation");
-    } else if control_kind == ControlKind::Terminal
-        && let (Some(effect_id), Some(terminal)) = (command.effect_id, command.terminal)
-    {
+        info!(run_id = %command.workflow_run_id, effect_id = %command.effect_id, canceled = effects.len(), "processed provider-effect cancellation");
+    } else if let ControlAction::Terminal { control } = command.action {
         let sender = in_flight
             .lock()
             .await
-            .get(&effect_id)
+            .get(&command.effect_id)
             .map(|effect| effect.terminal.clone());
         if let Some(sender) = sender {
-            let _ = sender.send(terminal);
+            let _ = sender.send(control);
         }
     }
     broker

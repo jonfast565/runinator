@@ -9,10 +9,6 @@ use runinator_models::workflows::{WorkflowNodeRun, WorkflowRun};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-fn default_service_scheme() -> String {
-    "http".to_string()
-}
-
 mod service_status;
 pub use service_status::ServiceStatus;
 

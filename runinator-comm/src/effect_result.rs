@@ -18,7 +18,6 @@ pub struct EffectResult {
     pub ai_usage: Option<runinator_models::ai_usage::AiUsage>,
     pub kind: EffectResultKind,
     pub timestamp: DateTime<Utc>,
-    #[serde(default = "Uuid::now_v7")]
     pub trace_id: Uuid,
     /// Copied from the originating command when this result settles a durable notification
     /// delivery instead of a workflow-owned effect receipt.

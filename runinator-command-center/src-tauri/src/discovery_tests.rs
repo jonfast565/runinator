@@ -1,4 +1,5 @@
 use super::*;
+use uuid::Uuid;
 
 #[test]
 fn service_url_includes_base_path_and_trailing_slash() {
@@ -9,10 +10,10 @@ fn service_url_includes_base_path_and_trailing_slash() {
         base_path: "api".into(),
         scheme: "https".into(),
         relay_path: "/ws/broker".into(),
-        cluster_id: None,
+        cluster_id: Uuid::nil(),
         enrollment_enabled: true,
         spki_pin: None,
-        version: Some("1.0.0".into()),
+        version: "1.0.0".into(),
         last_heartbeat: Utc::now(),
     };
     assert_eq!(
@@ -22,16 +23,10 @@ fn service_url_includes_base_path_and_trailing_slash() {
 }
 
 #[test]
-fn announcement_falls_back_to_sender_and_service_id() {
+fn incomplete_announcement_is_rejected() {
     let payload =
         br#"{"type":"web_service","service":{"address":"","port":8080,"base_path":"/api"}}"#;
-    let service = parse_announcement(payload, IpAddr::V4(Ipv4Addr::new(10, 0, 0, 5))).unwrap();
-    assert_eq!(service.address, "10.0.0.5");
-    assert_eq!(service.service_id, "10.0.0.5:8080");
-    assert_eq!(
-        build_service_base_url(&service),
-        "http://10.0.0.5:8080/api/"
-    );
+    assert!(parse_announcement(payload, IpAddr::V4(Ipv4Addr::new(10, 0, 0, 5))).is_none());
 }
 
 #[test]

@@ -122,7 +122,7 @@ pub(crate) async fn arm_with_grace(
     if let Some(settings) = waker_settings {
         wake = wake.with_waker_settings(settings);
     }
-    let due_at = wake.due_at;
+    let due_at = wake.due_at();
     match broker
         .publish_wake(WakeMessage {
             dedupe_key: Some(wake.dedupe_key()),

@@ -1,39 +1,10 @@
 use chrono::{DateTime, Utc};
 use runinator_comm::{
-    AgentCommand, ControlCommand, EffectCommand, EffectExecutor, EffectResult, UiEvent,
-    WakeCommand, WsIngressCommand,
+    AgentCommand, ControlCommand, EffectCommand, EffectResult, UiEvent, WakeCommand,
+    WsIngressCommand,
 };
-use runinator_models::workflow_vm::{WorkflowEffectRequest, DEFAULT_ACTION_TIMEOUT_SECONDS};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-
-const LEGACY_ACTION_DEADLINE_GRACE_SECONDS: i64 = 30;
-
-fn effect_expires_at(
-    command: &EffectCommand,
-    enqueued_at: DateTime<Utc>,
-    explicit: Option<DateTime<Utc>>,
-) -> Option<DateTime<Utc>> {
-    if explicit.is_some() {
-        return explicit;
-    }
-    // Notification actions have no workflow deadline wake to settle them after a silent broker
-    // expiry. Infrastructure effects own their lifetime in their request (some intentionally park
-    // indefinitely), so only ordinary provider actions receive the compatibility fallback.
-    if command.executor != EffectExecutor::Provider || command.notification_delivery_id.is_some() {
-        return None;
-    }
-    let WorkflowEffectRequest::Action {
-        timeout_seconds, ..
-    } = &command.request
-    else {
-        return None;
-    };
-    let budget = timeout_seconds
-        .unwrap_or(DEFAULT_ACTION_TIMEOUT_SECONDS)
-        .max(1);
-    Some(enqueued_at + chrono::Duration::seconds(budget + LEGACY_ACTION_DEADLINE_GRACE_SECONDS))
-}
 
 /// where a self-reconnecting transport currently stands with its backend.
 ///

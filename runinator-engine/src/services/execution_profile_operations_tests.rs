@@ -231,7 +231,7 @@ async fn expect_profile_event(broker: &impl runinator_broker_core::Broker, org_i
     .await
     .unwrap()
     .unwrap();
-    assert_eq!(delivery.event.org_id, org_id);
+    assert_eq!(delivery.event.scope.id, org_id);
     assert!(matches!(
         delivery.event.kind,
         UiEventKind::ExecutionProfilesChanged

@@ -7,7 +7,7 @@ use runinator_broker::{
     Broker, ControlCommand, EffectMessage, EffectResultMessage, EventMessage,
 };
 use runinator_comm::{
-    ActionTarget, AgentCommand, AgentDirectiveKind, ConsumerProfile, ControlKind, EffectCommand,
+    ActionTarget, AgentCommand, AgentDirectiveKind, ConsumerProfile, ControlAction, EffectCommand,
     EffectExecutor, UiEvent,
 };
 use std::sync::Arc;
@@ -29,15 +29,16 @@ async fn http_broker_delivers_control_messages() {
     );
 
     broker
-        .publish_control(ControlCommand::new(
+        .publish_control(ControlCommand::for_effect(
             Uuid::from_u128(42),
-            ControlKind::Cancel,
+            Uuid::from_u128(43),
+            ControlAction::Cancel,
         ))
         .await
         .unwrap();
     let delivery = broker.receive_control("test-consumer").await.unwrap();
     assert_eq!(delivery.command.workflow_run_id, Uuid::from_u128(42));
-    assert!(matches!(delivery.command.kind, ControlKind::Cancel));
+    assert!(matches!(delivery.command.action, ControlAction::Cancel));
     broker
         .ack_control("test-consumer", delivery.delivery_id)
         .await

@@ -142,10 +142,10 @@ impl<T: DeliveryStore + OrchestrationStore> TracingBroker<T> {
             "wake_command",
             message,
             BrokerTraceCorrelation {
-                workflow_run_id: Some(message.command.workflow_run_id()),
+                workflow_run_id: message.command.workflow_run_id(),
                 delivery_id: None,
                 dedupe_key: Some(message.dedupe_key_or_hash()),
-                trace_id: Some(message.command.trace_id),
+                trace_id: Some(message.command.trace_id()),
             },
         )
         .await;
@@ -158,10 +158,10 @@ impl<T: DeliveryStore + OrchestrationStore> TracingBroker<T> {
             "wake_command",
             delivery,
             BrokerTraceCorrelation {
-                workflow_run_id: Some(delivery.command.workflow_run_id()),
+                workflow_run_id: delivery.command.workflow_run_id(),
                 delivery_id: Some(delivery.delivery_id),
                 dedupe_key: Some(delivery.dedupe_key.clone()),
-                trace_id: Some(delivery.command.trace_id),
+                trace_id: Some(delivery.command.trace_id()),
             },
         )
         .await;

@@ -34,7 +34,7 @@ pub async fn cancel_workflow_run<T: RuntimeStore + WorkflowVmStore>(
     for effect_id in effect_ids {
         if let Err(err) = publish_worker_control_command(
             broker,
-            ControlCommand::for_effect(workflow_run_id, effect_id, ControlKind::Cancel),
+            ControlCommand::for_effect(workflow_run_id, effect_id, ControlAction::Cancel),
         )
         .await
         {

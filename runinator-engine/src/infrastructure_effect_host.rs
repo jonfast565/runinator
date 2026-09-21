@@ -1033,16 +1033,25 @@ mod tests {
             .await
             .expect("a future timer should arm a wake")
             .unwrap();
-        assert_eq!(delivery.command.effect_id(), command.effect_id);
-        assert_eq!(delivery.command.due_at.timestamp(), due_at.timestamp());
+        assert_eq!(delivery.command.effect_id(), Some(command.effect_id));
+        assert_eq!(delivery.command.due_at().timestamp(), due_at.timestamp());
         // the result is stamped at the due instant, not at arming time, so a late relay records
         // the settlement when the effect actually completed.
         assert_eq!(
-            delivery.command.result.timestamp.timestamp(),
+            delivery
+                .command
+                .effect_result()
+                .expect("timer wake must carry a result")
+                .timestamp
+                .timestamp(),
             due_at.timestamp()
         );
         assert!(matches!(
-            delivery.command.result.kind,
+            delivery
+                .command
+                .effect_result()
+                .expect("timer wake must carry a result")
+                .kind,
             runinator_comm::EffectResultKind::Status {
                 status: WorkflowEffectStatus::Succeeded,
                 ..
@@ -1103,9 +1112,13 @@ mod tests {
             .await
             .expect("an approval expiry should arm a wake")
             .unwrap();
-        assert_eq!(delivery.command.effect_id(), command.effect_id);
+        assert_eq!(delivery.command.effect_id(), Some(command.effect_id));
         assert!(matches!(
-            delivery.command.result.kind,
+            delivery
+                .command
+                .effect_result()
+                .expect("approval wake must carry a result")
+                .kind,
             runinator_comm::EffectResultKind::Status {
                 status: WorkflowEffectStatus::TimedOut,
                 ..

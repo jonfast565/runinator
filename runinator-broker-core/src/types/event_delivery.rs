@@ -6,7 +6,6 @@ use super::*;
 pub struct EventDelivery {
     pub delivery_id: Uuid,
     pub event: UiEvent,
-    #[serde(default = "utc_now")]
     pub enqueued_at: DateTime<Utc>,
 }
 

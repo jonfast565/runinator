@@ -256,7 +256,7 @@ async fn process_provider_effect(
         result_outbox,
         events,
     } = context;
-    let expires_at = delivery.effective_expires_at();
+    let expires_at = delivery.expires_at;
     if delivery.is_expired_at(chrono::Utc::now()) {
         warn!(
             effect_id = %delivery.command.effect_id,
@@ -806,7 +806,6 @@ async fn process_provider_effect(
         guard.insert(
             command.effect_id,
             crate::worker::InFlightAction {
-                workflow_run_id: command.workflow_run_id,
                 token: token.clone(),
                 canceled_by_control: canceled_by_control.clone(),
                 terminal: terminal_tx,

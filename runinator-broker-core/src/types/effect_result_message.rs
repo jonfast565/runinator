@@ -7,7 +7,6 @@ pub struct EffectResultMessage {
     pub result: EffectResult,
     #[serde(default)]
     pub dedupe_key: Option<String>,
-    #[serde(default = "utc_now")]
     pub enqueued_at: DateTime<Utc>,
 }
 

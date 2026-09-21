@@ -6,7 +6,7 @@ use runinator_broker::{
     ActionTarget, Broker, ConsumerProfile, ControlCommand, EffectMessage, EffectResultMessage,
 };
 use runinator_comm::{
-    AgentCommand, AgentDirectiveKind, ControlKind, EffectCommand, EffectExecutor, EffectResult,
+    AgentCommand, AgentDirectiveKind, ControlAction, EffectCommand, EffectExecutor, EffectResult,
     EffectResultKind,
 };
 use tokio::time::{timeout, Duration};
@@ -83,9 +83,10 @@ async fn rabbitmq_broker_delivers_control_messages() {
         return;
     };
     broker
-        .publish_control(ControlCommand::new(
+        .publish_control(ControlCommand::for_effect(
             Uuid::from_u128(4242),
-            ControlKind::Cancel,
+            Uuid::from_u128(4243),
+            ControlAction::Cancel,
         ))
         .await
         .unwrap();
@@ -96,7 +97,7 @@ async fn rabbitmq_broker_delivers_control_messages() {
         .unwrap()
         .unwrap();
     assert_eq!(delivery.command.workflow_run_id, Uuid::from_u128(4242));
-    assert!(matches!(delivery.command.kind, ControlKind::Cancel));
+    assert!(matches!(delivery.command.action, ControlAction::Cancel));
     broker
         .ack_control(&consumer, delivery.delivery_id)
         .await

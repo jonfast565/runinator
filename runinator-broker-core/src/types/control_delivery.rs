@@ -5,7 +5,6 @@ use super::*;
 pub struct ControlDelivery {
     pub delivery_id: Uuid,
     pub command: ControlCommand,
-    #[serde(default = "utc_now")]
     pub enqueued_at: DateTime<Utc>,
 }
 

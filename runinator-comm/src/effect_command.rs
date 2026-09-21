@@ -19,11 +19,8 @@ pub struct EffectCommand {
     /// infrastructure coordinator share the effect protocol, but must never compete for the same
     /// request kind.
     pub executor: EffectExecutor,
-    #[serde(default)]
     pub target: ActionTarget,
-    #[serde(default = "Uuid::now_v7")]
     pub trace_id: Uuid,
-    #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
     pub trace_context: std::collections::HashMap<String, String>,
     pub idempotency_key: String,
     /// Set for an engine-owned notification delivery. Such a command shares the provider-effect

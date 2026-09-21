@@ -247,7 +247,7 @@ fn bind_discovery_socket(address: SocketAddr) -> std::io::Result<UdpSocket> {
     Ok(socket.into())
 }
 
-fn parse_announcement(bytes: &[u8], sender: IpAddr) -> Option<WebServiceAnnouncement> {
+fn parse_announcement(bytes: &[u8], _sender: IpAddr) -> Option<WebServiceAnnouncement> {
     let root = serde_json::from_slice::<Value>(bytes).ok()?;
     if root.get("type").and_then(Value::as_str)? != "web_service" {
         return None;
@@ -257,9 +257,8 @@ fn parse_announcement(bytes: &[u8], sender: IpAddr) -> Option<WebServiceAnnounce
         .get("address")
         .and_then(Value::as_str)
         .filter(|value| !value.trim().is_empty())
-        .map(str::to_owned)
-        .unwrap_or_else(|| sender.to_string());
-    let port = service.get("port").and_then(Value::as_u64).unwrap_or(0) as u16;
+        .map(str::to_owned)?;
+    let port = service.get("port").and_then(Value::as_u64)? as u16;
     if port == 0 {
         return None;
     }
@@ -267,8 +266,7 @@ fn parse_announcement(bytes: &[u8], sender: IpAddr) -> Option<WebServiceAnnounce
         .get("service_id")
         .and_then(Value::as_str)
         .filter(|value| !value.trim().is_empty())
-        .map(str::to_owned)
-        .unwrap_or_else(|| format!("{address}:{port}"));
+        .map(str::to_owned)?;
     let base_path = service
         .get("base_path")
         .and_then(Value::as_str)
@@ -278,13 +276,11 @@ fn parse_announcement(bytes: &[u8], sender: IpAddr) -> Option<WebServiceAnnounce
         .get("scheme")
         .and_then(Value::as_str)
         .filter(|value| matches!(*value, "http" | "https"))
-        .unwrap_or("http")
-        .to_string();
+        .map(str::to_string)?;
     let last_heartbeat = service
         .get("last_heartbeat")
         .and_then(Value::as_str)
-        .and_then(|value| value.parse::<DateTime<Utc>>().ok())
-        .unwrap_or_else(Utc::now);
+        .and_then(|value| value.parse::<DateTime<Utc>>().ok())?;
     Some(WebServiceAnnouncement {
         service_id,
         address,
@@ -294,16 +290,12 @@ fn parse_announcement(bytes: &[u8], sender: IpAddr) -> Option<WebServiceAnnounce
         relay_path: service
             .get("relay_path")
             .and_then(Value::as_str)
-            .unwrap_or("/ws/broker")
-            .to_string(),
+            .map(str::to_string)?,
         cluster_id: service
             .get("cluster_id")
             .and_then(Value::as_str)
-            .and_then(|value| value.parse().ok()),
-        enrollment_enabled: service
-            .get("enrollment_enabled")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
+            .and_then(|value| value.parse().ok())?,
+        enrollment_enabled: service.get("enrollment_enabled").and_then(Value::as_bool)?,
         spki_pin: service
             .get("spki_pin")
             .and_then(Value::as_str)
@@ -311,7 +303,7 @@ fn parse_announcement(bytes: &[u8], sender: IpAddr) -> Option<WebServiceAnnounce
         version: service
             .get("version")
             .and_then(Value::as_str)
-            .map(str::to_string),
+            .map(str::to_string)?,
         last_heartbeat,
     })
 }

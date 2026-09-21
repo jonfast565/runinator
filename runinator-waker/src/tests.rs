@@ -136,7 +136,7 @@ async fn due_wake_is_not_blocked_by_a_not_yet_due_wake() {
     .unwrap();
     match &delivery.command {
         WsIngressCommand::SettleEffect { result, .. } => {
-            assert_eq!(result.effect_id, due_effect_id)
+            assert_eq!(Some(result.effect_id), due_effect_id)
         }
         other => panic!("expected a settle, got {other:?}"),
     }

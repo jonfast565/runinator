@@ -6,7 +6,7 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use chrono::Utc;
-use runinator_broker::{Broker, IngressMessage, WsIngressCommand};
+use runinator_broker::{Broker, IngressMessage, WakeCommand, WsIngressCommand};
 use runinator_models::errors::error_code_or_unknown;
 use runinator_models::{
     replicas::{ReplicaKind, ReplicaRegistrationRequest},
@@ -256,7 +256,7 @@ pub async fn waker_loop_with_settings(
             }
         };
 
-        if let Some(next) = delivery.command.waker_settings.clone() {
+        if let Some(next) = delivery.command.waker_settings().cloned() {
             let mut active = settings
                 .write()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -288,9 +288,9 @@ pub async fn waker_loop_with_settings(
         // end to end alongside the engine-side ingress logs that consume the resulting settle.
         let span = tracing::info_span!(
             "wake",
-            trace_id = %delivery.command.trace_id,
-            run_id = %delivery.command.workflow_run_id(),
-            effect_id = %delivery.command.effect_id(),
+            trace_id = %delivery.command.trace_id(),
+            run_id = ?delivery.command.workflow_run_id(),
+            effect_id = ?delivery.command.effect_id(),
         );
         let broker = Arc::clone(&broker);
         let notify = Arc::clone(&notify);
@@ -314,11 +314,13 @@ async fn handle_wake(
     delivery: runinator_broker::WakeDelivery,
 ) {
     let now = Utc::now();
-    metrics::wake_received((delivery.command.due_at - now).num_milliseconds() as f64);
-    let remaining = (delivery.command.due_at - now).to_std().unwrap_or_default();
+    metrics::wake_received((delivery.command.due_at() - now).num_milliseconds() as f64);
+    let remaining = (delivery.command.due_at() - now)
+        .to_std()
+        .unwrap_or_default();
     runinator_tui::activity(
         "waker",
-        format!("wake {}", delivery.command.effect_id()),
+        format!("wake {}", delivery.command.dedupe_key()),
         (!remaining.is_zero()).then_some(remaining),
     );
 
@@ -340,7 +342,7 @@ async fn handle_wake(
         _ = tokio::time::sleep(sleep) => {}
     }
 
-    if Utc::now() >= delivery.command.due_at {
+    if Utc::now() >= delivery.command.due_at() {
         settle(broker, group, &delivery).await;
     } else {
         metrics::wake_requeued();
@@ -362,34 +364,33 @@ async fn handle_wake(
 async fn settle(broker: &dyn Broker, group: &str, delivery: &runinator_broker::WakeDelivery) {
     runinator_tui::activity(
         "waker",
-        format!("settling wake {}", delivery.command.effect_id()),
+        format!("settling wake {}", delivery.command.dedupe_key()),
         None,
     );
     metrics::wake_due_lag(
-        (Utc::now() - delivery.command.due_at)
+        (Utc::now() - delivery.command.due_at())
             .num_milliseconds()
             .max(0) as f64,
     );
-    let command = if let Some(wake) = &delivery.command.orchestration_intent {
-        WsIngressCommand::orchestration_intent(
-            wake.clone(),
-            delivery.command.due_at,
-            delivery.command.trace_id,
-        )
-    } else if let Some(timer) = &delivery.command.timer_interrupt {
-        WsIngressCommand::timer_interrupt(
-            timer.clone(),
-            delivery.command.due_at,
-            delivery.command.trace_id,
-        )
-    } else {
-        WsIngressCommand::settle_effect(delivery.command.result.clone(), delivery.command.trace_id)
+    let command = match &delivery.command {
+        WakeCommand::Effect {
+            result, trace_id, ..
+        } => WsIngressCommand::settle_effect(result.clone(), *trace_id),
+        WakeCommand::TimerInterrupt {
+            due_at,
+            timer,
+            trace_id,
+            ..
+        } => WsIngressCommand::timer_interrupt(timer.clone(), *due_at, *trace_id),
+        WakeCommand::OrchestrationIntent {
+            due_at,
+            wake,
+            trace_id,
+            ..
+        } => WsIngressCommand::orchestration_intent(wake.clone(), *due_at, *trace_id),
     };
-    let dedupe_key = delivery
-        .command
-        .orchestration_intent
-        .as_ref()
-        .map(|_| delivery.command.dedupe_key());
+    let dedupe_key = matches!(delivery.command, WakeCommand::OrchestrationIntent { .. })
+        .then(|| delivery.command.dedupe_key());
     let message = IngressMessage {
         command,
         dedupe_key,

@@ -1,7 +1,7 @@
 use crate::{
-    ActionTarget, AgentDirectiveKind, ControlCommand, ControlKind, EffectCommand, EffectExecutor,
-    EffectResult, EffectResultKind, GossipMessage, UiEvent, UiEventKind, WakeCommand,
-    WebServiceAnnouncement, WireCodec, WsIngressCommand,
+    ActionTarget, AgentDirectiveKind, ControlAction, ControlCommand, ControlKind, EffectCommand,
+    EffectExecutor, EffectResult, EffectResultKind, GossipMessage, UiEvent, UiEventKind,
+    WakeCommand, WebServiceAnnouncement, WireCodec, WsIngressCommand,
 };
 use chrono::Utc;
 use runinator_models::{
@@ -41,8 +41,8 @@ fn wake_command_round_trips_with_json_and_carries_its_effect_result() {
     let encoded = command.to_wire().unwrap();
     let decoded = WakeCommand::from_wire(&encoded).unwrap();
 
-    assert_eq!(decoded.effect_id(), effect_id);
-    assert_eq!(decoded.workflow_run_id(), workflow_run_id);
+    assert_eq!(decoded.effect_id(), Some(effect_id));
+    assert_eq!(decoded.workflow_run_id(), Some(workflow_run_id));
     assert_eq!(decoded.dedupe_key(), format!("{effect_id}:0"));
 }
 
@@ -78,12 +78,12 @@ fn wake_command_round_trips_server_managed_waker_settings() {
     .with_waker_settings(settings.clone());
 
     let decoded = WakeCommand::from_wire(&command.to_wire().unwrap()).unwrap();
-    assert_eq!(decoded.waker_settings, Some(settings));
+    assert_eq!(decoded.waker_settings(), Some(&settings));
 
     let mut older = serde_json::to_value(command).unwrap();
     older.as_object_mut().unwrap().remove("waker_settings");
     let older: WakeCommand = serde_json::from_value(older).unwrap();
-    assert_eq!(older.waker_settings, None);
+    assert_eq!(older.waker_settings(), None);
 }
 
 #[test]
@@ -154,11 +154,14 @@ fn wake_command_dedupes_per_effect_attempt_and_carries_its_result() {
     };
     let wake = WakeCommand::new(due_at, result, Uuid::now_v7());
 
-    assert_eq!(wake.effect_id(), effect_id);
+    assert_eq!(wake.effect_id(), Some(effect_id));
     assert_eq!(wake.dedupe_key(), format!("{effect_id}:0"));
     // a retried attempt must arm its own timer rather than collide with the one it replaced.
     let mut retried = wake.clone();
-    retried.result.attempt = 1;
+    let WakeCommand::Effect { result, .. } = &mut retried else {
+        panic!("expected effect wake");
+    };
+    result.attempt = 1;
     assert_ne!(wake.dedupe_key(), retried.dedupe_key());
 }
 
@@ -169,13 +172,18 @@ fn orchestration_wakes_round_trip_without_effect_semantics() {
     let wake =
         WakeCommand::orchestration_intent(due_at, binding_id, "scope_changed", Uuid::now_v7());
     let decoded = WakeCommand::from_wire(&wake.to_wire().unwrap()).unwrap();
-    let intent = decoded.orchestration_intent.as_ref().unwrap();
+    let WakeCommand::OrchestrationIntent { wake: intent, .. } = &decoded else {
+        panic!("expected orchestration intent wake");
+    };
     assert_eq!(intent.binding_id, binding_id);
     assert_eq!(intent.intent, "scope_changed");
     assert_eq!(decoded.dedupe_key(), wake.dedupe_key());
 
-    let ingress =
-        WsIngressCommand::orchestration_intent(intent.clone(), decoded.due_at, decoded.trace_id);
+    let ingress = WsIngressCommand::orchestration_intent(
+        intent.clone(),
+        decoded.due_at(),
+        decoded.trace_id(),
+    );
     let round_trip = WsIngressCommand::from_wire(&ingress.to_wire().unwrap()).unwrap();
     assert_eq!(round_trip.dedupe_key(), ingress.dedupe_key());
     assert!(matches!(
@@ -186,19 +194,19 @@ fn orchestration_wakes_round_trip_without_effect_semantics() {
 }
 
 #[test]
-fn control_command_round_trips_its_target_and_defaults_older_messages_to_any() {
+fn control_command_round_trips_its_required_effect_and_target() {
     let workflow_run_id = Uuid::now_v7();
     let replica_id = Uuid::now_v7();
-    let command =
-        ControlCommand::for_node_run(workflow_run_id, Uuid::now_v7(), ControlKind::Cancel)
-            .targeting_replica(replica_id);
+    let effect_id = Uuid::now_v7();
+    let command = ControlCommand::for_effect(workflow_run_id, effect_id, ControlAction::Cancel)
+        .targeting_replica(replica_id);
     let decoded = ControlCommand::from_wire(&command.to_wire().unwrap()).unwrap();
     assert_eq!(decoded.target, ActionTarget::Replica { replica_id });
 
-    // a pre-targeting message (no `target` field) must deserialize as `Any`.
+    assert_eq!(decoded.effect_id, effect_id);
+
     let legacy = format!(r#"{{"workflow_run_id":"{workflow_run_id}","kind":"cancel"}}"#);
-    let decoded: ControlCommand = serde_json::from_str(&legacy).unwrap();
-    assert_eq!(decoded.target, ActionTarget::Any);
+    assert!(serde_json::from_str::<ControlCommand>(&legacy).is_err());
 }
 
 #[test]
@@ -218,10 +226,15 @@ fn terminal_control_round_trips_with_effect_and_replica_routing() {
     .targeting_replica(replica_id);
     let decoded = ControlCommand::from_wire(&command.to_wire().unwrap()).unwrap();
 
-    assert_eq!(decoded.kind, ControlKind::Terminal);
-    assert_eq!(decoded.effect_id, Some(effect_id));
+    assert_eq!(decoded.action.kind(), ControlKind::Terminal);
+    assert_eq!(decoded.effect_id, effect_id);
     assert_eq!(decoded.target, ActionTarget::Replica { replica_id });
-    assert_eq!(decoded.terminal, command.terminal);
+    assert!(matches!(
+        decoded.action,
+        ControlAction::Terminal {
+            control: runinator_models::runs::ProviderTerminalControl::Input { ref data }
+        } if data == "hello\r"
+    ));
 }
 
 #[test]
@@ -330,27 +343,32 @@ fn terminal_interaction_results_round_trip_with_json() {
 }
 
 #[test]
-fn ui_event_round_trips_org_scope_and_accepts_legacy_unscoped_json() {
+fn ui_event_round_trips_its_required_scope() {
     let run_id = Uuid::now_v7();
     let org_id = Uuid::now_v7();
     let scoped = UiEvent::for_org(org_id, UiEventKind::WorkflowRunChanged { run_id });
     let value = serde_json::to_value(&scoped).unwrap();
     assert_eq!(value["type"], "workflow_run_changed");
     assert_eq!(value["run_id"], run_id.to_string());
-    assert_eq!(value["org_id"], org_id.to_string());
+    assert_eq!(value["scope"]["kind"], "organization");
+    assert_eq!(value["scope"]["id"], org_id.to_string());
 
     let decoded: UiEvent = serde_json::from_value(value).unwrap();
-    assert_eq!(decoded.org_id, Some(org_id));
+    assert_eq!(
+        decoded.scope,
+        runinator_models::rbac::ScopeRef::new(
+            runinator_models::rbac::ScopeKind::Organization,
+            Some(org_id)
+        )
+        .unwrap()
+    );
     assert!(matches!(
         decoded.kind,
         UiEventKind::WorkflowRunChanged { run_id: id } if id == run_id
     ));
 
-    // pre-scope publishers omit org_id; they must remain deliverable as unscoped.
     let legacy = r#"{"type":"workflows_changed"}"#.to_string();
-    let decoded: UiEvent = serde_json::from_str(&legacy).unwrap();
-    assert_eq!(decoded.org_id, None);
-    assert!(matches!(decoded.kind, UiEventKind::WorkflowsChanged));
+    assert!(serde_json::from_str::<UiEvent>(&legacy).is_err());
 }
 
 #[test]
@@ -380,17 +398,13 @@ fn orchestration_ui_events_keep_target_identifiers() {
 }
 
 #[test]
-fn legacy_web_service_announcements_get_safe_defaults() {
+fn incomplete_web_service_announcements_are_rejected() {
     let service_id = Uuid::now_v7();
     let raw = format!(
         r#"{{"service_id":"{service_id}","address":"127.0.0.1","port":8080,"last_heartbeat":"{}"}}"#,
         Utc::now().to_rfc3339()
     );
-    let decoded: WebServiceAnnouncement = serde_json::from_str(&raw).unwrap();
-    assert_eq!(decoded.scheme, "http");
-    assert_eq!(decoded.relay_path, "/ws/broker");
-    assert_eq!(decoded.cluster_id, Uuid::nil());
-    assert!(!decoded.enrollment_enabled);
+    assert!(serde_json::from_str::<WebServiceAnnouncement>(&raw).is_err());
 }
 
 #[tokio::test]
@@ -412,7 +426,7 @@ async fn discovery_selects_only_the_token_bound_cluster() {
                 cluster_id,
                 enrollment_enabled: true,
                 spki_pin: None,
-                version: Some("1.0.0".into()),
+                version: "1.0.0".into(),
                 last_heartbeat: Utc::now(),
             })
             .await;
@@ -448,7 +462,7 @@ async fn virtual_udp_broadcast_drives_the_real_discovery_listener() {
             cluster_id,
             enrollment_enabled: true,
             spki_pin: None,
-            version: None,
+            version: "1.0.0".into(),
             last_heartbeat: Utc::now(),
         },
     };
@@ -473,7 +487,7 @@ fn execution_profile_events_round_trip_with_owner_scope_and_no_credentials() {
     let event = UiEvent::for_org(org_id, UiEventKind::ExecutionProfilesChanged);
     let value = serde_json::to_value(event).unwrap();
     assert_eq!(value["type"], "execution_profiles_changed");
-    assert_eq!(value["org_id"], org_id.to_string());
+    assert_eq!(value["scope"]["id"], org_id.to_string());
     let decoded: UiEvent = serde_json::from_value(value).unwrap();
     assert_eq!(
         decoded.scope,
@@ -481,6 +495,7 @@ fn execution_profile_events_round_trip_with_owner_scope_and_no_credentials() {
             runinator_models::rbac::ScopeKind::Organization,
             Some(org_id)
         )
+        .unwrap()
     );
     assert!(matches!(
         decoded.kind,

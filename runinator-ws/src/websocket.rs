@@ -33,17 +33,7 @@ use runinator_ws_middleware::auth::WEBSOCKET_AUTH_PROTOCOL;
 use runinator_ws_middleware::authz::{AuthContextExt, AuthzChecker, IntoReply};
 
 fn event_scope_visible(ctx: &AuthContext, event: &runinator_comm::UiEvent) -> bool {
-    let scope = event.scope.unwrap_or_else(|| {
-        event
-            .org_id
-            .and_then(|id| {
-                runinator_models::rbac::ScopeRef::new(
-                    runinator_models::rbac::ScopeKind::Organization,
-                    Some(id),
-                )
-            })
-            .unwrap_or(runinator_models::rbac::ScopeRef::PLATFORM)
-    });
+    let scope = event.scope;
     let action = match &event.kind {
         runinator_comm::UiEventKind::IngressControlChanged { stream, .. } if stream == "broker" => {
             runinator_models::rbac::Action::EngineOperate

@@ -1,6 +1,6 @@
 use chrono::{DateTime, Duration, Utc};
 use runinator_broker_core::{Broker, ControlCommand};
-use runinator_comm::{ControlKind, DebugVerb};
+use runinator_comm::{ControlAction, DebugVerb};
 use runinator_models::value::Value;
 use runinator_models::{
     errors::SendableError,

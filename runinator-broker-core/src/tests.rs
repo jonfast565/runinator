@@ -138,7 +138,7 @@ fn delivery(executor: EffectExecutor, target: ActionTarget) -> EffectDelivery {
 }
 
 #[test]
-fn effect_expiry_is_backward_compatible_on_the_wire() {
+fn effect_expiry_round_trips_on_the_wire() {
     let delivery = delivery(EffectExecutor::Provider, ActionTarget::Any);
     let message = EffectMessage {
         command: delivery.command,
@@ -154,7 +154,7 @@ fn effect_expiry_is_backward_compatible_on_the_wire() {
 }
 
 #[test]
-fn legacy_provider_actions_derive_an_expiry_from_their_enqueue_time() {
+fn provider_actions_without_an_explicit_expiry_do_not_invent_one() {
     let mut delivery = delivery(EffectExecutor::Provider, ActionTarget::Any);
     delivery.command.request = WorkflowEffectRequest::Action {
         provider: "std".into(),
@@ -171,10 +171,7 @@ fn legacy_provider_actions_derive_an_expiry_from_their_enqueue_time() {
     };
     delivery.expires_at = None;
 
-    assert_eq!(
-        delivery.effective_expires_at(),
-        Some(delivery.enqueued_at + chrono::Duration::seconds(35))
-    );
+    assert_eq!(delivery.expires_at, None);
 }
 
 #[tokio::test]

@@ -7,7 +7,6 @@ pub struct EffectResultDelivery {
     pub delivery_id: Uuid,
     pub result: EffectResult,
     pub dedupe_key: String,
-    #[serde(default = "utc_now")]
     pub enqueued_at: DateTime<Utc>,
 }
 
