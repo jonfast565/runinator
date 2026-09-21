@@ -175,41 +175,6 @@ fn summary(
     }))
 }
 
-pub(super) fn collect_legacy_keys(paths: &BucketPaths) -> Result<Vec<String>, BlobError> {
-    let root = paths.legacy_meta_root();
-    let mut keys = Vec::new();
-    walk_legacy(&root, &root, &mut keys)?;
-    keys.sort();
-    Ok(keys)
-}
-
-fn walk_legacy(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), BlobError> {
-    let entries = match std::fs::read_dir(dir) {
-        Ok(entries) => entries,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(err) => return Err(BlobError::Io(format!("listing {}: {err}", dir.display()))),
-    };
-    for entry in entries {
-        let entry =
-            entry.map_err(|err| BlobError::Io(format!("listing {}: {err}", dir.display())))?;
-        let path = entry.path();
-        let file_type = entry
-            .file_type()
-            .map_err(|err| BlobError::Io(format!("stating {}: {err}", path.display())))?;
-        if file_type.is_dir() {
-            walk_legacy(root, &path, out)?;
-            continue;
-        }
-        let Some(relative) = path.strip_prefix(root).ok().and_then(Path::to_str) else {
-            continue;
-        };
-        if let Some(key) = relative.strip_suffix(".json") {
-            out.push(key.replace(std::path::MAIN_SEPARATOR, "/"));
-        }
-    }
-    Ok(())
-}
-
 pub(super) fn has_objects(paths: &BucketPaths) -> Result<bool, BlobError> {
     fn any(dir: &Path) -> Result<bool, BlobError> {
         let entries = match std::fs::read_dir(dir) {

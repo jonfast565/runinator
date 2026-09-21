@@ -15,8 +15,6 @@ use crate::errors::BlobError;
 use crate::key::ObjectKey;
 
 pub(super) const OBJECTS_DIR: &str = "objects";
-pub(super) const LEGACY_DATA_DIR: &str = "data";
-pub(super) const LEGACY_META_DIR: &str = "meta";
 pub(super) const UPLOADS_DIR: &str = "uploads";
 pub(super) const TMP_DIR: &str = ".tmp";
 pub(super) const BUCKET_MARKER: &str = ".bucket";
@@ -40,24 +38,6 @@ impl BucketPaths {
 
     pub(super) fn objects_root(&self) -> PathBuf {
         self.root.join(OBJECTS_DIR)
-    }
-
-    pub(super) fn legacy_data(&self, key: &ObjectKey) -> PathBuf {
-        self.root.join(LEGACY_DATA_DIR).join(key.as_str())
-    }
-
-    pub(super) fn legacy_meta(&self, key: &ObjectKey) -> PathBuf {
-        self.root
-            .join(LEGACY_META_DIR)
-            .join(format!("{}.json", key.as_str()))
-    }
-
-    pub(super) fn legacy_data_root(&self) -> PathBuf {
-        self.root.join(LEGACY_DATA_DIR)
-    }
-
-    pub(super) fn legacy_meta_root(&self) -> PathBuf {
-        self.root.join(LEGACY_META_DIR)
     }
 
     pub(super) fn upload(&self, upload_id: &str) -> PathBuf {

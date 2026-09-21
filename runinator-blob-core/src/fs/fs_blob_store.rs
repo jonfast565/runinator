@@ -28,7 +28,6 @@ impl FsBlobStore {
         fs::create_dir_all(&root)
             .await
             .map_err(|err| BlobError::Io(format!("creating {}: {err}", root.display())))?;
-        migrate::migrate_root(&root, options.io_buffer_bytes).await?;
         let buckets = load_buckets(&root).await?;
         Ok(Self {
             root,
@@ -107,8 +106,7 @@ impl FsBlobStore {
         let (staged, mut file) =
             paths::create_staged(paths, &format!("object-{}", uuid::Uuid::now_v7())).await?;
         let result = async {
-            let (size, sha256) =
-                migrate::copy_hashed(body, &mut file, self.options.io_buffer_bytes).await?;
+            let (size, sha256) = copy_hashed(body, &mut file, self.options.io_buffer_bytes).await?;
             if content_length.is_some_and(|expected| expected != size) {
                 return Err(BlobError::BadRequest(format!(
                     "content length declared {} bytes but received {size}",
@@ -450,8 +448,7 @@ impl BlobStore for FsBlobStore {
         let (staged, mut file) =
             paths::create_staged(&paths, &format!("part-{}", uuid::Uuid::now_v7())).await?;
         let result = async {
-            let (size, sha256) =
-                migrate::copy_hashed(body, &mut file, self.options.io_buffer_bytes).await?;
+            let (size, sha256) = copy_hashed(body, &mut file, self.options.io_buffer_bytes).await?;
             if content_length.is_some_and(|expected| expected != size) {
                 return Err(BlobError::BadRequest(format!(
                     "part length declared {} bytes but received {size}",

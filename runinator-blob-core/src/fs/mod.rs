@@ -2,7 +2,6 @@
 
 mod cache;
 mod format;
-mod migrate;
 mod paths;
 mod walk;
 
@@ -59,12 +58,52 @@ async fn load_buckets(root: &Path) -> Result<HashMap<String, DateTime<Utc>>> {
         if !fs::try_exists(&marker).await.unwrap_or(false) {
             continue;
         }
+        let version = fs::read(&marker)
+            .await
+            .map_err(|err| BlobError::Io(format!("reading {}: {err}", marker.display())))?;
+        if version != paths::V2_MARKER {
+            return Err(BlobError::Io(format!(
+                "pre-0.47 blob layout unsupported at {}",
+                entry.path().display()
+            )));
+        }
         let Some(name) = entry.file_name().to_str().map(str::to_string) else {
             continue;
         };
         buckets.insert(name, marker_created_at(&marker).await);
     }
     Ok(buckets)
+}
+
+async fn copy_hashed(
+    reader: &mut (dyn AsyncRead + Send + Unpin),
+    writer: &mut fs::File,
+    buffer_size: usize,
+) -> Result<(u64, String)> {
+    let mut buffer = vec![0u8; buffer_size];
+    let mut hasher = Sha256::new();
+    let mut size = 0u64;
+    loop {
+        let read = reader.read(&mut buffer).await.map_err(|err| {
+            if err.kind() == std::io::ErrorKind::InvalidData {
+                BlobError::BadRequest(err.to_string())
+            } else {
+                BlobError::Io(format!("reading blob stream: {err}"))
+            }
+        })?;
+        if read == 0 {
+            break;
+        }
+        writer
+            .write_all(&buffer[..read])
+            .await
+            .map_err(|err| BlobError::Io(format!("writing blob stream: {err}")))?;
+        hasher.update(&buffer[..read]);
+        size = size
+            .checked_add(read as u64)
+            .ok_or_else(|| BlobError::BadRequest("blob size overflow".into()))?;
+    }
+    Ok((size, hex::encode(hasher.finalize())))
 }
 
 async fn marker_created_at(marker: &Path) -> DateTime<Utc> {

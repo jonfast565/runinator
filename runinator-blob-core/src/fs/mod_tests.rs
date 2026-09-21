@@ -519,119 +519,20 @@ async fn refuses_unknown_buckets_and_non_empty_bucket_deletes() {
 }
 
 #[tokio::test]
-async fn migrates_a_legacy_bucket_before_opening() {
+async fn rejects_pre_047_bucket_layouts_without_mutating_them() {
     let root = std::env::temp_dir().join(format!("runinator-blob-v1-{}", uuid::Uuid::now_v7()));
     let bucket_root = root.join(BUCKET);
-    let data = b"legacy object".to_vec();
-    let meta = ObjectMeta {
-        key: "old/path.bin".into(),
-        size: data.len() as u64,
-        sha256: crate::sha256_hex(&data),
-        content_type: "application/octet-stream".into(),
-        last_modified: Utc::now(),
-        metadata: BTreeMap::new(),
-    };
-    std::fs::create_dir_all(bucket_root.join("data/old")).unwrap();
-    std::fs::create_dir_all(bucket_root.join("meta/old")).unwrap();
-    std::fs::create_dir_all(bucket_root.join("uploads")).unwrap();
-    std::fs::create_dir_all(bucket_root.join(".tmp")).unwrap();
-    std::fs::write(bucket_root.join(".bucket"), b"").unwrap();
-    std::fs::write(bucket_root.join("data/old/path.bin"), &data).unwrap();
-    std::fs::write(
-        bucket_root.join("meta/old/path.bin.json"),
-        serde_json::to_vec(&meta).unwrap(),
-    )
-    .unwrap();
-
-    let store = FsBlobStore::open(&root).await.unwrap();
-    assert_eq!(
-        store
-            .get(BUCKET, &key("old/path.bin"), None)
-            .await
-            .unwrap()
-            .data,
-        data
-    );
-    assert!(bucket_root.join("objects/old/path.bin.blob").exists());
-    assert!(!bucket_root.join("data").exists());
-    assert!(!bucket_root.join("meta").exists());
-    assert_eq!(
-        std::fs::read(bucket_root.join(".bucket")).unwrap(),
-        paths::V2_MARKER
-    );
-    drop(store);
-
-    // a crash can leave both the committed v2 object and its legacy pair. reopening validates the
-    // committed object before deleting the duplicate sources and marking the bucket complete.
-    std::fs::create_dir_all(bucket_root.join("data/old")).unwrap();
-    std::fs::create_dir_all(bucket_root.join("meta/old")).unwrap();
-    std::fs::write(bucket_root.join(".bucket"), b"").unwrap();
-    std::fs::write(bucket_root.join("data/old/path.bin"), &data).unwrap();
-    std::fs::write(
-        bucket_root.join("meta/old/path.bin.json"),
-        serde_json::to_vec(&meta).unwrap(),
-    )
-    .unwrap();
-    let resumed = FsBlobStore::open(&root).await.unwrap();
-    assert!(!bucket_root.join("data").exists());
-    assert!(!bucket_root.join("meta").exists());
-    assert_eq!(
-        resumed
-            .get(BUCKET, &key("old/path.bin"), None)
-            .await
-            .unwrap()
-            .data,
-        data
-    );
-    drop(resumed);
-    std::fs::remove_dir_all(root).unwrap();
-}
-
-#[tokio::test]
-async fn a_corrupt_legacy_object_blocks_migration_without_deleting_it() {
-    let root = std::env::temp_dir().join(format!("runinator-blob-v1-bad-{}", uuid::Uuid::now_v7()));
-    let bucket_root = root.join(BUCKET);
-    let meta = ObjectMeta {
-        key: "bad.bin".into(),
-        size: 4,
-        sha256: "0".repeat(64),
-        content_type: DEFAULT_CONTENT_TYPE.into(),
-        last_modified: Utc::now(),
-        metadata: BTreeMap::new(),
-    };
     std::fs::create_dir_all(bucket_root.join("data")).unwrap();
-    std::fs::create_dir_all(bucket_root.join("meta")).unwrap();
     std::fs::write(bucket_root.join(".bucket"), b"").unwrap();
-    std::fs::write(bucket_root.join("data/bad.bin"), b"data").unwrap();
-    std::fs::write(
-        bucket_root.join("meta/bad.bin.json"),
-        serde_json::to_vec(&meta).unwrap(),
-    )
-    .unwrap();
+    std::fs::write(bucket_root.join("data/object"), b"legacy").unwrap();
 
-    assert!(matches!(
-        FsBlobStore::open(&root).await,
-        Err(BlobError::DigestMismatch { .. })
-    ));
-    assert!(bucket_root.join("data/bad.bin").exists());
-    assert!(bucket_root.join("meta/bad.bin.json").exists());
-    std::fs::remove_dir_all(root).unwrap();
-}
-
-#[tokio::test]
-async fn migration_removes_abandoned_temporary_files_before_cutover() {
-    let root = std::env::temp_dir().join(format!("runinator-blob-v1-tmp-{}", uuid::Uuid::now_v7()));
-    let bucket_root = root.join(BUCKET);
-    std::fs::create_dir_all(bucket_root.join(".tmp")).unwrap();
-    std::fs::write(bucket_root.join(".bucket"), b"").unwrap();
-    std::fs::write(bucket_root.join(".tmp/abandoned"), b"partial").unwrap();
-
-    let store = FsBlobStore::open(&root).await.unwrap();
-    assert!(!bucket_root.join(".tmp/abandoned").exists());
-    assert_eq!(
-        std::fs::read(bucket_root.join(".bucket")).unwrap(),
-        paths::V2_MARKER
-    );
-    drop(store);
+    let error = match FsBlobStore::open(&root).await {
+        Ok(_) => panic!("pre-0.47 blob layout must be rejected"),
+        Err(error) => error,
+    };
+    assert!(error
+        .to_string()
+        .contains("pre-0.47 blob layout unsupported"));
+    assert!(bucket_root.join("data/object").exists());
     std::fs::remove_dir_all(root).unwrap();
 }
