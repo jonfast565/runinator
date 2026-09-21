@@ -74,17 +74,3 @@ fn containers_unions_ranges_and_functions_are_conservative() {
         }
     ));
 }
-
-#[test]
-fn legacy_metadata_is_used_only_when_the_wire_field_is_absent() {
-    let mut value = serde_json::json!({ "id": null, "name": "legacy", "definition": { "metadata": { "rexrap": { "output_type": { "type": "string" } } } } });
-    let legacy: WorkflowDefinition = serde_json::from_value(value.clone()).unwrap();
-    assert_eq!(legacy.output_type, RuninatorType::String);
-    value["output_type"] = serde_json::json!({ "type": "any" });
-    let explicit: WorkflowDefinition = serde_json::from_value(value).unwrap();
-    assert_eq!(explicit.output_type, RuninatorType::Any);
-    assert_eq!(
-        serde_json::to_value(&explicit).unwrap()["output_type"],
-        serde_json::json!({ "type": "any" })
-    );
-}

@@ -315,19 +315,13 @@ mod tests {
     }
 
     #[test]
-    fn binding_reads_legacy_shape_and_emits_artifact_reference() {
+    fn binding_rejects_pre_047_shape() {
         let id = Uuid::new_v4();
-        let binding: ExecutionProfileBinding = serde_json::from_value(serde_json::json!({
+        let binding = serde_json::from_value::<ExecutionProfileBinding>(serde_json::json!({
             "id": id,
             "name": "github-default"
-        }))
-        .unwrap();
-        assert_eq!(binding.id(), id);
-        assert_eq!(binding.name(), "github-default");
-
-        let encoded = serde_json::to_value(binding).unwrap();
-        assert!(encoded.get("reference").is_some());
-        assert!(encoded.get("id").is_none());
+        }));
+        assert!(binding.is_err());
     }
 }
 

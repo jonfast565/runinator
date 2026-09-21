@@ -3,7 +3,6 @@ use super::*;
 
 /// one immutable capture of a workflow definition.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(remote = "Self")]
 pub struct WorkflowRevision {
     pub id: Uuid,
     pub workflow_id: Uuid,
@@ -31,22 +30,8 @@ pub struct WorkflowRevision {
     pub created_at: Option<DateTime<Utc>>,
 }
 
-impl Serialize for WorkflowRevision {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        Self::serialize(self, serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for WorkflowRevision {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = serde_json::Value::deserialize(deserializer)?;
-        Self::deserialize(crate::workflow_contracts::with_legacy_output_type(value))
-            .map_err(serde::de::Error::custom)
-    }
-}
-
 impl WorkflowRevision {
-    /// Includes the published output without changing the legacy digest algorithm.
+    /// Includes the published output in the canonical contract digest.
     pub fn contract_digest(
         version: SemVer,
         input_type: &RuninatorType,

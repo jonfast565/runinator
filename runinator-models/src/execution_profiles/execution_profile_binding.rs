@@ -47,30 +47,18 @@ impl<'de> Deserialize<'de> for ExecutionProfileBinding {
         D: serde::Deserializer<'de>,
     {
         #[derive(Deserialize)]
-        #[serde(untagged)]
-        enum Wire {
-            Current { reference: ArtifactRef },
-            Legacy { id: Uuid, name: String },
+        struct Wire {
+            reference: ArtifactRef,
         }
 
         use serde::de::Error as _;
 
-        Ok(match Wire::deserialize(deserializer)? {
-            Wire::Current { reference } => {
-                if reference.kind != ArtifactKind::ExecutionProfile {
-                    return Err(D::Error::custom(
-                        "execution profile binding must reference an execution_profile artifact",
-                    ));
-                }
-                Self { reference }
-            }
-            Wire::Legacy { id, name } => Self {
-                reference: ArtifactRef::current(
-                    ArtifactKind::ExecutionProfile,
-                    id,
-                    Some(ArtifactPath::new(None, name)),
-                ),
-            },
-        })
+        let Wire { reference } = Wire::deserialize(deserializer)?;
+        if reference.kind != ArtifactKind::ExecutionProfile {
+            return Err(D::Error::custom(
+                "execution profile binding must reference an execution_profile artifact",
+            ));
+        }
+        Ok(Self { reference })
     }
 }

@@ -5,19 +5,6 @@ use uuid::Uuid;
 
 use crate::{semver::SemVer, types::RuninatorType, workflows::WorkflowDefinition};
 
-/// Legacy wire snapshots stored declarations only in graph metadata. Explicit Any wins.
-pub(crate) fn with_legacy_output_type(mut value: serde_json::Value) -> serde_json::Value {
-    if value.get("output_type").is_none()
-        && let Some(output) = value
-            .pointer("/definition/metadata/rexrap/output_type")
-            .cloned()
-        && let Some(object) = value.as_object_mut()
-    {
-        object.insert("output_type".into(), output);
-    }
-    value
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ContractCompatibility {
