@@ -2869,16 +2869,12 @@ where
         &self,
         workflow_run_id: Uuid,
         status: WorkflowStatus,
-        active_node_id: Option<String>,
-        state: Option<Value>,
         message: Option<String>,
     ) -> Result<TaskResponse> {
         let url = self.build_url(&api_workflow_run(workflow_run_id)).await?;
         let response = self
             .send(self.http_patch(url.clone()).json(&json!({
                 "status": status,
-                "active_node_id": active_node_id,
-                "state": state,
                 "message": message
             })))
             .await?;
@@ -3054,7 +3050,7 @@ where
         workflow_run_id: Uuid,
         source: &str,
         payload: Value,
-        continuation_id: Option<Uuid>,
+        continuation_id: Uuid,
     ) -> Result<TaskResponse> {
         let url = self
             .build_url(&format!("/workflow_runs/{workflow_run_id}/interrupts"))

@@ -893,12 +893,31 @@ fn retry_class_selects_retryable_statuses() {
 }
 
 #[test]
-fn retry_defaults_preserve_legacy_shape() {
-    // a bare `{ "max_attempts": 3 }` must still deserialize, defaulting the new fields.
+fn retry_defaults_fill_optional_policy_fields() {
     let retry: WorkflowRetry = serde_json::from_value(json!({ "max_attempts": 3 })).unwrap();
     assert_eq!(retry.max_attempts, 3);
     assert_eq!(retry.backoff_base_seconds, 1);
     assert_eq!(retry.backoff_max_seconds, 300);
     assert!(!retry.jitter);
     assert_eq!(retry.retry_on, WorkflowRetryClass::Any);
+}
+
+#[test]
+fn provider_metadata_requires_canonical_type_key() {
+    let parameter = json!({
+        "name": "message",
+        "type": "string",
+        "required": true
+    });
+    assert!(serde_json::from_value::<ParameterMetadata>(parameter).is_ok());
+
+    let parameter = json!({
+        "name": "message",
+        "ty": "string",
+        "required": true
+    });
+    assert!(serde_json::from_value::<ParameterMetadata>(parameter).is_err());
+
+    let result = json!({ "name": "message", "ty": "string" });
+    assert!(serde_json::from_value::<ResultMetadata>(result).is_err());
 }

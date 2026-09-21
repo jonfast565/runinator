@@ -2,6 +2,7 @@
 use super::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct ParameterMetadata {
     pub name: String,
     #[serde(rename = "type", deserialize_with = "deserialize_type")]

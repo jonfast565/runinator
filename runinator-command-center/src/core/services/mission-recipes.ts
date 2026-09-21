@@ -217,18 +217,11 @@ export function missionRecipeFromPipeline(pipeline: Pipeline): MissionRecipeDraf
 
   const record = value as Record<string, unknown>;
 
-  if (![1, 2].includes(Number(record.schemaVersion)) || !Array.isArray(record.phases)) {
+  if (record.schemaVersion !== 2 || !Array.isArray(record.phases)) {
     return null;
   }
 
-  const draft = structuredClone(value) as unknown as MissionRecipeDraft;
-
-  if (record.schemaVersion === 1) {
-    draft.schemaVersion = 2;
-    draft.agentRuntime = "claude";
-  }
-
-  return draft;
+  return structuredClone(value) as unknown as MissionRecipeDraft;
 }
 
 export function validateMissionRecipe(draft: MissionRecipeDraft): string[] {

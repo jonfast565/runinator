@@ -195,6 +195,16 @@ pub async fn process_workflow_ingress<T: WorkflowIngressStore>(
                             "active ingress admission is not bound to a workflow run",
                         );
                     };
+                    let continuation_id = event
+                        .payload
+                        .get("continuation_id")
+                        .and_then(runinator_models::value::Value::as_str)
+                        .and_then(|value| value.parse().ok());
+                    let Some(continuation_id) = continuation_id else {
+                        return bad_request(
+                            "workflow interrupt ingress requires payload.continuation_id",
+                        );
+                    };
                     let record = match ingress
                         .persist_event(
                             &admission,
@@ -222,7 +232,7 @@ pub async fn process_workflow_ingress<T: WorkflowIngressStore>(
                             run_id,
                             InterruptSource::External,
                             event.payload.clone(),
-                            None,
+                            continuation_id,
                         )
                         .await
                     {

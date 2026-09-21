@@ -383,7 +383,7 @@ impl<
         workflow_run_id: Uuid,
         source: InterruptSource,
         payload: Value,
-        continuation_id: Option<Uuid>,
+        continuation_id: Uuid,
     ) -> Result<TaskResponse, SendableError> {
         let response = repository::request_run_interrupt(
             self.store.as_ref(),

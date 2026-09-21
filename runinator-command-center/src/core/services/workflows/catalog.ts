@@ -249,7 +249,7 @@ export function createWorkflowCatalogService(
     await refreshWorkflows();
     host.deps.refreshResources();
     host.ctx.setStatus(
-      `Imported ${String(result.workflows.workflows.length)} workflow(s), ${String(result.pipelines.length)} pipeline(s), and ${String(result.secrets.secrets.length)} setting(s).`,
+      `Imported ${String(result.workflows.workflows.length)} workflow(s), ${String(result.pipelines.length)} pipeline(s), and ${String(result.settings.settings.length)} setting(s).`,
     );
     host.notify();
   }

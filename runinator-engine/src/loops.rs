@@ -294,12 +294,21 @@ async fn execute_orchestration_command<
                 member_key,
             );
             if let Some(workflow_run_id) = workflow_run_id {
+                let continuation_id = db
+                    .fetch_workflow_continuations(workflow_run_id)
+                    .await?
+                    .into_iter()
+                    .find(|continuation| !continuation.status.is_terminal())
+                    .map(|continuation| continuation.id);
+                let Some(continuation_id) = continuation_id else {
+                    return Ok(runinator_models::json!({ "ignored": "no live continuation" }));
+                };
                 repository::request_run_interrupt(
                     db.as_ref(),
                     workflow_run_id,
                     InterruptSource::External,
                     command.payload.clone(),
-                    None,
+                    continuation_id,
                 )
                 .await?;
                 Ok(runinator_models::json!({ "workflow_run_id": workflow_run_id }))

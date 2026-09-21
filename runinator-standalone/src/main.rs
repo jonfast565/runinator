@@ -15,7 +15,7 @@ use std::{
 
 use clap::Parser;
 use config::{Cli, Command, StandaloneConfig};
-use runinator_models::local_runtime::LocalRuntimeSnapshot;
+use runinator_models::local_runtime::LocalDashboardSnapshot;
 use state::StateTracker;
 
 type DynError = Box<dyn std::error::Error + Send + Sync>;
@@ -74,7 +74,7 @@ fn main() -> Result<(), DynError> {
 fn run_operations(cli: &Cli) -> Result<(), DynError> {
     let state_dir = cli.resolved_state_dir()?;
     let local_url = state_dir
-        .join("state.json")
+        .join("dashboard.json")
         .exists()
         .then(|| format!("http://127.0.0.1:{}/", cli.api_port));
     let server = match &cli.api_base_url {
@@ -207,11 +207,11 @@ fn stop(config: &StandaloneConfig) -> Result<(), DynError> {
 
 fn show_status(config: &StandaloneConfig, watch: bool) -> Result<(), DynError> {
     loop {
-        let path = config.state_dir.join("state.json");
+        let path = config.state_dir.join("dashboard.json");
         if !path.exists() {
             println!("No standalone state is available at {}.", path.display());
         } else {
-            let snapshot: LocalRuntimeSnapshot = serde_json::from_slice(&fs::read(path)?)?;
+            let snapshot: LocalDashboardSnapshot = serde_json::from_slice(&fs::read(path)?)?;
             println!(
                 "standalone pid={} updated={}",
                 snapshot.pid, snapshot.updated_at

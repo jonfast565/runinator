@@ -1429,35 +1429,23 @@ where
     async fn request_workflow_interrupt(
         &self,
         workflow_run_id: Uuid,
-        continuation_id: Option<Uuid>,
+        continuation_id: Uuid,
         pending: WorkflowPendingInterrupt,
     ) -> Result<Option<Uuid>, SendableError> {
         let now = Utc::now().timestamp();
         let mut tx = self.pool().begin().await?;
-        let rows = sqlx::query(&self.render(&format!(
-            "SELECT {CONTINUATION_COLUMNS} FROM workflow_continuations WHERE workflow_run_id = ? AND status IN ('runnable', 'waiting', 'paused') ORDER BY created_at, id"
+        let row = sqlx::query(&self.render(&format!(
+            "SELECT {CONTINUATION_COLUMNS} FROM workflow_continuations WHERE workflow_run_id = ? AND id = ? AND status IN ('runnable', 'waiting', 'paused')"
         )))
         .bind(workflow_run_id)
-        .fetch_all(&mut *tx)
+        .bind(continuation_id)
+        .fetch_optional(&mut *tx)
         .await?;
-        let mut target = None;
-        for row in &rows {
-            let candidate = mappers::row_to_workflow_continuation(row)?;
-            let matches = match continuation_id {
-                Some(id) => candidate.id == id,
-                // untargeted: the run's oldest live thread, which is the one `active_node_id`
-                // mirrors for single-position consumers.
-                None => true,
-            };
-            if matches {
-                target = Some(candidate);
-                break;
-            }
-        }
-        let Some(mut target) = target else {
+        let Some(row) = row else {
             tx.rollback().await?;
             return Ok(None);
         };
+        let mut target = mappers::row_to_workflow_continuation(&row)?;
         let expected = target.revision;
         target.revision += 1;
         target.pending_interrupt = Some(pending);

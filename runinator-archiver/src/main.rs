@@ -148,8 +148,7 @@ async fn run_loop<T: ArchiveStore + SettingStore>(
         base_attributes,
         shutdown.clone(),
     );
-    let bootstrap_policy = config.bootstrap_archiver_settings();
-    let mut policy = load_archiver_policy(db.as_ref(), &bootstrap_policy).await?;
+    let mut policy = load_archiver_policy(db.as_ref()).await?;
     loop {
         let pass_started = std::time::Instant::now();
         if let Err(err) = run_once(db.as_ref(), &config.archive_dir, &policy, &archiver_id).await {
@@ -177,7 +176,7 @@ async fn run_loop<T: ArchiveStore + SettingStore>(
                     return Ok(());
                 }
                 _ = tokio::time::sleep(refresh_delay) => {
-                    match load_archiver_policy(db.as_ref(), &bootstrap_policy).await {
+                    match load_archiver_policy(db.as_ref()).await {
                         Ok(next) => policy = next,
                         Err(err) => error!(
                             error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
@@ -190,14 +189,11 @@ async fn run_loop<T: ArchiveStore + SettingStore>(
     }
 }
 
-async fn load_archiver_policy<T: SettingStore>(
-    db: &T,
-    bootstrap: &ArchiverSettings,
-) -> Result<ArchiverSettings, SendableError> {
+async fn load_archiver_policy<T: SettingStore>(db: &T) -> Result<ArchiverSettings, SendableError> {
     Ok(
         runinator_engine::settings::load_persisted_server_settings(db)
             .await?
-            .map_or_else(|| bootstrap.clone(), |settings| settings.archiver),
+            .map_or_else(ArchiverSettings::default, |settings| settings.archiver),
     )
 }
 

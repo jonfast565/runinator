@@ -85,15 +85,13 @@ describe("mission recipe authoring", () => {
     expect(claude.phases[1].profile).toBe("claude");
   });
 
-  it("migrates version one mission drafts to Claude", () => {
-    const legacy = missionRecipePreset("blank") as unknown as Record<string, unknown>;
-    legacy.schemaVersion = 1;
-    delete legacy.agentRuntime;
-    const migrated = missionRecipeFromPipeline({
-      metadata: { mission_authoring: legacy },
-    } as never)!;
-    expect(migrated.schemaVersion).toBe(2);
-    expect(migrated.agentRuntime).toBe("claude");
+  it("rejects version one mission drafts", () => {
+    const obsolete = missionRecipePreset("blank") as unknown as Record<string, unknown>;
+    obsolete.schemaVersion = 1;
+    delete obsolete.agentRuntime;
+    expect(
+      missionRecipeFromPipeline({ metadata: { mission_authoring: obsolete } } as never),
+    ).toBeNull();
   });
 
   it("rejects reserved inputs and routes outside the recipe", () => {

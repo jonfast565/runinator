@@ -345,7 +345,7 @@ async function applyPack() {
       files: result.files,
       workflows: result.imported.workflows.workflows,
       triggers: result.imported.workflows.triggers,
-      settings_count: result.imported.secrets?.secrets?.length ?? 0,
+      settings_count: result.imported.settings?.settings?.length ?? 0,
       // re-inspect repopulates real setting identities; after apply they are already on the server.
       settings: inspectResult.value?.settings ?? [],
     };

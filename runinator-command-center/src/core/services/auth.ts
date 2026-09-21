@@ -286,18 +286,9 @@ export function createAuthService(api: AuthApi = defaultApi) {
       }));
     },
     async init() {
-      try {
-        await refreshSystemProfile();
-      } catch {
-        // Older servers expose the complete legacy surface.
-      }
-
-      try {
-        const config = await api.fetchAuthConfig();
-        store.setState((state) => ({ ...state, required: config.enabled }));
-      } catch {
-        store.setState((state) => ({ ...state, required: false }));
-      }
+      await refreshSystemProfile();
+      const config = await api.fetchAuthConfig();
+      store.setState((state) => ({ ...state, required: config.enabled }));
 
       const required = store.getState().required;
 

@@ -3,8 +3,7 @@ use super::*;
 
 /// an interrupt asked for from outside the run. `source` defaults to `external`, which is the one
 /// a caller normally has any business raising; the field exists so an operator can also drive the
-/// other sources by hand. `continuation_id` names one thread of control in a fanned-out run, and
-/// is omitted to let whichever real thread drives next take it.
+/// other sources by hand. `continuation_id` names one thread of control in a fanned-out run.
 #[derive(Debug, Deserialize)]
 pub struct InterruptRequest {
     #[serde(default)]
@@ -12,8 +11,7 @@ pub struct InterruptRequest {
     #[serde(default)]
     pub payload: Value,
     /// The thread to interrupt.
-    #[serde(default)]
-    pub continuation_id: Option<Uuid>,
+    pub continuation_id: Uuid,
 }
 
 impl Validate for InterruptRequest {

@@ -158,12 +158,11 @@ pub trait WorkflowVmStore: Send + Sync + 'static {
     ) -> impl Future<Output = Result<(), SendableError>> + Send;
 
     /// Record an out-of-band interrupt request on one thread of a run, to be raised or refused by
-    /// the next drive of that thread. `continuation_id` selects a thread; `None` targets the run's
-    /// oldest live one. Returns the continuation it landed on.
+    /// the next drive of that thread. Returns the continuation it landed on.
     fn request_workflow_interrupt(
         &self,
         workflow_run_id: Uuid,
-        continuation_id: Option<Uuid>,
+        continuation_id: Uuid,
         pending: WorkflowPendingInterrupt,
     ) -> impl Future<Output = Result<Option<Uuid>, SendableError>> + Send;
 

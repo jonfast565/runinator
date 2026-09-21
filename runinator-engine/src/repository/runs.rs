@@ -360,13 +360,13 @@ async fn declares_interrupt<T: EngineStore>(
 /// The request is consumed by the drive that decides about it, so one nobody can service is dropped
 /// rather than left to fire at some arbitrary later point.
 ///
-/// `continuation_id` names one thread of control; `None` targets the run's oldest live one.
+/// `continuation_id` names the thread of control to interrupt.
 pub async fn request_run_interrupt<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
     source: InterruptSource,
     payload: Value,
-    continuation_id: Option<Uuid>,
+    continuation_id: Uuid,
 ) -> Result<TaskResponse, SendableError> {
     let Some(run) = db.fetch_workflow_run(workflow_run_id).await? else {
         return Ok(TaskResponse {
@@ -423,12 +423,26 @@ pub async fn deliver_signal<T: EngineStore + WorkflowVmStore>(
     });
     let Some(effect) = target else {
         if declares_interrupt(db, workflow_run_id, InterruptSource::OrphanSignal).await? {
+            let continuation_id = db
+                .fetch_workflow_continuations(workflow_run_id)
+                .await?
+                .into_iter()
+                .find(|continuation| !continuation.status.is_terminal())
+                .map(|continuation| continuation.id);
+            let Some(continuation_id) = continuation_id else {
+                return Ok(TaskResponse {
+                    success: false,
+                    message: format!(
+                        "Workflow run {workflow_run_id} has no live continuation to interrupt"
+                    ),
+                });
+            };
             return request_run_interrupt(
                 db,
                 workflow_run_id,
                 InterruptSource::OrphanSignal,
                 runinator_models::json!({ "signal": name, "payload": payload }),
-                None,
+                continuation_id,
             )
             .await;
         }

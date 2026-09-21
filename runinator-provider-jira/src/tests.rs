@@ -52,6 +52,12 @@ fn renders_adf_comment_body_with_image() {
 }
 
 #[test]
+fn rejects_plain_string_comment_body() {
+    let body = serde_json::json!("legacy comment");
+    assert!(crate::comments::render_comment_body(Some(&body)).is_empty());
+}
+
+#[test]
 fn test_jira_provider_missing_base_url() {
     let provider = JiraProvider;
     let request = ProviderExecutionRequest {

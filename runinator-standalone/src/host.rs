@@ -75,40 +75,23 @@ async fn prepare_operating_profile<T: DatabaseImpl>(
         return Ok(());
     }
     if profile == OperatingProfile::Personal {
-        let users = db.list_users().await?;
-        let legacy_personal_users =
-            users.is_empty() || (users.len() == 1 && users[0].username == "admin");
-        let collaborative = !legacy_personal_users
-            || !db.list_orgs().await?.is_empty()
-            || !db.list_execution_profiles(None).await?.is_empty();
-        if collaborative {
-            return Err(
-                "existing collaboration records require an initial team operating profile".into(),
-            );
-        }
         runinator_engine::settings::save_operating_profile_state(db, profile, false).await?;
         return Ok(());
     }
 
-    let upgrading = !stored.is_some_and(|state| state.ever_collaborative);
-    if upgrading {
-        let Some(raw_admin) = bootstrap_admin else {
-            return Err(
-                "entering team mode requires RUNINATOR_AUTH_BOOTSTRAP_ADMIN=username:password"
-                    .into(),
-            );
+    let Some(raw_admin) = bootstrap_admin else {
+        return Err("team mode requires RUNINATOR_AUTH_BOOTSTRAP_ADMIN=username:password".into());
+    };
+    let (username, password) = raw_admin
+        .split_once(':')
+        .filter(|(username, password)| !username.is_empty() && !password.is_empty())
+        .ok_or("RUNINATOR_AUTH_BOOTSTRAP_ADMIN must be username:password")?;
+    if let Some(user) = db.fetch_user_by_username(username.to_string()).await? {
+        let Some(user_id) = user.id else {
+            return Err("bootstrap administrator is missing its durable id".into());
         };
-        let (username, password) = raw_admin
-            .split_once(':')
-            .filter(|(username, password)| !username.is_empty() && !password.is_empty())
-            .ok_or("RUNINATOR_AUTH_BOOTSTRAP_ADMIN must be username:password")?;
-        if let Some(user) = db.fetch_user_by_username(username.to_string()).await? {
-            let Some(user_id) = user.id else {
-                return Err("bootstrap administrator is missing its durable id".into());
-            };
-            db.set_local_password(user_id, runinator_auth::hash_password(password)?)
-                .await?;
-        }
+        db.set_local_password(user_id, runinator_auth::hash_password(password)?)
+            .await?;
     }
     if db.count_users().await? == 0 {
         return Err("team mode requires at least one administrator".into());
@@ -251,7 +234,7 @@ where
     ));
     tracker.running("web-service");
 
-    let snapshot_path = config.state_dir.join("state.json");
+    let snapshot_dir = config.state_dir.clone();
     let snapshot_tracker = tracker.clone();
     let snapshot_shutdown = shutdown.clone();
     let snapshot_task = tokio::spawn(async move {
@@ -259,7 +242,7 @@ where
         loop {
             tokio::select! {
                 _ = snapshot_shutdown.cancelled() => return,
-                _ = interval.tick() => { let _ = snapshot_tracker.write(&snapshot_path); }
+                _ = interval.tick() => { let _ = snapshot_tracker.write(&snapshot_dir); }
             }
         }
     });
@@ -318,7 +301,7 @@ where
     }
     snapshot_task.abort();
     let _ = snapshot_task.await;
-    let _ = tracker.write(&config.state_dir.join("state.json"));
+    let _ = tracker.write(&config.state_dir);
     result
 }
 
@@ -508,8 +491,8 @@ pub fn configure_environment(config: &StandaloneConfig) -> Result<(), SendableEr
     // safety: configuration is applied before the standalone multithreaded runtime starts.
     unsafe {
         std::env::set_var(
-            "RUNINATOR_STANDALONE_STATE_PATH",
-            config.state_dir.join("state.json"),
+            "RUNINATOR_STANDALONE_DASHBOARD_PATH",
+            config.state_dir.join("dashboard.json"),
         );
         std::env::set_var("RUNINATOR_ADAPTER_CHILD_EXE", child);
         std::env::set_var(

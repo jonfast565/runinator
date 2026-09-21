@@ -154,9 +154,7 @@ pub(crate) fn keyword_documentation(keyword: &str) -> Option<&'static str> {
         "interrupt" => "Declares a handler region that suspends the run when its source fires.",
         "interactive" => "Runs the provider action in an interactive terminal session.",
         "join" => "Declares a named continuation or a pipeline fan-in policy.",
-        "json" => {
-            "Converts a value to JSON text; as a type alias, accepts an unconstrained JSON value."
-        }
+        "json" => "Converts a value to JSON text.",
         "key" => {
             "Sets a stable workflow key, correlation key, or scope key for the enclosing construct."
         }
@@ -333,17 +331,13 @@ pub(crate) fn type_documentation(name: &str) -> Option<&'static str> {
         "any" => {
             "A permissive value of any shape. Prefer a more specific type when its structure is known."
         }
-        "boolean" | "bool" => "A true-or-false value. `bool` is an alias for `boolean`.",
+        "boolean" => "A true-or-false value.",
         "duration" => "A span of time, written with a unit such as `30s`, `5m`, `2h`, or `1d`.",
         "file" => "A file reference passed between compatible provider actions.",
-        "float" => {
-            "A numeric value that may contain a fractional component. `float` is an alias for `number`."
-        }
         "function" => {
             "A first-class callable type, written `function<(Parameter, ...) -> Result>`."
         }
-        "int" | "integer" => "A whole-number value. `int` is an alias for `integer`.",
-        "json" => "An unconstrained JSON value. `json` is an alias for `any`.",
+        "integer" => "A whole-number value.",
         "map" => "A map with string keys and values of one type, written `map<Value>`.",
         "null" => "The explicit absence-of-a-value type.",
         "number" => "A numeric value, including integer and fractional values.",
@@ -373,6 +367,6 @@ pub(crate) fn type_syntax(name: &str) -> Option<&'static str> {
 
 /// Type surface words that completion offers alongside language constructs.
 pub(crate) const TYPE_COMPLETION_WORDS: &[&str] = &[
-    "any", "boolean", "bool", "duration", "enum", "file", "float", "function", "int", "integer",
-    "json", "map", "null", "number", "range", "string", "task",
+    "any", "boolean", "duration", "enum", "file", "function", "integer", "map", "null", "number",
+    "range", "string", "task",
 ];

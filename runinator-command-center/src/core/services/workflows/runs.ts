@@ -509,8 +509,8 @@ export function createWorkflowRunService(
    */
   async function requestSelectedRunInterrupt(
     source: string,
-    payload: unknown = null,
-    continuationId: string | null = null,
+    payload: unknown,
+    continuationId: string,
   ): Promise<boolean> {
     if (
       !host.state.workflowRunDetail ||

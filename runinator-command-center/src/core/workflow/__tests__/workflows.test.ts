@@ -1466,15 +1466,6 @@ describe("workflow graph utils", () => {
       timeline: [],
       cursors: [
         {
-          continuation_id: "cursor-b",
-          instruction_pointer: 1,
-          node_id: "b",
-          status: "paused",
-          stop_reason: "breakpoint",
-        },
-      ],
-      cursors: [
-        {
           continuation_id: "00000000-0000-0000-0000-000000000014",
           instruction_pointer: 0,
           node_id: "end",

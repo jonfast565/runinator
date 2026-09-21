@@ -52,7 +52,7 @@ impl Provider for GitHubProvider {
                         repo_param(),
                         ParameterMetadata::required("title", RuninatorType::String),
                         ParameterMetadata::required("head", RuninatorType::String),
-                        ParameterMetadata::optional("base", RuninatorType::String)
+                        ParameterMetadata::optional("base_branch", RuninatorType::String)
                             .with_default(json!("main")),
                         ParameterMetadata::optional("body", RuninatorType::String),
                         ParameterMetadata::optional("operation_key", RuninatorType::String),
@@ -69,7 +69,7 @@ impl Provider for GitHubProvider {
                     repo_param(),
                     ParameterMetadata::required("title", RuninatorType::String),
                     ParameterMetadata::required("head", RuninatorType::String),
-                    ParameterMetadata::optional("base", RuninatorType::String)
+                    ParameterMetadata::optional("base_branch", RuninatorType::String)
                         .with_default(json!("main")),
                     ParameterMetadata::optional("body", RuninatorType::String),
                 ])

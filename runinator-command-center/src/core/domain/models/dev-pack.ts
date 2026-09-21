@@ -1,4 +1,3 @@
-import type { JsonValue } from "../json";
 import type { WorkflowBundle } from "./workflow/bundle";
 import type { WorkflowDefinition } from "./workflow/definition";
 import type { WorkflowTrigger } from "./workflow/trigger";
@@ -31,8 +30,8 @@ export interface DevPackApplyResult {
   files: DevPackFile[];
   imported: {
     workflows: WorkflowBundle;
-    secrets?: {
-      secrets?: JsonValue[];
+    settings?: {
+      settings?: unknown[];
     };
   };
 }

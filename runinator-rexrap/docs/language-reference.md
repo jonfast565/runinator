@@ -169,9 +169,8 @@ or common indentation. In escaped forms, `\\` and `${…}` retain their ordinary
 embedded triple delimiter in `"""…"""` is written `\\\"""`. Verbatim strings make both
 backslashes and `${…}` literal. A single-line verbatim string writes an interior quote as `""`;
 a verbatim multiline string cannot contain its `"""` delimiter sequence and should use an escaped
-multiline string or concatenation instead. Existing ordinary strings may still contain raw
-newlines for compatibility, but formatting and decompilation render newline-bearing values with
-triple delimiters. Decompilation uses a verbatim spelling only when it is shorter than the escaped
+multiline string or concatenation instead. Ordinary quoted strings reject raw newlines; multiline
+content requires a triple-quoted form. Decompilation uses a verbatim spelling only when it is shorter than the escaped
 equivalent, so delimiter choice is not persisted in compiled workflows.
 
 **Access chaining**: any value-producing expression can be followed by `.key` / `.0` (dot) or
@@ -555,9 +554,8 @@ config app.flags     = { beta: true, region: "us" }
 A dotted name with more than two segments joins the tail with `/` (so `secret jira.api.key` is the
 secret `key` under scope `jira` named `api/key`). `secret` entries are stored as redacted secrets;
 `config` entries are eagerly-resolvable config values. The pack compiler lowers the block to a
-`SettingsBundle` and folds it into the same compiled pack zip as workflows and pipelines. Readers
-accept legacy `secrets.json` packs for one compatibility release, while writers emit only the
-versioned `settings.json` contract.
+`SettingsBundle` and folds it into the same compiled pack zip as workflows and pipelines. Pack
+readers and writers use only the versioned `settings.json` contract.
 
 Standalone secret/config import requires an `.rrx` source containing a settings block (JSON is not accepted):
 `runinatorctl settings import secrets.rrx`. The MCP `runinator_import_workflow_bundle` tool

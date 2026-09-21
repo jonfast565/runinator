@@ -6,6 +6,7 @@ import { useAuthStore } from "../auth";
 vi.mock("../../../../core/api/commandCenterApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../core/api/commandCenterApi")>()),
   fetchAuthConfig: vi.fn(),
+  fetchSystemProfile: vi.fn(),
   fetchAuthMe: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock("../../../../core/api/commandCenterApi", async (importOriginal) => ({
 import {
   fetchAuthConfig,
   fetchAuthMe,
+  fetchSystemProfile,
   refreshSession,
   setAccessToken,
 } from "../../../../core/api/commandCenterApi";
@@ -38,6 +40,10 @@ describe("auth store", () => {
     setActivePinia(createPinia());
     authService.resetForTests();
     vi.clearAllMocks();
+    vi.mocked(fetchSystemProfile).mockResolvedValue({
+      profile: "personal",
+      capabilities: [],
+    } as never);
   });
 
   it("treats auth-disabled stacks as immediately authenticated", async () => {

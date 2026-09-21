@@ -48,6 +48,21 @@ fn metadata_includes_merge_pr_action() {
 }
 
 #[test]
+fn pull_request_metadata_uses_base_branch() {
+    let metadata = GitHubProvider.metadata();
+
+    for function in ["create_pr", "ensure_pr"] {
+        let action = metadata
+            .actions
+            .iter()
+            .find(|action| action.function_name == function)
+            .unwrap_or_else(|| panic!("{function} action is advertised"));
+        assert!(action.parameters.iter().any(|p| p.name == "base_branch"));
+        assert!(!action.parameters.iter().any(|p| p.name == "base"));
+    }
+}
+
+#[test]
 fn metadata_includes_checks_summary_action() {
     let provider = GitHubProvider;
     let metadata = provider.metadata();

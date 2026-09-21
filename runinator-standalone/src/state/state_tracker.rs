@@ -121,14 +121,8 @@ impl StateTracker {
         }
     }
 
-    pub fn write(&self, path: &Path) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    pub fn write(&self, state_dir: &Path) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let snapshot = self.snapshot();
-        let temp = path.with_extension("json.tmp");
-        std::fs::write(&temp, serde_json::to_vec_pretty(&snapshot)?)?;
-        replace_file(&temp, path)?;
-        let Some(state_dir) = path.parent() else {
-            return Ok(());
-        };
         let resource = self.resources.sample();
         let dashboard = LocalDashboardSnapshot {
             version: 1,

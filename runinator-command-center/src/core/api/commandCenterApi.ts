@@ -1972,14 +1972,14 @@ export async function deliverSignal(workflowRunId: string, name: string, payload
 /**
  * ask a run to raise an interrupt.
  *
- * this only *records* the request on the run. the reducer decides whether it can be serviced on the
+ * this only *records* the request on the continuation. the VM decides whether it can be serviced on the
  * next drive, and every refusal is silent, so a `success` response means "recorded", not "raised".
  */
 export async function requestRunInterrupt(
   workflowRunId: string,
   source: string,
-  payload: unknown = null,
-  continuationId: string | null = null,
+  payload: unknown,
+  continuationId: string,
 ) {
   return command<TaskResponse>("request_run_interrupt", {
     workflowRunId,
@@ -1991,7 +1991,7 @@ export async function requestRunInterrupt(
 
 export interface PackImportResult {
   workflows: WorkflowBundle;
-  secrets: { secrets: unknown[] };
+  settings: { settings: unknown[] };
   pipelines: Pipeline[];
 }
 

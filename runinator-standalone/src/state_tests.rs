@@ -23,12 +23,11 @@ fn atomic_dashboard_snapshot_can_replace_an_existing_file() {
     let directory =
         std::env::temp_dir().join(format!("runinator-dashboard-{}", uuid::Uuid::now_v7()));
     std::fs::create_dir_all(&directory).unwrap();
-    let path = directory.join("state.json");
     let tracker = StateTracker::new();
     tracker.starting("pack-import", "startup-hook");
-    tracker.write(&path).unwrap();
+    tracker.write(&directory).unwrap();
     tracker.failed("pack-import", "missing nested asset");
-    tracker.write(&path).unwrap();
+    tracker.write(&directory).unwrap();
 
     let dashboard: LocalDashboardSnapshot =
         serde_json::from_slice(&std::fs::read(directory.join("dashboard.json")).unwrap()).unwrap();

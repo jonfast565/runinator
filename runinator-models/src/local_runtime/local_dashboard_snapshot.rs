@@ -1,7 +1,7 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Versioned, atomically-written local attachment data kept beside the compatibility `state.json`.
+/// Versioned, atomically-written local runtime attachment data.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LocalDashboardSnapshot {
     pub version: u32,

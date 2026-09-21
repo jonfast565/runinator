@@ -114,9 +114,7 @@ fn is_public_path(path: &str) -> bool {
         )
 }
 
-/// Pull a presented credential from standard HTTP headers, the browser WebSocket subprotocol, or
-/// the legacy `?token=` query parameter. Keeping the query fallback preserves existing non-browser
-/// clients while browser clients no longer place a bearer token in a URL.
+/// Pull a presented credential from standard HTTP headers or the browser WebSocket subprotocol.
 fn extract_credential(req: &Request<Body>) -> Option<String> {
     if let Some(value) = req
         .headers()
@@ -129,12 +127,7 @@ fn extract_credential(req: &Request<Body>) -> Option<String> {
     if let Some(value) = req.headers().get("x-api-key").and_then(|v| v.to_str().ok()) {
         return Some(value.trim().to_string());
     }
-    if let Some(token) = websocket_subprotocol_credential(req) {
-        return Some(token);
-    }
-    req.uri()
-        .query()
-        .and_then(|query| url_query_value(query, "token"))
+    websocket_subprotocol_credential(req)
 }
 
 fn websocket_subprotocol_credential(req: &Request<Body>) -> Option<String> {
@@ -155,13 +148,6 @@ fn websocket_subprotocol_credential(req: &Request<Body>) -> Option<String> {
             .map(str::to_owned);
     }
     None
-}
-
-fn url_query_value(query: &str, key: &str) -> Option<String> {
-    query.split('&').find_map(|pair| {
-        let (k, v) = pair.split_once('=')?;
-        (k == key).then(|| v.to_string())
-    })
 }
 
 /// gate every non-public request. Personal injects its machine-local owner identity.
@@ -272,15 +258,12 @@ mod credential_tests {
     }
 
     #[test]
-    fn continues_to_accept_legacy_websocket_query_tokens() {
+    fn rejects_websocket_query_tokens() {
         let request = Request::builder()
-            .uri("/ws/events?token=legacy-token")
+            .uri("/ws/events?token=unsupported")
             .body(Body::empty())
             .expect("request");
 
-        assert_eq!(
-            extract_credential(&request).as_deref(),
-            Some("legacy-token")
-        );
+        assert_eq!(extract_credential(&request), None);
     }
 }

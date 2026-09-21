@@ -1223,7 +1223,7 @@ pub enum RunCommands {
         #[arg(long = "json-file")]
         json_file: Option<PathBuf>,
         #[arg(long)]
-        continuation: Option<Uuid>,
+        continuation: Uuid,
     },
     /// Resolve an input-required effect with structured output.
     ResolveInput {

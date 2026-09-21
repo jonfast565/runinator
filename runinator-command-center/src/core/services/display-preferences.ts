@@ -6,7 +6,6 @@ export type AppTheme = "system" | "light" | "dark";
 const THEME_KEY = "command-center.theme";
 const DEFAULT_TAB_KEY = "command-center.defaultTab";
 const HIDDEN_TIMELINE_EVENT_CATEGORIES_KEY = "command-center.timeline.hiddenCategories";
-const SHOW_SYSTEM_TIMELINE_EVENTS_KEY = "command-center.timeline.showSystemEvents";
 
 export const DEFAULT_TAB_OPTIONS = [
   { value: "Workflows", label: "Workflows" },
@@ -49,20 +48,6 @@ export function createDisplayPreferencesService(storage: PreferenceStorage = bro
     }
   }
 
-  function readStoredBoolean(key: string, fallback: boolean): boolean {
-    try {
-      const stored = storage.getItem(key);
-
-      if (stored === "true" || stored === "false") {
-        return stored === "true";
-      }
-    } catch {
-      // storage unavailable; use fallback.
-    }
-
-    return fallback;
-  }
-
   function readHiddenTimelineEventCategories(): string[] {
     try {
       const stored = storage.getItem(HIDDEN_TIMELINE_EVENT_CATEGORIES_KEY);
@@ -79,10 +64,10 @@ export function createDisplayPreferencesService(storage: PreferenceStorage = bro
         ];
       }
     } catch {
-      // invalid or unavailable storage falls through to the legacy preference.
+      // invalid or unavailable storage uses the default.
     }
 
-    return readStoredBoolean(SHOW_SYSTEM_TIMELINE_EVENTS_KEY, true) ? [] : ["system"];
+    return [];
   }
 
   const store = createStore<DisplayPreferencesState>({

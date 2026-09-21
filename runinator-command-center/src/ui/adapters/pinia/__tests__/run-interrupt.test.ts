@@ -37,14 +37,22 @@ function detail(status = "running", withHandler = true): WorkflowRunDetail {
   } as unknown as WorkflowDefinition;
 
   return {
-    run: { id: RUN_ID, workflow_id: "wf-1", status, workflow_snapshot: snapshot },
+    run: {
+      id: RUN_ID,
+      workflow_id: "wf-1",
+      status,
+      workflow_snapshot: snapshot,
+      created_at: "",
+      started_at: null,
+      finished_at: null,
+    },
     timeline: [],
     continuations: [],
     effects: [],
     journal: [],
     cursors: [],
     effect_output: [],
-  } as WorkflowRunDetail;
+  } as unknown as WorkflowRunDetail;
 }
 
 async function selectRun(overrides?: WorkflowRunDetail) {
@@ -117,7 +125,7 @@ describe("requesting an interrupt", () => {
 
     expect(workflows.canRequestRunInterrupt).toBe(false);
 
-    await workflows.requestSelectedRunInterrupt("external");
+    await workflows.requestSelectedRunInterrupt("external", null, "continuation-1");
 
     expect(requestRunInterrupt).not.toHaveBeenCalled();
   });
@@ -127,7 +135,7 @@ describe("requesting an interrupt", () => {
 
     expect(workflows.canRequestRunInterrupt).toBe(false);
 
-    await workflows.requestSelectedRunInterrupt("wake");
+    await workflows.requestSelectedRunInterrupt("wake", null, "continuation-1");
 
     expect(requestRunInterrupt).not.toHaveBeenCalled();
   });
@@ -135,7 +143,9 @@ describe("requesting an interrupt", () => {
   it("refuses a source without an enabled handler", async () => {
     const workflows = await selectRun();
 
-    await expect(workflows.requestSelectedRunInterrupt("external")).resolves.toBe(false);
+    await expect(
+      workflows.requestSelectedRunInterrupt("external", null, "continuation-1"),
+    ).resolves.toBe(false);
 
     expect(requestRunInterrupt).not.toHaveBeenCalled();
   });
@@ -144,7 +154,9 @@ describe("requesting an interrupt", () => {
     const workflows = await selectRun();
     vi.mocked(requestRunInterrupt).mockResolvedValue({ success: false, message: "run is done" });
 
-    await expect(workflows.requestSelectedRunInterrupt("wake")).resolves.toBe(false);
+    await expect(
+      workflows.requestSelectedRunInterrupt("wake", null, "continuation-1"),
+    ).resolves.toBe(false);
 
     // the detail refresh only happens on success; a failure surfaces as an error toast instead.
     expect(vi.mocked(fetchWorkflowRun)).toHaveBeenCalledTimes(1);

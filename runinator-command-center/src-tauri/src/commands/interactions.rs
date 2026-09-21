@@ -27,14 +27,14 @@ pub async fn deliver_signal(
     .await
 }
 
-/// record an interrupt request on a run. the reducer decides whether it can be serviced.
+/// record an interrupt request on a VM continuation.
 #[tauri::command]
 pub async fn request_run_interrupt(
     state: State<'_, CommandCenterState>,
     workflow_run_id: Uuid,
     source: Option<String>,
     payload: Option<Value>,
-    continuation_id: Option<Uuid>,
+    continuation_id: Uuid,
 ) -> CommandResult<Value> {
     post_json(
         &state,

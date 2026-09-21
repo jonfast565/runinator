@@ -48,14 +48,4 @@ describe("display preferences", () => {
     ]);
   });
 
-  it("migrates the legacy system visibility preference", () => {
-    vi.stubGlobal(
-      "localStorage",
-      storageMock({ "command-center.timeline.showSystemEvents": "false" }),
-    );
-
-    expect(createDisplayPreferencesService().getState().hiddenTimelineEventCategories).toEqual([
-      "system",
-    ]);
-  });
 });

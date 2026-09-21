@@ -271,9 +271,6 @@ fn referenced_node_ids(graph: &runinator_models::workflows::WorkflowGraph) -> Ha
     referenced
 }
 
-/// recover declared `let` types from the graph metadata sidecar at `/rexrap/types` as rendered rexrap
-/// type text. newer graphs store the surface string directly; older graphs stored a native
-/// `RuninatorType` schema, which is rendered back for compatibility.
 // render a `.retry(...)` modifier from the model, or `None` when every field is at its default and
 // `explicit` rendering is off. mirrors the REXRAP named-arg surface so compile->decompile round-trips.
 fn decompile_retry(retry: &WorkflowRetry, explicit: bool) -> Option<String> {

@@ -523,13 +523,13 @@ fn path_root_docs(name: &str) -> Option<String> {
 fn primitive_type(name: &str) -> Option<RuninatorType> {
     match name {
         "string" => Some(RuninatorType::String),
-        "integer" | "int" => Some(RuninatorType::Integer),
-        "number" | "float" => Some(RuninatorType::Number),
+        "integer" => Some(RuninatorType::Integer),
+        "number" => Some(RuninatorType::Number),
         "duration" => Some(RuninatorType::Duration),
         "file" => Some(RuninatorType::File),
-        "boolean" | "bool" => Some(RuninatorType::Boolean),
+        "boolean" => Some(RuninatorType::Boolean),
         "null" => Some(RuninatorType::Null),
-        "any" | "json" => Some(RuninatorType::Any),
+        "any" => Some(RuninatorType::Any),
         _ => None,
     }
 }

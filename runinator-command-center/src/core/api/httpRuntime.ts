@@ -776,15 +776,13 @@ const REGISTRY: Record<string, HttpDescriptor> = {
       idempotency_key: argOpt(args, "idempotencyKey") ?? null,
     }),
   },
-  // every field is optional end to end (`#[serde(default)]`): an omitted source defaults to
-  // `external`, and an omitted cursor targets whichever real thread drives next.
   request_run_interrupt: {
     method: "POST",
     path: (args) => `workflow_runs/${escape(arg(args, "workflowRunId"))}/interrupts`,
     body: (args) => ({
       source: argOpt(args, "source") ?? null,
       payload: argOpt(args, "payload") ?? null,
-      continuation_id: argOpt(args, "continuationId") ?? null,
+      continuation_id: arg(args, "continuationId"),
     }),
   },
   // signals had a tauri command but no http descriptor, so delivering one from the web build threw

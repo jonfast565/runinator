@@ -5,7 +5,10 @@ use axum::{
 };
 use runinator_models::{
     auth::AuthContext,
-    local_runtime::{LocalRuntimeComponentSnapshot, LocalRuntimeHostKind, LocalRuntimeSnapshot},
+    local_runtime::{
+        LocalDashboardSnapshot, LocalRuntimeComponentSnapshot, LocalRuntimeHostKind,
+        LocalRuntimeSnapshot,
+    },
     rbac::{Action, ScopeRef},
 };
 use runinator_platform::{app_data, env};
@@ -62,14 +65,20 @@ pub async fn get_local_runtime_status(Extension(ctx): Extension<AuthContext>) ->
     if let Err(reply) = ctx.require_scope_action(Action::View, ScopeRef::PLATFORM) {
         return reply.into_reply().into_response();
     }
-    let standalone_path = env::path("RUNINATOR_STANDALONE_STATE_PATH").unwrap_or_else(|| {
-        app_data::app_data_path("standalone/state.json")
-            .unwrap_or_else(|_| std::path::PathBuf::from("standalone/state.json"))
+    let standalone_path = env::path("RUNINATOR_STANDALONE_DASHBOARD_PATH").unwrap_or_else(|| {
+        app_data::app_data_path("standalone/dashboard.json")
+            .unwrap_or_else(|_| std::path::PathBuf::from("standalone/dashboard.json"))
     });
     if let Ok(data) = std::fs::read_to_string(&standalone_path)
-        && let Ok(snapshot) = serde_json::from_str::<LocalRuntimeSnapshot>(&data)
+        && let Ok(snapshot) = serde_json::from_str::<LocalDashboardSnapshot>(&data)
     {
-        return local_runtime_reply(snapshot);
+        return local_runtime_reply(LocalRuntimeSnapshot {
+            host_kind: snapshot.host_kind,
+            pid: snapshot.pid,
+            started_at: snapshot.started_at,
+            updated_at: snapshot.updated_at,
+            components: snapshot.components,
+        });
     }
 
     let supervisor_path = env::path("RUNINATOR_SUPERVISOR_STATE_PATH").unwrap_or_else(|| {
