@@ -223,20 +223,16 @@ fn test_claude_code_nonzero_exit() {
 #[cfg(unix)]
 #[test]
 fn failed_claude_attempt_still_emits_terminal_usage() {
-    use std::{io::Write, os::unix::fs::PermissionsExt, sync::Arc};
+    use std::sync::Arc;
 
-    let mut binary = tempfile::Builder::new().suffix(".sh").tempfile().unwrap();
-    writeln!(
-        binary,
-        "#!/bin/sh\nprintf '%s\\n' '{{\"usage\":{{\"input_tokens\":7,\"output_tokens\":2}},\"total_cost_usd\":0.000009}}'\nexit 1"
-    )
-    .unwrap();
-    let mut permissions = binary.as_file().metadata().unwrap().permissions();
-    permissions.set_mode(0o700);
-    binary.as_file().set_permissions(permissions).unwrap();
-    // close the write handle before exec: Linux refuses to run a file that is still open for
-    // writing (ETXTBSY), and the path stays on disk until this value drops.
-    let binary = binary.into_temp_path();
+    // a committed fixture rather than a file this test writes and then executes. closing the
+    // write handle first is not enough: a sibling test thread that forks in between inherits the
+    // descriptor until it execs, and exec on a file open for writing fails with ETXTBSY, which
+    // surfaced as this test failing roughly one workspace run in ten.
+    let binary = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fixtures/claude_usage_then_failure.sh"
+    );
 
     let provider = AiCommandProvider;
     let request = ProviderExecutionRequest {
@@ -244,7 +240,7 @@ fn failed_claude_attempt_still_emits_terminal_usage() {
         action_name: "ai-command".into(),
         action_function: "claude_code".into(),
         parameters: json!({
-            "binary": &*binary,
+            "binary": binary,
             "prompt": "anything",
             "output_format": "json"
         }),
