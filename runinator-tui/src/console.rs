@@ -49,11 +49,8 @@ use transcript::{COLUMN_STEP, LINE_LIMIT, Transcript, WHEEL_ROWS};
 /// how long a keystroke may wait before the pane is redrawn with whatever a command has printed.
 const TICK: Duration = Duration::from_millis(100);
 
-/// what one turn of the prompt produced.
-pub enum Submission {
-    Line(String),
-    Exit,
-}
+mod submission;
+pub use self::submission::Submission;
 
 /// the console, owning the terminal and the captured output while it is open.
 pub struct Prompt {

@@ -42,14 +42,8 @@ pub use sema::{Diagnostic, Severity};
 use runinator_rexrap_codegen::{decompile, lower};
 use runinator_rexrap_sema::{desugar, namespace};
 
-/// the supported standalone REXRAP fragment surfaces.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RexRapFragmentKind {
-    Expression,
-    Condition,
-    Do,
-}
+mod rex_rap_fragment_kind;
+pub use self::rex_rap_fragment_kind::RexRapFragmentKind;
 
 /// One top-level REXRAP declaration, retained as standalone source so a console session can carry
 /// it into a later cell without inventing a second function representation.

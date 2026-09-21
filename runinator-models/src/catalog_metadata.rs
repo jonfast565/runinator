@@ -12,32 +12,11 @@ use crate::providers::ParameterMetadata;
 use crate::value::Value;
 use crate::workflows::{WorkflowNodeKind, WorkflowTriggerKind};
 
-/// which region of a `WorkflowNode` a field reads from and writes to. node kinds do not all
-/// store their inputs under `parameters`: `wait` uses `node.wait`, `loop` uses
-/// `node.max_iterations`, `action` uses `node.action`, `condition` uses `node.transitions`, etc.
-/// a generic editor uses this to get/set the right json path without per-kind logic.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum LocationBase {
-    Parameters,
-    Wait,
-    Condition,
-    Action,
-    Transitions,
-    /// a direct path on the node object (e.g. `max_iterations`, `subflow.target`, `timeout_seconds`).
-    TopLevel,
-}
+mod location_base;
+pub use self::location_base::LocationBase;
 
-/// the frontend edge classification. `direct` = a `transitions.<key>` slot; `branch` = a
-/// predicate/condition branch in `transitions.branches`; `control` = a routing target stored in
-/// the node's `parameters` (toggle on/off, try body/catch/finally, join wait_for, ...).
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum EdgeTaxonomy {
-    Direct,
-    Branch,
-    Control,
-}
+mod edge_taxonomy;
+pub use self::edge_taxonomy::EdgeTaxonomy;
 
 mod field_location;
 pub use field_location::FieldLocation;

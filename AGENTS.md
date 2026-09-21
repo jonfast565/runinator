@@ -234,7 +234,7 @@ Authorization is deny-by-default and hierarchical; `docs/permissions.md` is the 
 - Before adding a function, type, or other item, look for an existing implementation and depend on
   or re-export its owning library rather than duplicating it. Create a new implementation only when
   the existing one cannot meet the required contract, and put it in the crate that owns that behavior.
-- Keep each Rust source file to one file-scope `struct` or `trait`. Keep that type's inherent and
+- Keep each Rust source file to one file-scope `struct`, `trait`, or `enum`. Keep that type's inherent and
   trait implementations with its definition; supporting enums, aliases, constants, functions, and
   nested modules may remain alongside it when they are genuinely shared. Name the file after the
   primary type in snake case. Run `scripts/check-rust-type-layout.py` when adding or moving Rust
@@ -247,8 +247,8 @@ Authorization is deny-by-default and hierarchical; `docs/permissions.md` is the 
 - Prefer traits for behavior with multiple implementations.
 - Keep comments lower case, single-line, and punctuated where practical. Keep public RustDoc short,
   dense, and dispassionate.
-- Split libraries into focused modules. Prefer one primary struct or trait per file; treat 500 lines
-  as a review threshold, not a mechanical limit.
+- Split libraries into focused modules. Prefer one primary struct, trait, or enum per file; treat
+  500 lines as a review threshold, not a mechanical limit.
 - Keep unit tests out of production files. Pair `module.rs` with `module_tests.rs`, or use a focused
   `<subject>_tests/` directory whose child modules start with `use super::*;` and a `//!` subject
   description. Do not add generic unit-test `tests.rs` files/directories; Cargo integration tests

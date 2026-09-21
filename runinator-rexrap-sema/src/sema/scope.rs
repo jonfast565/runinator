@@ -20,14 +20,8 @@ const ROOTS: [&str; 6] = ["params", "prev", "run", "config", "secret", "interrup
 /// step, so `prev` and step outputs are not yet available; only start-time sources are allowed.
 const DEFAULT_ROOTS: [&str; 4] = ["params", "config", "run", "secret"];
 
-/// where an expression sits: a declarative position is evaluated eagerly by the reducer (so it may
-/// only call pure intrinsics), while a compute position runs in `std.run`/`std.exec` and may call
-/// effectful intrinsics. purity — not the grammar — decides which calls are legal where.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ExprCtx {
-    Declarative,
-    Compute,
-}
+mod expr_ctx;
+use self::expr_ctx::ExprCtx;
 
 /// the declared-label table plus the callable registry, shared across this pass.
 
@@ -210,14 +204,8 @@ fn collect_block(block: &Block, labels: &mut HashSet<String>, diagnostics: &mut 
     }
 }
 
-/// where a compute-line block sits: a `do` graph node (where `goto` jumps to another node, and
-/// is forbidden in an effectful block that dispatches to a worker) or a function body (not a graph
-/// region, so `goto` is always rejected).
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum BlockCtx {
-    ComputeNode { effectful: bool },
-    Function,
-}
+mod block_ctx;
+use self::block_ctx::BlockCtx;
 
 /// validate a workflow-parameter default expression: only `DEFAULT_ROOTS` may head a reference.
 fn resolve_default_expr(

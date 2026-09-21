@@ -16,11 +16,8 @@ pub struct LocalStackOptions<'a> {
     pub database_url: Option<&'a str>,
 }
 
-#[derive(Clone, Copy)]
-pub enum LocalTopology {
-    Standalone,
-    Supervisor,
-}
+mod local_topology;
+pub use self::local_topology::LocalTopology;
 
 /// the checked-in supervisor config doesn't pass `--dll-path` to the worker, so it only looks in
 /// `~/.runinator/plugins` (`runinator-worker`'s own default). copy the freshly built console

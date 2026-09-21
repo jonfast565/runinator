@@ -615,61 +615,11 @@ where
     Box::new(err)
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "lowercase")]
-#[derive(Default)]
-enum DumpFormat {
-    #[default]
-    Excel,
-    Csv,
-}
+mod dump_format;
+use self::dump_format::DumpFormat;
 
-impl DumpFormat {
-    fn file_extension(&self) -> &'static str {
-        match self {
-            DumpFormat::Excel => "xlsx",
-            DumpFormat::Csv => "csv",
-        }
-    }
-
-    fn requires_sheet_name(&self) -> bool {
-        matches!(self, DumpFormat::Excel)
-    }
-
-    fn mime_type(&self) -> &'static str {
-        match self {
-            DumpFormat::Excel => {
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            }
-            DumpFormat::Csv => "text/csv",
-        }
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            DumpFormat::Excel => "excel",
-            DumpFormat::Csv => "csv",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "lowercase")]
-#[derive(Default)]
-enum DynamoQueryType {
-    #[default]
-    Query,
-    Partiql,
-}
-
-impl DynamoQueryType {
-    fn as_str(&self) -> &'static str {
-        match self {
-            DynamoQueryType::Query => "query",
-            DynamoQueryType::Partiql => "partiql",
-        }
-    }
-}
+mod dynamo_query_type;
+use self::dynamo_query_type::DynamoQueryType;
 
 mod exported_credentials;
 use exported_credentials::ExportedCredentials;

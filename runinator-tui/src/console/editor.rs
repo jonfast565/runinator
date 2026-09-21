@@ -8,18 +8,8 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use runinator_ctl_core::console as repl;
 
-/// what the repl loop should do after a key.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Outcome {
-    /// keep editing.
-    Pending,
-    /// the line is finished; run it.
-    Submit(String),
-    /// leave the console.
-    Exit,
-    /// clear the scrollback.
-    ClearScreen,
-}
+mod outcome;
+pub(crate) use self::outcome::Outcome;
 
 /// how many past lines the prompt remembers within one session.
 const HISTORY_LIMIT: usize = 500;

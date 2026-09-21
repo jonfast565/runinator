@@ -369,12 +369,8 @@ async fn execute_orchestration_command<
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum OrchestrationCommandFence {
-    Execute,
-    Retry,
-    Stale(&'static str),
-}
+mod orchestration_command_fence;
+use self::orchestration_command_fence::OrchestrationCommandFence;
 
 fn orchestration_command_fence(
     current_epoch: i64,
@@ -1152,14 +1148,8 @@ fn select_active_member_workflow_run(
         .and_then(|attempt| attempt.workflow_run_id)
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum FailureBudgetDecision {
-    Retry,
-    Exhausted {
-        outcome: BudgetExhaustion,
-        handoff: Option<String>,
-    },
-}
+mod failure_budget_decision;
+use self::failure_budget_decision::FailureBudgetDecision;
 
 fn consume_failure_budget(
     policies: &BTreeMap<String, runinator_models::orchestration::BudgetPolicy>,

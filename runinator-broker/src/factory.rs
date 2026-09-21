@@ -26,56 +26,11 @@ pub struct BrokerClientConfig {
     pub ingress_topic: Option<String>,
 }
 
-/// The channels a caller needs from a broker connection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BrokerConsumerProfile {
-    /// A workflow runtime publishes effect commands and consumes their results.
-    WorkflowRuntime,
-    /// The timer relay only needs the wake and ingress channels.
-    Waker,
-    /// A broker-only service that announces lifecycle observations on ingress but consumes no
-    /// workflow channel (the archiver today).
-    IngressPublisher,
-    /// A provider worker consumes effects/control and publishes effect results.
-    Worker,
-}
+mod broker_consumer_profile;
+pub use self::broker_consumer_profile::BrokerConsumerProfile;
 
-impl BrokerConsumerProfile {
-    fn needs_workflow_effect_channels(self) -> bool {
-        matches!(self, Self::WorkflowRuntime | Self::Worker)
-    }
-}
-
-/// Startup errors produced before a concrete broker is available.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BrokerBuildError {
-    InvalidEndpoint { endpoint: String, message: String },
-    UnknownBackend(String),
-    Backend { backend: String, message: String },
-    Capability { backend: String, message: String },
-}
-
-impl fmt::Display for BrokerBuildError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::InvalidEndpoint { endpoint, message } => {
-                write!(f, "invalid broker endpoint '{endpoint}': {message}")
-            }
-            Self::UnknownBackend(backend) => write!(f, "unknown broker backend '{backend}'"),
-            Self::Backend { backend, message } => {
-                write!(f, "broker backend '{backend}': {message}")
-            }
-            Self::Capability { backend, message } => {
-                write!(
-                    f,
-                    "broker backend '{backend}' does not support required channels: {message}"
-                )
-            }
-        }
-    }
-}
-
-impl Error for BrokerBuildError {}
+mod broker_build_error;
+pub use self::broker_build_error::BrokerBuildError;
 
 /// Construct, validate, and instrument a broker client for a long-running process.
 pub async fn build_broker_client(

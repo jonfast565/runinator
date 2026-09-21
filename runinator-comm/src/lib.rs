@@ -21,52 +21,14 @@ use runinator_models::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum GossipMessage {
-    Worker { worker: WorkerAnnouncement },
-    WebService { service: WebServiceAnnouncement },
-}
+mod gossip_message;
+pub use self::gossip_message::GossipMessage;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum EffectExecutor {
-    Provider,
-    Infrastructure,
-}
+mod effect_executor;
+pub use self::effect_executor::EffectExecutor;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum EffectResultKind {
-    Status {
-        status: WorkflowEffectStatus,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        output: Option<Value>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        message: Option<String>,
-    },
-    Chunk {
-        stream: String,
-        content: String,
-    },
-    Artifact {
-        artifact: Value,
-    },
-    Progress {
-        kind: String,
-        #[serde(default)]
-        payload: Value,
-    },
-    TerminalInteraction {
-        interaction: TerminalInteraction,
-    },
-    /// The executing host has taken this attempt. It carries the executor's replica id, which is
-    /// the VM's executor lease — the fact replica load and stale-replica reaping read now that
-    /// node runs are gone. It is advisory: an effect settles whether or not a claim arrived.
-    Claimed {
-        executor_replica_id: Uuid,
-    },
-}
+mod effect_result_kind;
+pub use self::effect_result_kind::EffectResultKind;
 
 #[cfg(test)]
 mod effect_protocol_tests {
@@ -141,239 +103,23 @@ mod effect_protocol_tests {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ControlKind {
-    Cancel,
-    Pause,
-    Resume,
-    /// Deliver input or geometry to a provider-owned PTY without changing workflow state.
-    Terminal,
-}
+mod control_kind;
+pub use self::control_kind::ControlKind;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum AgentDirectiveKind {
-    Diagnostics,
-    TailLogs {
-        lines: usize,
-    },
-    ListSandbox {
-        path: String,
-    },
-    FetchFile {
-        path: String,
-        max_bytes: u64,
-    },
-    /// Idempotently remove one opaque workspace key beneath the worker's configured workspace
-    /// root. The control plane never receives or constructs a host filesystem path.
-    CleanupWorkspace {
-        workspace_id: Uuid,
-        local_key: String,
-    },
-    SetLabels {
-        labels: std::collections::BTreeMap<String, String>,
-    },
-    SetConcurrency {
-        max_concurrent_actions: usize,
-    },
-    SetLogLevel {
-        level: String,
-    },
-    RepublishProviders,
-    Drain,
-    Undrain,
-    Restart,
-    RotateCredential,
-    /// forward-compatible catch-all: older agents can report unsupported instead of rejecting the
-    /// entire command envelope during deserialization.
-    #[serde(other)]
-    Unknown,
-}
+mod agent_directive_kind;
+pub use self::agent_directive_kind::AgentDirectiveKind;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AgentDirectiveStatus {
-    Accepted,
-    Completed,
-    Failed,
-    Unsupported,
-}
+mod agent_directive_status;
+pub use self::agent_directive_status::AgentDirectiveStatus;
 
-/// durable server-side lifecycle for one replica directive.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AgentDirectiveState {
-    Pending,
-    Published,
-    Accepted,
-    Completed,
-    Failed,
-    Unsupported,
-    Expired,
-}
+mod agent_directive_state;
+pub use self::agent_directive_state::AgentDirectiveState;
 
-/// One availability observation sent by a broker-only runtime to the engine.
-///
-/// `Available` is both registration and heartbeat: the runtime owns its identity before the
-/// asynchronous message is applied, which lets a worker safely use that identity in broker targets
-/// and effect claims. The engine is the single durable writer of the replica row. A clean shutdown
-/// sends `Offline`; missed observations still fall through to the normal stale/reap policy.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "state", rename_all = "snake_case")]
-pub enum ReplicaAvailability {
-    Available {
-        registration: ReplicaRegistrationRequest,
-        /// Provider declarations travel with availability so a broker-only worker does not need a
-        /// separate web-service API call just to be discoverable.
-        #[serde(default)]
-        providers: Vec<ProviderMetadata>,
-    },
-    Offline {
-        replica_id: Uuid,
-        runtime_id: String,
-    },
-}
+mod replica_availability;
+pub use self::replica_availability::ReplicaAvailability;
 
-/// A message addressed to the engine from a non-web-service runtime, carried on the ingress
-/// channel. The engine is the sole consumer, so producers never depend on each other.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum WsIngressCommand {
-    /// waker -> engine: a timer wake came due; settle its effect with the carried result.
-    SettleEffect {
-        result: EffectResult,
-        /// carried over from the originating wake.
-        trace_id: Uuid,
-    },
-    /// waker -> engine: a workflow-owned periodic timer elapsed. The engine records the pending
-    /// interrupt and advances this declaration's durable schedule atomically.
-    TimerInterrupt {
-        timer: TimerInterruptWake,
-        due_at: DateTime<Utc>,
-        trace_id: Uuid,
-    },
-    /// waker -> engine: a durable coalescing deadline arrived. The reducer reloads pending state
-    /// and decides whether this wake is current, superseded, or already consumed.
-    OrchestrationIntent {
-        wake: OrchestrationIntentWake,
-        due_at: DateTime<Utc>,
-        trace_id: Uuid,
-    },
-    /// worker -> WS: a control request from an executing action.
-    Control {
-        workflow_run_id: Uuid,
-        kind: ControlKind,
-    },
-    /// agent -> WS: completion or refusal of a durable fleet command.
-    AgentDirectiveResult { result: AgentDirectiveResult },
-    /// non-web-service runtime -> engine: durable lifecycle observation. This is intentionally
-    /// broker mediated so data-plane runtimes do not need to call the web service to appear in the
-    /// fleet.
-    ReplicaAvailability { availability: ReplicaAvailability },
-}
-
-impl WsIngressCommand {
-    pub fn settle_effect(result: EffectResult, trace_id: Uuid) -> Self {
-        Self::SettleEffect { result, trace_id }
-    }
-
-    pub fn timer_interrupt(
-        timer: TimerInterruptWake,
-        due_at: DateTime<Utc>,
-        trace_id: Uuid,
-    ) -> Self {
-        Self::TimerInterrupt {
-            timer,
-            due_at,
-            trace_id,
-        }
-    }
-
-    pub fn orchestration_intent(
-        wake: OrchestrationIntentWake,
-        due_at: DateTime<Utc>,
-        trace_id: Uuid,
-    ) -> Self {
-        Self::OrchestrationIntent {
-            wake,
-            due_at,
-            trace_id,
-        }
-    }
-
-    pub fn control(workflow_run_id: Uuid, kind: ControlKind) -> Self {
-        Self::Control {
-            workflow_run_id,
-            kind,
-        }
-    }
-
-    pub fn replica_available(
-        registration: ReplicaRegistrationRequest,
-        providers: Vec<ProviderMetadata>,
-    ) -> Self {
-        Self::ReplicaAvailability {
-            availability: ReplicaAvailability::Available {
-                registration,
-                providers,
-            },
-        }
-    }
-
-    pub fn replica_offline(replica_id: Uuid, runtime_id: impl Into<String>) -> Self {
-        Self::ReplicaAvailability {
-            availability: ReplicaAvailability::Offline {
-                replica_id,
-                runtime_id: runtime_id.into(),
-            },
-        }
-    }
-
-    /// stable identity for broker deduplication while a message is in flight.
-    pub fn dedupe_key(&self) -> String {
-        match self {
-            Self::SettleEffect { result, .. } => {
-                format!("settle:{}:{}", result.effect_id, result.attempt)
-            }
-            Self::TimerInterrupt { timer, due_at, .. } => format!(
-                "timer-interrupt:{}:{}:{}",
-                timer.workflow_run_id,
-                timer.timer_id,
-                due_at.timestamp()
-            ),
-            Self::OrchestrationIntent { wake, due_at, .. } => format!(
-                "orchestration-intent:{}:{}:{}",
-                wake.binding_id,
-                wake.intent,
-                due_at.timestamp_millis()
-            ),
-            Self::Control {
-                workflow_run_id,
-                kind,
-            } => format!("control:{workflow_run_id}:{kind:?}"),
-            Self::AgentDirectiveResult { result } => {
-                format!(
-                    "agent-directive-result:{}:{:?}",
-                    result.directive_id, result.status
-                )
-            }
-            Self::ReplicaAvailability { availability } => match availability {
-                ReplicaAvailability::Available { registration, .. } => {
-                    format!(
-                        "replica-available:{}:{}",
-                        registration.replica_id.unwrap_or_default(),
-                        registration.runtime_id
-                    )
-                }
-                ReplicaAvailability::Offline {
-                    replica_id,
-                    runtime_id,
-                } => format!("replica-offline:{replica_id}:{runtime_id}"),
-            },
-        }
-    }
-}
+mod ws_ingress_command;
+pub use self::ws_ingress_command::WsIngressCommand;
 
 /// The canonical VM debugger operations against a run. One tagged contract keeps the frontend,
 /// web service, and future broker paths aligned.
@@ -385,70 +131,11 @@ impl WsIngressCommand {
 /// working unchanged: the field is absent from the wire in that case.
 pub type CursorTarget = Option<Uuid>;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "verb", rename_all = "snake_case")]
-pub enum DebugVerb {
-    /// Advance exactly one VM boundary, then pause again.
-    Step {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        cursor: CursorTarget,
-    },
-    /// resume normal execution.
-    Continue {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        cursor: CursorTarget,
-    },
-    /// Resume one parked branch until it reaches `node_id` or an ordinary breakpoint first.
-    RunTo { cursor: Uuid, node_id: String },
-    /// Replace the run-scoped breakpoint set used by every continuation.
-    SetBreakpoints { breakpoints: Vec<String> },
-    /// Pause each branch once, before its next failure is routed.
-    SetPauseOnFailure { enabled: bool },
-}
+mod debug_verb;
+pub use self::debug_verb::DebugVerb;
 
-impl runinator_models::validation::Validate for DebugVerb {
-    fn validate(&self) -> Result<(), runinator_models::validation::ValidationError> {
-        Ok(())
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum UiEventKind {
-    WorkflowsChanged,
-    ExecutionProfilesChanged,
-    WorkflowRunChanged {
-        run_id: Uuid,
-    },
-    WorkflowRunActivity,
-    PipelineRunChanged {
-        run_id: Uuid,
-    },
-    PipelineRunActivity,
-    OrchestrationChanged {
-        orchestration_id: Uuid,
-    },
-    AdapterChanged {
-        adapter_id: Uuid,
-    },
-    ExternalOperationChanged {
-        operation_id: Uuid,
-        orchestration_id: Uuid,
-    },
-    NotificationCreated {
-        notification_id: Uuid,
-    },
-    NotificationsChanged,
-    ReplicasChanged,
-    /// a freeze window was created, edited, or removed, so what is currently suspended changed.
-    SchedulesChanged,
-    IngressControlChanged {
-        stream: String,
-        record_id: Uuid,
-        state: String,
-        owner_scope: runinator_models::rbac::ScopeRef,
-    },
-}
+mod ui_event_kind;
+pub use self::ui_event_kind::UiEventKind;
 
 #[cfg(test)]
 mod tests;

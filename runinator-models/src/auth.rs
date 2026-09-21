@@ -18,145 +18,17 @@ pub const PROVIDER_LOCAL: &str = "local";
 
 // ---- resource-based authorization ----
 
-/// the permission ladder for a resource grant. higher variants subsume lower ones.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Permission {
-    View,
-    Run,
-    Edit,
-    Own,
-}
+mod permission;
+pub use self::permission::Permission;
 
-impl Permission {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Permission::View => "view",
-            Permission::Run => "run",
-            Permission::Edit => "edit",
-            Permission::Own => "own",
-        }
-    }
+mod resource_type;
+pub use self::resource_type::ResourceType;
 
-    pub fn from_str_lossy(raw: &str) -> Option<Self> {
-        match raw {
-            "view" => Some(Permission::View),
-            "run" => Some(Permission::Run),
-            "edit" => Some(Permission::Edit),
-            "own" => Some(Permission::Own),
-            _ => None,
-        }
-    }
+mod principal_type;
+pub use self::principal_type::PrincipalType;
 
-    /// true when this permission is at least as strong as `required`.
-    pub fn allows(self, required: Permission) -> bool {
-        self >= required
-    }
-}
-
-/// the kind of resource a grant targets. workflows are the primary owned object; their runs and
-/// sub-resources inherit the parent workflow's permission.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ResourceType {
-    Workflow,
-    Pipeline,
-    FunctionPackage,
-    ConsoleSession,
-    Workspace,
-    Setting,
-    ExecutionProfile,
-    OrchestrationAdapter,
-    LibraryFile,
-    NotificationPolicy,
-}
-
-impl ResourceType {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            ResourceType::Workflow => "workflow",
-            ResourceType::Pipeline => "pipeline",
-            ResourceType::FunctionPackage => "function_package",
-            ResourceType::ConsoleSession => "console_session",
-            ResourceType::Workspace => "workspace",
-            ResourceType::Setting => "setting",
-            ResourceType::ExecutionProfile => "execution_profile",
-            ResourceType::OrchestrationAdapter => "orchestration_adapter",
-            ResourceType::LibraryFile => "library_file",
-            ResourceType::NotificationPolicy => "notification_policy",
-        }
-    }
-
-    pub fn from_str_lossy(value: &str) -> Option<Self> {
-        match value {
-            "workflow" => Some(Self::Workflow),
-            "pipeline" => Some(Self::Pipeline),
-            "function_package" => Some(Self::FunctionPackage),
-            "console_session" => Some(Self::ConsoleSession),
-            "workspace" => Some(Self::Workspace),
-            "setting" => Some(Self::Setting),
-            "execution_profile" => Some(Self::ExecutionProfile),
-            "orchestration_adapter" => Some(Self::OrchestrationAdapter),
-            "library_file" => Some(Self::LibraryFile),
-            "notification_policy" => Some(Self::NotificationPolicy),
-            _ => None,
-        }
-    }
-}
-
-/// whether a grant is held by a user or a team.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PrincipalType {
-    User,
-    Team,
-}
-
-impl PrincipalType {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            PrincipalType::User => "user",
-            PrincipalType::Team => "team",
-        }
-    }
-
-    pub fn from_str_lossy(raw: &str) -> Option<Self> {
-        match raw {
-            "user" => Some(PrincipalType::User),
-            "team" => Some(PrincipalType::Team),
-            _ => None,
-        }
-    }
-}
-
-/// how a request was authenticated.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum PrincipalKind {
-    #[default]
-    User,
-    Service,
-    LocalOwner,
-}
-
-impl PrincipalKind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::User => "user",
-            Self::Service => "service",
-            Self::LocalOwner => "local_owner",
-        }
-    }
-
-    pub fn from_str_lossy(raw: &str) -> Option<Self> {
-        match raw {
-            "user" => Some(Self::User),
-            "service" => Some(Self::Service),
-            "local_owner" => Some(Self::LocalOwner),
-            _ => None,
-        }
-    }
-}
+mod principal_kind;
+pub use self::principal_kind::PrincipalKind;
 
 // ---- request/response DTOs ----
 

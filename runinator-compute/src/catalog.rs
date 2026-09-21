@@ -28,50 +28,11 @@ use crate::compute::{
 /// the continuation, so a replay, a debugger step, or a shadow cursor sees what the real run saw.
 pub const LOCAL_INTRINSIC_NAMES: &[&str] = &["now", "uuid", "env"];
 
-/// what kind of thing a name resolves to.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CallableKind {
-    /// a `std` library function dispatched through `IntrinsicLibrary`.
-    Intrinsic,
-    /// a `std` function taking a lambda, evaluated by the vm itself because applying a lambda needs
-    /// the evaluator and the context that a plain library call does not have.
-    HigherOrder,
-    /// a function defined in the module under compilation.
-    Local,
-    /// a provider action.
-    Provider { provider: String, function: String },
-    /// a published packaged function.
-    Packaged { binding: Box<FunctionBinding> },
-}
+mod callable_kind;
+pub use self::callable_kind::CallableKind;
 
-/// why a call's arguments could not be bound.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ArgumentBindError {
-    UnknownCallable(String),
-    UnknownParameter { callable: String, parameter: String },
-    DuplicateParameter { callable: String, parameter: String },
-    MissingParameter { callable: String, parameter: String },
-}
-
-impl std::fmt::Display for ArgumentBindError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::UnknownCallable(name) => write!(f, "unknown function '{name}'"),
-            Self::UnknownParameter {
-                callable,
-                parameter,
-            } => write!(f, "'{callable}' has no parameter '{parameter}'"),
-            Self::DuplicateParameter {
-                callable,
-                parameter,
-            } => write!(f, "'{callable}' got '{parameter}' twice"),
-            Self::MissingParameter {
-                callable,
-                parameter,
-            } => write!(f, "'{callable}' is missing required '{parameter}'"),
-        }
-    }
-}
+mod argument_bind_error;
+pub use self::argument_bind_error::ArgumentBindError;
 
 /// the effect class of a builtin intrinsic by name.
 pub fn intrinsic_effect(name: &str) -> EffectClass {

@@ -5,35 +5,11 @@ use crate::types::RuninatorField;
 pub use crate::types::RuninatorType;
 use crate::value::{Map, Value};
 
-#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum ExecutionProfileSupport {
-    #[default]
-    Unsupported,
-    Subprocess,
-    InProcess,
-}
+mod execution_profile_support;
+pub use self::execution_profile_support::ExecutionProfileSupport;
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum ActionAuthenticationAlternative {
-    Secrets {
-        parameters: Vec<String>,
-    },
-    ExecutionProfile,
-    /// the login already present on the machine the action executes on, such as an authenticated
-    /// `gh` or `claude` CLI. it is a fallback rather than a selectable method: it applies only when
-    /// no stored secret and no execution profile were supplied, so it never collides with one.
-    LocalMachine,
-}
-
-impl ActionAuthenticationAlternative {
-    pub fn secrets(parameters: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        Self::Secrets {
-            parameters: parameters.into_iter().map(Into::into).collect(),
-        }
-    }
-}
+mod action_authentication_alternative;
+pub use self::action_authentication_alternative::ActionAuthenticationAlternative;
 
 const fn default_true() -> bool {
     true
@@ -43,28 +19,8 @@ const fn is_false(value: &bool) -> bool {
     !*value
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum CredentialInjection {
-    Parameter {
-        name: String,
-        #[serde(default = "default_secret_template")]
-        template: String,
-    },
-    Environment {
-        name: String,
-        #[serde(default = "default_secret_template")]
-        template: String,
-    },
-    Arguments {
-        values: Vec<String>,
-    },
-    Header {
-        name: String,
-        #[serde(default = "default_secret_template")]
-        template: String,
-    },
-}
+mod credential_injection;
+pub use self::credential_injection::CredentialInjection;
 
 fn default_secret_template() -> String {
     "${secret}".into()

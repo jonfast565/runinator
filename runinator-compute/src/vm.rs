@@ -250,20 +250,12 @@ fn run(
 }
 
 // what executing one instruction did to control flow.
-enum Flow {
-    /// advance to the next instruction.
-    Next,
-    /// the instruction already set the instruction pointer.
-    Jumped,
-    /// the invocation is done with this step.
-    Step(InvocationStep),
-}
+mod flow;
+use self::flow::Flow;
 
 // popping a frame either returns into a caller or finishes the invocation.
-enum FrameExit {
-    Completed(Value),
-    Returned,
-}
+mod frame_exit;
+use self::frame_exit::FrameExit;
 
 fn pop_frame(continuation: &mut InvocationContinuation, value: Value) -> Result<FrameExit, String> {
     let completed = continuation
@@ -323,10 +315,8 @@ fn higher_order(
     }
 }
 
-enum HigherOrderDrive {
-    Call,
-    Complete(Value),
-}
+mod higher_order_drive;
+use self::higher_order_drive::HigherOrderDrive;
 
 fn finish_higher_order(
     continuation: &mut InvocationContinuation,

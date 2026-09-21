@@ -8,11 +8,8 @@ use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIc
 use crate::app_icon;
 pub use crate::app_icon::TrayColor;
 
-pub enum TrayAction {
-    Open,
-    OpenUi,
-    Exit,
-}
+mod tray_action;
+pub use self::tray_action::TrayAction;
 
 /// owns the tray icon for the process lifetime; dropping it removes the icon from the tray.
 pub struct AgentTray {

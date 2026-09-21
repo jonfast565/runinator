@@ -16,24 +16,8 @@ use crate::validation::{
     LONG_TEXT_MAX, SHORT_TEXT_MAX, Validate, ValidationError, bounded_text, required_text,
 };
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum ExecutionProfileSource {
-    File {
-        path: String,
-        target: String,
-    },
-    Directory {
-        path: String,
-        #[serde(default = "default_glob")]
-        glob: String,
-        target: String,
-    },
-    Command {
-        command: ExecutionProfileCommand,
-        target: String,
-    },
-}
+mod execution_profile_source;
+pub use self::execution_profile_source::ExecutionProfileSource;
 
 fn default_glob() -> String {
     "*".into()
@@ -43,126 +27,17 @@ const fn default_spec_version() -> u32 {
     1
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ExecutionProfileHealth {
-    #[default]
-    Unpublished,
-    Testing,
-    Ready,
-    Expiring,
-    Expired,
-    Error,
-    Disabled,
-}
+mod execution_profile_health;
+pub use self::execution_profile_health::ExecutionProfileHealth;
 
-/// A desktop agent's local approval for one exact execution-profile configuration.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ExecutionProfileApprovalState {
-    Approved,
-    ApprovalRequired,
-}
+mod execution_profile_approval_state;
+pub use self::execution_profile_approval_state::ExecutionProfileApprovalState;
 
-impl ExecutionProfileApprovalState {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Approved => "approved",
-            Self::ApprovalRequired => "approval_required",
-        }
-    }
+mod execution_profile_operation_kind;
+pub use self::execution_profile_operation_kind::ExecutionProfileOperationKind;
 
-    pub fn parse(value: &str) -> Self {
-        match value {
-            "approved" => Self::Approved,
-            _ => Self::ApprovalRequired,
-        }
-    }
-}
-
-/// The operator intent a desktop agent may perform for an execution profile.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ExecutionProfileOperationKind {
-    DryRun,
-    Refresh,
-}
-
-impl ExecutionProfileOperationKind {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::DryRun => "dry_run",
-            Self::Refresh => "refresh",
-        }
-    }
-
-    pub fn parse(value: &str) -> Self {
-        match value {
-            "refresh" => Self::Refresh,
-            _ => Self::DryRun,
-        }
-    }
-}
-
-/// The lifecycle of one requested desktop collection operation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ExecutionProfileOperationState {
-    Queued,
-    Running,
-    Succeeded,
-    Failed,
-}
-
-impl ExecutionProfileOperationState {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Queued => "queued",
-            Self::Running => "running",
-            Self::Succeeded => "succeeded",
-            Self::Failed => "failed",
-        }
-    }
-
-    pub const fn is_active(self) -> bool {
-        matches!(self, Self::Queued | Self::Running)
-    }
-
-    pub fn parse(value: &str) -> Self {
-        match value {
-            "running" => Self::Running,
-            "succeeded" => Self::Succeeded,
-            "failed" => Self::Failed,
-            _ => Self::Queued,
-        }
-    }
-}
-
-impl ExecutionProfileHealth {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Unpublished => "unpublished",
-            Self::Testing => "testing",
-            Self::Ready => "ready",
-            Self::Expiring => "expiring",
-            Self::Expired => "expired",
-            Self::Error => "error",
-            Self::Disabled => "disabled",
-        }
-    }
-
-    pub fn parse(value: &str) -> Self {
-        match value {
-            "testing" => Self::Testing,
-            "ready" => Self::Ready,
-            "expiring" => Self::Expiring,
-            "expired" => Self::Expired,
-            "error" => Self::Error,
-            "disabled" => Self::Disabled,
-            _ => Self::Unpublished,
-        }
-    }
-}
+mod execution_profile_operation_state;
+pub use self::execution_profile_operation_state::ExecutionProfileOperationState;
 
 const fn default_true() -> bool {
     true

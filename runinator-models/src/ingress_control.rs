@@ -15,78 +15,23 @@ pub const INGRESS_CONTROL_QUEUE_CAPACITY: i64 = 100;
 /// timeout makes a disconnected or closed inspector fail safe without leaving traffic captured.
 pub const BROKER_INGRESS_SESSION_TTL_SECONDS: i64 = 15;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ExternalIngressGateMode {
-    #[default]
-    Disabled,
-    Paused,
-    Review,
-}
+mod external_ingress_gate_mode;
+pub use self::external_ingress_gate_mode::ExternalIngressGateMode;
 
-impl ExternalIngressGateMode {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Disabled => "disabled",
-            Self::Paused => "paused",
-            Self::Review => "review",
-        }
-    }
-}
+mod ingress_control_state;
+pub use self::ingress_control_state::IngressControlState;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum IngressControlState {
-    Held,
-    Approved,
-    Applying,
-    Applied,
-    Dropped,
-    Failed,
-}
+mod external_ingress_capture;
+pub use self::external_ingress_capture::ExternalIngressCapture;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "outcome", content = "record", rename_all = "snake_case")]
-pub enum ExternalIngressCapture {
-    Stored(ExternalIngressRecord),
-    Duplicate(ExternalIngressRecord),
-    Full,
-}
+mod broker_ingress_session_mode;
+pub use self::broker_ingress_session_mode::BrokerIngressSessionMode;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum BrokerIngressSessionMode {
-    #[default]
-    Off,
-    Observe,
-    HoldOrchestrationNudges,
-}
+mod broker_ingress_capture;
+pub use self::broker_ingress_capture::BrokerIngressCapture;
 
-impl BrokerIngressSessionMode {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Off => "off",
-            Self::Observe => "observe",
-            Self::HoldOrchestrationNudges => "hold_orchestration_nudges",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "outcome", content = "record", rename_all = "snake_case")]
-pub enum BrokerIngressCapture {
-    Observed(BrokerIngressRecord),
-    Held(BrokerIngressRecord),
-    Duplicate(BrokerIngressRecord),
-    Full,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum BrokerMessageDirection {
-    Published,
-    Received,
-}
+mod broker_message_direction;
+pub use self::broker_message_direction::BrokerMessageDirection;
 
 mod external_ingress_gate;
 pub use external_ingress_gate::ExternalIngressGate;

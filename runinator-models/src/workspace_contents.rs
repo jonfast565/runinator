@@ -3,44 +3,17 @@
 use super::*;
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum WorkspaceAccess {
-    Read,
-    #[default]
-    Write,
-}
+#[path = "workspace_contents/workspace_access.rs"]
+mod workspace_access;
+pub use self::workspace_access::WorkspaceAccess;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum WorkspaceOrigin {
-    Workflow {
-        workflow_run_id: Uuid,
-        effect_id: Uuid,
-        attempt: u32,
-    },
-    Import {
-        transfer_id: Uuid,
-        format: String,
-    },
-}
-impl WorkspaceOrigin {
-    pub fn effect_id(&self) -> Option<Uuid> {
-        match self {
-            Self::Workflow { effect_id, .. } => Some(*effect_id),
-            Self::Import { .. } => None,
-        }
-    }
-}
+#[path = "workspace_contents/workspace_origin.rs"]
+mod workspace_origin;
+pub use self::workspace_origin::WorkspaceOrigin;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "state", rename_all = "snake_case")]
-pub enum WorkspaceAcquisition {
-    Acquired { checkout: WorkspaceCheckout },
-    Busy,
-    Conflict,
-    Missing,
-}
+#[path = "workspace_contents/workspace_acquisition.rs"]
+mod workspace_acquisition;
+pub use self::workspace_acquisition::WorkspaceAcquisition;
 
 #[path = "workspace_contents/workspace_reference.rs"]
 mod workspace_reference;

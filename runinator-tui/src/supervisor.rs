@@ -41,52 +41,16 @@ const REFRESH_INTERVAL: Duration = Duration::from_millis(500);
 const FIXED_DASHBOARD_ROWS: u16 = 3 + 5 + 5 + 1;
 const PROCESS_TABLE_CHROME_ROWS: u16 = 4;
 
-/// What leaving the dashboard means depends on who owns the supervision loop.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DashboardMode {
-    /// `status --watch`: closing only detaches this reader.
-    Monitor,
-    /// `start --foreground`: closing asks the foreground supervisor to stop gracefully.
-    ForegroundSupervisor,
-}
+mod dashboard_mode;
+pub use self::dashboard_mode::DashboardMode;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DashboardAction {
-    Continue,
-    CloseMonitor,
-    StopSupervisor,
-}
+mod dashboard_action;
+pub use self::dashboard_action::DashboardAction;
 
 /// An alternate-screen process monitor. It owns terminal restoration so a failed draw or read
 /// cannot strand a shell in raw mode.
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StatusTone {
-    Good,
-    Attention,
-    Bad,
-    Inactive,
-}
-
-impl StatusTone {
-    fn color(self) -> Color {
-        match self {
-            StatusTone::Good => Color::Green,
-            StatusTone::Attention => Color::Yellow,
-            StatusTone::Bad => Color::Red,
-            StatusTone::Inactive => Color::DarkGray,
-        }
-    }
-
-    fn marker(self) -> &'static str {
-        match self {
-            StatusTone::Good => "●",
-            StatusTone::Attention => "●",
-            StatusTone::Bad => "●",
-            StatusTone::Inactive => "○",
-        }
-    }
-}
+mod status_tone;
+use self::status_tone::StatusTone;
 
 fn status_tone(status: &str) -> StatusTone {
     match status {

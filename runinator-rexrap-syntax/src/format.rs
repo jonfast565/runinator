@@ -1498,21 +1498,8 @@ fn format_expr_multiline(expr: &Expr, indent_level: usize) -> String {
     format_expr_at_multiline(expr, ExprPrec::Lowest, indent_level)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum ExprPrec {
-    Lowest,
-    // a ternary binds loosest of the operators (just above a lambda).
-    Ternary,
-    // a relational comparison binds looser than every value operator.
-    Compare,
-    // compute arithmetic tiers, looser than coalesce/concat (which sit inside `cprimary`).
-    Sum,
-    Product,
-    Unary,
-    Coalesce,
-    Concat,
-    Primary,
-}
+mod expr_prec;
+use self::expr_prec::ExprPrec;
 
 // render a left-associative binary arithmetic chain, rendering each operand at the operator level.
 fn format_binary(parts: &[Expr], sep: &str, prec: ExprPrec) -> String {
@@ -1765,14 +1752,8 @@ fn format_cond(cond: &Cond) -> String {
     format_cond_at(cond, CondPrec::Lowest)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum CondPrec {
-    Lowest,
-    Or,
-    And,
-    Unary,
-    Primary,
-}
+mod cond_prec;
+use self::cond_prec::CondPrec;
 
 fn format_cond_at(cond: &Cond, parent: CondPrec) -> String {
     let (prec, text) = match &cond.kind {

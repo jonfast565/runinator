@@ -7,153 +7,36 @@ use uuid::Uuid;
 
 use crate::validation::{SHORT_TEXT_MAX, Validate, ValidationError, identifier, required_text};
 
-/// The lifecycle state of a correlation-key admission when an ingress event arrives.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum IngressLifecycle {
-    Unbound,
-    Active,
-    Terminal,
-}
+mod ingress_lifecycle;
+pub use self::ingress_lifecycle::IngressLifecycle;
 
-/// The provider-neutral disposition selected by an ingress policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum IngressAction {
-    Start,
-    Interrupt,
-    Queue,
-    Record,
-    Requeue,
-    Dispatch,
-}
+mod ingress_action;
+pub use self::ingress_action::IngressAction;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum IngressPredicateOperator {
-    Equal,
-    NotEqual,
-    In,
-    Contains,
-    Exists,
-}
+mod ingress_predicate_operator;
+pub use self::ingress_predicate_operator::IngressPredicateOperator;
 
-impl IngressLifecycle {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Unbound => "unbound",
-            Self::Active => "active",
-            Self::Terminal => "terminal",
-        }
-    }
-}
+mod orchestration_status;
+pub use self::orchestration_status::OrchestrationStatus;
 
-impl IngressAction {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Start => "start",
-            Self::Interrupt => "interrupt",
-            Self::Queue => "queue",
-            Self::Record => "record",
-            Self::Requeue => "requeue",
-            Self::Dispatch => "dispatch",
-        }
-    }
+mod control_effect;
+pub use self::control_effect::ControlEffect;
 
-    pub fn is_allowed_when(self, lifecycle: IngressLifecycle) -> bool {
-        matches!(
-            (lifecycle, self),
-            (IngressLifecycle::Unbound, Self::Start | Self::Record)
-                | (
-                    IngressLifecycle::Active,
-                    Self::Interrupt | Self::Queue | Self::Record | Self::Dispatch
-                )
-                | (IngressLifecycle::Terminal, Self::Requeue | Self::Record)
-        )
-    }
-}
+mod restart_selector;
+pub use self::restart_selector::RestartSelector;
 
-/// Binding-level status. It is intentionally distinct from workflow and pipeline run status: one
-/// binding can survive many immutable execution epochs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum OrchestrationStatus {
-    Pending,
-    Running,
-    Waiting,
-    Suspended,
-    Completed,
-    Failed,
-    Terminated,
-}
-
-impl OrchestrationStatus {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pending => "pending",
-            Self::Running => "running",
-            Self::Waiting => "waiting",
-            Self::Suspended => "suspended",
-            Self::Completed => "completed",
-            Self::Failed => "failed",
-            Self::Terminated => "terminated",
-        }
-    }
-
-    pub fn is_terminal(self) -> bool {
-        matches!(self, Self::Completed | Self::Failed | Self::Terminated)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ControlEffect {
-    Terminate,
-    Suspend,
-    Resume,
-    Supersede,
-    Observe,
-    Signal,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case", tag = "kind", content = "member")]
-pub enum RestartSelector {
-    #[default]
-    Entry,
-    Current,
-    Member(String),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum EpochStopAction {
-    Pause,
-    #[default]
-    Cancel,
-    None,
-}
+mod epoch_stop_action;
+pub use self::epoch_stop_action::EpochStopAction;
 
 fn default_workspace_lease_seconds() -> u64 {
     300
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum WorkspaceRecovery {
-    #[default]
-    Replace,
-    Wait,
-    Fail,
-}
+mod workspace_recovery;
+pub use self::workspace_recovery::WorkspaceRecovery;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum BudgetExhaustion {
-    Fail,
-    Pause,
-    Terminate,
-}
+mod budget_exhaustion;
+pub use self::budget_exhaustion::BudgetExhaustion;
 
 fn validate_json_pointer(pointer: &str) -> Result<(), String> {
     if pointer.is_empty() || pointer.starts_with('/') {
@@ -163,107 +46,23 @@ fn validate_json_pointer(pointer: &str) -> Result<(), String> {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum OrchestrationCommandStatus {
-    Pending,
-    Claimed,
-    Succeeded,
-    Failed,
-    Superseded,
-}
+mod orchestration_command_status;
+pub use self::orchestration_command_status::OrchestrationCommandStatus;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[derive(Default)]
-pub enum DeliverySemantics {
-    #[default]
-    AtLeastOnce,
-    Idempotent,
-    Reconcilable,
-}
+mod delivery_semantics;
+pub use self::delivery_semantics::DeliverySemantics;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ExternalOperationStatus {
-    Pending,
-    Running,
-    Waiting,
-    Succeeded,
-    Failed,
-}
+mod external_operation_status;
+pub use self::external_operation_status::ExternalOperationStatus;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AdapterAuthenticationKind {
-    Secrets,
-    ExecutionProfile,
-}
+mod adapter_authentication_kind;
+pub use self::adapter_authentication_kind::AdapterAuthenticationKind;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum AdapterAuthentication {
-    Secrets {
-        #[serde(default)]
-        secret_bindings: BTreeMap<String, Uuid>,
-    },
-    ExecutionProfile {
-        profile: crate::execution_profiles::ExecutionProfileBinding,
-        required_labels: BTreeMap<String, String>,
-        /// Scopes frozen from adapter-kind metadata when this revision is authored.
-        #[serde(default)]
-        required_scopes: Vec<String>,
-    },
-}
+mod adapter_authentication;
+pub use self::adapter_authentication::AdapterAuthentication;
 
-impl Default for AdapterAuthentication {
-    fn default() -> Self {
-        Self::Secrets {
-            secret_bindings: BTreeMap::new(),
-        }
-    }
-}
-
-impl AdapterAuthentication {
-    pub fn kind(&self) -> AdapterAuthenticationKind {
-        match self {
-            Self::Secrets { .. } => AdapterAuthenticationKind::Secrets,
-            Self::ExecutionProfile { .. } => AdapterAuthenticationKind::ExecutionProfile,
-        }
-    }
-
-    pub fn secret_bindings(&self) -> Option<&BTreeMap<String, Uuid>> {
-        match self {
-            Self::Secrets { secret_bindings } => Some(secret_bindings),
-            Self::ExecutionProfile { .. } => None,
-        }
-    }
-
-    pub fn execution_profile(&self) -> Option<&crate::execution_profiles::ExecutionProfileBinding> {
-        match self {
-            Self::ExecutionProfile { profile, .. } => Some(profile),
-            Self::Secrets { .. } => None,
-        }
-    }
-}
-
-/// How an orchestration adapter obtains external events.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum AdapterTransport {
-    #[default]
-    Webhook,
-    Polling,
-}
-
-impl AdapterTransport {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Webhook => "webhook",
-            Self::Polling => "polling",
-        }
-    }
-}
+mod adapter_transport;
+pub use self::adapter_transport::AdapterTransport;
 
 /// The narrowest identity widths every database backend can store. `scope` and `correlation_key`
 /// both sit inside one exact unique key, which mysql caps at 3072 utf8mb4 bytes, so they are far
@@ -298,52 +97,20 @@ pub fn validate_correlation_alias_identity(
     Ok(())
 }
 
-/// The artifact kind currently owning a correlation-key admission.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum IngressTargetKind {
-    Workflow,
-    Pipeline,
-}
+mod ingress_target_kind;
+pub use self::ingress_target_kind::IngressTargetKind;
 
-/// Durable state of one correlation-key generation. The store owns its atomic transitions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum IngressAdmissionStatus {
-    Active,
-    Terminal,
-}
+mod ingress_admission_status;
+pub use self::ingress_admission_status::IngressAdmissionStatus;
 
-/// Result of atomically creating the active admission for one `(org, scope, correlation key)`.
-/// The caller that receives `Acquired` is the only one permitted to start a new target run.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "outcome", content = "admission", rename_all = "snake_case")]
-pub enum IngressAdmissionClaim {
-    Acquired(IngressAdmission),
-    Existing(IngressAdmission),
-}
+mod ingress_admission_claim;
+pub use self::ingress_admission_claim::IngressAdmissionClaim;
 
-/// Durable outcome of one provider-neutral ingress event.  The value is returned unchanged for
-/// retries carrying the same `(source, event_id)`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum IngressEventDisposition {
-    Started,
-    Recorded,
-    Queued,
-    InterruptRequested,
-    Requeued,
-    Rejected,
-}
+mod ingress_event_disposition;
+pub use self::ingress_event_disposition::IngressEventDisposition;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum IngressQueueState {
-    None,
-    Queued,
-    Claimed,
-    Promoted,
-}
+mod ingress_queue_state;
+pub use self::ingress_queue_state::IngressQueueState;
 
 #[cfg(test)]
 mod ingress_policy_tests {
@@ -532,34 +299,16 @@ mod ingress_policy_tests {
     }
 }
 
-/// how a gate is resolved: `manual` (opened/closed from the UI), `condition` (the reducer
-/// auto-evaluates a rexrap boolean), or `external` (status set via the API by an outside system).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum GateKind {
-    Manual,
-    Condition,
-    External,
-}
+mod gate_kind;
+pub use self::gate_kind::GateKind;
 
 /// scope every action-node idempotency key is stored under, keeping the reserved keys the platform
 /// manages separate from the caller-chosen scopes of the manual put/get store. the workflow
 /// qualification lives inside the key itself, stamped by the reducer.
 pub const ACTION_IDEMPOTENCY_SCOPE: &str = "action";
 
-/// outcome of reserving an idempotency key for an action node, decided in one statement so
-/// concurrent claimants cannot both acquire.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(tag = "outcome", rename_all = "snake_case")]
-pub enum IdempotencyClaim {
-    /// the caller now owns the key and must execute, then record the outcome against it.
-    Acquired,
-    /// an execution already completed under this key; replay `result` instead of executing.
-    Completed { result: Value },
-    /// a different node run holds an unfinished reservation, so this delivery is a concurrent
-    /// duplicate.
-    Held { owner_effect_id: Uuid },
-}
+mod idempotency_claim;
+pub use self::idempotency_claim::IdempotencyClaim;
 
 fn default_idempotency_lease_seconds() -> i64 {
     60

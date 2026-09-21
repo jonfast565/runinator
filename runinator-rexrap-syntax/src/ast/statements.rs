@@ -2,110 +2,26 @@ use super::*;
 
 pub type Block = Vec<Stmt>;
 
-#[derive(Debug, Clone, PartialEq)]
-pub enum StmtKind {
-    Action(ActionStmt),
-    /// a call to a `task fn`, inlined at this site during lowering.
-    TaskCall(TaskCallStmt),
-    Compute(ComputeStmt),
-    Subflow(SubflowStmt),
-    Wait(WaitStmt),
-    Output(OutputStmt),
-    Yield(Expr),
-    Input(InputStmt),
-    Approval(ApprovalStmt),
-    Gate(GateStmt),
-    Signal(SignalStmt),
-    Assert(AssertStmt),
-    Transform(TransformStmt),
-    Audit(AuditStmt),
-    Checkpoint(CheckpointStmt),
-    Mutex(MutexStmt),
-    Throttle(ThrottleStmt),
-    Cooldown(CooldownStmt),
-    Await(AwaitStmt),
-    Debounce(DebounceStmt),
-    Collect(CollectStmt),
-    Barrier(BarrierStmt),
-    CircuitBreaker(CircuitBreakerStmt),
-    EventSource(EventSourceStmt),
-    Config(ConfigStmt),
-    /// `return <expr>?` — supplies the run's result and continues to the generated `end` node.
-    Return(Option<Expr>),
-    /// `detach <handle>` — stop tracking an `async` task handle; it is never joined.
-    Detach(String),
-    Fail(Option<Expr>),
-    If(IfStmt),
-    For(ForStmt),
-    While(WhileStmt),
-    Match(MatchStmt),
-    Parallel(ParallelStmt),
-    Try(TryStmt),
-    /// `resume`, `resume next`, `resume restart`, `resume fail` — ends an interrupt handler region.
-    Resume(ResumeStmt),
-    Race(RaceStmt),
-    Map(MapStmt),
-}
+mod stmt_kind;
+pub use self::stmt_kind::StmtKind;
 
-/// a transition destination. `done` and `fail` are reserved labels that resolve to the
-/// synthetic terminal nodes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Target {
-    Label(String),
-    /// the generated successful terminal, spelled `end` in source.
-    End,
-    /// the generated failing terminal, spelled `fail` in source.
-    Fail,
-}
+mod target;
+pub use self::target::Target;
 
-/// a single line in a compute block.
-#[derive(Debug, Clone, PartialEq)]
-pub enum ComputeLine {
-    Let {
-        name: String,
-        ty: Option<TypeExpr>,
-        value: Expr,
-    },
-    Return(Expr),
-    Goto(Target),
-    If {
-        cond: Cond,
-        then_branch: Vec<ComputeLine>,
-        else_branch: Vec<ComputeLine>,
-    },
-    Expr(Expr),
-}
+mod compute_line;
+pub use self::compute_line::ComputeLine;
 
-/// the wait duration: a literal count of seconds or an expression yielding seconds.
-#[derive(Debug, Clone, PartialEq)]
-pub enum WaitAmount {
-    Seconds(i64),
-    Expr(Expr),
-}
+mod wait_amount;
+pub use self::wait_amount::WaitAmount;
 
-/// A durable join target. A workflow target selects runs by workflow/correlation; a task target
-/// joins the exact detached subflow run carried by a prior `task[T]` binding.
-#[derive(Debug, Clone, PartialEq)]
-pub enum AwaitTarget {
-    Workflow(String),
-    Task(String),
-}
+mod await_target;
+pub use self::await_target::AwaitTarget;
 
-/// which router a `match`-family statement lowers to: `switch` cases, a `toggle` on/off, or a
-/// `percentage` weighted split. carried on `MatchStmt` so all three reuse the same arm plumbing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SwitchMode {
-    Cases,
-    Toggle,
-    Percentage,
-}
+mod switch_mode;
+pub use self::switch_mode::SwitchMode;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BranchPolicy {
-    All,
-    Any,
-    FirstSuccess,
-}
+mod branch_policy;
+pub use self::branch_policy::BranchPolicy;
 
 mod stmt;
 pub use stmt::Stmt;

@@ -158,15 +158,8 @@ async fn serve(config: AgentConfig) -> Result<(), SendableError> {
     report_exit(result)
 }
 
-#[derive(Clone, Copy)]
-enum ProfileCommand {
-    SelectPrevious,
-    SelectNext,
-    Select(usize),
-    Approve,
-    ApproveAll,
-    Revoke,
-}
+mod profile_command;
+use self::profile_command::ProfileCommand;
 
 fn spawn_execution_profile_sync(
     client: AsyncApiClient<StaticLocator>,

@@ -30,24 +30,8 @@ pub const POLL_TIMEOUT: Duration = Duration::from_secs(120);
 const DEFAULT_CIRCUIT_FAILURE_THRESHOLD: usize = 5;
 const DEFAULT_CIRCUIT_COOLDOWN_SECONDS: u64 = 30;
 
-/// Errors from the adapter-host transport. A circuit-open result is distinct from a remote `503`:
-/// no request was sent, so engine callers can use the advertised cooldown when rescheduling work.
-#[derive(Debug, Error)]
-pub enum AdapterClientError {
-    #[error("adapter host configuration error: {0}")]
-    Configuration(String),
-    #[error("adapter host request error: {0}")]
-    Request(#[source] reqwest::Error),
-    #[error("adapter host returned {status}: {message}")]
-    Http {
-        status: reqwest::StatusCode,
-        message: String,
-    },
-    #[error("adapter host returned malformed output: {0}")]
-    Decode(#[source] reqwest::Error),
-    #[error("adapter-host circuit is open; retry after {retry_after_seconds}s")]
-    CircuitOpen { retry_after_seconds: u64 },
-}
+mod adapter_client_error;
+pub use self::adapter_client_error::AdapterClientError;
 
 pub type Result<T> = std::result::Result<T, AdapterClientError>;
 

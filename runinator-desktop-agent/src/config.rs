@@ -9,93 +9,17 @@ use uuid::Uuid;
 
 const CONFIG_FILE_NAME: &str = "desktop-agent.json";
 
-/// which broker transport this agent uses — orthogonal to it being a "desktop" worker: a cloud
-/// worker can just as well relay through `runinator-ws` (e.g. no direct network path to the
-/// broker), and a desktop machine on the trusted network can just as well connect directly.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum BrokerMode {
-    /// relay through `runinator-ws`'s `/ws/broker` endpoint (derived from `service_url`).
-    /// the safe default for a machine that shouldn't (or can't) reach the broker directly.
-    #[default]
-    Relay,
-    /// connect straight to a broker backend (`direct_broker_backend`/`direct_broker_endpoint`) —
-    /// for a machine that's actually on the trusted network and wants to skip the relay hop.
-    Direct,
-}
+mod broker_mode;
+pub use self::broker_mode::BrokerMode;
 
 // the persisted form is this crate's, because the shared runtime carries no serde; the runtime form
 // is the shared one, so there is exactly one place that decides what "relay" means.
-impl From<BrokerMode> for runinator_worker::BrokerMode {
-    fn from(mode: BrokerMode) -> Self {
-        match mode {
-            BrokerMode::Relay => runinator_worker::BrokerMode::Relay,
-            BrokerMode::Direct => runinator_worker::BrokerMode::Direct,
-        }
-    }
-}
 
-impl BrokerMode {
-    /// parse a CLI/env spelling; `None` when unrecognized so a caller can keep the persisted value.
-    pub fn parse(raw: &str) -> Option<Self> {
-        match raw.trim().to_ascii_lowercase().as_str() {
-            "relay" => Some(BrokerMode::Relay),
-            "direct" => Some(BrokerMode::Direct),
-            _ => None,
-        }
-    }
-}
+mod log_level;
+pub use self::log_level::LogLevel;
 
-/// verbosity for the agent's tracing output, surfaced live in the in-app log console. maps to a
-/// tracing `EnvFilter` base level (see `crate::logging`); the GUI dropdown drives it at runtime.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum LogLevel {
-    Error,
-    Warn,
-    #[default]
-    Info,
-    Debug,
-    Trace,
-}
-
-impl LogLevel {
-    /// levels in increasing-verbosity order, for the GUI dropdown.
-    pub const ALL: [LogLevel; 5] = [
-        LogLevel::Error,
-        LogLevel::Warn,
-        LogLevel::Info,
-        LogLevel::Debug,
-        LogLevel::Trace,
-    ];
-
-    /// parse a CLI/env spelling; `None` when unrecognized so a caller can keep the persisted value.
-    pub fn parse(raw: &str) -> Option<Self> {
-        LogLevel::ALL
-            .into_iter()
-            .find(|level| level.as_str() == raw.trim().to_ascii_lowercase())
-    }
-
-    /// the lowercase name, both the serde form and the tracing filter directive.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            LogLevel::Error => "error",
-            LogLevel::Warn => "warn",
-            LogLevel::Info => "info",
-            LogLevel::Debug => "debug",
-            LogLevel::Trace => "trace",
-        }
-    }
-}
-
-/// The action to take when the operator closes the main window after opting out of the exit
-/// confirmation. `None` means continue asking.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum WindowCloseAction {
-    HideToTray,
-    Exit,
-}
+mod window_close_action;
+pub use self::window_close_action::WindowCloseAction;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentConfig {

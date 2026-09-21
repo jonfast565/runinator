@@ -233,30 +233,8 @@ pub(crate) async fn ws_broker_relay<T: DatabaseImpl>(
     upgrade_broker_relay(db, broker, ctx, ws, relay_role)
 }
 
-/// Access policy selected from the credential's system role. A relay is intentionally not a raw
-/// broker socket: lower-trust roles receive exactly the operations their runtime needs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum RelayRole {
-    Worker,
-    Waker,
-    Engine,
-    Archiver,
-}
-
-impl RelayRole {
-    fn for_context(ctx: &AuthContext) -> Self {
-        match ctx.system_role {
-            Some(SystemRole::Agent | SystemRole::Worker) => Self::Worker,
-            Some(SystemRole::Waker) => Self::Waker,
-            Some(SystemRole::Engine) => Self::Engine,
-            Some(SystemRole::Replica) => Self::Archiver,
-            // `require_system_role` above allows a platform admin without requiring a system-role
-            // claim. Platform admins already hold the strongest control-plane permission, so their
-            // explicit relay path is the engine profile.
-            None => Self::Engine,
-        }
-    }
-}
+mod relay_role;
+use self::relay_role::RelayRole;
 
 fn upgrade_broker_relay<T: DatabaseImpl>(
     db: Arc<T>,
@@ -403,142 +381,11 @@ const RELAY_PING_INTERVAL: Duration = Duration::from_secs(20);
 /// client pings every 20s and we answer every ping, so a live agent refreshes this comfortably.
 const RELAY_IDLE_TIMEOUT: Duration = Duration::from_secs(90);
 
-/// a delivery this connection took off the broker but may not manage to forward.
-///
-/// the relay is the only consumer boundary where "received" and "delivered to the worker" are
-/// different events: `dispatch` takes a delivery from the broker, and the socket can die before the
-/// reply carrying it reaches the agent. without this, that delivery stays leased to a consumer that
-/// will never ack it and the work stalls until the lease expires.
-enum StrandedDelivery {
-    Effect { consumer: String, delivery_id: Uuid },
-    EffectResult { consumer: String, delivery_id: Uuid },
-    Control { consumer: String, delivery_id: Uuid },
-    Agent { consumer: String, delivery_id: Uuid },
-    Wake { consumer: String, delivery_id: Uuid },
-    Ingress { consumer: String, delivery_id: Uuid },
-}
+mod stranded_delivery;
+use self::stranded_delivery::StrandedDelivery;
 
-/// which consumer a receive-shaped request would be taking a delivery for, if any.
-enum StrandedConsumer {
-    Effect(String),
-    EffectResult(String),
-    Control(String),
-    Agent(String),
-    Wake(String),
-    Ingress(String),
-    None,
-}
-
-impl StrandedDelivery {
-    fn consumer_for(request: &TcpRequest) -> StrandedConsumer {
-        match request {
-            TcpRequest::ReceiveEffect { consumer } => StrandedConsumer::Effect(consumer.clone()),
-            TcpRequest::ReceiveEffectFor { profile } => {
-                StrandedConsumer::Effect(profile.id.clone())
-            }
-            TcpRequest::ReceiveInfrastructureEffect { consumer } => {
-                StrandedConsumer::Effect(consumer.clone())
-            }
-            TcpRequest::ReceiveEffectResult { consumer } => {
-                StrandedConsumer::EffectResult(consumer.clone())
-            }
-            TcpRequest::ReceiveControlFor { profile } => {
-                StrandedConsumer::Control(profile.id.clone())
-            }
-            TcpRequest::ReceiveControl { consumer } => StrandedConsumer::Control(consumer.clone()),
-            TcpRequest::ReceiveAgentFor { profile } => StrandedConsumer::Agent(profile.id.clone()),
-            TcpRequest::ReceiveAgent { consumer } => StrandedConsumer::Agent(consumer.clone()),
-            TcpRequest::ReceiveWake { consumer } => StrandedConsumer::Wake(consumer.clone()),
-            TcpRequest::ReceiveIngress { consumer } => StrandedConsumer::Ingress(consumer.clone()),
-            _ => StrandedConsumer::None,
-        }
-    }
-
-    async fn nack(self, broker: &dyn Broker) {
-        let (channel, result) = match self {
-            Self::Effect {
-                consumer,
-                delivery_id,
-            } => ("effect", broker.nack_effect(&consumer, delivery_id).await),
-            Self::EffectResult {
-                consumer,
-                delivery_id,
-            } => (
-                "effect_result",
-                broker.nack_effect_result(&consumer, delivery_id).await,
-            ),
-            Self::Control {
-                consumer,
-                delivery_id,
-            } => ("control", broker.nack_control(&consumer, delivery_id).await),
-            Self::Agent {
-                consumer,
-                delivery_id,
-            } => ("agent", broker.nack_agent(&consumer, delivery_id).await),
-            Self::Wake {
-                consumer,
-                delivery_id,
-            } => ("wake", broker.nack_wake(&consumer, delivery_id).await),
-            Self::Ingress {
-                consumer,
-                delivery_id,
-            } => ("ingress", broker.nack_ingress(&consumer, delivery_id).await),
-        };
-        match result {
-            Ok(()) => log::warn!(
-                "broker relay: returned an undelivered {channel} delivery after the connection dropped"
-            ),
-            Err(err) => log::warn!(
-                "broker relay: failed to return an undelivered {channel} delivery: {err}"
-            ),
-        }
-    }
-}
-
-impl StrandedConsumer {
-    /// pair the consumer with the delivery the broker actually produced, if it produced one.
-    fn zip_response(self, response: &TcpResponse) -> Option<StrandedDelivery> {
-        match (self, response) {
-            (Self::Effect(consumer), TcpResponse::EffectDelivery { delivery }) => {
-                Some(StrandedDelivery::Effect {
-                    consumer,
-                    delivery_id: delivery.delivery_id,
-                })
-            }
-            (Self::EffectResult(consumer), TcpResponse::EffectResultDelivery { delivery }) => {
-                Some(StrandedDelivery::EffectResult {
-                    consumer,
-                    delivery_id: delivery.delivery_id,
-                })
-            }
-            (Self::Control(consumer), TcpResponse::ControlDelivery { delivery }) => {
-                Some(StrandedDelivery::Control {
-                    consumer,
-                    delivery_id: delivery.delivery_id,
-                })
-            }
-            (Self::Agent(consumer), TcpResponse::AgentDelivery { delivery }) => {
-                Some(StrandedDelivery::Agent {
-                    consumer,
-                    delivery_id: delivery.delivery_id,
-                })
-            }
-            (Self::Wake(consumer), TcpResponse::WakeDelivery { delivery }) => {
-                Some(StrandedDelivery::Wake {
-                    consumer,
-                    delivery_id: delivery.delivery_id,
-                })
-            }
-            (Self::Ingress(consumer), TcpResponse::IngressDelivery { delivery }) => {
-                Some(StrandedDelivery::Ingress {
-                    consumer,
-                    delivery_id: delivery.delivery_id,
-                })
-            }
-            _ => None,
-        }
-    }
-}
+mod stranded_consumer;
+use self::stranded_consumer::StrandedConsumer;
 
 /// Apply the role-specific allow-list before the generic dispatch every other transport uses.
 async fn handle_broker_relay_request<T: DatabaseImpl>(

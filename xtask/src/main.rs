@@ -17,76 +17,17 @@ use clap::{Parser, Subcommand, ValueEnum};
 use runinator_db_cli::DatabaseBackend;
 use service::XtaskService;
 
-#[derive(Subcommand)]
-enum Command {
-    /// Build the cargo workspace and the host-only credential tools.
-    Build(BuildArgs),
-    /// Local (non-Kubernetes) dev stack.
-    Local {
-        #[command(subcommand)]
-        command: LocalCommand,
-    },
-    /// Kubernetes build + deploy.
-    K8s {
-        /// seconds to wait for another xtask Kubernetes mutation to release the cluster lease.
-        #[arg(long, global = true, default_value_t = 900)]
-        deploy_lock_timeout_secs: u64,
-        #[command(subcommand)]
-        command: K8sCommand,
-    },
-}
+mod command;
+use self::command::Command;
 
-#[derive(Subcommand)]
-enum LocalCommand {
-    /// Build (unless --skip-build) and start the local stack in the foreground.
-    Up(LocalUpArgs),
-}
+mod local_command;
+use self::local_command::LocalCommand;
 
-#[derive(Clone, Copy, clap::ValueEnum)]
-enum LocalTopology {
-    Standalone,
-    Supervisor,
-}
+mod local_topology;
+use self::local_topology::LocalTopology;
 
-#[derive(Subcommand)]
-enum K8sCommand {
-    /// Quiesce and erase only durable workspace state for the new format cutover.
-    ResetWorkspaces(K8sWorkspaceResetArgs),
-    /// Build (unless --skip-build) and apply the runinator stack to a cluster.
-    Deploy(K8sDeployArgs),
-    /// Apply only the Grafana dashboard, datasource, provider, deployment, and service resources.
-    RedeployGrafana(K8sGrafanaArgs),
-    /// Apply only the PostgreSQL Service and StatefulSet resources.
-    RedeployDatabase(K8sDatabaseArgs),
-    /// Rebuild the RabbitMQ default vhost after a confirmed message-store corruption.
-    RecoverRabbitmq(K8sRabbitMqRecoveryArgs),
-    /// Tear down the runinator stack from a cluster.
-    Delete(K8sDeleteArgs),
-}
-
-impl K8sCommand {
-    fn kube_context(&self) -> Option<&str> {
-        match self {
-            Self::ResetWorkspaces(args) => args.kube_context.as_deref(),
-            Self::Deploy(args) => args.kube_context.as_deref(),
-            Self::RedeployGrafana(args) => args.kube_context.as_deref(),
-            Self::RedeployDatabase(args) => args.kube_context.as_deref(),
-            Self::RecoverRabbitmq(args) => args.kube_context.as_deref(),
-            Self::Delete(args) => args.kube_context.as_deref(),
-        }
-    }
-
-    fn operation(&self) -> &'static str {
-        match self {
-            Self::ResetWorkspaces(_) => "reset-workspaces",
-            Self::Deploy(_) => "deploy",
-            Self::RedeployGrafana(_) => "redeploy-grafana",
-            Self::RedeployDatabase(_) => "redeploy-database",
-            Self::RecoverRabbitmq(_) => "recover-rabbitmq",
-            Self::Delete(_) => "delete",
-        }
-    }
-}
+mod k8s_command;
+use self::k8s_command::K8sCommand;
 
 fn main() -> anyhow::Result<()> {
     XtaskService::new().run()

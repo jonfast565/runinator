@@ -71,20 +71,8 @@ pub(crate) fn set_activity(activity: &mut Activity, label: impl Into<String>) {
     }
 }
 
-/// what the operator can do to the lifecycle right now, derived from the shared state in one place
-/// so the window can never offer a Stop for a phase with nothing to stop — or strand a slow startup
-/// with no way out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Control {
-    /// nothing is running: offer Start.
-    Startable,
-    /// a start is in flight and the action loop is not up yet: offer Cancel startup.
-    Starting,
-    /// the action loop is up: offer Stop.
-    Running,
-    /// a stop is draining: offer nothing until it settles.
-    Stopping,
-}
+mod control;
+pub use self::control::Control;
 
 /// which control the current state warrants. see [`Control`].
 pub fn control_state(shared: &Shared) -> Control {
@@ -198,17 +186,8 @@ fn control_name(kind: &ControlKind) -> &'static str {
 }
 
 // which health toast a connection transition warrants, if any.
-enum Toast {
-    Degraded {
-        attempt: u32,
-        max_attempts: Option<u32>,
-    },
-    Recovered,
-    Disconnected {
-        attempts: u32,
-    },
-    Credential,
-}
+mod toast;
+use self::toast::Toast;
 
 /// render a worker-loop event as one console line, so the operator can see what this machine is
 /// processing rather than only that the loop started.

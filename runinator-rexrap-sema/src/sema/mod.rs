@@ -21,12 +21,8 @@ use runinator_rexrap_syntax::errors::Span;
 
 use crate::{TypePolicy, WorkflowSignature};
 
-/// whether a diagnostic blocks compilation or is merely advisory.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Severity {
-    Error,
-    Warning,
-}
+mod severity;
+pub use self::severity::Severity;
 
 /// a single semantic finding anchored to a source span.
 #[derive(Debug, Clone, PartialEq, Eq)]

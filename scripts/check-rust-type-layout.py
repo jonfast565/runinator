@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that each Rust source file has at most one file-scope struct or trait."""
+"""Check that each Rust source file has at most one file-scope struct, trait, or enum."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 
-DECLARATION = re.compile(r"\b(struct|trait)\s+([A-Za-z_][A-Za-z0-9_]*)")
+DECLARATION = re.compile(r"\b(struct|trait|enum)\s+([A-Za-z_][A-Za-z0-9_]*)")
 SKIP_PARTS = {".git", "build", "target"}
 
 
@@ -148,7 +148,7 @@ def main() -> int:
         formatted = ", ".join(f"{kind} {name}:{line}" for kind, name, line in items)
         print(f"{path}: {formatted}", file=sys.stderr)
     print(
-        f"rust type layout: {len(violations)} file(s) contain more than one file-scope struct or trait",
+        f"rust type layout: {len(violations)} file(s) contain more than one file-scope struct, trait, or enum",
         file=sys.stderr,
     )
     return 1

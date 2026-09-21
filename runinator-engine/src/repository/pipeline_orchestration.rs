@@ -137,12 +137,8 @@ async fn cancel_open_member_attempts<T: EngineStore + WorkflowVmStore>(
     Ok(())
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PipelineStartOutcome {
-    Started,
-    Queued,
-    Skipped,
-}
+mod pipeline_start_outcome;
+pub use self::pipeline_start_outcome::PipelineStartOutcome;
 
 /// start a pipeline run's entry members. the pipeline_runs row already exists (queued). computes the
 /// entry members (members with no in-pipeline inbound link), starts each as a tagged workflow run, and
@@ -573,14 +569,8 @@ async fn pause_pipeline_run_for_inquiry<T: EngineStore + WorkflowVmStore>(
     .await
 }
 
-/// which way a pending inquiry ([`PipelineMemberFailureMode::Inquire`]) was resolved.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PipelineInquiryDecision {
-    /// fire the failed member's onward pipeline links (as `Continue` would have) and resume.
-    Continue,
-    /// settle the pipeline run `failed` now, without firing the failed member's onward links.
-    Abort,
-}
+mod pipeline_inquiry_decision;
+pub use self::pipeline_inquiry_decision::PipelineInquiryDecision;
 
 /// resolve a pipeline run's pending inquiry. errors if the run has no pending inquiry recorded
 /// (already resolved, or the run was never paused).

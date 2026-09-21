@@ -7,30 +7,11 @@ use runinator_models::workflows::{WorkflowCondition, WorkflowNodeRef};
 // the expression/ref/compute program ast now lives in `runinator_models::workflow_ast` so
 // `WorkflowNode` fields can be typed against it; this module keeps the per-node parameter structs.
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BranchPolicy {
-    All,
-    Any,
-    FirstSuccess,
-}
+mod branch_policy;
+pub use self::branch_policy::BranchPolicy;
 
-impl BranchPolicy {
-    pub fn parse(value: Option<&Value>, default: BranchPolicy) -> Result<Self, String> {
-        match value.and_then(Value::as_str) {
-            None => Ok(default),
-            Some("all") => Ok(BranchPolicy::All),
-            Some("any") => Ok(BranchPolicy::Any),
-            Some("first_success") => Ok(BranchPolicy::FirstSuccess),
-            Some(other) => Err(format!("unsupported branch policy '{other}'")),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GateTimeoutPolicy {
-    Fail,
-    Continue,
-}
+mod gate_timeout_policy;
+pub use self::gate_timeout_policy::GateTimeoutPolicy;
 
 mod switch_case;
 pub use switch_case::SwitchCase;

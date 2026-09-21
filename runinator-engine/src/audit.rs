@@ -36,12 +36,8 @@ pub async fn persist_dead_letter<T: DeliveryStore>(
     }
 }
 
-/// outcome of an audited action, used for the `outcome` column.
-pub enum AuditOutcome {
-    Success,
-    Failure,
-    Denied,
-}
+mod audit_outcome;
+pub use self::audit_outcome::AuditOutcome;
 
 /// The actor, target, and outcome of one audit-log entry.
 pub struct AuditEntry<'a> {
@@ -72,16 +68,6 @@ impl<'a> AuditEntry<'a> {
             resource_type,
             resource_id,
             detail,
-        }
-    }
-}
-
-impl AuditOutcome {
-    fn as_str(&self) -> &'static str {
-        match self {
-            AuditOutcome::Success => "success",
-            AuditOutcome::Failure => "failure",
-            AuditOutcome::Denied => "denied",
         }
     }
 }

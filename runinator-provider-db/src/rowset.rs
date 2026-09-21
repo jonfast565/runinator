@@ -3,32 +3,11 @@ use serde_json::{Map, Value, json};
 
 pub use runinator_data_export::data_export::TableData;
 
-/// the coarse shape of a column, derived from the driver's type info. deliberately small: it
-/// describes what the json value looks like, not the engine's native type name.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ColumnKind {
-    String,
-    Integer,
-    Number,
-    Boolean,
-    Datetime,
-    Json,
-    Binary,
-    Null,
-    Unknown,
-}
+mod column_kind;
+pub use self::column_kind::ColumnKind;
 
-/// one entry in a script's result list. a step either returned rows or affected them.
-#[cfg_attr(
-    not(any(feature = "postgres", feature = "mariadb", feature = "sqlite")),
-    allow(dead_code)
-)]
-#[derive(Clone, Debug)]
-pub enum StepOutcome {
-    Rows(RowSet),
-    Affected(ExecOutcome),
-}
+mod step_outcome;
+pub use self::step_outcome::StepOutcome;
 
 /// render a json value for the all-strings table shape. strings pass through unquoted and
 /// null becomes empty, matching what a spreadsheet reader expects.

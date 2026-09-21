@@ -15,26 +15,8 @@ impl Cond {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub enum CondKind {
-    All(Vec<Cond>),
-    Any(Vec<Cond>),
-    Not(Box<Cond>),
-    Expr(Expr),
-    Cmp { left: Expr, op: CmpOp, right: Expr },
-    Exists(Expr),
-}
+mod cond_kind;
+pub use self::cond_kind::CondKind;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CmpOp {
-    Eq,
-    Ne,
-    Gt,
-    Ge,
-    Lt,
-    Le,
-    Contains,
-    In,
-    StartsWith,
-    EndsWith,
-}
+mod cmp_op;
+pub use self::cmp_op::CmpOp;
