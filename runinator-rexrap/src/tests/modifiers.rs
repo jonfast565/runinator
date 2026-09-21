@@ -562,6 +562,12 @@ fn interrupt_region_lowers_to_metadata_and_round_trips() {
         Some("__interrupt_0_entry"),
         "the region's entry is its own interrupt node, not its first statement"
     );
+    assert_eq!(
+        interrupts[0]
+            .get("enabled")
+            .and_then(|value| value.as_bool()),
+        Some(true)
+    );
     let entry = definition
         .definition
         .nodes
@@ -751,97 +757,47 @@ fn a_region_without_an_explicit_resume_gets_a_synthetic_one() {
     );
 }
 
-/// a legacy graph editor scaffold points metadata directly at an `audit` body and a bare `resume`.
-///
-/// it never passes through the rexrap front end on the way in, but saving decompiles it and the server
-/// recompiles the text, so the shape has to survive that trip. a region the decompiler cannot render
-/// is either rejected at save or silently rewritten, and neither failure is visible in the editor.
 #[test]
-fn a_scaffolded_interrupt_region_survives_the_save_round_trip() {
-    let scaffolded: runinator_models::workflows::WorkflowDefinition = serde_json::from_value(
-        serde_json::json!({
-            "name": "Scaffolded",
-            "version": "1.0.0",
-            "enabled": true,
-            "definition": {
-                "start": "start",
-                "nodes": [
-                    { "id": "start", "kind": "start", "transitions": { "next": { "$node": "wait_a_bit" } } },
-                    { "id": "wait_a_bit", "kind": "wait", "wait": { "seconds": 30 },
-                      "transitions": { "next": { "$node": "end" } } },
-                    { "id": "end", "kind": "end" },
-                    { "id": "on_external", "kind": "audit",
-                      "parameters": { "action": "interrupt:external" },
-                      "transitions": { "next": { "$node": "resume_external" } } },
-                    { "id": "resume_external", "kind": "resume", "parameters": { "mode": "resume" } }
-                ],
-                "metadata": { "interrupts": [{ "on": "external", "handler": "on_external" }] }
+fn pre_047_interrupt_metadata_is_rejected() {
+    let source = r#"
+        workflow "Interrupt" v1 {
+            interrupt on external {
+                audit action "handle external"
+                resume
             }
-        }),
-    )
-    .expect("scaffolded definition");
 
-    let source = decompile(&scaffolded).expect("scaffolded region must decompile");
-    assert!(
-        source.contains("interrupt on external {"),
-        "the declaration must reach the rexrap header, got:\n{source}"
-    );
-
-    let recompiled = compile_str(&source, &default_test_options()).expect("recompile");
-    let interrupts = recompiled
+            do {
+                wait 30s
+            }
+        }
+    "#;
+    let mut missing_enabled = compile(source);
+    missing_enabled
         .definition
         .metadata
-        .pointer("/interrupts")
-        .and_then(|value| value.as_array())
-        .expect("interrupts survive the round trip");
-    assert_eq!(interrupts.len(), 1);
-    assert_eq!(
-        interrupts[0].get("on").and_then(|on| on.as_str()),
-        Some("external")
-    );
-    // the region's nodes come back, and the entry still points at a resume.
-    let entry = interrupts[0]
-        .get("handler")
-        .and_then(|handler| handler.as_str())
-        .expect("handler");
-    let entry_node = recompiled
+        .pointer_mut("/interrupts/0")
+        .and_then(serde_json::Value::as_object_mut)
+        .expect("interrupt object")
+        .remove("enabled");
+    let error = decompile(&missing_enabled).expect_err("enabled is required");
+    assert!(error.to_string().contains("interrupt missing enabled"));
+
+    let mut direct_handler = compile(source);
+    let body = direct_handler
         .definition
         .nodes
         .iter()
-        .find(|node| node.id == entry)
-        .expect("region entry survives");
-    // the recompiled region is entered at a real `interrupt` node even though the input declared
-    // its handler only in metadata: this is the fallback-to-graph migration, and it is the one
-    // end-to-end proof that a definition written before the entry node existed still round-trips.
-    assert_eq!(
-        entry_node.kind,
-        runinator_models::workflows::WorkflowNodeKind::Interrupt
-    );
-    assert!(entry_node.parameters.get("on").is_none());
-    let body = entry_node
-        .transitions
-        .next
-        .as_ref()
-        .map(|next| next.as_str().to_string())
-        .expect("the entry hands to the region body");
-    assert_eq!(
-        recompiled
-            .definition
-            .nodes
-            .iter()
-            .find(|node| node.id == body)
-            .map(|node| node.kind.clone()),
-        Some(runinator_models::workflows::WorkflowNodeKind::Audit),
-        "the audit node the scaffold created is now the body rather than the entry"
-    );
-    assert!(
-        recompiled
-            .definition
-            .nodes
-            .iter()
-            .any(|node| node.kind == runinator_models::workflows::WorkflowNodeKind::Resume),
-        "the region must still end at a resume"
-    );
+        .find(|node| node.kind == runinator_models::workflows::WorkflowNodeKind::Audit)
+        .map(|node| node.id.clone())
+        .expect("interrupt body");
+    direct_handler
+        .definition
+        .metadata
+        .pointer_mut("/interrupts/0/handler")
+        .expect("handler")
+        .clone_from(&serde_json::Value::String(body));
+    let error = decompile(&direct_handler).expect_err("handler must be an interrupt entry");
+    assert!(error.to_string().contains("is not an interrupt entry"));
 }
 
 #[test]
