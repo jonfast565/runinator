@@ -56,6 +56,12 @@ for (const relativePath of [
   );
 }
 
+const vscodeLockPath = resolve(workspaceRoot, "runinator-lsp/editors/vscode/package-lock.json");
+const vscodeLock = JSON.parse(readFileSync(vscodeLockPath, "utf8"));
+vscodeLock.version = version;
+vscodeLock.packages[""].version = version;
+writeFileSync(vscodeLockPath, `${JSON.stringify(vscodeLock, null, 2)}\n`);
+
 for (const relativePath of ["deploy/Dockerfile", "runinator-command-center/Dockerfile"]) {
   replace(
     resolve(workspaceRoot, relativePath),
