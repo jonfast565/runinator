@@ -245,7 +245,7 @@ fn sqlite_round_trips_provision_execute_and_query() {
             "engine": "sqlite",
             "connection": connection,
             "schema": [
-                "create table users (id integer primary key, email text, active boolean)"
+                {"sql": "create table users (id integer primary key, email text, active boolean)"}
             ],
             "seed": [{
                 "table": "users",
@@ -321,7 +321,7 @@ fn a_failing_script_step_rolls_the_transaction_back() {
         json!({
             "engine": "sqlite",
             "connection": connection,
-            "schema": ["create table t (id integer primary key)"]
+            "schema": [{"sql": "create table t (id integer primary key)"}]
         }),
         30,
         token.clone(),
@@ -334,8 +334,8 @@ fn a_failing_script_step_rolls_the_transaction_back() {
             "connection": connection,
             "transaction": true,
             "statements": [
-                "insert into t (id) values (1)",
-                "insert into t (id) values (1)"
+                {"sql": "insert into t (id) values (1)"},
+                {"sql": "insert into t (id) values (1)"}
             ]
         }),
         30,
@@ -370,7 +370,7 @@ fn a_script_reports_row_steps_and_affected_steps_separately() {
         json!({
             "engine": "sqlite",
             "connection": connection,
-            "schema": ["create table t (id integer primary key, label text)"]
+            "schema": [{"sql": "create table t (id integer primary key, label text)"}]
         }),
         30,
         token.clone(),
@@ -412,7 +412,7 @@ fn provisioning_an_existing_database_reports_it_as_already_present() {
     let request = json!({
         "engine": "sqlite",
         "connection": connection,
-        "schema": ["create table if not exists t (id integer primary key)"]
+        "schema": [{"sql": "create table if not exists t (id integer primary key)"}]
     });
 
     let first = crate::actions::provision::run(request.clone(), 30, token.clone()).unwrap();

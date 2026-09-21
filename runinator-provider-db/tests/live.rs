@@ -75,8 +75,8 @@ fn postgres_round_trips_the_whole_action_surface() {
             "engine": "postgres",
             "connection": connection,
             "schema": [
-                "drop table if exists live_users",
-                "create table live_users (id integer primary key, email text, active boolean, score double precision)"
+                {"sql": "drop table if exists live_users"},
+                {"sql": "create table live_users (id integer primary key, email text, active boolean, score double precision)"}
             ],
             "seed": [{
                 "table": "live_users",
@@ -177,17 +177,17 @@ fn postgres_decodes_its_native_types_into_json() {
             "engine": "postgres",
             "connection": connection,
             "statements": [
-                "drop table if exists live_types",
-                "create table live_types (\
+                {"sql": "drop table if exists live_types"},
+                {"sql": "create table live_types (\
                    small smallint, medium integer, big bigint, ratio real, amount double precision, \
                    exact numeric(10,2), wide numeric(40,8), \
                    flag boolean, name text, payload jsonb, uid uuid, \
-                   moment timestamptz, day date, raw bytea, nothing text)",
-                "insert into live_types values (\
+                   moment timestamptz, day date, raw bytea, nothing text)"},
+                {"sql": "insert into live_types values (\
                    1, 2, 3, 1.5, 2.5, 9.99, 12345678901234567890.12345678, \
                    true, 'hello', '{\"k\":[1,2]}'::jsonb, \
                    '00000000-0000-0000-0000-000000000001'::uuid, \
-                   '2026-07-26T12:00:00Z'::timestamptz, '2026-07-26'::date, '\\x0102'::bytea, null)"
+                   '2026-07-26T12:00:00Z'::timestamptz, '2026-07-26'::date, '\\x0102'::bytea, null)"}
             ]
         }),
     );
@@ -255,8 +255,8 @@ fn postgres_rolls_a_failed_transaction_back_and_detects_returning() {
             "engine": "postgres",
             "connection": connection,
             "statements": [
-                "drop table if exists live_tx",
-                "create table live_tx (id integer primary key)"
+                {"sql": "drop table if exists live_tx"},
+                {"sql": "create table live_tx (id integer primary key)"}
             ]
         }),
     );
@@ -282,8 +282,8 @@ fn postgres_rolls_a_failed_transaction_back_and_detects_returning() {
             "connection": connection,
             "transaction": true,
             "statements": [
-                "insert into live_tx (id) values (2)",
-                "insert into live_tx (id) values (1)"
+                {"sql": "insert into live_tx (id) values (2)"},
+                {"sql": "insert into live_tx (id) values (1)"}
             ]
         }),
     )
@@ -327,7 +327,7 @@ fn postgres_creates_a_missing_database_through_the_admin_connection() {
             "engine": "postgres",
             "connection": created_url,
             "admin_connection": connection,
-            "schema": ["create table t (id integer primary key)"]
+            "schema": [{"sql": "create table t (id integer primary key)"}]
         }),
     );
     assert_eq!(provisioned["created"], json!(true), "{provisioned}");
@@ -340,7 +340,7 @@ fn postgres_creates_a_missing_database_through_the_admin_connection() {
             "engine": "postgres",
             "connection": created_url,
             "admin_connection": connection,
-            "schema": ["create table if not exists t (id integer primary key)"]
+            "schema": [{"sql": "create table if not exists t (id integer primary key)"}]
         }),
     );
     assert_eq!(again["created"], json!(false), "{again}");
@@ -376,8 +376,8 @@ fn mariadb_round_trips_the_whole_action_surface() {
             "engine": "mariadb",
             "connection": connection,
             "schema": [
-                "drop table if exists live_users",
-                "create table live_users (id int primary key auto_increment, email varchar(128), active boolean, score double)"
+                {"sql": "drop table if exists live_users"},
+                {"sql": "create table live_users (id int primary key auto_increment, email varchar(128), active boolean, score double)"}
             ],
             "seed": [{
                 "table": "live_users",
@@ -479,15 +479,15 @@ fn mariadb_decodes_its_native_types_into_json() {
             "engine": "mariadb",
             "connection": connection,
             "statements": [
-                "drop table if exists live_types",
-                "create table live_types (\
+                {"sql": "drop table if exists live_types"},
+                {"sql": "create table live_types (\
                    tiny tinyint, small smallint, medium int, big bigint, ubig bigint unsigned, \
                    ratio float, amount double, exact decimal(10,2), wide decimal(40,8), \
                    name varchar(32), \
-                   payload json, moment datetime, day date, raw blob, nothing varchar(8))",
-                "insert into live_types values (\
+                   payload json, moment datetime, day date, raw blob, nothing varchar(8))"},
+                {"sql": "insert into live_types values (\
                    1, 2, 3, 4, 5, 1.5, 2.5, 9.99, 12345678901234567890.12345678, 'hello', '{\"k\":[1,2]}', \
-                   '2026-07-26 12:00:00', '2026-07-26', x'0102', null)"
+                   '2026-07-26 12:00:00', '2026-07-26', x'0102', null)"}
             ]
         }),
     );
@@ -553,12 +553,12 @@ fn mariadb_resolves_overloaded_protocol_type_names() {
             "engine": "mariadb",
             "connection": connection,
             "statements": [
-                "drop table if exists live_ambiguous",
-                "create table live_ambiguous (\
+                {"sql": "drop table if exists live_ambiguous"},
+                {"sql": "create table live_ambiguous (\
                    flag boolean, counter tinyint(1), doc json, scalar_doc json, \
-                   blob_bin blob, blob_digits blob, width bit(8), made year)",
-                "insert into live_ambiguous values (\
-                   true, 4, '{\"k\":[1,2]}', '123', x'0304', '123', b'10101010', 2026)"
+                   blob_bin blob, blob_digits blob, width bit(8), made year)"},
+                {"sql": "insert into live_ambiguous values (\
+                   true, 4, '{\"k\":[1,2]}', '123', x'0304', '123', b'10101010', 2026)"}
             ]
         }),
     );
@@ -628,9 +628,9 @@ fn mariadb_rolls_a_failed_transaction_back() {
             "engine": "mariadb",
             "connection": connection,
             "statements": [
-                "drop table if exists live_tx",
+                {"sql": "drop table if exists live_tx"},
                 // innodb is required for a rollback to mean anything.
-                "create table live_tx (id int primary key) engine=innodb"
+                {"sql": "create table live_tx (id int primary key) engine=innodb"}
             ]
         }),
     );
@@ -642,8 +642,8 @@ fn mariadb_rolls_a_failed_transaction_back() {
             "connection": connection,
             "transaction": true,
             "statements": [
-                "insert into live_tx (id) values (1)",
-                "insert into live_tx (id) values (1)"
+                {"sql": "insert into live_tx (id) values (1)"},
+                {"sql": "insert into live_tx (id) values (1)"}
             ]
         }),
     )
@@ -686,7 +686,7 @@ fn mariadb_creates_a_missing_database_through_the_admin_connection() {
             "engine": "mariadb",
             "connection": created_url,
             "admin_connection": connection,
-            "schema": ["create table t (id int primary key)"]
+            "schema": [{"sql": "create table t (id int primary key)"}]
         }),
     );
     assert_eq!(provisioned["created"], json!(true), "{provisioned}");
@@ -697,7 +697,7 @@ fn mariadb_creates_a_missing_database_through_the_admin_connection() {
             "engine": "mariadb",
             "connection": created_url,
             "admin_connection": connection,
-            "schema": ["create table if not exists t (id int primary key)"]
+            "schema": [{"sql": "create table if not exists t (id int primary key)"}]
         }),
     );
     assert_eq!(again["created"], json!(false), "{again}");
