@@ -38,9 +38,10 @@ fn codex_advertises_isolated_authentication_and_agent_semantics() {
     assert_eq!(
         action
             .credential_scopes
-            .as_ref()
-            .map(|scopes| scopes.iter().map(String::as_str).collect::<Vec<_>>()),
-        Some(vec!["codex"])
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        vec!["codex"]
     );
     assert_eq!(
         action.agent.as_ref().unwrap().response_text_pointer,
