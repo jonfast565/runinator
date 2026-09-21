@@ -8,7 +8,6 @@ pub struct NodeTransition {
     pub from_node: Option<String>,
     pub to_node: String,
     pub reason: Option<String>,
-    /// Journal record identity retained under the historical wire name for client compatibility.
-    pub node_run_id: Uuid,
+    pub journal_record_id: Uuid,
     pub at: DateTime<Utc>,
 }

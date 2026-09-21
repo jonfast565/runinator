@@ -330,7 +330,7 @@ pub const DOCS: &[EndpointDoc] = &[
         "/packs/import",
         "Packs",
         "Import a compiled pack zip",
-        "Imports a compiled pack zip containing `workflows.json` and optional versioned `settings.json`. Legacy `secrets.json` remains readable for one compatibility release. The backend reads compiled JSON only; it does not compile REXRAP.",
+        "Imports a compiled pack zip containing `workflows.json` and optional versioned `settings.json`. The backend reads compiled JSON only; it does not compile REXRAP.",
         false,
         Some(RequestDoc {
             description: "Compiled pack zip.",

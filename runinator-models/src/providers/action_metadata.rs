@@ -20,14 +20,11 @@ pub struct ActionMetadata {
     /// Optional authoring hints for actions that drive an autonomous mission phase.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent: Option<AgentActionMetadata>,
-    /// Credential alternatives accepted by this action. Missing metadata preserves the legacy
-    /// behavior where secret parameters and execution profiles are validated independently.
+    /// Credential alternatives accepted by this action. `None` means no authentication.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub authentication: Option<ActionAuthenticationMetadata>,
-    /// Credential scopes required when this action uses an execution profile. Omission preserves
-    /// the legacy provider-level scope contract.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub credential_scopes: Option<Vec<String>>,
+    /// Credential scopes required when this action uses an execution profile.
+    pub credential_scopes: Vec<String>,
 }
 
 impl ActionMetadata {
@@ -41,7 +38,7 @@ impl ActionMetadata {
             delivery_semantics: DeliverySemantics::AtLeastOnce,
             agent: None,
             authentication: None,
-            credential_scopes: None,
+            credential_scopes: Vec::new(),
         }
     }
 
@@ -76,7 +73,7 @@ impl ActionMetadata {
         mut self,
         scopes: impl IntoIterator<Item = impl Into<String>>,
     ) -> Self {
-        self.credential_scopes = Some(scopes.into_iter().map(Into::into).collect());
+        self.credential_scopes = scopes.into_iter().map(Into::into).collect();
         self
     }
 

@@ -299,7 +299,7 @@ impl ArchiveTableSql for ArchiveTable {
         }
         ArchiveTable::IdempotencyKeys => {
             "SELECT id, created_at FROM idempotency_keys
-             WHERE created_at <= ? AND (completed_at IS NOT NULL OR owner_node_run_id IS NULL)
+             WHERE created_at <= ? AND (completed_at IS NOT NULL OR owner_effect_id IS NULL)
              ORDER BY created_at, id
              LIMIT ?"
         }
@@ -579,7 +579,7 @@ impl ArchiveTableSql for ArchiveTable {
             ],
             ArchiveTable::IdempotencyKeys => archive_columns![
                 "id" => Uuid, "scope" => Text, "key" => Text, "result" => Text,
-                "created_at" => Integer, "owner_node_run_id" => OptionalUuid,
+                "created_at" => Integer, "owner_effect_id" => OptionalUuid,
                 "claimed_at" => OptionalInteger, "completed_at" => OptionalInteger,
             ],
         }
@@ -679,9 +679,7 @@ impl ArchiveTableSql for ArchiveTable {
             ArchiveTable::AgentDirectives => {
                 "completed_at IS NOT NULL AND state IN ('completed', 'failed', 'unsupported', 'expired')"
             }
-            ArchiveTable::IdempotencyKeys => {
-                "completed_at IS NOT NULL OR owner_node_run_id IS NULL"
-            }
+            ArchiveTable::IdempotencyKeys => "completed_at IS NOT NULL OR owner_effect_id IS NULL",
         }
     }
 

@@ -57,7 +57,6 @@ pub async fn bootstrap_database(
     info!("Run bootstrap scripts");
     let scripts: Vec<String> = Vec::new();
     pool.run_init_scripts(&scripts).await?;
-    pool.reconcile_platform_organization().await?;
     ensure_jwt_secret(pool.as_ref(), options.auth_jwt_secret.clone()).await?;
     ensure_jwt_secret_previous(pool.as_ref(), options.auth_jwt_secret_previous.clone()).await?;
     if let Some(spec) = options.auth_bootstrap_admin.as_deref() {

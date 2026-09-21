@@ -35,13 +35,11 @@ impl crate::validation::Validate for ProviderMetadata {
                 action.description.as_deref(),
                 LONG_TEXT_MAX,
             )?;
-            if let Some(scopes) = &action.credential_scopes {
-                for (scope_index, scope) in scopes.iter().enumerate() {
-                    identifier(
-                        &format!("actions[{action_index}].credential_scopes[{scope_index}]"),
-                        scope,
-                    )?;
-                }
+            for (scope_index, scope) in action.credential_scopes.iter().enumerate() {
+                identifier(
+                    &format!("actions[{action_index}].credential_scopes[{scope_index}]"),
+                    scope,
+                )?;
             }
             for (parameter_index, parameter) in action.parameters.iter().enumerate() {
                 identifier(

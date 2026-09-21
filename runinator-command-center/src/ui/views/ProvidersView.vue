@@ -618,7 +618,7 @@ function authenticationLabel(action: ActionMetadata): string {
   const authentication = action.authentication;
 
   if (!authentication) {
-    return "Legacy credentials";
+    return "No credentials required";
   }
 
   const modes = authentication.alternatives.map((alternative) =>

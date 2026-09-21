@@ -154,19 +154,19 @@ pub trait DeliveryStore: Send + Sync + 'static {
         &self,
         scope: String,
         key: String,
-        owner_node_run_id: Uuid,
+        owner_effect_id: Uuid,
         now: DateTime<Utc>,
         stale_before: DateTime<Utc>,
     ) -> impl Future<Output = Result<IdempotencyClaim, SendableError>> + Send;
 
     /// Record a completed execution against a key the caller reserved, making it replayable. A no-op
-    /// unless `owner_node_run_id` still owns the reservation, so a late write from a superseded
+    /// unless `owner_effect_id` still owns the reservation, so a late write from a superseded
     /// claimant cannot overwrite the winner's result.
     fn complete_idempotency_key(
         &self,
         scope: String,
         key: String,
-        owner_node_run_id: Uuid,
+        owner_effect_id: Uuid,
         result: Value,
         now: DateTime<Utc>,
     ) -> impl Future<Output = Result<bool, SendableError>> + Send;
@@ -178,6 +178,6 @@ pub trait DeliveryStore: Send + Sync + 'static {
         &self,
         scope: String,
         key: String,
-        owner_node_run_id: Uuid,
+        owner_effect_id: Uuid,
     ) -> impl Future<Output = Result<bool, SendableError>> + Send;
 }

@@ -51,10 +51,10 @@ fn run_process() -> Result<(), DynError> {
         }
         Commands::Status { watch } => show_status(&paths, watch)?,
         Commands::Logs {
-            process,
+            component,
             lines,
             watch,
-        } => show_logs(&paths, process.as_deref(), lines, watch)?,
+        } => show_logs(&paths, component.as_deref(), lines, watch)?,
         Commands::Process { command } => run_process_command(command, &paths)?,
         Commands::Supervise { foreground } => run_supervisor(&config, &paths, foreground)?,
     }

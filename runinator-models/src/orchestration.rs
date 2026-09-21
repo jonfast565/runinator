@@ -581,7 +581,7 @@ pub enum IdempotencyClaim {
     Completed { result: Value },
     /// a different node run holds an unfinished reservation, so this delivery is a concurrent
     /// duplicate.
-    Held { owner_node_run_id: Uuid },
+    Held { owner_effect_id: Uuid },
 }
 
 fn default_idempotency_lease_seconds() -> i64 {

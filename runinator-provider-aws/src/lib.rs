@@ -59,7 +59,8 @@ impl Provider for AwsProvider {
                     ])
                     .with_authentication(ActionAuthenticationMetadata::optional(vec![
                         ActionAuthenticationAlternative::ExecutionProfile,
-                    ])),
+                    ]))
+                    .with_credential_scopes(["aws"]),
             ],
             metadata: ProviderRuntimeMetadata {
                 credential_scopes: vec!["aws".into()],

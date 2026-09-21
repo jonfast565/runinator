@@ -411,8 +411,8 @@ const flatSteps = computed<WorkflowTimelineEntry[]>(() => {
   return nodes.sort(compareStepsAscending);
 });
 
-function selectByRunId(runId: string) {
-  const node = workflows.workflowRunDetail?.timeline.find((item) => item.id === runId);
+function selectByEntryId(entryId: string) {
+  const node = workflows.workflowRunDetail?.timeline.find((item) => item.id === entryId);
 
   if (node) {
     workflows.selectWorkflowRunNode(node.node_id);

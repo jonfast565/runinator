@@ -108,7 +108,7 @@ impl<T: EngineStore + AutomationStore + DeliveryStore> AutomationOperations<T> {
             self.store.as_ref(),
             request.scope,
             request.key,
-            request.owner_node_run_id,
+            request.owner_effect_id,
             request.lease_seconds,
         )
         .await
@@ -122,7 +122,7 @@ impl<T: EngineStore + AutomationStore + DeliveryStore> AutomationOperations<T> {
             self.store.as_ref(),
             request.scope,
             request.key,
-            request.owner_node_run_id,
+            request.owner_effect_id,
             request.result,
         )
         .await
@@ -136,7 +136,7 @@ impl<T: EngineStore + AutomationStore + DeliveryStore> AutomationOperations<T> {
             self.store.as_ref(),
             request.scope,
             request.key,
-            request.owner_node_run_id,
+            request.owner_effect_id,
         )
         .await
     }
@@ -150,8 +150,7 @@ impl<T: EngineStore> AutomationOperations<T> {
         repository::fetch_workflow_run(self.store.as_ref(), workflow_run_id).await
     }
 
-    /// Resolve the tenant from the frozen run snapshot, retaining the repository's legacy
-    /// fallback for runs created before snapshots carried organization identity.
+    /// Resolve the tenant from the frozen run snapshot.
     pub async fn workflow_run_org_id(&self, workflow_run_id: Uuid) -> Option<Uuid> {
         repository::org_id_for_workflow_run(self.store.as_ref(), workflow_run_id).await
     }

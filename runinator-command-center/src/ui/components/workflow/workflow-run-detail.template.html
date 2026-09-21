@@ -321,13 +321,13 @@
           <td :title="node.started_at ? 'Started' : 'Queued'">{{ stepTimestamp(node) || "—" }}</td>
           <td class="mono">
             <button
-              v-if="node.prev_node_run_id"
+              v-if="node.previous_entry_id"
               type="button"
               class="prev-link"
-              :title="node.prev_node_run_id"
-              @click.stop="selectByRunId(node.prev_node_run_id)"
+              :title="node.previous_entry_id"
+              @click.stop="selectByEntryId(node.previous_entry_id)"
             >
-              {{ shortId(node.prev_node_run_id) }}
+              {{ shortId(node.previous_entry_id) }}
             </button>
             <span v-else>—</span>
           </td>
@@ -347,7 +347,7 @@
     <ol class="transition-path">
       <li
         v-for="transition in runTransitions"
-        :key="transition.node_run_id"
+        :key="transition.journal_record_id"
         :class="{ selected: transition.to_node === workflows.selectedWorkflowRunNodeId }"
         @click="workflows.selectWorkflowRunNode(transition.to_node)"
       >

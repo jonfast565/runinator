@@ -12,17 +12,10 @@ pub async fn org_id_for_workflow_run<T: EngineStore>(
         .await
         .ok()
         .flatten()?;
-    if let Some(snapshot) = run.workflow_snapshot {
-        return snapshot.org_id;
-    }
-    db.fetch_workflow(run.workflow_id)
-        .await
-        .ok()
-        .flatten()
-        .and_then(|workflow| workflow.org_id)
+    run.workflow_snapshot.and_then(|snapshot| snapshot.org_id)
 }
 
-/// Resolve the owning org frozen into a pipeline run, with the live row only as legacy fallback.
+/// Resolve the owning org frozen into a pipeline run.
 pub async fn org_id_for_pipeline_run<T: EngineStore>(
     db: &T,
     pipeline_run_id: Uuid,
@@ -32,12 +25,5 @@ pub async fn org_id_for_pipeline_run<T: EngineStore>(
         .await
         .ok()
         .flatten()?;
-    if let Some(snapshot) = run.pipeline_snapshot {
-        return snapshot.org_id;
-    }
-    db.fetch_pipeline(run.pipeline_id)
-        .await
-        .ok()
-        .flatten()
-        .and_then(|pipeline| pipeline.org_id)
+    run.pipeline_snapshot.and_then(|snapshot| snapshot.org_id)
 }

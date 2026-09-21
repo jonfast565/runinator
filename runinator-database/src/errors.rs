@@ -67,11 +67,6 @@ pub const WORKFLOW_VM_CORRUPT_STATE: ErrorDescriptor = ErrorDescriptor::new(
     "Stored workflow VM state is invalid or incompatible",
 );
 
-pub const PLATFORM_RECONCILIATION_BLOCKED: ErrorDescriptor = ErrorDescriptor::new(
-    "RUNI513",
-    "database.platform.reconciliation_blocked",
-    "Legacy platform organization cannot be safely reconciled",
-);
 pub const HUMAN_PLATFORM_ROLE: ErrorDescriptor = ErrorDescriptor::new(
     "RUNI514",
     "database.auth.human_platform_role",
@@ -87,7 +82,6 @@ pub const DICTIONARY: &[ErrorDescriptor] = &[
     ADAPTER_QUEUE_FULL,
     PRE_047_DATABASE_UNSUPPORTED,
     WORKFLOW_PUBLICATION_CONFLICT,
-    PLATFORM_RECONCILIATION_BLOCKED,
     HUMAN_PLATFORM_ROLE,
     RESERVED_PLATFORM_ORGANIZATION,
     ACTION_DISPATCH_INVALID_JSON,
@@ -102,6 +96,7 @@ pub const DICTIONARY: &[ErrorDescriptor] = &[
     FUNCTION_ALIAS_MISSING,
     FUNCTION_ADAPTER_MISSING,
     WORKFLOW_VM_CORRUPT_STATE,
+    WORKFLOW_IDENTITY_REQUIRED,
 ];
 
 pub const WORKFLOW_PUBLICATION_CONFLICT: ErrorDescriptor = ErrorDescriptor::new(
@@ -129,4 +124,10 @@ pub const PRE_047_DATABASE_UNSUPPORTED: ErrorDescriptor = ErrorDescriptor::new(
     "RUNI518",
     "database.pre_047_unsupported",
     "Pre-0.47 database unsupported",
+);
+
+pub const WORKFLOW_IDENTITY_REQUIRED: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI519",
+    "database.workflow.identity_required",
+    "Workflow stable key and namespace are required",
 );

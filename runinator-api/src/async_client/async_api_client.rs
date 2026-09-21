@@ -3798,7 +3798,7 @@ where
     pub async fn claim_idempotency_key(
         &self,
         key: &str,
-        owner_node_run_id: Uuid,
+        owner_effect_id: Uuid,
         consumer_run_id: Uuid,
         lease_seconds: i64,
     ) -> Result<IdempotencyClaim> {
@@ -3808,7 +3808,7 @@ where
                 consumer_run_id,
                 scope: ACTION_IDEMPOTENCY_SCOPE.into(),
                 key: key.to_string(),
-                owner_node_run_id,
+                owner_effect_id,
                 lease_seconds,
             }))
             .await?;
@@ -3821,7 +3821,7 @@ where
     pub async fn complete_idempotency_key(
         &self,
         key: &str,
-        owner_node_run_id: Uuid,
+        owner_effect_id: Uuid,
         consumer_run_id: Uuid,
         result: Value,
     ) -> Result<bool> {
@@ -3833,7 +3833,7 @@ where
                         consumer_run_id,
                         scope: ACTION_IDEMPOTENCY_SCOPE.into(),
                         key: key.to_string(),
-                        owner_node_run_id,
+                        owner_effect_id,
                         result,
                     }),
             )
@@ -3846,7 +3846,7 @@ where
     pub async fn release_idempotency_key(
         &self,
         key: &str,
-        owner_node_run_id: Uuid,
+        owner_effect_id: Uuid,
         consumer_run_id: Uuid,
     ) -> Result<bool> {
         let url = self.build_url(API_IDEMPOTENCY_KEYS_RELEASE).await?;
@@ -3857,7 +3857,7 @@ where
                         consumer_run_id,
                         scope: ACTION_IDEMPOTENCY_SCOPE.into(),
                         key: key.to_string(),
-                        owner_node_run_id,
+                        owner_effect_id,
                     }),
             )
             .await?;

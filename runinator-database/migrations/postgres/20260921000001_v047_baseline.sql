@@ -566,7 +566,7 @@ CREATE TABLE public.function_exports (
 CREATE TABLE public.function_packages (
     id uuid NOT NULL,
     org_id uuid,
-    namespace text,
+    namespace text NOT NULL,
     name text NOT NULL,
     identity_key text NOT NULL,
     description text,
@@ -624,7 +624,7 @@ CREATE TABLE public.idempotency_keys (
     key text NOT NULL,
     result text DEFAULT '{}'::text NOT NULL,
     created_at bigint NOT NULL,
-    owner_node_run_id uuid,
+    owner_effect_id uuid,
     claimed_at bigint,
     completed_at bigint
 );
@@ -1748,8 +1748,8 @@ CREATE TABLE public.workflows (
     updated_at bigint NOT NULL,
     namespace text,
     org_id uuid,
-    resource_key text,
-    output_schema text
+    resource_key text NOT NULL,
+    output_schema text NOT NULL
 );
 
 

@@ -7,7 +7,7 @@ pub struct IdempotencyReleaseRequest {
     pub consumer_run_id: Uuid,
     pub scope: String,
     pub key: String,
-    pub owner_node_run_id: Uuid,
+    pub owner_effect_id: Uuid,
 }
 
 impl Validate for IdempotencyReleaseRequest {

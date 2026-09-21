@@ -1,4 +1,4 @@
-//! the durable record of execution: run/node-run claims, chunks, artifacts, orchestration events, and the ready-node queue.
+//! durable workflow-run records and scheduler claims.
 //!
 //! one of the role traits `DatabaseImpl` composes. bound on this directly when a caller only
 //! needs this slice of the store.
@@ -13,8 +13,7 @@ use runinator_models::{
     workflows::{WorkflowRun, WorkflowStatus},
 };
 
-/// Core persistence operations for Runinator.
-/// The durable record of execution: run/node-run claims, chunks, artifacts, orchestration events, and the ready-node queue.
+/// core workflow-run persistence operations.
 pub trait RunStore: Send + Sync + 'static {
     /// Fetch workflow runs filtered by status.
     fn fetch_workflow_runs_by_status(

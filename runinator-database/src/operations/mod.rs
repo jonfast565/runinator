@@ -183,7 +183,7 @@ fn timestamp_to_utc(timestamp: i64) -> Result<DateTime<Utc>, SendableError> {
 
 /// read a claim upsert's row back as the outcome the caller acts on. a completed row is a replayable
 /// result whoever owns it; otherwise the owner decides between acquiring and losing.
-fn row_to_idempotency_claim<R>(row: &R, owner_node_run_id: Uuid) -> IdempotencyClaim
+fn row_to_idempotency_claim<R>(row: &R, owner_effect_id: Uuid) -> IdempotencyClaim
 where
     R: Row,
     for<'a> &'a str: ColumnIndex<R>,
@@ -197,9 +197,9 @@ where
         let result = serde_json::from_str::<Value>(&raw).unwrap_or(Value::Null);
         return IdempotencyClaim::Completed { result };
     }
-    match row.get::<Option<Uuid>, _>("owner_node_run_id") {
-        Some(owner) if owner != owner_node_run_id => IdempotencyClaim::Held {
-            owner_node_run_id: owner,
+    match row.get::<Option<Uuid>, _>("owner_effect_id") {
+        Some(owner) if owner != owner_effect_id => IdempotencyClaim::Held {
+            owner_effect_id: owner,
         },
         _ => IdempotencyClaim::Acquired,
     }

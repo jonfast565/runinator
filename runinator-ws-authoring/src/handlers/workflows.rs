@@ -130,8 +130,7 @@ pub async fn upsert_workflow<
         Ok(workflows) => workflows,
         Err(err) => return api_error(err.to_string()),
     };
-    let strict_identity = !is_update || workflow.key.is_some() || workflow.namespace.is_some();
-    if let Some(error) = workflow_identity_error(&workflow, &workflows, strict_identity) {
+    if let Some(error) = workflow_identity_error(&workflow, &workflows, true) {
         return bad_request(error);
     }
     let workflow = match authoring.prepare(&workflow).await {

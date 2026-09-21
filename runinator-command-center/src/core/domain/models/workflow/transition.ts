@@ -4,7 +4,7 @@ export interface NodeTransition {
   from_node: string | null;
   to_node: string;
   reason: string | null;
-  node_run_id: string;
+  journal_record_id: string;
   at: string;
 }
 

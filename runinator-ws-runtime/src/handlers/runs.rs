@@ -1336,7 +1336,7 @@ pub const DOCS: &[EndpointDoc] = &[
         "/workflow_runs/{id}",
         "Workflow Runs",
         "Get a workflow run",
-        "Fetches a workflow run plus node-run records.",
+        "Fetches a workflow run plus its VM-native execution detail.",
         false,
         None,
         &[],

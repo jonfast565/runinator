@@ -44,6 +44,11 @@ where
         revision: &WorkflowRevision,
         audit: Option<Value>,
     ) -> Result<WorkflowDefinition, SendableError> {
+        let (Some(resource_key), Some(namespace)) =
+            (workflow.key.as_deref(), workflow.namespace.as_deref())
+        else {
+            return Err(crate::errors::WORKFLOW_IDENTITY_REQUIRED.error(workflow.name.clone()));
+        };
         let id = revision.workflow_id;
         let mut tx = self.pool().begin().await?;
         // acquire the writer lock before reading on every dialect, including sqlite.
@@ -68,14 +73,14 @@ where
         let graph = workflow.definition.to_string();
         if current.is_some() {
             sqlx::query(&self.render("UPDATE workflows SET name = ?, resource_key = ?, namespace = ?, org_id = ?, version = ?, enabled = ?, input_schema = ?, output_schema = ?, definition = ?, updated_at = ? WHERE id = ?"))
-                .bind(&workflow.name).bind(workflow.artifact_key()).bind(&workflow.namespace)
+                .bind(&workflow.name).bind(resource_key).bind(namespace)
                 .bind(workflow.org_id).bind(workflow.version.to_string()).bind(workflow.enabled)
                 .bind(&input).bind(&output).bind(&graph).bind(now).bind(id)
                 .execute(&mut *tx).await?;
         } else {
             // no upsert here: a concurrent create must fail, never overwrite an unchecked head.
             sqlx::query(&self.render(&format!("INSERT INTO workflows ({WORKFLOW_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")))
-                .bind(id).bind(&workflow.name).bind(workflow.artifact_key()).bind(&workflow.namespace)
+                .bind(id).bind(&workflow.name).bind(resource_key).bind(namespace)
                 .bind(workflow.org_id).bind(workflow.version.to_string()).bind(workflow.enabled)
                 .bind(&input).bind(&output).bind(&graph).bind(now).bind(now)
                 .execute(&mut *tx).await?;
@@ -119,39 +124,27 @@ where
         &self,
         workflow: &WorkflowDefinition,
     ) -> Result<WorkflowDefinition, SendableError> {
+        let (Some(resource_key), Some(namespace)) =
+            (workflow.key.as_deref(), workflow.namespace.as_deref())
+        else {
+            return Err(crate::errors::WORKFLOW_IDENTITY_REQUIRED.error(workflow.name.clone()));
+        };
         let now = Utc::now().timestamp();
-        // An explicit stable key identifies the logical workflow across display-name edits and
-        // namespace moves. Legacy callers without one keep the old path lookup until migration.
         let existing_id = match workflow.id {
             Some(id) => Some(id),
-            None if workflow.key.is_some() => sqlx::query(&self.render(
+            None => sqlx::query(&self.render(
                 "SELECT id FROM workflows WHERE resource_key = ? \
                          AND ((org_id = ?) OR (org_id IS NULL AND ? IS NULL)) \
                          ORDER BY created_at, id LIMIT 1",
             ))
-            .bind(workflow.artifact_key())
+            .bind(resource_key)
             .bind(workflow.org_id)
             .bind(workflow.org_id)
             .fetch_optional(self.pool())
             .await?
             .map(|row| row.get::<Uuid, _>("id")),
-            None => {
-                let sql = self.render(match &workflow.namespace {
-                    Some(_) => "SELECT id FROM workflows WHERE name = ? AND namespace = ? ORDER BY created_at, id LIMIT 1",
-                    None => "SELECT id FROM workflows WHERE name = ? AND namespace IS NULL ORDER BY created_at, id LIMIT 1",
-                });
-                let mut query = sqlx::query(&sql).bind(workflow.name.as_str());
-                if workflow.namespace.is_some() {
-                    query = query.bind(workflow.namespace.clone());
-                }
-                query
-                    .fetch_optional(self.pool())
-                    .await?
-                    .map(|row| row.get::<Uuid, _>("id"))
-            }
         };
         let workflow_id = existing_id.unwrap_or_else(Uuid::new_v4);
-        let resource_key = workflow.artifact_key();
 
         // mysql has no usable RETURNING via sqlx: upsert with ON DUPLICATE KEY UPDATE, then read the
         // row back on the same pinned connection by the (now app-generated) id.
@@ -179,7 +172,7 @@ where
             .bind(workflow_id)
             .bind(workflow.name.as_str())
             .bind(resource_key)
-            .bind(workflow.namespace.clone())
+            .bind(namespace)
             .bind(workflow.org_id)
             .bind(workflow.version.to_string())
             .bind(workflow.enabled)
@@ -208,7 +201,7 @@ where
         .bind(workflow_id)
         .bind(workflow.name.as_str())
         .bind(resource_key)
-        .bind(workflow.namespace.clone())
+        .bind(namespace)
         .bind(workflow.org_id)
         .bind(workflow.version.to_string())
         .bind(workflow.enabled)
@@ -226,11 +219,15 @@ where
         &self,
         workflow: &WorkflowDefinition,
     ) -> Result<WorkflowDefinition, SendableError> {
-        // always insert a brand-new row: unlike upsert_workflow this never resolves an existing id
-        // by name, so duplicating a workflow yields a sibling version sharing the same name.
+        let (Some(base_key), Some(namespace)) =
+            (workflow.key.as_deref(), workflow.namespace.as_deref())
+        else {
+            return Err(crate::errors::WORKFLOW_IDENTITY_REQUIRED.error(workflow.name.clone()));
+        };
+        // always insert a brand-new row with a new stable key.
         let now = Utc::now().timestamp();
         let id = Uuid::now_v7();
-        let resource_key = format!("{}-{id}", workflow.artifact_key());
+        let resource_key = format!("{base_key}-{id}");
 
         if self.dialect() == SqlDialect::MariaDb {
             let mut conn = self.pool().acquire().await?;
@@ -241,7 +238,7 @@ where
             .bind(id)
             .bind(workflow.name.as_str())
             .bind(&resource_key)
-            .bind(workflow.namespace.clone())
+            .bind(namespace)
             .bind(workflow.org_id)
             .bind(workflow.version.to_string())
             .bind(workflow.enabled)
@@ -269,7 +266,7 @@ where
         .bind(id)
         .bind(workflow.name.as_str())
         .bind(&resource_key)
-        .bind(workflow.namespace.clone())
+        .bind(namespace)
         .bind(workflow.org_id)
         .bind(workflow.version.to_string())
         .bind(workflow.enabled)

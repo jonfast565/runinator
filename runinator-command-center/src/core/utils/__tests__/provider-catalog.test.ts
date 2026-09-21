@@ -10,6 +10,7 @@ const providers: ProviderMetadata[] = [
       {
         function_name: "post_message",
         description: "Send a message to a channel",
+        credential_scopes: ["chat.write"],
         parameters: [
           {
             name: "channel",
@@ -30,6 +31,7 @@ const providers: ProviderMetadata[] = [
       {
         function_name: "list_channels",
         description: "List available rooms",
+        credential_scopes: [],
         parameters: [],
         results: [],
       },
@@ -42,6 +44,7 @@ const providers: ProviderMetadata[] = [
       {
         function_name: "download",
         description: "Download a file",
+        credential_scopes: ["files.read"],
         parameters: [],
         results: [],
       },

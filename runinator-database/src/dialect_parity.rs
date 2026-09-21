@@ -155,121 +155,6 @@ pub(crate) async fn assert_dialect_parity<T: DatabaseImpl + WorkflowVmStore>(db:
     assert_unreferenced_artifacts(db).await;
 }
 
-pub(crate) async fn assert_platform_reconciliation<T: DatabaseImpl>(db: &T, org: Uuid) {
-    use runinator_models::ingress_control::{BrokerIngressSession, BrokerIngressSessionMode};
-    use runinator_models::{
-        auth::ResourceType,
-        rbac::{ResourceOwnership, ScopeRef},
-    };
-    let scope = ScopeRef::new(runinator_models::rbac::ScopeKind::Organization, Some(org)).unwrap();
-    let mut source = sample_workflow("legacy");
-    source.org_id = Some(org);
-    let source = db.upsert_workflow(&source).await.unwrap();
-    let id = source.id.unwrap();
-    let mismatch = db
-        .upsert_workflow(&sample_workflow("legacy-mismatch"))
-        .await
-        .unwrap()
-        .id
-        .unwrap();
-    db.put_resource_ownership(ResourceOwnership {
-        resource_type: ResourceType::Workflow,
-        resource_id: mismatch,
-        tenant: scope,
-        owner: scope,
-        created_by: None,
-        authz_version: 1,
-        created_at: Utc::now(),
-        updated_at: Utc::now(),
-    })
-    .await
-    .unwrap();
-    let dangling = Uuid::new_v4();
-    db.put_resource_ownership(ResourceOwnership {
-        resource_type: ResourceType::Workflow,
-        resource_id: dangling,
-        tenant: ScopeRef::new(runinator_models::rbac::ScopeKind::Organization, Some(org)).unwrap(),
-        owner: ScopeRef::new(runinator_models::rbac::ScopeKind::Organization, Some(org)).unwrap(),
-        created_by: None,
-        authz_version: 1,
-        created_at: Utc::now(),
-        updated_at: Utc::now(),
-    })
-    .await
-    .unwrap();
-    let team = db
-        .create_team(
-            "blocker".into(),
-            ScopeRef::new(runinator_models::rbac::ScopeKind::Organization, Some(org)).unwrap(),
-        )
-        .await
-        .unwrap();
-    let error = db.reconcile_platform_organization().await.unwrap_err();
-    assert_eq!(
-        runinator_models::errors::error_code_or_unknown(error.as_ref()),
-        "RUNI513"
-    );
-    assert_eq!(
-        db.fetch_workflow(id).await.unwrap().unwrap().org_id,
-        Some(org)
-    );
-    assert!(db.fetch_org(org).await.unwrap().is_some());
-    db.delete_team(team.id.unwrap()).await.unwrap();
-    let mut session = BrokerIngressSession {
-        scope,
-        mode: BrokerIngressSessionMode::HoldOrchestrationNudges,
-        updated_by: None,
-        updated_at: Utc::now(),
-        expires_at: Utc::now() + Duration::minutes(5),
-    };
-    db.put_broker_ingress_session(session.clone())
-        .await
-        .unwrap();
-    let error = db.reconcile_platform_organization().await.unwrap_err();
-    assert_eq!(
-        runinator_models::errors::error_code_or_unknown(error.as_ref()),
-        "RUNI513"
-    );
-    assert_eq!(
-        db.fetch_workflow(id).await.unwrap().unwrap().org_id,
-        Some(org)
-    );
-    session.expires_at = Utc::now() - Duration::minutes(5);
-    // the expired row is persisted but deliberately excluded from the session read-back.
-    assert!(db.put_broker_ingress_session(session).await.is_err());
-    db.reconcile_platform_organization().await.unwrap();
-    db.reconcile_platform_organization().await.unwrap();
-    assert!(db.fetch_org(org).await.unwrap().is_none());
-    assert_eq!(db.fetch_workflow(id).await.unwrap().unwrap().org_id, None);
-    let owner = db
-        .fetch_resource_ownership(ResourceType::Workflow, id)
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(owner.tenant, ScopeRef::PLATFORM);
-    assert_eq!(owner.owner, ScopeRef::PLATFORM);
-    assert_eq!(
-        db.fetch_resource_ownership(ResourceType::Workflow, mismatch)
-            .await
-            .unwrap()
-            .unwrap()
-            .tenant,
-        ScopeRef::PLATFORM
-    );
-    assert!(
-        db.fetch_broker_ingress_session(scope)
-            .await
-            .unwrap()
-            .is_none()
-    );
-    assert!(
-        db.fetch_resource_ownership(ResourceType::Workflow, dangling)
-            .await
-            .unwrap()
-            .is_none()
-    );
-}
-
 async fn assert_implicit_platform_identity<T: DatabaseImpl>(db: &T) {
     use runinator_models::rbac::{PlatformRole, Role, ScopeRef};
     let user = db
@@ -331,8 +216,6 @@ async fn assert_implicit_platform_identity<T: DatabaseImpl>(db: &T) {
             .await
             .is_err()
     );
-    db.reconcile_platform_organization().await.unwrap();
-    db.reconcile_platform_organization().await.unwrap();
     assert!(
         db.fetch_org_by_slug("platform".into())
             .await

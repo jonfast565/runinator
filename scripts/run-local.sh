@@ -199,11 +199,7 @@ show_logs() {
   local watch_flag="${1:-}"
   local args=(logs --lines "$LOG_LINES")
   if [[ -n "$LOG_COMPONENT" ]]; then
-    if [[ "$TOPOLOGY" == "supervisor" ]]; then
-      args+=(--process "$LOG_COMPONENT")
-    else
-      args+=(--component "$LOG_COMPONENT")
-    fi
+    args+=(--component "$LOG_COMPONENT")
   fi
   if [[ "$watch_flag" == "watch" ]]; then
     args+=(--watch)

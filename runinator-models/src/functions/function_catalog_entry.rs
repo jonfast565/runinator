@@ -57,7 +57,7 @@ impl FunctionCatalogEntry {
             delivery_semantics: Default::default(),
             agent: None,
             authentication: None,
-            credential_scopes: None,
+            credential_scopes: Vec::new(),
         }
     }
 

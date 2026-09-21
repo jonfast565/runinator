@@ -370,7 +370,7 @@ Use the selected host's log tail command to inspect the latest output:
 cargo run -p runinator-standalone -- logs
 cargo run -p runinator-standalone -- logs --component web-service --lines 100
 cargo run -p runinator-supervisor -- logs
-cargo run -p runinator-supervisor -- logs --process web-service --lines 100
+cargo run -p runinator-supervisor -- logs --component web-service --lines 100
 cargo run -p runinator-supervisor -- logs --watch --lines 40
 ```
 

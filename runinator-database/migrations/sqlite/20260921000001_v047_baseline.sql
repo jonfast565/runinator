@@ -7,7 +7,7 @@ CREATE TABLE workflows (
     definition TEXT NOT NULL,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
-, namespace TEXT NULL, org_id BLOB NULL, resource_key TEXT NULL, output_schema TEXT);
+, namespace TEXT NOT NULL, org_id BLOB NULL, resource_key TEXT NOT NULL, output_schema TEXT NOT NULL);
 CREATE TABLE workflow_triggers (
     id BLOB PRIMARY KEY,
     workflow_id BLOB NOT NULL REFERENCES workflows(id) ON DELETE CASCADE,
@@ -86,7 +86,7 @@ CREATE TABLE idempotency_keys (
     scope TEXT NOT NULL,
     key TEXT NOT NULL,
     result TEXT NOT NULL DEFAULT '{}',
-    created_at INTEGER NOT NULL, owner_node_run_id BLOB NULL, claimed_at INTEGER NULL, completed_at INTEGER NULL,
+    created_at INTEGER NOT NULL, owner_effect_id BLOB NULL, claimed_at INTEGER NULL, completed_at INTEGER NULL,
     UNIQUE(scope, key)
 );
 CREATE TABLE notifications (

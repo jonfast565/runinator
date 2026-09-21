@@ -37,7 +37,7 @@ pub struct WorkflowNode {
 }
 
 impl WorkflowNode {
-    /// the visit bound used by iterative control flow, regardless of its legacy wire location.
+    /// the visit bound used by iterative control flow.
     pub fn iteration_limit(&self) -> Option<i64> {
         self.max_iterations.or_else(|| {
             (self.reentry.enabled && self.reentry.max_visits > 0).then_some(self.reentry.max_visits)

@@ -566,7 +566,7 @@ where
         &self,
         scope: String,
         key: String,
-        owner_node_run_id: Uuid,
+        owner_effect_id: Uuid,
         now: DateTime<Utc>,
         stale_before: DateTime<Utc>,
     ) -> Result<IdempotencyClaim, SendableError> {
@@ -580,12 +580,12 @@ where
         // which is how a crashed worker's claim stops blocking the key forever). a completed row keeps
         // its owner so we read it back as a replayable result instead of taking it over.
         let claim_case = "CASE
-               WHEN idempotency_keys.completed_at IS NOT NULL THEN idempotency_keys.owner_node_run_id
-               WHEN idempotency_keys.owner_node_run_id IS NULL
-                 OR idempotency_keys.owner_node_run_id = ?
+               WHEN idempotency_keys.completed_at IS NOT NULL THEN idempotency_keys.owner_effect_id
+               WHEN idempotency_keys.owner_effect_id IS NULL
+                 OR idempotency_keys.owner_effect_id = ?
                  OR idempotency_keys.claimed_at IS NULL
-                 OR idempotency_keys.claimed_at < ? THEN excluded.owner_node_run_id
-               ELSE idempotency_keys.owner_node_run_id
+                 OR idempotency_keys.claimed_at < ? THEN excluded.owner_effect_id
+               ELSE idempotency_keys.owner_effect_id
              END";
 
         if self.dialect() == SqlDialect::MariaDb {
@@ -593,66 +593,66 @@ where
             // owned by us no other claimant can move it, and if we lost, the only state the winner can
             // reach meanwhile is `completed` — which is a better answer for us, not a wrong one.
             let mysql_case =
-                claim_case.replace("excluded.owner_node_run_id", "VALUES(owner_node_run_id)");
+                claim_case.replace("excluded.owner_effect_id", "VALUES(owner_effect_id)");
             sqlx::query(&self.render(&format!(
-                "INSERT INTO idempotency_keys (id, scope, {key_col}, result, created_at, owner_node_run_id, claimed_at)
+                "INSERT INTO idempotency_keys (id, scope, {key_col}, result, created_at, owner_effect_id, claimed_at)
                  VALUES (?, ?, ?, '{{}}', ?, ?, ?)
                  ON DUPLICATE KEY UPDATE
-                   claimed_at = CASE WHEN owner_node_run_id = {mysql_case} THEN VALUES(claimed_at) ELSE claimed_at END,
-                   owner_node_run_id = {mysql_case}",
+                   claimed_at = CASE WHEN owner_effect_id = {mysql_case} THEN VALUES(claimed_at) ELSE claimed_at END,
+                   owner_effect_id = {mysql_case}",
             )))
             .bind(id)
             .bind(scope.as_str())
             .bind(key.as_str())
             .bind(ts)
-            .bind(owner_node_run_id)
+            .bind(owner_effect_id)
             .bind(ts)
-            .bind(owner_node_run_id)
+            .bind(owner_effect_id)
             .bind(stale_ts)
-            .bind(owner_node_run_id)
+            .bind(owner_effect_id)
             .bind(stale_ts)
             .execute(self.pool())
             .await?;
             let row = sqlx::query(&self.render(&format!(
-                "SELECT owner_node_run_id, completed_at, result FROM idempotency_keys
+                "SELECT owner_effect_id, completed_at, result FROM idempotency_keys
                  WHERE scope = ? AND {key_col} = ?",
             )))
             .bind(scope)
             .bind(key)
             .fetch_one(self.pool())
             .await?;
-            return Ok(row_to_idempotency_claim(&row, owner_node_run_id));
+            return Ok(row_to_idempotency_claim(&row, owner_effect_id));
         }
 
         let row = sqlx::query(&self.render(&format!(
-            "INSERT INTO idempotency_keys (id, scope, {key_col}, result, created_at, owner_node_run_id, claimed_at)
+            "INSERT INTO idempotency_keys (id, scope, {key_col}, result, created_at, owner_effect_id, claimed_at)
              VALUES (?, ?, ?, '{{}}', ?, ?, ?)
              ON CONFLICT(scope, {key_col}) DO UPDATE SET
-               claimed_at = CASE WHEN {claim_case} = excluded.owner_node_run_id
+               claimed_at = CASE WHEN {claim_case} = excluded.owner_effect_id
                  THEN excluded.claimed_at ELSE idempotency_keys.claimed_at END,
-               owner_node_run_id = {claim_case}
-             RETURNING owner_node_run_id, completed_at, result",
+               owner_effect_id = {claim_case}
+             RETURNING owner_effect_id, completed_at, result",
         )))
         .bind(id)
         .bind(scope)
         .bind(key)
         .bind(ts)
-        .bind(owner_node_run_id)
+        .bind(owner_effect_id)
         .bind(ts)
-        .bind(owner_node_run_id)
+        .bind(owner_effect_id)
         .bind(stale_ts)
-        .bind(owner_node_run_id)
+        .bind(owner_effect_id)
         .bind(stale_ts)
         .fetch_one(self.pool())
         .await?;
-        Ok(row_to_idempotency_claim(&row, owner_node_run_id))
+        Ok(row_to_idempotency_claim(&row, owner_effect_id))
     }
 
     async fn complete_idempotency_key(
         &self,
         scope: String,
         key: String,
-        owner_node_run_id: Uuid,
+        owner_effect_id: Uuid,
         result: Value,
         now: DateTime<Utc>,
     ) -> Result<bool, SendableError> {
@@ -665,13 +665,13 @@ where
                 sqlx::query(&self.render(&format!(
                     "UPDATE idempotency_keys SET result = ?, completed_at = ?
                      WHERE scope = ? AND {key_col} = ?
-                       AND owner_node_run_id = ? AND completed_at IS NULL",
+                       AND owner_effect_id = ? AND completed_at IS NULL",
                 )))
                 .bind(result.to_string())
                 .bind(now.timestamp())
                 .bind(scope)
                 .bind(key)
-                .bind(owner_node_run_id),
+                .bind(owner_effect_id),
             )
             .await?;
         Ok(updated.affected() > 0)
@@ -681,7 +681,7 @@ where
         &self,
         scope: String,
         key: String,
-        owner_node_run_id: Uuid,
+        owner_effect_id: Uuid,
     ) -> Result<bool, SendableError> {
         let key_col = self.dialect().ident("key");
         // free our own unfinished reservation so a retry or a later run is not held off for the whole
@@ -691,13 +691,13 @@ where
             .pool()
             .execute(
                 sqlx::query(&self.render(&format!(
-                    "UPDATE idempotency_keys SET owner_node_run_id = NULL, claimed_at = NULL
+                    "UPDATE idempotency_keys SET owner_effect_id = NULL, claimed_at = NULL
                      WHERE scope = ? AND {key_col} = ?
-                       AND owner_node_run_id = ? AND completed_at IS NULL",
+                       AND owner_effect_id = ? AND completed_at IS NULL",
                 )))
                 .bind(scope)
                 .bind(key)
-                .bind(owner_node_run_id),
+                .bind(owner_effect_id),
             )
             .await?;
         Ok(updated.affected() > 0)

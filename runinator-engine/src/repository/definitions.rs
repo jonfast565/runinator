@@ -771,12 +771,17 @@ async fn resolve_execution_profile_bindings<T: DefinitionStore + ExecutionProfil
                             action.provider
                         )));
                     }
-                    let required_scopes = provider
+                    let Some(required_scopes) = provider
                         .actions
                         .iter()
                         .find(|candidate| candidate.function_name == action.function)
-                        .and_then(|candidate| candidate.credential_scopes.as_ref())
-                        .unwrap_or(&provider.metadata.credential_scopes);
+                        .map(|candidate| &candidate.credential_scopes)
+                    else {
+                        return Err(invalid_definition(format!(
+                            "provider action '{}.{}' was not found",
+                            action.provider, action.function
+                        )));
+                    };
                     let missing = required_scopes
                         .iter()
                         .filter(|scope| !profile.credential_scopes.contains(scope))

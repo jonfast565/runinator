@@ -21,7 +21,7 @@ use super::*;
         (name = "Workflows", description = "Workflow definitions."),
         (name = "Workflow Runs", description = "Workflow run lifecycle."),
         (name = "Automation", description = "Automation records such as gates and approvals."),
-        (name = "Artifacts", description = "Run and node-run artifacts."),
+        (name = "Artifacts", description = "Workflow effect-output artifacts."),
         (name = "Catalog", description = "Catalog entries used by authoring and provider metadata."),
         (name = "Control Plane", description = "Scheduler, worker, and service-to-service endpoints."),
         (name = "Credentials", description = "Secret and config settings."),

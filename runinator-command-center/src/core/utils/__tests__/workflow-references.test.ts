@@ -34,6 +34,7 @@ const providers: ProviderMetadata[] = [
     actions: [
       {
         function_name: "search",
+        credential_scopes: [],
         parameters: [],
         results: [
           {

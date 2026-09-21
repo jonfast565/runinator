@@ -72,12 +72,12 @@ pub async fn claim_idempotency_key<T: DeliveryStore>(
     db: &T,
     scope: String,
     key: String,
-    owner_node_run_id: Uuid,
+    owner_effect_id: Uuid,
     lease_seconds: i64,
 ) -> Result<runinator_models::orchestration::IdempotencyClaim, SendableError> {
     let now = Utc::now();
     let stale_before = now - Duration::seconds(lease_seconds.max(1));
-    db.claim_idempotency_key(scope, key, owner_node_run_id, now, stale_before)
+    db.claim_idempotency_key(scope, key, owner_effect_id, now, stale_before)
         .await
 }
 
@@ -86,9 +86,9 @@ pub async fn release_idempotency_key<T: DeliveryStore>(
     db: &T,
     scope: String,
     key: String,
-    owner_node_run_id: Uuid,
+    owner_effect_id: Uuid,
 ) -> Result<bool, SendableError> {
-    db.release_idempotency_key(scope, key, owner_node_run_id)
+    db.release_idempotency_key(scope, key, owner_effect_id)
         .await
 }
 
@@ -97,10 +97,10 @@ pub async fn complete_idempotency_key<T: DeliveryStore>(
     db: &T,
     scope: String,
     key: String,
-    owner_node_run_id: Uuid,
+    owner_effect_id: Uuid,
     result: Value,
 ) -> Result<bool, SendableError> {
-    db.complete_idempotency_key(scope, key, owner_node_run_id, result, Utc::now())
+    db.complete_idempotency_key(scope, key, owner_effect_id, result, Utc::now())
         .await
 }
 

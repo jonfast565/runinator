@@ -1,7 +1,7 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// the stored replay payload for a completed action: enough to settle a redelivered node run
+/// the stored replay payload for a completed action: enough to settle a redelivered effect
 /// exactly as the original execution settled it, without re-invoking the provider.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct IdempotentActionResult {

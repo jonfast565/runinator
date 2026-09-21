@@ -19,6 +19,9 @@ REMOVED = {
     "pack secrets entry": re.compile(r"\bSECRETS" + r"_ENTRY\b"),
     "subflow id wire key": re.compile(r"[\"']subflow" + r"_id[\"']"),
     "node-run wire key": re.compile(r"\bworkflow_node" + r"_run_id\b"),
+    "node-run identity key": re.compile(r"\b(?:owner_)?node" + r"_run_id\b"),
+    "platform reconciliation helper": re.compile(r"\breconcile_platform" + r"_organization\b"),
+    "deprecated process flag": re.compile(r"--pro" + r"cess\b"),
     "run artifact model": re.compile(r"\bNewRun" + r"Artifact\b"),
     "run chunk model": re.compile(r"\bNewRun" + r"Chunk\b"),
 }

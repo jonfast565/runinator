@@ -177,6 +177,7 @@ export function nestedWorkflowInputProvider(): ProviderMetadata {
     actions: [
       {
         function_name: "prepare",
+        credential_scopes: [],
         description: null,
         results: [],
         parameters: [
@@ -234,6 +235,7 @@ export function untypedActionProvider(): ProviderMetadata {
     actions: [
       {
         function_name: "send",
+        credential_scopes: [],
         description: null,
         results: [],
         parameters: [],

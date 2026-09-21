@@ -753,8 +753,8 @@ async fn process_provider_effect(
                 .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
             return Ok(());
         }
-        Ok(IdempotencyClaim::Held { owner_node_run_id }) => {
-            warn!(effect_id = %command.effect_id, owner = %owner_node_run_id, "provider effect idempotency key is held elsewhere; returning delivery");
+        Ok(IdempotencyClaim::Held { owner_effect_id }) => {
+            warn!(effect_id = %command.effect_id, owner = %owner_effect_id, "provider effect idempotency key is held elsewhere; returning delivery");
             broker
                 .nack_effect(&consumer, delivery.delivery_id)
                 .await

@@ -160,8 +160,8 @@ pub enum WorkflowNodeKind {
     Resume,
     /// run a compiled invocation program, suspending on each durable call it makes.
     ///
-    /// one node run spans every call the program yields on, which is what keeps retries, logs and
-    /// artifacts attributed to the authored node rather than to a synthetic one per call.
+    /// one invocation frame spans every call the program yields on, keeping retries, logs, and
+    /// artifacts attributed to the authored node.
     Invocation,
     /// begins an interrupt handler region. workflow metadata links a source to this entry.
     ///

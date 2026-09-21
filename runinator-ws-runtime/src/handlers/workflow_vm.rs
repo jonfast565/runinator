@@ -568,9 +568,7 @@ fn journal_transitions(records: Vec<WorkflowJournalRecord>) -> Vec<NodeTransitio
             from_node,
             to_node: node_id,
             reason: None,
-            // The immutable journal id is the durable identity of this transition. Keep the
-            // historical wire field name until a versioned client contract can rename it.
-            node_run_id: record.id,
+            journal_record_id: record.id,
             at,
         });
     }
@@ -763,7 +761,7 @@ pub const DOCS: &[EndpointDoc] = &[
         "/workflow_runs/{id}/effects",
         "Workflow VM",
         "List effects",
-        "Lists durable VM effects without reading node-run records.",
+        "Lists durable VM effects directly from the continuation runtime.",
         false,
         None,
         &[],

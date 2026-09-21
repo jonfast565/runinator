@@ -1,6 +1,6 @@
 //! the durable orchestration engine shared by the web service and the standalone engine worker.
 //!
-//! owns application services ([`services`]), the legacy repository seam ([`repository`]), and the
+//! owns application services ([`services`]), persistence orchestration ([`repository`]), and the
 //! background loops that drive the graph runtime, consume worker results, publish wakes/actions, and
 //! run maintenance backstops. the web service embeds this in-process (behind a flag) and
 //! `runinator-engine-worker` runs it as a separate, horizontally-scalable process; both call

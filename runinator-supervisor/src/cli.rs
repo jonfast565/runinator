@@ -44,10 +44,10 @@ pub enum Commands {
     },
     /// Show tails of managed process logs.
     Logs {
-        /// Exact process name to show. Defaults to all processes.
+        /// Exact component name to show. Defaults to all components.
         #[arg(short, long)]
-        process: Option<String>,
-        /// Number of lines to show per process.
+        component: Option<String>,
+        /// Number of lines to show per component.
         #[arg(short, long, default_value_t = 80)]
         lines: usize,
         /// Refresh continuously.

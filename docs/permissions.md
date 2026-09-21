@@ -34,11 +34,8 @@ Multiple human admins are supported, but the last enabled human admin cannot be 
 or demoted, even when service administrators exist. The normalized organization slug `platform`
 is reserved.
 
-Bootstrap atomically reconciles the legacy `platform` organization: supported resources and their
-ownership move to Platform, missing ownership is backfilled, dangling ownership/grants are removed,
-and expired ingress-session metadata is deleted. Active ingress state, teams, organization-only
-assets, conflicting tenants, or other unsupported references abort with `RUNI513` and roll back
-the reconciliation. Platform is never represented by a synthetic organization in API responses.
+Platform is never represented by a synthetic organization in persistence or API responses. The
+reserved `platform` slug cannot be created as an organization.
 
 Top-level shareable resources—workflows, pipelines, function packages, and console sessions—have an
 authoritative ownership row and generic grants using `View < Run < Edit < Own` (`Edit` includes

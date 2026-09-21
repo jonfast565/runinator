@@ -142,6 +142,7 @@ describe("workflow graph utils", () => {
           actions: [
             {
               function_name: "run",
+              credential_scopes: [],
               parameters: [],
               results: [{ name: "stdout", type: { type: "string" }, label: "Standard Output" }],
             },
@@ -153,6 +154,7 @@ describe("workflow graph utils", () => {
           actions: [
             {
               function_name: "ignored",
+              credential_scopes: [],
               parameters: [],
               results: [{ name: "legacy", type: { type: "string" } }],
             },
@@ -935,6 +937,7 @@ describe("workflow graph utils", () => {
         actions: [
           {
             function_name: "run",
+            credential_scopes: [],
             parameters: [
               { name: "command", required: true, secret: false, type: { type: "string" } },
             ],

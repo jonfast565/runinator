@@ -1,9 +1,7 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// backward-compatible agent health payload carried inside replica registration/heartbeat
-/// attributes. servers that predate it preserve the object without interpreting it, while newer
-/// clients can render agent-specific health without widening the replica persistence contract.
+/// agent health payload carried inside replica registration and heartbeat attributes.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 pub struct AgentStatusReport {
     pub connection_state: AgentConnectionState,

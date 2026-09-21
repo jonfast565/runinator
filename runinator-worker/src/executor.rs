@@ -40,10 +40,7 @@ pub(crate) fn execution_profile_metadata(
         })?;
     Ok(ExecutionProfileMetadata {
         support: metadata.metadata.execution_profile,
-        credential_scopes: action_metadata
-            .credential_scopes
-            .clone()
-            .unwrap_or(metadata.metadata.credential_scopes),
+        credential_scopes: action_metadata.credential_scopes.clone(),
     })
 }
 

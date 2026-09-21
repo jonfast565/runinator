@@ -44,7 +44,7 @@ export interface ActionMetadata {
   delivery_semantics?: DeliverySemantics;
   agent?: AgentActionMetadata | null;
   authentication?: ActionAuthenticationMetadata | null;
-  credential_scopes?: string[] | null;
+  credential_scopes: string[];
 }
 
 export interface AgentActionMetadata {

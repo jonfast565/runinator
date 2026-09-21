@@ -29,6 +29,7 @@ const authenticatedProvider = {
   actions: [
     {
       function_name: "request",
+      credential_scopes: ["github"],
       parameters: [
         {
           name: "token",
