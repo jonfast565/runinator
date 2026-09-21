@@ -676,8 +676,7 @@ where
         &self,
         name: String,
     ) -> Result<Option<WorkflowDefinition>, SendableError> {
-        // Canonical paths use namespace + stable key. Display-name matching remains temporarily for
-        // pre-migration callers; persisted dependencies are UUID-backed before storage.
+        // canonical paths use namespace + stable key.
         let concat = if self.dialect() == SqlDialect::MariaDb {
             "CONCAT(namespace, '.', resource_key)"
         } else {
@@ -685,11 +684,10 @@ where
         };
         let sql = format!(
             "SELECT {WORKFLOW_COLUMNS} \
-             FROM workflows WHERE resource_key = ? OR name = ? OR (namespace IS NOT NULL AND {concat} = ?) \
+             FROM workflows WHERE resource_key = ? OR (namespace IS NOT NULL AND {concat} = ?) \
              ORDER BY created_at, id LIMIT 1"
         );
         let row = sqlx::query(&self.render(&sql))
-            .bind(&name)
             .bind(&name)
             .bind(&name)
             .fetch_optional(self.pool())

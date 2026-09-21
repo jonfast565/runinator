@@ -44,8 +44,10 @@ async fn namespaced_workflow_persists_and_resolves_by_qualified_name() {
 
     // two workflows share the bare name "ticket_work" but live in different namespaces.
     let mut core = workflow("ticket_work");
+    core.key = Some("core_ticket_work".into());
     core.namespace = Some("core_sdlc".into());
     let mut ops = workflow("ticket_work");
+    ops.key = Some("ops_ticket_work".into());
     ops.namespace = Some("ops".into());
     let core = db.upsert_workflow(&core).await.unwrap();
     let ops = db.upsert_workflow(&ops).await.unwrap();
@@ -55,14 +57,14 @@ async fn namespaced_workflow_persists_and_resolves_by_qualified_name() {
 
     // a qualified subflow target resolves to the matching namespace.
     let resolved = db
-        .fetch_workflow_by_name("core_sdlc.ticket_work".into())
+        .fetch_workflow_by_name("core_sdlc.core_ticket_work".into())
         .await
         .unwrap()
         .expect("qualified resolution");
     assert_eq!(resolved.id, core.id);
     assert_eq!(resolved.namespace.as_deref(), Some("core_sdlc"));
 
-    // re-upsert by (namespace, name) identity updates in place, not creating a sibling.
+    // re-upsert by stable key updates in place, not creating a sibling.
     let again = db.upsert_workflow(&core).await.unwrap();
     assert_eq!(again.id, core.id);
     assert_eq!(db.fetch_workflows().await.unwrap().len(), 2);
