@@ -6,6 +6,7 @@ fn language_style_task_binding_lowers_as_an_action_node() {
         r#"language rexrap-1
 
 workflow "Smoke" v1 {
+    type SmokeResult = any
 
     do {
         let result: task[SmokeResult] = monitoring.smoke(target: "api")
@@ -43,6 +44,7 @@ fn provider_task_is_joined_by_its_durable_task_handle() {
         r#"language rexrap-1
 
 workflow "Smoke" v1 {
+    type SmokeResult = any
 
     do {
         let result: task[SmokeResult] = monitoring.smoke(target: "api")

@@ -7,8 +7,8 @@ use super::*;
 fn lowers_notify_policies_into_metadata() {
     let src = r##"
         workflow "Nightly" v1 {
-            notify on failure -> slack "#oncall"
-            notify on sla -> email "ops@example.com" after 30m severity critical
+            notify on failure -> slack.send_message "#oncall"
+            notify on sla -> email.send "ops@example.com" after 30m severity critical
             notify on parked -> teams.send_message "ops" after 5m interactive
 
             do {
@@ -25,7 +25,8 @@ fn lowers_notify_policies_into_metadata() {
         .expect("notifications in metadata");
     assert_eq!(policies.len(), 3);
     assert_eq!(policies[0].get("event"), Some(&Value::from("run_failed")));
-    assert_eq!(policies[0].get("channel"), Some(&Value::from("slack")));
+    assert_eq!(policies[0].get("channel"), Some(&Value::from("provider")));
+    assert_eq!(policies[0].get("provider"), Some(&Value::from("slack")));
     assert_eq!(policies[0].get("target"), Some(&Value::from("#oncall")));
     // severity defaults to warning when the source omits it.
     assert_eq!(policies[0].get("severity"), Some(&Value::from("warning")));
@@ -34,13 +35,13 @@ fn lowers_notify_policies_into_metadata() {
         policies[1].get("event"),
         Some(&Value::from("run_sla_breached"))
     );
-    assert_eq!(policies[1].get("channel"), Some(&Value::from("email")));
+    assert_eq!(policies[1].get("channel"), Some(&Value::from("provider")));
     assert_eq!(
         policies[1].get("threshold_seconds"),
         Some(&Value::from(1800))
     );
     assert_eq!(policies[1].get("severity"), Some(&Value::from("critical")));
-    assert_eq!(policies[2].get("channel"), Some(&Value::from("in_app")));
+    assert_eq!(policies[2].get("channel"), Some(&Value::from("provider")));
     assert_eq!(policies[2].get("provider"), Some(&Value::from("teams")));
     assert_eq!(
         policies[2].get("function"),
@@ -52,9 +53,9 @@ fn lowers_notify_policies_into_metadata() {
 fn round_trips_notify_policies() {
     let src = r##"
         workflow "Nightly" v1 {
-            notify on failure -> slack "#oncall"
+            notify on failure -> slack.send_message "#oncall"
             notify on retry_exhausted -> app "ui" severity info
-            notify on parked -> slack "#oncall" after 2h with { token: "secret://slack/alt" } disabled
+            notify on parked -> slack.send_message "#oncall" after 2h with { token: "secret://slack/alt" } disabled
             notify on parked -> teams.send_message "ops" after 5m interactive
 
             do {
@@ -65,7 +66,7 @@ fn round_trips_notify_policies() {
     let def = compile(src);
     let rexrap = decompile(&def).expect("decompile");
     assert!(
-        rexrap.contains(r##"notify on failure -> slack "#oncall""##),
+        rexrap.contains(r##"notify on failure -> slack.send_message "#oncall""##),
         "{rexrap}"
     );
     assert!(rexrap.contains("after 2h"), "{rexrap}");
@@ -194,7 +195,7 @@ fn a_duration_notify_event_requires_a_threshold() {
     // this is rejected at compile time rather than importing a policy that is silently inert.
     let src = r##"
         workflow "Nightly" v1 {
-            notify on sla -> slack "#oncall"
+            notify on sla -> slack.send_message "#oncall"
 
             do {
                 Console.run(command: "echo hi")

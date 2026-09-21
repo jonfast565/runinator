@@ -462,6 +462,35 @@ fn action_metadata_exposes_typed_parameter_and_result_environments() {
 }
 
 #[test]
+fn provider_metadata_uses_only_the_canonical_type_key() {
+    let parameter = ParameterMetadata::required("name", RuninatorType::String);
+    let result = ResultMetadata::new("output", RuninatorType::Boolean);
+
+    assert_eq!(
+        serde_json::to_value(&parameter).unwrap()["type"]["type"],
+        "string"
+    );
+    assert_eq!(
+        serde_json::to_value(&result).unwrap()["type"]["type"],
+        "boolean"
+    );
+    assert!(
+        serde_json::from_value::<ParameterMetadata>(serde_json::json!({
+            "name": "name",
+            "ty": { "type": "string" }
+        }))
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<ResultMetadata>(serde_json::json!({
+            "name": "output",
+            "ty": { "type": "boolean" }
+        }))
+        .is_err()
+    );
+}
+
+#[test]
 fn runinator_type_round_trips_recursive_shapes() {
     let ty = RuninatorType::typed_structure([
         ("name", RuninatorField::required(RuninatorType::String)),

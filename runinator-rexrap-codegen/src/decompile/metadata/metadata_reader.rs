@@ -47,8 +47,6 @@ impl<'a> MetadataReader<'a> {
         for (id, value) in entries {
             if let Some(text) = value.as_str() {
                 types.insert(id.clone(), text.to_string());
-            } else if let Ok(ty) = value.decode::<RuninatorType>() {
-                types.insert(id.clone(), expr::render_type(&ty));
             }
         }
         types
@@ -60,17 +58,7 @@ impl<'a> MetadataReader<'a> {
         };
         entries
             .iter()
-            .filter_map(|(name, value)| {
-                value
-                    .as_str()
-                    .map(|text| (name.clone(), text.to_string()))
-                    .or_else(|| {
-                        value
-                            .decode::<RuninatorType>()
-                            .ok()
-                            .map(|ty| (name.clone(), expr::render_type(&ty)))
-                    })
-            })
+            .filter_map(|(name, value)| value.as_str().map(|text| (name.clone(), text.to_string())))
             .collect()
     }
 

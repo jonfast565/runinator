@@ -205,14 +205,14 @@
             >
               <span>{{ parameter.label || parameter.name }}</span>
               <input
-                v-if="['integer', 'number'].includes(parameter.ty.type)"
+                v-if="['integer', 'number'].includes(parameter.type.type)"
                 v-model.number="phase.actionParameters[parameter.name]"
                 class="input"
                 type="number"
                 :placeholder="parameter.description || ''"
               />
               <input
-                v-else-if="parameter.ty.type !== 'boolean'"
+                v-else-if="parameter.type.type !== 'boolean'"
                 v-model="phase.actionParameters[parameter.name]"
                 class="input"
                 type="text"

@@ -108,7 +108,7 @@ fn new_node_kinds_compile_and_round_trip() {
 
     let src = r#"
         workflow "New Nodes" v1 {
-            params { run_ids: string[], amount: int, user: string }
+            params { run_ids: string[], amount: integer, user: string }
 
             do {
                 let seed = console.run(command: "echo go")
@@ -269,7 +269,7 @@ fn new_node_kinds_optional_clauses_round_trip() {
     ];
     for (label, body) in bodies {
         let src = format!(
-            "workflow \"Opt\" v1 {{\n  params {{ run_ids: string[], amount: int, user: string, size: int }}\n\n    do {{\n      let seed = console.run(command: \"echo go\")\n      {body}\n      let finish = console.run(command: \"echo done\")\n    }}\n}}\n"
+            "workflow \"Opt\" v1 {{\n  params {{ run_ids: string[], amount: integer, user: string, size: integer }}\n\n    do {{\n      let seed = console.run(command: \"echo go\")\n      {body}\n      let finish = console.run(command: \"echo done\")\n    }}\n}}\n"
         );
         let first = compile_str(&src, &default_test_options())
             .unwrap_or_else(|err| panic!("compile {label} failed: {err}"));

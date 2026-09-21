@@ -28,10 +28,10 @@ const policy: NotificationPolicy = {
   name: "oncall",
   event: "run_failed",
   severity: "critical",
-  channel: "slack",
+  channel: "provider",
   target: "#oncall",
-  provider: null,
-  function: null,
+  provider: "slack",
+  function: "send_message",
   interactive: false,
   threshold_seconds: null,
   enabled: true,
@@ -46,10 +46,10 @@ const draft: NewNotificationPolicy = {
   name: "oncall",
   event: "run_failed",
   severity: "critical",
-  channel: "slack",
+  channel: "provider",
   target: "#oncall",
-  provider: null,
-  function: null,
+  provider: "slack",
+  function: "send_message",
   interactive: false,
   threshold_seconds: null,
   enabled: true,
@@ -96,7 +96,7 @@ describe("notifications service policies", () => {
   it("surfaces a backend validation rejection instead of reporting success", async () => {
     const service = createNotificationsService(app);
     vi.mocked(createNotificationPolicy).mockRejectedValue(
-      new Error("RUNI143 - channel 'slack' requires a target"),
+      new Error("RUNI143 - channel 'provider' requires a target"),
     );
 
     // the operator must see why the policy was refused; silently succeeding would leave them

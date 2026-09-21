@@ -132,7 +132,7 @@ fn fixtures() -> Vec<(WorkflowNodeKind, &'static str)> {
             WorkflowNodeKind::Condition,
             r#"
             workflow "Conf Condition" v1 {
-                params { flag: bool }
+                params { flag: boolean }
 
                 do {
                     if params.flag {
@@ -161,7 +161,7 @@ fn fixtures() -> Vec<(WorkflowNodeKind, &'static str)> {
             WorkflowNodeKind::Toggle,
             r#"
             workflow "Conf Toggle" v1 {
-                params { flag: bool }
+                params { flag: boolean }
 
                 do {
                     toggle params.flag {
@@ -292,7 +292,7 @@ fn fixtures() -> Vec<(WorkflowNodeKind, &'static str)> {
             WorkflowNodeKind::Assert,
             r#"
             workflow "Conf Assert" v1 {
-                params { amount: int }
+                params { amount: integer }
 
                 do {
                     assert {
@@ -305,7 +305,7 @@ fn fixtures() -> Vec<(WorkflowNodeKind, &'static str)> {
             WorkflowNodeKind::Transform,
             r#"
             workflow "Conf Transform" v1 {
-                params { amount: int }
+                params { amount: integer }
 
                 do {
                     transform {
@@ -391,7 +391,7 @@ fn fixtures() -> Vec<(WorkflowNodeKind, &'static str)> {
             WorkflowNodeKind::Output,
             r#"
             workflow "Conf Output" v1 {
-                params { amount: int }
+                params { amount: integer }
 
                 do {
                     output {

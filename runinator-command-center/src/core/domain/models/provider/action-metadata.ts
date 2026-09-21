@@ -4,7 +4,7 @@ import type { RuninatorType } from "./runinator-type";
 
 export interface ActionParameterMetadata {
   name: string;
-  ty: RuninatorType;
+  type: RuninatorType;
   label?: string | null;
   description?: string | null;
   required: boolean;
@@ -30,7 +30,7 @@ export interface ActionAuthenticationMetadata {
 
 export interface ActionResultMetadata {
   name: string;
-  ty: RuninatorType;
+  type: RuninatorType;
   label?: string | null;
   description?: string | null;
 }

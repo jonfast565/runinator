@@ -905,7 +905,7 @@ fn a_notify_policys_with_object_is_still_its_own() {
     let definition = compile(
         r#"
         workflow "Notified" v1 {
-            notify on failure -> slack "ops" with { channel: "alerts" }
+            notify on failure -> slack.send_message "ops" with { channel: "alerts" }
 
             do {
                 let go = console.run(command: "echo hi")

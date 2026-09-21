@@ -157,7 +157,7 @@ export function nestedWorkflowInputProvider(): ProviderMetadata {
             description: null,
             required: true,
             secret: false,
-            ty: {
+            type: {
               type: "struct",
               fields: {
                 target: { required: true, ty: { type: "string" } },

@@ -8,7 +8,6 @@ pub struct PackImportResult {
     #[serde(default)]
     pub workflows: crate::workflows::WorkflowBundle,
     #[serde(default)]
-    #[serde(alias = "secrets")]
     pub settings: SettingsBundle,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub execution_profiles: Vec<ExecutionProfileImportResult>,

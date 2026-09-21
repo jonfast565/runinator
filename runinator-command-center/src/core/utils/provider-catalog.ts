@@ -71,7 +71,7 @@ function searchableActionText(action: ActionMetadata): (string | null | undefine
       parameter.name,
       parameter.label,
       parameter.description,
-      JSON.stringify(parameter.ty),
+      JSON.stringify(parameter.type),
       JSON.stringify(parameter.credential_injections ?? []),
     ]),
     JSON.stringify(action.authentication ?? null),
@@ -79,7 +79,7 @@ function searchableActionText(action: ActionMetadata): (string | null | undefine
       result.name,
       result.label,
       result.description,
-      JSON.stringify(result.ty),
+      JSON.stringify(result.type),
     ]),
   ];
 }

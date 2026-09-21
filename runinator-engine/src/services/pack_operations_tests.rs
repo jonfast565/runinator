@@ -5,7 +5,7 @@ use runinator_broker_core::{UiEventPublisher, in_memory::InMemoryBroker};
 use runinator_database::sqlite::SqliteDb;
 use runinator_models::{
     auth::ResourceType,
-    bundles::{ExecutionProfileBundleEntry, SecretBundle, SecretBundleEntry, SettingsBundle},
+    bundles::{ExecutionProfileBundleEntry, SettingBundleEntry, SettingsBundle},
     execution_profiles::{
         ExecutionProfileBinding, ExecutionProfileCollectionSpec, ExecutionProfileExposureSpec,
         ExecutionProfilePutRequest, ExecutionProfileSource,
@@ -102,8 +102,8 @@ async fn late_pipeline_failure_rolls_back_settings_and_workflows() {
         }],
         triggers: Vec::new(),
     };
-    let settings = SecretBundle {
-        settings: vec![SecretBundleEntry {
+    let settings = SettingsBundle {
+        settings: vec![SettingBundleEntry {
             scope: "acme.shared".into(),
             name: "api_token".into(),
             value: Value::String("secret".into()),
@@ -437,7 +437,7 @@ async fn profile_declared_and_consumed_in_one_pack_binds_to_server_uuid() {
     .await
     .unwrap();
     let settings = SettingsBundle {
-        settings: vec![SecretBundleEntry {
+        settings: vec![SettingBundleEntry {
             scope: "acme.auth".into(),
             name: "api_token".into(),
             value: Value::String("secret".into()),

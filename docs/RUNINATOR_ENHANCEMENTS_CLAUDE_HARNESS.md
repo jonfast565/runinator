@@ -406,7 +406,7 @@ REXRAP uses `interactive` as an explicit opt-in, for example:
 
 ```rexrap
 notify on parked -> app "mission-control" after 5m interactive
-notify on parked -> slack "#oncall" after 5m interactive
+notify on parked -> slack.send_message "#oncall" after 5m interactive
 notify on parked -> teams.send_message "operations" after 5m interactive
 ```
 

@@ -230,16 +230,34 @@ impl<'a> Decompiler<'a> {
                 Some("run_parked") => "parked",
                 _ => "failure",
             };
-            let channel = match (
-                policy.get("provider").and_then(Value::as_str),
-                policy.get("function").and_then(Value::as_str),
-            ) {
-                (Some(provider), Some(function)) => format!("{provider}.{function}"),
-                _ => match policy.get("channel").and_then(Value::as_str) {
-                    Some("email") => "email".into(),
-                    Some("in_app") => "app".into(),
-                    _ => "slack".into(),
-                },
+            let channel = match policy.get("channel").and_then(Value::as_str) {
+                Some("app") => "app".into(),
+                Some("provider") => {
+                    let provider =
+                        policy
+                            .get("provider")
+                            .and_then(Value::as_str)
+                            .ok_or_else(|| {
+                                RexRapError::Decompile(
+                                    "provider notification missing provider".into(),
+                                )
+                            })?;
+                    let function =
+                        policy
+                            .get("function")
+                            .and_then(Value::as_str)
+                            .ok_or_else(|| {
+                                RexRapError::Decompile(
+                                    "provider notification missing function".into(),
+                                )
+                            })?;
+                    format!("{provider}.{function}")
+                }
+                _ => {
+                    return Err(RexRapError::Decompile(
+                        "notification has unsupported channel".into(),
+                    ));
+                }
             };
             let target = policy
                 .get("target")
@@ -1417,8 +1435,10 @@ impl<'a> Decompiler<'a> {
             out.push('}');
             return Ok(out);
         }
-        // shorthand `emit` form for event-only nodes (idempotent for legacy emit nodes).
-        let mut text = "emit".to_string();
+        let base = self.indent;
+        let mut text = "output {\n".to_string();
+        text.push_str(&"    ".repeat(base + 1));
+        text.push_str("emit");
         let event = node.parameters.get("event_type").and_then(Value::as_str);
         if let Some(event_type) = event {
             text.push_str(&format!(" {}", quote(event_type)));
@@ -1439,6 +1459,9 @@ impl<'a> Decompiler<'a> {
                 }
             }
         }
+        text.push('\n');
+        text.push_str(&"    ".repeat(base));
+        text.push('}');
         Ok(text)
     }
 

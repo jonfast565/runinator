@@ -5,7 +5,7 @@ use super::*;
 pub struct SettingsBundle {
     #[serde(default = "default_settings_bundle_version")]
     pub version: u32,
-    #[serde(default, alias = "secrets")]
+    #[serde(default)]
     pub settings: Vec<SettingBundleEntry>,
     #[serde(default)]
     pub execution_profiles: Vec<ExecutionProfileBundleEntry>,

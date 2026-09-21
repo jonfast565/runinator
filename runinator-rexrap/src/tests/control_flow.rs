@@ -7,7 +7,7 @@ use super::*;
 fn for_loop_limit_literal_uses_typed_field() {
     let src = r#"
         workflow "LimitLit" v1 {
-            params { items: int[] }
+            params { items: integer[] }
 
             do {
                 for n in params.items limit 5 {
@@ -36,7 +36,7 @@ fn for_bindings_keep_authored_names_types_and_index() {
 
             do {
                 for ticket: { key: string }, i in params.items {
-                    emit "ticket" { key: ticket.key, index: i }
+                    output { emit "ticket" { key: ticket.key, index: i } }
                 }
             }
         }
@@ -80,7 +80,7 @@ fn bound_for_collects_the_loop_results_array() {
 fn while_limit_none_is_an_uncapped_loop() {
     let src = r#"
         workflow "UncappedWhile" v1 {
-            params { ready: bool }
+            params { ready: boolean }
 
             do {
                 while params.ready == false limit none {
@@ -127,7 +127,7 @@ fn for_loop_limit_accepts_expression() {
     // round-trips back to `limit <expr>` through the decompiler.
     let src = r#"
         workflow "LimitExpr" v1 {
-            params { items: int[], budget: int }
+            params { items: integer[], budget: integer }
 
             do {
                 for n in params.items limit params.budget {
@@ -340,7 +340,7 @@ fn round_trips_leaves() {
             do {
                 let probe = console.run(command: "probe")
                 wait 30s until "ready"
-                emit "checked" { count: probe.count }
+                output { emit "checked" { count: probe.count } }
                 approve "Ship it?" type "change_request" { env: "prod" }
             }
         }
@@ -356,10 +356,10 @@ fn round_trips_scalar_output_payloads() {
 
             do {
                 let probe = console.run(command: "probe")
-                emit "count" probe.count
-                emit "nums" [1, 2, 3]
-                emit ("ready")
-                emit (42)
+                output { emit "count" probe.count }
+                output { emit "nums" [1, 2, 3] }
+                output { emit ("ready") }
+                output { emit (42) }
             }
         }
     "#;

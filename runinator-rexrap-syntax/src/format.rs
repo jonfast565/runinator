@@ -925,52 +925,33 @@ impl Formatter {
     }
 
     fn output(&mut self, output: &OutputStmt) -> String {
-        if !output.items.is_empty() {
-            // block form when artifact items are declared.
-            let mut out = String::from("output {\n");
-            self.indent += 1;
-            let has_event = output.event_type.is_some() || output.data.is_some();
-            if has_event {
-                self.push_indent(&mut out);
-                out.push_str("emit");
-                if let Some(event_type) = &output.event_type {
-                    out.push_str(&format!(" {}", quote(event_type)));
-                }
-                if let Some(data) = &output.data {
-                    let rendered = format_expr_multiline(data, self.indent);
-                    if output.event_type.is_some() || matches!(data.kind, ExprKind::Object(_)) {
-                        out.push_str(&format!(" {rendered}"));
-                    } else {
-                        out.push_str(&format!(" ({rendered})"));
-                    }
-                }
-                out.push('\n');
-            }
-            for (name, source) in &output.items {
-                self.push_indent(&mut out);
-                out.push_str(&format!("{name} = {}\n", format_expr(source)));
-            }
-            self.indent -= 1;
+        let mut out = String::from("output {\n");
+        self.indent += 1;
+        let has_event = output.event_type.is_some() || output.data.is_some();
+        if has_event {
             self.push_indent(&mut out);
-            out.push('}');
-            return out;
-        }
-        // shorthand emit form for event-only nodes.
-        let mut text = "emit".to_string();
-        if let Some(event_type) = &output.event_type {
-            text.push_str(&format!(" {}", quote(event_type)));
-        }
-        if let Some(data) = &output.data {
-            let rendered = format_expr_multiline(data, self.indent);
-            // object payloads keep their brace form; an event-less scalar is parenthesized so it
-            // is not re-parsed as the event type. mirrors the decompiler.
-            if output.event_type.is_some() || matches!(data.kind, ExprKind::Object(_)) {
-                text.push_str(&format!(" {rendered}"));
-            } else {
-                text.push_str(&format!(" ({rendered})"));
+            out.push_str("emit");
+            if let Some(event_type) = &output.event_type {
+                out.push_str(&format!(" {}", quote(event_type)));
             }
+            if let Some(data) = &output.data {
+                let rendered = format_expr_multiline(data, self.indent);
+                if output.event_type.is_some() || matches!(data.kind, ExprKind::Object(_)) {
+                    out.push_str(&format!(" {rendered}"));
+                } else {
+                    out.push_str(&format!(" ({rendered})"));
+                }
+            }
+            out.push('\n');
         }
-        text
+        for (name, source) in &output.items {
+            self.push_indent(&mut out);
+            out.push_str(&format!("{name} = {}\n", format_expr(source)));
+        }
+        self.indent -= 1;
+        self.push_indent(&mut out);
+        out.push('}');
+        out
     }
 
     fn input_stmt(&self, input: &InputStmt) -> String {

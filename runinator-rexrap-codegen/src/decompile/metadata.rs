@@ -5,8 +5,6 @@ use runinator_models::{
     value::{Map, Value},
 };
 
-use super::expr;
-
 /// a `fn` definition recovered for decompilation.
 
 /// a recovered function body: a single lowered expression or a compute program.

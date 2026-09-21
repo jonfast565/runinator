@@ -133,7 +133,7 @@ describe("workflow graph utils", () => {
             {
               function_name: "run",
               parameters: [],
-              results: [{ name: "stdout", ty: { type: "string" }, label: "Standard Output" }],
+              results: [{ name: "stdout", type: { type: "string" }, label: "Standard Output" }],
             },
           ],
           metadata: { credential_scopes: [], contract: null },
@@ -144,7 +144,7 @@ describe("workflow graph utils", () => {
             {
               function_name: "ignored",
               parameters: [],
-              results: [{ name: "legacy", ty: { type: "string" } }],
+              results: [{ name: "legacy", type: { type: "string" } }],
             },
           ],
           metadata: { credential_scopes: [], contract: null },
@@ -152,7 +152,9 @@ describe("workflow graph utils", () => {
       ],
     );
 
-    expect(results).toEqual([{ name: "stdout", ty: { type: "string" }, label: "Standard Output" }]);
+    expect(results).toEqual([
+      { name: "stdout", type: { type: "string" }, label: "Standard Output" },
+    ]);
   });
 
   it("builds transition edges", () => {
@@ -922,7 +924,7 @@ describe("workflow graph utils", () => {
           {
             function_name: "run",
             parameters: [
-              { name: "command", required: true, secret: false, ty: { type: "string" } },
+              { name: "command", required: true, secret: false, type: { type: "string" } },
             ],
             results: [],
           },

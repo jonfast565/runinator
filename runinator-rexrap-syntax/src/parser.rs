@@ -1695,9 +1695,7 @@ fn parse_notify_decl(pair: Pair<Rule>) -> Result<NotifyDecl, RexRapError> {
             Rule::notify_channel => {
                 let value = inner.as_str();
                 channel = Some(match value {
-                    "email" => NotifyChannel::Email,
                     "app" => NotifyChannel::App,
-                    "slack" => NotifyChannel::Slack,
                     _ => {
                         let (provider, function) = value.split_once('.').ok_or_else(|| {
                             RexRapError::syntax(span, "invalid notification provider action")

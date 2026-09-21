@@ -149,8 +149,6 @@ impl NotifyEvent {
 /// where a header `notify` policy delivers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NotifyChannel {
-    Slack,
-    Email,
     App,
     Provider { provider: String, function: String },
 }
@@ -158,8 +156,6 @@ pub enum NotifyChannel {
 impl NotifyChannel {
     pub fn keyword(&self) -> String {
         match self {
-            NotifyChannel::Slack => "slack".into(),
-            NotifyChannel::Email => "email".into(),
             NotifyChannel::App => "app".into(),
             NotifyChannel::Provider { provider, function } => format!("{provider}.{function}"),
         }
@@ -168,9 +164,8 @@ impl NotifyChannel {
     /// the runtime `NotificationChannel` name this lowers to.
     pub fn runtime_name(&self) -> &'static str {
         match self {
-            NotifyChannel::Slack => "slack",
-            NotifyChannel::Email => "email",
-            NotifyChannel::App | NotifyChannel::Provider { .. } => "in_app",
+            NotifyChannel::App => "app",
+            NotifyChannel::Provider { .. } => "provider",
         }
     }
 

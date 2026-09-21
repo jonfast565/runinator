@@ -8,10 +8,10 @@ fn base() -> NewNotificationPolicy {
         name: "oncall".into(),
         event: NotificationEvent::RunFailed,
         severity: NotificationSeverity::Critical,
-        channel: NotificationChannel::Slack,
+        channel: NotificationChannel::Provider,
         target: Some("#oncall".into()),
-        provider: None,
-        function: None,
+        provider: Some("slack".into()),
+        function: Some("send_message".into()),
         interactive: false,
         threshold_seconds: None,
         enabled: true,
@@ -38,7 +38,9 @@ fn an_external_channel_requires_a_target() {
 #[test]
 fn an_in_app_policy_needs_no_target() {
     let mut policy = base();
-    policy.channel = NotificationChannel::InApp;
+    policy.channel = NotificationChannel::App;
+    policy.provider = None;
+    policy.function = None;
     policy.target = None;
     assert!(validate_policy(&policy).is_ok());
 }

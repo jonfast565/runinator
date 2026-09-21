@@ -218,7 +218,7 @@ export function actionParameterSettings(
     if (parameter.name in inputs) {
       settings.push({
         name: parameter.name,
-        type: renderType(parameter.ty),
+        type: renderType(parameter.type),
         value: valueLabel(inputs[parameter.name]),
         source: "configured",
         secret: parameter.secret,
@@ -232,7 +232,7 @@ export function actionParameterSettings(
 
     settings.push({
       name: parameter.name,
-      type: renderType(parameter.ty),
+      type: renderType(parameter.type),
       value: valueLabel(parameter.default_value),
       source: "default",
       secret: parameter.secret,

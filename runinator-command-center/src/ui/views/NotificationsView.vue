@@ -45,7 +45,7 @@
         :empty-description="
           store.notifications.length
             ? `No notifications match “${app.searchQuery}”.`
-            : 'In-app and email notifications will appear here.'
+            : 'App and provider notifications will appear here.'
         "
       >
         <template #cell-title="{ row }"
@@ -130,9 +130,8 @@
           <label>
             <span>Channel</span>
             <select v-model="draft.channel">
-              <option value="in_app">In-app</option>
-              <option value="slack">Slack</option>
-              <option value="email">Email</option>
+              <option value="app">App</option>
+              <option value="provider">Provider action</option>
             </select>
           </label>
           <label>
@@ -147,24 +146,22 @@
             <span>Target</span>
             <input
               v-model="draftTarget"
-              :required="draft.channel !== 'in_app' || Boolean(draft.provider)"
-              :type="draft.channel === 'email' ? 'email' : 'text'"
-              :pattern="targetPattern"
-              :title="targetTitle"
-              :placeholder="draft.channel === 'email' ? 'ops@example.com' : '#oncall'"
+              :required="draft.channel === 'provider'"
+              type="text"
+              placeholder="Provider destination"
             />
           </label>
           <label v-if="needsThreshold">
             <span>After (minutes)</span>
             <input v-model.number="thresholdMinutes" type="number" min="1" required />
           </label>
-          <label>
-            <span>Provider override</span>
-            <input v-model.trim="draftProvider" placeholder="Optional provider id" />
+          <label v-if="draft.channel === 'provider'">
+            <span>Provider</span>
+            <input v-model.trim="draftProvider" required placeholder="Provider id" />
           </label>
-          <label>
+          <label v-if="draft.channel === 'provider'">
             <span>Provider action</span>
-            <input v-model.trim="draftFunction" placeholder="Required with provider" />
+            <input v-model.trim="draftFunction" required placeholder="Function name" />
           </label>
           <label class="!flex-row items-center gap-2 self-end [&>input]:w-auto">
             <input v-model="draft.interactive" type="checkbox" />
@@ -437,13 +434,6 @@ const policyColumns: DataTableColumn<NotificationPolicy>[] = [
 const needsThreshold = computed(
   () => !!draft.value && DURATION_NOTIFICATION_EVENTS.includes(draft.value.event),
 );
-const targetPattern = computed(() =>
-  draft.value?.channel === "slack" ? "#[A-Za-z0-9_-]+" : undefined,
-);
-const targetTitle = computed(() =>
-  draft.value?.channel === "slack" ? "Enter a Slack channel such as #oncall." : undefined,
-);
-
 // the wire field is nullable but the input binds a plain string; bridge the two.
 const draftTarget = computed({
   get: () => draft.value?.target ?? "",
@@ -489,7 +479,7 @@ function startCreate() {
     name: "",
     event: "run_failed",
     severity: "warning",
-    channel: "in_app",
+    channel: "app",
     target: "",
     provider: null,
     function: null,
@@ -543,8 +533,14 @@ async function savePolicy() {
   const payload: NewNotificationPolicy = {
     ...draft.value,
     target: draft.value.target?.trim() ? draft.value.target.trim() : null,
-    provider: draft.value.provider?.trim() ? draft.value.provider.trim() : null,
-    function: draft.value.function?.trim() ? draft.value.function.trim() : null,
+    provider:
+      draft.value.channel === "provider" && draft.value.provider?.trim()
+        ? draft.value.provider.trim()
+        : null,
+    function:
+      draft.value.channel === "provider" && draft.value.function?.trim()
+        ? draft.value.function.trim()
+        : null,
     // a transition event carries no threshold; clear any value left behind by switching the event.
     threshold_seconds: needsThreshold.value ? (draft.value.threshold_seconds ?? 1800) : null,
   };

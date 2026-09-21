@@ -112,38 +112,24 @@ impl TryFrom<&str> for NotificationSeverity {
     }
 }
 
-/// where a fired policy delivers. `InApp` is written straight to the notifications table; the rest
-/// are handed to the normal provider execution path so the engine never speaks a vendor protocol.
+/// where a fired policy delivers. `App` is persisted directly and `Provider` is dispatched through
+/// the normal provider execution path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum NotificationChannel {
     #[default]
-    InApp,
-    Slack,
-    Email,
+    App,
+    Provider,
 }
 
 impl NotificationChannel {
-    pub const ALL: [NotificationChannel; 3] = [
-        NotificationChannel::InApp,
-        NotificationChannel::Slack,
-        NotificationChannel::Email,
-    ];
+    pub const ALL: [NotificationChannel; 2] =
+        [NotificationChannel::App, NotificationChannel::Provider];
 
     pub fn as_str(&self) -> &'static str {
         match self {
-            NotificationChannel::InApp => "in_app",
-            NotificationChannel::Slack => "slack",
-            NotificationChannel::Email => "email",
-        }
-    }
-
-    /// the provider crate that delivers this channel, or `None` when the engine persists it itself.
-    pub fn provider(&self) -> Option<(&'static str, &'static str)> {
-        match self {
-            NotificationChannel::InApp => None,
-            NotificationChannel::Slack => Some(("slack", "send_message")),
-            NotificationChannel::Email => Some(("email", "send")),
+            NotificationChannel::App => "app",
+            NotificationChannel::Provider => "provider",
         }
     }
 }
@@ -153,9 +139,8 @@ impl TryFrom<&str> for NotificationChannel {
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         match value {
-            "in_app" | "inapp" | "ui" => Ok(NotificationChannel::InApp),
-            "slack" => Ok(NotificationChannel::Slack),
-            "email" | "mail" => Ok(NotificationChannel::Email),
+            "app" => Ok(NotificationChannel::App),
+            "provider" => Ok(NotificationChannel::Provider),
             other => Err(format!("unknown notification channel '{other}'")),
         }
     }

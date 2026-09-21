@@ -73,7 +73,7 @@ fn team_enables_auth_and_accepts_sqlite() {
 }
 
 #[test]
-fn standalone_refuses_distributed_and_conflicting_auth_overrides() {
+fn standalone_refuses_distributed_profile() {
     let distributed = Cli::try_parse_from([
         "runinator-standalone",
         "--profile",
@@ -88,22 +88,6 @@ fn standalone_refuses_distributed_and_conflicting_auth_overrides() {
             .unwrap_err()
             .to_string()
             .contains("personal and team")
-    );
-
-    let personal_with_auth = Cli::try_parse_from([
-        "runinator-standalone",
-        "--auth-enabled",
-        "true",
-        "--no-default-pack",
-        "serve",
-    ])
-    .unwrap();
-    assert!(
-        personal_with_auth
-            .resolved_config()
-            .unwrap_err()
-            .to_string()
-            .contains("requires")
     );
 }
 

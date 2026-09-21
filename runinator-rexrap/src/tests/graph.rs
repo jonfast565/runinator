@@ -7,7 +7,7 @@ fn round_trips_expression_wait() {
     // wait can take a literal duration or an expression that yields seconds.
     let src = r#"
         workflow "DynWait" v1 {
-            params { poll: { interval: int } }
+            params { poll: { interval: integer } }
 
             do {
                 let seed = console.run(command: "seed")

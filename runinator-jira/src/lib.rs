@@ -164,7 +164,6 @@ fn post(url: Url, body: Value) -> RequestSpec {
 /// Render an Atlassian Document Format value as readable plain text.
 pub fn render_comment_body(body: Option<&Value>) -> String {
     match body {
-        Some(Value::String(value)) => value.trim().to_string(),
         Some(node @ Value::Object(_)) => {
             let mut output = String::new();
             walk_adf(node, &mut output);

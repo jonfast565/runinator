@@ -328,7 +328,7 @@
                         >Type</span
                       >
                       <code class="mt-0.5 block break-words whitespace-normal">{{
-                        describeType(param.ty)
+                        describeType(param.type)
                       }}</code>
                     </div>
                     <div
@@ -380,7 +380,7 @@
                       >Type</span
                     >
                     <code class="mt-0.5 block break-words whitespace-normal">{{
-                      describeType(result.ty)
+                      describeType(result.type)
                     }}</code>
                   </div>
                 </li>

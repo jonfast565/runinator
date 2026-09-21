@@ -27,7 +27,7 @@ pub enum Command {
         watch: bool,
     },
     Logs {
-        #[arg(long, alias = "process")]
+        #[arg(long)]
         component: Option<String>,
         #[arg(long, default_value_t = 80)]
         lines: usize,

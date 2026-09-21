@@ -45,6 +45,23 @@ fn rejects_invalid_parallel_join_selectors() {
         );
     }
 }
+
+#[test]
+fn rejects_pre_047_surface_syntax() {
+    for source in [
+        r#"workflow "Old Type" v1 { params { enabled: bool } do { console.run(command: "ok") } }"#,
+        r#"workflow "Old Type" v1 { params { count: int } do { console.run(command: "ok") } }"#,
+        r#"workflow "Old Type" v1 { params { value: float } do { console.run(command: "ok") } }"#,
+        r#"workflow "Old Type" v1 { params { payload: json } do { console.run(command: "ok") } }"#,
+        r#"workflow "Old Emit" v1 { do { emit "done" {} } }"#,
+        r##"workflow "Old Notify" v1 { notify on failure -> slack "#ops" do { console.run(command: "ok") } }"##,
+        r#"workflow "Old Notify" v1 { notify on failure -> email "ops@example.com" do { console.run(command: "ok") } }"#,
+        "workflow \"Old String\" v1 { do { console.run(command: \"first\nsecond\") } }",
+    ] {
+        compile_str(source, &CompileOptions::default())
+            .expect_err("pre-0.47 syntax must be rejected");
+    }
+}
 #[test]
 fn parses_kitchen_sink() {
     let src = r#"
@@ -69,7 +86,7 @@ fn parses_kitchen_sink() {
                 )
 
                 if tickets.count > 0 && params.jira.jql contains "P0" {
-                    emit "found" { count: tickets.count }
+                    output { emit "found" { count: tickets.count } }
                 } else if exists github.token {
                     console.run(command: "noop")
                 } else {
@@ -87,7 +104,7 @@ fn parses_kitchen_sink() {
                 match params.payload.kind {
                     "fanout" -> { console.run(command: "a") }
                     when params.shards contains "x" -> console.run(command: "b")
-                    else -> { emit "default" { } }
+                    else -> { output { emit "default" { } } }
                 }
 
                 parallel {

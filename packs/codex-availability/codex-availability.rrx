@@ -62,16 +62,16 @@ workflow "Codex Availability" v1 {
         @id("answer")
         if std.strings.lower(std.strings.trim(codex_probe.response.result)) == "yes" {
             @id("available")
-            emit ("yes")
+            output { emit ("yes") }
         } else {
             @id("reported_no")
-            emit ("no") routes { on next { continue fail } }
+            output { emit ("no") } routes { on next { continue fail } }
         }
     }
 
     join unavailable {
         @id("unavailable_no")
-        emit ("no") routes { on next { continue fail } }
+        output { emit ("no") } routes { on next { continue fail } }
     }
 }
 

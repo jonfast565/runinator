@@ -76,18 +76,7 @@ fn type_refs_resolved(ty: &TypeExpr, named: &NamedTypes) -> bool {
 fn is_primitive_type_name(name: &str) -> bool {
     matches!(
         name,
-        "string"
-            | "integer"
-            | "int"
-            | "number"
-            | "float"
-            | "boolean"
-            | "bool"
-            | "duration"
-            | "file"
-            | "null"
-            | "any"
-            | "json"
+        "string" | "integer" | "number" | "boolean" | "duration" | "file" | "null" | "any"
     )
 }
 
@@ -100,7 +89,7 @@ pub fn lower_type_with(
     named: &NamedTypes,
 ) -> Result<RuninatorType, RexRapError> {
     match type_expr {
-        TypeExpr::Named(name) => Ok(named_type(name, named)),
+        TypeExpr::Named(name) => named_type(name, named),
         // Task handles are an authoring-time async type. Workflow wire input/output types cannot
         // carry a live handle, so a concrete task annotation contributes its eventual value type;
         // an elided handle is intentionally `any` until binding inference resolves it.
@@ -157,18 +146,20 @@ pub fn lower_type_with(
     }
 }
 
-fn named_type(name: &str, named: &NamedTypes) -> RuninatorType {
-    match name {
+fn named_type(name: &str, named: &NamedTypes) -> Result<RuninatorType, RexRapError> {
+    let ty = match name {
         "string" => RuninatorType::String,
-        "integer" | "int" => RuninatorType::Integer,
-        "number" | "float" => RuninatorType::Number,
+        "integer" => RuninatorType::Integer,
+        "number" => RuninatorType::Number,
         "duration" => RuninatorType::Duration,
         "file" => RuninatorType::File,
-        "boolean" | "bool" => RuninatorType::Boolean,
+        "boolean" => RuninatorType::Boolean,
         "null" => RuninatorType::Null,
-        "any" | "json" => RuninatorType::Any,
-        // a declared `type <Name>` resolves to its definition; unknown names degrade to Any
-        // rather than failing the whole compile.
-        other => named.get(other).cloned().unwrap_or(RuninatorType::Any),
-    }
+        "any" => RuninatorType::Any,
+        other => named
+            .get(other)
+            .cloned()
+            .ok_or_else(|| RexRapError::lower(format!("unknown type '{other}'")))?,
+    };
+    Ok(ty)
 }

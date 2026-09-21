@@ -19,7 +19,7 @@ const actionMetadata: WorkflowNodeKindMetadata = {
     {
       name: "provider",
       label: "Provider",
-      ty: { type: "string" },
+      type: { type: "string" },
       required: true,
       secret: false,
       location: { base: "action", path: ["provider"] },

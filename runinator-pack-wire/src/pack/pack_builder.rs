@@ -28,11 +28,6 @@ impl<'a> PackBuilder<'a> {
         self
     }
 
-    /// Compatibility builder spelling used by callers compiled against the legacy wire name.
-    pub fn secrets(self, settings: Option<&'a SettingsBundle>) -> Self {
-        self.settings(settings)
-    }
-
     pub fn pipelines(mut self, pipelines: Option<&'a PipelineBundle>) -> Self {
         self.pipelines = pipelines;
         self

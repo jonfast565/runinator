@@ -15,10 +15,6 @@ const fn default_settings_bundle_version() -> u32 {
     1
 }
 
-/// Compatibility names retained for downstream callers during the settings-wire transition.
-pub type SecretBundle = SettingsBundle;
-pub type SecretBundleEntry = SettingBundleEntry;
-
 mod bundle;
 pub use bundle::Bundle;
 

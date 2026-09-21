@@ -1,5 +1,5 @@
 //! covers the per-stream checkpoint: independent marks, quiet streams holding their position,
-//! the legacy flat form, and seeding a stream an adapter has never marked.
+//! and seeding a stream an adapter has never marked.
 
 use super::*;
 use serde_json::json;
@@ -61,26 +61,6 @@ fn a_quiet_stream_keeps_its_position_across_a_poll() {
             .into_checkpoint()
             .pointer("/streams/7:check_run")
             .and_then(Value::as_str),
-        Some("2026-08-27T08:00:00+00:00")
-    );
-}
-
-#[test]
-fn a_legacy_flat_checkpoint_stands_in_for_every_stream() {
-    // adapters already in flight carry the old single-mark shape; it must keep its position
-    // rather than reading as a cold start, and it must not look like an unmarked stream either.
-    let mut checkpoints = StreamCheckpoints::open(&request(
-        json!({ "updated_at": "2026-08-27T08:00:00+00:00" }),
-        false,
-    ));
-    let scope = checkpoints.declare("7", &["pull_request", "check_run"], NOW);
-    assert!(!scope.is_seeded("pull_request"));
-    assert_eq!(
-        checkpoints.mark(&scope, "pull_request").as_deref(),
-        Some("2026-08-27T08:00:00+00:00")
-    );
-    assert_eq!(
-        checkpoints.mark(&scope, "check_run").as_deref(),
         Some("2026-08-27T08:00:00+00:00")
     );
 }

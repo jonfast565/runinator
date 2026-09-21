@@ -564,7 +564,7 @@ fn completes_node_labels_bare() {
 
             do {
                 let tickets = jira.search(base_url: "https://jira", token: "t", jql: "x")
-                emit "tickets" { total: <> }
+                output { emit "tickets" { total: <> } }
             }
         }
     "#,
@@ -772,7 +772,7 @@ fn completes_provider_result_outputs() {
 
             do {
                 let tickets = jira.search(base_url: "https://jira", token: "t", jql: "x")
-                emit "tickets" { issues: tickets.<> }
+                output { emit "tickets" { issues: tickets.<> } }
             }
         }
     "#,
@@ -790,7 +790,7 @@ fn explicit_binding_type_overrides_provider_results() {
 
             do {
                 let tickets: { custom: string } = jira.search(base_url: "https://jira", token: "t", jql: "x")
-                emit "tickets" { value: tickets.<> }
+                output { emit "tickets" { value: tickets.<> } }
             }
         }
     "#,
@@ -809,7 +809,7 @@ fn completes_loop_variable_fields_from_array_source() {
             do {
                 let tickets = jira.search(base_url: "https://jira", token: "t", jql: "x")
                 for item in tickets.issues limit 10 {
-                    emit "ticket" { key: item.<> }
+                    output { emit "ticket" { key: item.<> } }
                 }
             }
         }
@@ -829,7 +829,7 @@ fn completes_prev_output_fields_after_action() {
 
             do {
                 let tickets = jira.search(base_url: "https://jira", token: "t", jql: "x")
-                emit "prev" { total: prev.<> }
+                output { emit "prev" { total: prev.<> } }
             }
         }
     "#,
@@ -847,7 +847,7 @@ fn prev_has_no_fields_at_first_node() {
         workflow "Complete" v1 {
 
             do {
-                emit "prev" { total: prev.<> }
+                output { emit "prev" { total: prev.<> } }
             }
         }
     "#,
@@ -867,9 +867,9 @@ fn prev_has_no_fields_after_control_flow() {
             do {
                 let tickets = jira.search(base_url: "https://jira", token: "t", jql: "x")
                 for item in tickets.issues limit 10 {
-                    emit "ticket" { key: item.key }
+                    output { emit "ticket" { key: item.key } }
                 }
-                emit "prev" { total: prev.<> }
+                output { emit "prev" { total: prev.<> } }
             }
         }
     "#,
@@ -890,7 +890,7 @@ fn completes_loop_variable_fields_from_prev_array() {
             do {
                 let tickets = jira.search(base_url: "https://jira", token: "t", jql: "x")
                 for item in prev.issues limit 10 {
-                    emit "ticket" { key: item.<> }
+                    output { emit "ticket" { key: item.<> } }
                 }
             }
         }
@@ -923,7 +923,7 @@ fn suppresses_completion_inside_plain_string() {
         workflow "Complete" v1 {
 
             do {
-                emit "jira.<>"
+                output { emit "jira.<>" }
             }
         }
     "#,
@@ -943,7 +943,7 @@ fn completes_map_result_element_fields() {
             do {
                 let tickets = jira.search(base_url: "https://jira", token: "t", jql: "x")
                 for row in std.collections.map(tickets.issues, i => { title: i.key }) limit 10 {
-                    emit "row" { t: row.<> }
+                    output { emit "row" { t: row.<> } }
                 }
             }
         }
@@ -960,7 +960,7 @@ fn completes_run_context_fields() {
         workflow "Complete" v1 {
 
             do {
-                emit "run" { id: run.<> }
+                output { emit "run" { id: run.<> } }
             }
         }
     "#,
@@ -1015,7 +1015,7 @@ fn completes_secret_scopes() {
         workflow "Complete" v1 {
 
             do {
-                emit "out" { token: secret.<> }
+                output { emit "out" { token: secret.<> } }
             }
         }
     "#,
@@ -1036,7 +1036,7 @@ fn completes_secret_names_within_scope() {
         workflow "Complete" v1 {
 
             do {
-                emit "out" { token: secret.github.<> }
+                output { emit "out" { token: secret.github.<> } }
             }
         }
     "#,
@@ -1057,7 +1057,7 @@ fn completes_config_scopes_separately_from_secrets() {
         workflow "Complete" v1 {
 
             do {
-                emit "out" { url: config.github.<> }
+                output { emit "out" { url: config.github.<> } }
             }
         }
     "#,

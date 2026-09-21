@@ -12,6 +12,8 @@ use runinator_store::{
 use runinator_broker_core::UiEventPublisher;
 
 fn policy(channel: NotificationChannel, target: Option<&str>) -> NotificationPolicy {
+    let provider = (channel == NotificationChannel::Provider).then(|| "teams".into());
+    let function = (channel == NotificationChannel::Provider).then(|| "send_message".into());
     NotificationPolicy {
         id: Uuid::nil(),
         org_id: None,
@@ -21,8 +23,8 @@ fn policy(channel: NotificationChannel, target: Option<&str>) -> NotificationPol
         severity: NotificationSeverity::Critical,
         channel,
         target: target.map(|t| t.to_string()),
-        provider: None,
-        function: None,
+        provider,
+        function,
         interactive: false,
         threshold_seconds: None,
         enabled: true,
@@ -45,69 +47,45 @@ fn context() -> EmissionContext {
 }
 
 #[test]
-fn slack_delivery_renders_channel_and_text() {
+fn provider_delivery_renders_standard_envelope() {
     let configuration = delivery_configuration(
-        &policy(NotificationChannel::Slack, Some("#oncall")),
-        "#oncall",
+        &policy(NotificationChannel::Provider, Some("operations")),
+        "operations",
         &context(),
         None,
     );
     assert_eq!(
-        configuration.get("channel").and_then(|v| v.as_str()),
-        Some("#oncall")
-    );
-    let text = configuration
-        .get("text")
-        .and_then(|v| v.as_str())
-        .unwrap_or_default();
-    assert!(text.contains("nightly failed"), "title in text: {text}");
-    assert!(text.contains("it broke"), "body in text: {text}");
-    // the credential stays a late-resolved reference; the engine never reads the secret itself.
-    assert_eq!(
-        configuration.get("token").and_then(|v| v.as_str()),
-        Some("secret://slack/bot_token")
-    );
-}
-
-#[test]
-fn email_delivery_renders_recipient_and_subject() {
-    let configuration = delivery_configuration(
-        &policy(NotificationChannel::Email, Some("ops@example.com")),
-        "ops@example.com",
-        &context(),
-        None,
+        configuration.get("target").and_then(|v| v.as_str()),
+        Some("operations")
     );
     assert_eq!(
-        configuration.get("to").and_then(|v| v.as_str()),
-        Some("ops@example.com")
-    );
-    assert_eq!(
-        configuration.get("subject").and_then(|v| v.as_str()),
+        configuration.get("title").and_then(|v| v.as_str()),
         Some("nightly failed")
+    );
+    assert_eq!(
+        configuration.get("body").and_then(|v| v.as_str()),
+        Some("it broke")
     );
 }
 
 #[test]
 fn policy_configuration_overrides_generated_fields() {
-    let mut custom = policy(NotificationChannel::Slack, Some("#oncall"));
-    custom.configuration = runinator_models::json!({ "token": "secret://slack/alt" });
-    let configuration = delivery_configuration(&custom, "#oncall", &context(), None);
+    let mut custom = policy(NotificationChannel::Provider, Some("operations"));
+    custom.configuration = runinator_models::json!({ "body": "custom" });
+    let configuration = delivery_configuration(&custom, "operations", &context(), None);
     assert_eq!(
-        configuration.get("token").and_then(|v| v.as_str()),
-        Some("secret://slack/alt")
+        configuration.get("body").and_then(|v| v.as_str()),
+        Some("custom")
     );
-    // overriding one field must not drop the generated ones.
     assert_eq!(
-        configuration.get("channel").and_then(|v| v.as_str()),
-        Some("#oncall")
+        configuration.get("target").and_then(|v| v.as_str()),
+        Some("operations")
     );
 }
 
 #[test]
 fn explicit_provider_receives_the_standard_notification_envelope() {
-    let mut custom = policy(NotificationChannel::InApp, Some("operations"));
-    custom.provider = Some("teams".into());
-    custom.function = Some("send_message".into());
+    let custom = policy(NotificationChannel::Provider, Some("operations"));
     let configuration = delivery_configuration(&custom, "operations", &context(), None);
     assert_eq!(
         configuration.get("target").and_then(|value| value.as_str()),
@@ -127,14 +105,14 @@ fn explicit_provider_receives_the_standard_notification_envelope() {
 
 #[test]
 fn a_global_policy_covers_every_workflow() {
-    let global = policy(NotificationChannel::InApp, None);
+    let global = policy(NotificationChannel::App, None);
     assert!(policy_covers(&global, Uuid::now_v7()));
 }
 
 #[test]
 fn a_scoped_policy_covers_only_its_workflow() {
     let workflow_id = Uuid::now_v7();
-    let mut scoped = policy(NotificationChannel::InApp, None);
+    let mut scoped = policy(NotificationChannel::App, None);
     scoped.workflow_id = Some(workflow_id);
     assert!(policy_covers(&scoped, workflow_id));
     assert!(!policy_covers(&scoped, Uuid::now_v7()));
@@ -161,19 +139,6 @@ fn durations_render_at_the_right_granularity() {
     assert_eq!(humanize_seconds(90000), "1d1h");
     // a clock skew that makes an age negative must not render as a nonsense duration.
     assert_eq!(humanize_seconds(-5), "0s");
-}
-
-#[test]
-fn an_unroutable_channel_has_no_provider() {
-    assert!(NotificationChannel::InApp.provider().is_none());
-    assert_eq!(
-        NotificationChannel::Slack.provider(),
-        Some(("slack", "send_message"))
-    );
-    assert_eq!(
-        NotificationChannel::Email.provider(),
-        Some(("email", "send"))
-    );
 }
 
 #[test]
@@ -237,7 +202,7 @@ async fn repeated_secret_expiry_scans_emit_one_notification() {
         name: "expiring secrets".into(),
         event: NotificationEvent::SecretExpiring,
         severity: NotificationSeverity::Warning,
-        channel: NotificationChannel::InApp,
+        channel: NotificationChannel::App,
         target: None,
         provider: None,
         function: None,

@@ -69,10 +69,10 @@ workflow "Claude Availability" v1 {
         @id("answer")
         if std.strings.lower(std.strings.trim(claude_probe.response.text)) == "yes" {
             @id("available")
-            emit ("yes")
+            output { emit ("yes") }
         } else {
             @id("reported_no")
-            emit ("no")
+            output { emit ("no") }
                 routes {
                     on next {
                         continue fail
@@ -83,7 +83,7 @@ workflow "Claude Availability" v1 {
 
     join unavailable {
         @id("unavailable_no")
-        emit ("no")
+        output { emit ("no") }
             routes {
                 on next {
                     continue fail

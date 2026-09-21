@@ -11,7 +11,7 @@ const cronMetadata: WorkflowTriggerKindMetadata = {
     {
       name: "cron",
       label: "Schedule",
-      ty: { type: "string" },
+      type: { type: "string" },
       required: true,
       secret: false,
       widget: "cron",

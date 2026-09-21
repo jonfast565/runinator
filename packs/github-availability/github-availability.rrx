@@ -32,12 +32,12 @@ workflow "GitHub Availability" v1 {
             }
 
         @id("available")
-        emit ("yes")
+        output { emit ("yes") }
     }
 
     join unavailable {
         @id("unavailable_no")
-        emit ("no")
+        output { emit ("no") }
             routes {
                 on next {
                     continue fail

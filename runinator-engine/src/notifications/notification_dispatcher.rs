@@ -126,7 +126,7 @@ impl<T: RuntimeStore + NotificationStore + RunStore + WorkflowVmStore>
             warn!(notification = %created.id, %error, "failed to create notification interaction");
         }
 
-        if policy.channel == NotificationChannel::InApp && policy.provider.is_none() {
+        if policy.channel == NotificationChannel::App {
             return;
         }
         if let Err(err) = self.enqueue_delivery(policy, &created.id, context).await {
@@ -149,11 +149,7 @@ impl<T: RuntimeStore + NotificationStore + RunStore + WorkflowVmStore>
         notification_id: &Uuid,
         context: &EmissionContext,
     ) -> Result<(), SendableError> {
-        let provider_action = policy
-            .provider
-            .as_deref()
-            .zip(policy.function.as_deref())
-            .or_else(|| policy.channel.provider());
+        let provider_action = policy.provider.as_deref().zip(policy.function.as_deref());
         let Some((provider, function)) = provider_action else {
             return Err(crate::errors::NOTIFY_UNROUTABLE_CHANNEL.error(policy.channel.as_str()));
         };

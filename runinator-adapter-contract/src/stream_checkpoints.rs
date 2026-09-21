@@ -19,9 +19,6 @@ pub struct StreamCheckpoints {
     /// the marks the poll arrived with; reads come from here so a stream seeded in this pass reads
     /// as unbounded rather than as bounded by the instant it was seeded at.
     previous: BTreeMap<String, String>,
-    /// the flat `{"updated_at": ...}` form predating per-stream marks. it stands in for every
-    /// stream, so an adapter written before this scheme keeps its position instead of starting cold.
-    legacy: Option<String>,
     /// the marks the poll will return. it starts from `previous` because a stream that reports
     /// nothing new must hold its position; rebuilding from only the streams that produced events
     /// would reset the quiet ones to a cold start on the very next poll.
@@ -46,11 +43,6 @@ impl StreamCheckpoints {
             .unwrap_or_default();
         Self {
             initialize: request.initialize,
-            legacy: request
-                .checkpoint
-                .get("updated_at")
-                .and_then(Value::as_str)
-                .map(str::to_owned),
             marks: previous.clone(),
             previous,
         }
@@ -62,7 +54,7 @@ impl StreamCheckpoints {
         let mut scope = StreamScope::new(prefix);
         for stream in streams {
             let key = format!("{prefix}:{stream}");
-            if !self.initialize && (self.previous.contains_key(&key) || self.legacy.is_some()) {
+            if !self.initialize && self.previous.contains_key(&key) {
                 continue;
             }
             self.marks.insert(key, now.to_owned());
@@ -76,10 +68,7 @@ impl StreamCheckpoints {
         if scope.is_seeded(stream) {
             return None;
         }
-        self.previous
-            .get(&scope.key(stream))
-            .cloned()
-            .or_else(|| self.legacy.clone())
+        self.previous.get(&scope.key(stream)).cloned()
     }
 
     /// Advance a stream's mark for an event that was actually emitted. Advancing before the caller

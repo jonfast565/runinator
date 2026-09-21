@@ -315,30 +315,16 @@ fn delivery_configuration(
     context: &EmissionContext,
     interaction: Option<&runinator_models::notifications::NotificationInteraction>,
 ) -> runinator_models::workflows::WorkflowObject {
-    let mut configuration = if policy.provider.is_some() {
-        runinator_models::json!({
+    let mut configuration = match policy.channel {
+        NotificationChannel::Provider => runinator_models::json!({
             "target": target,
             "title": context.title,
             "body": context.body,
             "severity": policy.severity.as_str(),
             "workflow_run_id": context.workflow_run_id,
             "interaction": interaction,
-        })
-    } else {
-        match policy.channel {
-            NotificationChannel::Slack => runinator_models::json!({
-                // resolved late by the worker from the settings store.
-                "token": "secret://slack/bot_token",
-                "channel": target,
-                "text": format!("*{}*\n{}", context.title, context.body),
-            }),
-            NotificationChannel::Email => runinator_models::json!({
-                "to": target,
-                "subject": context.title,
-                "body": context.body,
-            }),
-            NotificationChannel::InApp => runinator_models::json!({ "target": target }),
-        }
+        }),
+        NotificationChannel::App => runinator_models::json!({ "target": target }),
     };
     if let (Some(base), Some(overrides)) = (
         configuration.as_object_mut(),

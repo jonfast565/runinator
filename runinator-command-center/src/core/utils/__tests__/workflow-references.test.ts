@@ -38,7 +38,7 @@ const providers: ProviderMetadata[] = [
         results: [
           {
             name: "issues",
-            ty: {
+            type: {
               type: "array",
               items: {
                 type: "struct",
@@ -57,7 +57,7 @@ const providers: ProviderMetadata[] = [
               },
             },
           },
-          { name: "total", ty: { type: "integer" } },
+          { name: "total", type: { type: "integer" } },
         ],
       },
     ],

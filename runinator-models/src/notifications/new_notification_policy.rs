@@ -44,6 +44,18 @@ impl Validate for NewNotificationPolicy {
                 "provider and function must be supplied together",
             ));
         }
+        if self.channel == NotificationChannel::Provider && self.provider.is_none() {
+            return Err(ValidationError::new(
+                "provider",
+                "provider delivery requires provider and function",
+            ));
+        }
+        if self.channel == NotificationChannel::App && self.provider.is_some() {
+            return Err(ValidationError::new(
+                "provider",
+                "app delivery does not accept provider or function",
+            ));
+        }
         if let Some(provider) = &self.provider {
             required_text("provider", provider, SHORT_TEXT_MAX)?;
         }

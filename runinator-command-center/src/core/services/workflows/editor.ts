@@ -1189,7 +1189,7 @@ export function createWorkflowEditorService(
 
       const typeError = validateJsonValueType(
         value,
-        parameter.ty,
+        parameter.type,
         parameter.label ?? parameter.name,
       );
 

@@ -36,7 +36,7 @@ const nodeKinds: WorkflowNodeKindMetadata[] = [
     fields: [
       {
         name: "seconds",
-        ty: { type: "duration" },
+        type: { type: "duration" },
         required: false,
         secret: false,
         location: { base: "wait", path: ["seconds"] },
@@ -63,7 +63,7 @@ const triggerKinds: WorkflowTriggerKindMetadata[] = [
     fields: [
       {
         name: "cron",
-        ty: { type: "string" },
+        type: { type: "string" },
         required: true,
         secret: false,
         widget: "cron",

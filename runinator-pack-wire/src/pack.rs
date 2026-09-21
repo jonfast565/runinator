@@ -15,8 +15,6 @@ use zip::write::SimpleFileOptions;
 pub const WORKFLOWS_ENTRY: &str = "workflows.json";
 /// zip entry holding the compiled versioned `SettingsBundle` json (optional).
 pub const SETTINGS_ENTRY: &str = "settings.json";
-/// Legacy settings entry accepted for one compatibility release.
-pub const SECRETS_ENTRY: &str = "secrets.json";
 /// zip entry holding the compiled `PipelineBundle` json (optional).
 pub const PIPELINES_ENTRY: &str = "pipelines.json";
 /// zip entry holding the packaged-function publish requests (optional).
@@ -66,14 +64,6 @@ pub fn read_pack_zip(bytes: &[u8]) -> Result<PackContents, PackError> {
         serde_json::from_slice(&bytes)?
     };
     let settings = read_optional_entry(&mut archive, SETTINGS_ENTRY, &mut budget)?;
-    let legacy_settings = read_optional_entry(&mut archive, SECRETS_ENTRY, &mut budget)?;
-    if settings.is_some() && legacy_settings.is_some() {
-        return Err(format!(
-            "pack zip cannot contain both '{SETTINGS_ENTRY}' and legacy '{SECRETS_ENTRY}'"
-        )
-        .into());
-    }
-    let settings = settings.or(legacy_settings);
     let pipelines = read_optional_entry(&mut archive, PIPELINES_ENTRY, &mut budget)?;
     let functions =
         read_optional_entry(&mut archive, FUNCTIONS_ENTRY, &mut budget)?.unwrap_or_default();
@@ -130,6 +120,18 @@ fn validate_archive_layout(archive: &mut zip::ZipArchive<Cursor<&[u8]>>) -> Resu
     for index in 0..archive.len() {
         let entry = archive.by_index(index)?;
         let name = entry.name().to_string();
+        let known = matches!(
+            name.as_str(),
+            WORKFLOWS_ENTRY | SETTINGS_ENTRY | PIPELINES_ENTRY | FUNCTIONS_ENTRY
+        ) || name
+            .strip_prefix(FUNCTION_ARTIFACT_PREFIX)
+            .and_then(|value| value.strip_suffix(".zip"))
+            .is_some_and(|digest| {
+                digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit())
+            });
+        if !known {
+            return Err(format!("pack zip contains unsupported entry '{name}'").into());
+        }
         if entry.size() > MAX_PACK_ENTRY_BYTES {
             return Err(format!(
                 "pack entry '{name}' expands to {} bytes, per-entry limit is {MAX_PACK_ENTRY_BYTES}",

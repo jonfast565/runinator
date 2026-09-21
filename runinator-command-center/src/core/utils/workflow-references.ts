@@ -96,7 +96,7 @@ export function nodeOutputReferences(
           nodeId,
           [nodeId, result.name],
           [nodeId, result.name],
-          result.ty,
+          result.type,
           references,
         );
       }

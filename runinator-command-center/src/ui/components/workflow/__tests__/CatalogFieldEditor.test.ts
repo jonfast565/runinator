@@ -20,7 +20,7 @@ describe("CatalogFieldEditor", () => {
       description: null,
       required: false,
       secret: false,
-      ty: { type: "any" },
+      type: { type: "any" },
       widget: "rexrap_program",
       location: { base: "parameters", path: ["source"] },
     };

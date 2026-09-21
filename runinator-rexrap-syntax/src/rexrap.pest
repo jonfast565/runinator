@@ -275,7 +275,7 @@ concurrency_policy = { "cancel_previous" | "skip" | "queue" | "allow" }
 // ride in the compiled definition and are materialized as pack-managed rows on import, like triggers.
 notify_decl = { "notify" ~ "on" ~ notify_event ~ "->" ~ notify_channel ~ expr ~ notify_option* }
 notify_event = { "failure" | "retry_exhausted" | "sla" | "parked" }
-notify_channel = @{ (ident ~ "." ~ ident) | "slack" | "email" | "app" }
+notify_channel = @{ (ident ~ "." ~ ident) | "app" }
 notify_option = { notify_after | notify_severity | notify_with | notify_interactive | notify_disabled }
 notify_after = { "after" ~ duration }
 notify_severity = { "severity" ~ notify_level }
@@ -372,7 +372,6 @@ stmt_body = {
   | wait_cond_stmt
   | wait_stmt
   | output_stmt
-  | emit_stmt
   | yield_stmt
   | input_stmt
   | approval_stmt
@@ -462,7 +461,6 @@ wait_initial = { "initial" ~ string }
 // the leading string is the event type; the trailing expression is the payload. an object
 // payload keeps its brace form (`emit "x" { a: 1 }`); other payloads are any expression, and
 // the decompiler parenthesizes an event-less scalar so it is not mistaken for the event type.
-// shorthand for an output node with no artifact items; kept for backward compat.
 emit_stmt = { "emit" ~ string? ~ expr? }
 
 // block form merging event emission and artifact declarations into one output node.
@@ -792,8 +790,7 @@ null_lit = { "null" }
 ident = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
 
 // string literals. compound-atomic keeps literal bytes intact while interpolation re-enables
-// whitespace for the embedded expression. the ordinary quoted form continues to accept raw
-// newlines for compatibility; triple delimiters make that spelling readable and canonical.
+// whitespace for the embedded expression. multiline content uses triple delimiters.
 string                     = ${ verbatim_multiline | verbatim | multiline | quoted }
 quoted                     = { "\"" ~ str_part* ~ "\"" }
 multiline                  = { "\"\"\"" ~ multiline_str_part* ~ "\"\"\"" }
@@ -803,7 +800,7 @@ str_part                   = { interpolation | escape | str_text }
 multiline_str_part         = { interpolation | escape | multiline_str_text }
 interpolation              = !{ "${" ~ expr ~ "}" }
 escape                     = @{ "\\" ~ ANY }
-str_text                   = @{ (!("\"" | "\\" | "${") ~ ANY)+ }
+str_text                   = @{ (!("\"" | "\\" | "${" | "\n" | "\r") ~ ANY)+ }
 multiline_str_text         = @{ (!("\"\"\"" | "\\" | "${") ~ ANY)+ }
 verbatim_part              = { verbatim_quote | verbatim_text }
 verbatim_quote             = @{ "\"\"" }

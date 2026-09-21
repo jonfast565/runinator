@@ -1,5 +1,5 @@
 use super::*;
-use runinator_models::bundles::{SecretBundle, SecretBundleEntry};
+use runinator_models::bundles::{SettingBundleEntry, SettingsBundle};
 use runinator_models::pipelines::{
     PipelineLinkSelector, PipelineLinkSpec, PipelineMemberSpec, PipelineSpec,
 };
@@ -27,8 +27,8 @@ fn pack_zip_round_trips() {
         }],
         triggers: Vec::new(),
     };
-    let secrets = SecretBundle {
-        settings: vec![SecretBundleEntry {
+    let settings = SettingsBundle {
+        settings: vec![SettingBundleEntry {
             scope: "jira".into(),
             name: "token".into(),
             value: Value::from("abc"),
@@ -66,15 +66,14 @@ fn pack_zip_round_trips() {
         }],
     };
 
-    let zipped = build_pack_zip(&workflows, Some(&secrets), Some(&pipelines)).expect("zip");
+    let zipped = build_pack_zip(&workflows, Some(&settings), Some(&pipelines)).expect("zip");
     let mut archive = zip::ZipArchive::new(Cursor::new(&zipped)).expect("open zip");
     assert!(archive.by_name(SETTINGS_ENTRY).is_ok());
-    assert!(archive.by_name(SECRETS_ENTRY).is_err());
     let contents = read_pack_zip(&zipped).expect("unzip");
     assert_eq!(contents.workflows.workflows.len(), 1);
     assert_eq!(contents.workflows.workflows[0].name, "demo");
-    let read_secrets = contents.settings.expect("settings present");
-    assert_eq!(read_secrets.settings, secrets.settings);
+    let read_settings = contents.settings.expect("settings present");
+    assert_eq!(read_settings.settings, settings.settings);
     assert_eq!(contents.pipelines.expect("pipelines present"), pipelines);
 
     // secrets and pipelines are optional.
@@ -245,51 +244,21 @@ fn rejects_an_oversized_uncompressed_entry() {
 }
 
 #[test]
-fn reads_legacy_secrets_json_as_version_one_settings() {
+fn rejects_unsupported_pack_entries() {
     let workflows = WorkflowBundle::default();
-    let legacy = serde_json::json!({
-        "secrets": [{
-            "scope": "github",
-            "name": "token",
-            "value": "legacy",
-            "kind": "secret"
-        }]
-    });
     let zipped = raw_zip(vec![
         (
             WORKFLOWS_ENTRY.into(),
             serde_json::to_vec(&workflows).unwrap(),
         ),
-        (SECRETS_ENTRY.into(), serde_json::to_vec(&legacy).unwrap()),
+        ("secrets.json".into(), b"{}".to_vec()),
     ]);
-
-    let settings = read_pack_zip(&zipped)
-        .expect("legacy pack")
-        .settings
-        .expect("legacy settings");
-    assert_eq!(settings.version, 1);
-    assert_eq!(settings.settings.len(), 1);
-    assert!(settings.execution_profiles.is_empty());
-}
-
-#[test]
-fn rejects_both_settings_entry_names() {
-    let workflows = WorkflowBundle::default();
-    let settings = SecretBundle::default();
-    let zipped = raw_zip(vec![
-        (
-            WORKFLOWS_ENTRY.into(),
-            serde_json::to_vec(&workflows).unwrap(),
-        ),
-        (
-            SETTINGS_ENTRY.into(),
-            serde_json::to_vec(&settings).unwrap(),
-        ),
-        (SECRETS_ENTRY.into(), serde_json::to_vec(&settings).unwrap()),
-    ]);
-
     let error = read_pack_zip(&zipped)
         .err()
-        .expect("ambiguous pack must fail");
-    assert!(error.to_string().contains("cannot contain both"));
+        .expect("unsupported entry must fail");
+    assert!(
+        error
+            .to_string()
+            .contains("unsupported entry 'secrets.json'")
+    );
 }

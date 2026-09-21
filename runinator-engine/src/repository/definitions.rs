@@ -1237,7 +1237,7 @@ async fn materialize_workflow_notifications<T: NotificationStore>(
             .get("channel")
             .and_then(Value::as_str)
             .and_then(|channel| NotificationChannel::try_from(channel).ok())
-            .unwrap_or(NotificationChannel::InApp);
+            .unwrap_or(NotificationChannel::App);
         let severity = spec
             .get("severity")
             .and_then(Value::as_str)

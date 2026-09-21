@@ -54,20 +54,20 @@ describe("actionParameterSettings", () => {
   const parameters = [
     {
       name: "url",
-      ty: { type: "string" as const },
+      type: { type: "string" as const },
       required: true,
       secret: false,
     },
     {
       name: "method",
-      ty: { type: "string" as const },
+      type: { type: "string" as const },
       required: false,
       default_value: "POST",
       secret: false,
     },
     {
       name: "comment",
-      ty: { type: "string" as const },
+      type: { type: "string" as const },
       required: false,
       secret: false,
       description: "Documentation that does not belong in the settings view.",

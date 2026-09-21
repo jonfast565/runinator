@@ -213,8 +213,7 @@ fn sanitize_filename(name: &str) -> String {
     }
 }
 
-// renders a comment body into plain text. handles both the modern atlassian
-// document format (a node tree) and the legacy plain-string body.
+// renders an atlassian document format comment body into plain text.
 pub(crate) fn render_comment_body(body: Option<&Value>) -> String {
     runinator_jira::render_comment_body(body)
 }

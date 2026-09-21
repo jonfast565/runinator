@@ -90,7 +90,7 @@ describe("TypedParameterEditor", () => {
               description: null,
               required: true,
               secret: false,
-              ty: { type: "string" },
+              type: { type: "string" },
             } satisfies ActionParameterMetadata,
           ],
         }),
@@ -157,7 +157,7 @@ describe("TypedParameterEditor", () => {
               description: null,
               required: false,
               secret: false,
-              ty: { type: "any" },
+              type: { type: "any" },
             } satisfies ActionParameterMetadata,
           ],
         }),
@@ -179,7 +179,7 @@ function stringParameter(name: string, label: string): ActionParameterMetadata {
     description: null,
     required: true,
     secret: false,
-    ty: { type: "string" },
+    type: { type: "string" },
   };
 }
 
@@ -194,7 +194,7 @@ function enumParameter(
     description: null,
     required: true,
     secret: false,
-    ty: { type: "enum", values },
+    type: { type: "enum", values },
   };
 }
 
@@ -205,7 +205,7 @@ function nestedWorkflowInputParameter(): ActionParameterMetadata {
     description: null,
     required: true,
     secret: false,
-    ty: {
+    type: {
       type: "struct",
       fields: {
         target: { required: true, ty: { type: "string" } },

@@ -19,7 +19,7 @@ routes {
         continue fail
     }
 }
-if params.enabled==true&&exists first.output{emit "ready"{value:first.output}}else{wait 5s}
+if params.enabled==true&&exists first.output{output{emit "ready"{value:first.output}}}else{wait 5s}
 match first.status{"ok"->console.run(command:"ok") when params.retry > 0 -> {console.run(command:"retry")} else -> fail "bad"}
 parallel{branch{console.run(command:"a")}branch{console.run(command:"b")}}join any
 try{console.run(command:"risky")}catch{console.run(command:"recover")}finally{console.run(command:"done")}
@@ -73,8 +73,10 @@ jira.transition(base_url:params.jira.base_url,email:params.jira.email,key:first.
         }
 
         if params.enabled == true && exists first.output {
-            emit "ready" {
-                value: first.output
+            output {
+                emit "ready" {
+                    value: first.output
+                }
             }
         } else {
             wait 5s
@@ -198,7 +200,7 @@ fn formats_toggle_and_split_idempotently() {
 fn format_parenthesizes_eventless_scalar_output() {
     // an event-less scalar payload must keep its parens through formatting, otherwise it would
     // be re-parsed as the event type and silently lose the payload.
-    let src = r#"workflow "E" { do { emit ("ready") } }"#;
+    let src = r#"workflow "E" { do { output { emit ("ready") } } }"#;
     let formatted = format_str(src).expect("format");
     assert!(
         formatted.contains("emit (\"ready\")"),

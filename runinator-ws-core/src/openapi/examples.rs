@@ -613,8 +613,8 @@ fn function_catalog_example() -> Value {
         "export_id": UUID_EXAMPLE,
         "export_name": "resize",
         "artifact_digest": FUNCTION_DIGEST_EXAMPLE,
-        "input": [{ "name": "source", "ty": "string", "required": true }],
-        "output": [{ "name": "uri", "ty": "string" }],
+        "input": [{ "name": "source", "type": "string", "required": true }],
+        "output": [{ "name": "uri", "type": "string" }],
         "aliases": ["latest", "production"],
     })
 }

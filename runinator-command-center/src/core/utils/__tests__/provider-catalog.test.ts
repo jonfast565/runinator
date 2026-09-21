@@ -14,7 +14,7 @@ const providers: ProviderMetadata[] = [
           {
             name: "channel",
             description: "Destination room",
-            ty: { type: "string" },
+            type: { type: "string" },
             required: true,
             secret: false,
           },
@@ -23,7 +23,7 @@ const providers: ProviderMetadata[] = [
           {
             name: "message_id",
             description: "Identifier of the created message",
-            ty: { type: "string" },
+            type: { type: "string" },
           },
         ],
       },

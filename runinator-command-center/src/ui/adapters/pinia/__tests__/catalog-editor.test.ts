@@ -32,7 +32,7 @@ const authenticatedProvider = {
       parameters: [
         {
           name: "token",
-          ty: { type: "string" as const },
+          type: { type: "string" as const },
           required: true,
           secret: true,
           credential_injections: [{ kind: "header" as const, name: "authorization" }],
@@ -66,7 +66,7 @@ const waitMeta: WorkflowNodeKindMetadata = {
   fields: [
     {
       name: "seconds",
-      ty: { type: "duration" },
+      type: { type: "duration" },
       required: false,
       secret: false,
       location: { base: "wait", path: ["seconds"] },
@@ -99,7 +99,7 @@ const mutexMeta: WorkflowNodeKindMetadata = {
   fields: [
     {
       name: "name",
-      ty: { type: "string" },
+      type: { type: "string" },
       required: true,
       secret: false,
       location: { base: "parameters", path: ["name"] },

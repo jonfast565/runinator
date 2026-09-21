@@ -377,7 +377,7 @@ scanner could never match is a silent failure during an incident.
 
 ```rexrap
 notify on parked -> app "mission-control" after 5m interactive
-notify on sla -> email "ops@example.com" after 30m
+notify on sla -> email.send "ops@example.com" after 30m
 notify on failure -> teams.send_message "operations" severity critical
 ```
 

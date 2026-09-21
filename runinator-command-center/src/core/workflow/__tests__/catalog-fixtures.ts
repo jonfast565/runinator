@@ -397,7 +397,7 @@ export const testTriggerKindCatalog: WorkflowTriggerKindMetadata[] = [
     fields: [
       {
         name: "cron",
-        ty: { type: "string" },
+        type: { type: "string" },
         required: true,
         secret: false,
         widget: "cron",

@@ -4,10 +4,7 @@ use super::*;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ResultMetadata {
     pub name: String,
-    // `type` is accepted as well as `ty`: these schemas are hand-written in function
-    // manifests, and `ty` is a rust field name rather than something an author would reach for.
-    // serialization still emits `ty`, so nothing downstream sees a second spelling.
-    #[serde(alias = "type", deserialize_with = "deserialize_type")]
+    #[serde(rename = "type", deserialize_with = "deserialize_type")]
     pub ty: RuninatorType,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,

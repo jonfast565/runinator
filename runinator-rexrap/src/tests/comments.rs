@@ -116,11 +116,11 @@ fn params_field_comments_are_preserved() {
                \x20 params {\n\
                \x20   // the user's name\n\
                \x20   name: string\n\
-               \x20   count: int = 3 // how many times\n\
+               \x20   count: integer = 3 // how many times\n\
                \x20   // nested config\n\
                \x20   config: {\n\
                \x20     // enable feature\n\
-               \x20     enabled: bool\n\
+               \x20     enabled: boolean\n\
                \x20   }\n\
                \x20   // trailing param note\n\
                \x20 }\n\
@@ -133,12 +133,12 @@ fn params_field_comments_are_preserved() {
     // field-level leading comment stays with its field.
     assert!(find_at(&out, "// the user's name") < find_at(&out, "name: string"));
     // inline trailing comment stays on the field line, after it.
-    assert!(find_at(&out, "count: int = 3") < find_at(&out, "// how many times"));
+    assert!(find_at(&out, "count: integer = 3") < find_at(&out, "// how many times"));
     // nested struct field comment stays inside the nested block, above its field.
-    assert!(find_at(&out, "// enable feature") < find_at(&out, "enabled: bool"));
+    assert!(find_at(&out, "// enable feature") < find_at(&out, "enabled: boolean"));
     // a comment after the last field renders before the params block's closing brace, not below it.
     let dangling = find_at(&out, "// trailing param note");
-    assert!(dangling > find_at(&out, "enabled: bool"));
+    assert!(dangling > find_at(&out, "enabled: boolean"));
     assert!(dangling < find_at(&out, "let a"));
     assert_eq!(format_str(&out).expect("reformat"), out);
 }

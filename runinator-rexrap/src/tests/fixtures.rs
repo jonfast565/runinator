@@ -209,7 +209,7 @@ fn compiles_control_flow() {
                 if probe.count > 0 && probe.label contains "P0" {
                     console.run(command: "page")
                 } else {
-                    emit "skip" { }
+                    output { emit "skip" { } }
                 }
 
                 match probe.mode {

@@ -56,17 +56,17 @@ export interface FunctionExport {
   limits?: FunctionResourceLimits;
 }
 
-// a declared input. `ty` rather than `type` because that is the wire name the backend serializes.
+// a declared input.
 export interface FunctionParameter {
   name: string;
-  ty: unknown;
+  type: unknown;
   description?: string | null;
   required?: boolean;
 }
 
 export interface FunctionResult {
   name: string;
-  ty: unknown;
+  type: unknown;
   description?: string | null;
 }
 

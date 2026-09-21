@@ -44,7 +44,7 @@ macro_rules! notification_policy_from_row {
             severity: NotificationSeverity::try_from($row.get::<String, _>("severity").as_str())
                 .unwrap_or(NotificationSeverity::Warning),
             channel: NotificationChannel::try_from($row.get::<String, _>("channel").as_str())
-                .unwrap_or(NotificationChannel::InApp),
+                .unwrap_or(NotificationChannel::App),
             provider: $row.get::<Option<String>, _>("provider"),
             function: $row.get::<Option<String>, _>("provider_function"),
             interactive: $row.get("interactive"),
@@ -72,7 +72,7 @@ macro_rules! notification_delivery_from_row {
             notification_id: $row.get::<Uuid, _>("notification_id"),
             policy_id: $row.get::<Option<Uuid>, _>("policy_id"),
             channel: NotificationChannel::try_from($row.get::<String, _>("channel").as_str())
-                .unwrap_or(NotificationChannel::InApp),
+                .unwrap_or(NotificationChannel::App),
             provider: $row.get::<Option<String>, _>("provider"),
             function: $row.get::<Option<String>, _>("provider_function"),
             target: $row.get::<Option<String>, _>("target"),

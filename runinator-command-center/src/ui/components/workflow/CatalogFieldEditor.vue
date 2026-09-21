@@ -147,7 +147,7 @@
     <template v-else>
       <TypedValueEditor
         :model-value="modelValue"
-        :ty="field.ty ?? undefined"
+        :ty="field.type ?? undefined"
         :expression-context="expressionContext ?? undefined"
         @update:model-value="emit('update:modelValue', $event)"
       />

@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn parses_rexraps_secrets_and_config() {
-    use crate::parse_secrets_str;
+    use crate::parse_settings_str;
     use runinator_models::settings::SettingKind;
 
     let src = r#"
@@ -14,7 +14,7 @@ fn parses_rexraps_secrets_and_config() {
         config app.retries = 3
         config app.flags = { beta: true, region: "us" }
     "#;
-    let bundle = parse_secrets_str(src).expect("parse rexraps");
+    let bundle = parse_settings_str(src).expect("parse rexrap settings");
     assert_eq!(bundle.settings.len(), 5);
 
     let token = &bundle.settings[0];
@@ -39,30 +39,30 @@ fn parses_rexraps_secrets_and_config() {
 }
 #[test]
 fn rejects_rexraps_reference_value() {
-    use crate::parse_secrets_str;
-    let err = parse_secrets_str("config app.url = config.other.url\n").unwrap_err();
+    use crate::parse_settings_str;
+    let err = parse_settings_str("config app.url = config.other.url\n").unwrap_err();
     let message = format!("{err}");
     assert!(message.contains("literals"), "{message}");
 }
 #[test]
 fn rejects_rexraps_interpolated_value() {
-    use crate::parse_secrets_str;
-    let err = parse_secrets_str("secret app.k = \"a-${params.x}\"\n").unwrap_err();
+    use crate::parse_settings_str;
+    let err = parse_settings_str("secret app.k = \"a-${params.x}\"\n").unwrap_err();
     let message = format!("{err}");
     assert!(message.contains("interpolate"), "{message}");
 }
 #[test]
 fn rexraps_round_trips_through_export() {
-    use crate::{parse_secrets_str, secrets_to_rexraps};
+    use crate::{parse_settings_str, settings_to_rexrap};
     let src = r#"
         secret jira.token = "abc123"
         config jira.base_url = "https://acme.atlassian.net"
         config app.flags = { beta: true }
         config app.tags = ["x", "y"]
     "#;
-    let bundle = parse_secrets_str(src).expect("parse");
-    let rendered = secrets_to_rexraps(&bundle);
-    let reparsed = parse_secrets_str(&rendered).expect("reparse");
+    let bundle = parse_settings_str(src).expect("parse");
+    let rendered = settings_to_rexrap(&bundle);
+    let reparsed = parse_settings_str(&rendered).expect("reparse");
     assert_eq!(bundle.settings, reparsed.settings, "rendered:\n{rendered}");
 }
 

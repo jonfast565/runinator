@@ -97,9 +97,6 @@ pub struct Cli {
         global = true
     )]
     pub adapter_port: u16,
-    /// Deprecated compatibility override. The selected operating profile owns authentication.
-    #[arg(long, env = "RUNINATOR_AUTH_ENABLED", global = true)]
-    pub auth_enabled: Option<bool>,
     #[arg(
         long,
         env = "RUNINATOR_STANDALONE_NO_DESKTOP_AGENT",
@@ -144,7 +141,7 @@ impl Cli {
                 serde_json::from_slice(&std::fs::read(&config_path)?)?;
             let base = config_path.parent().unwrap_or(&invoking_dir);
             config.resolve_paths(base)?;
-            config.validate_profile(self.auth_enabled)?;
+            config.validate_profile()?;
             return Ok(config);
         }
         let invoking_dir = std::env::current_dir()?;
@@ -217,7 +214,7 @@ impl Cli {
             packs,
             ctl_path,
         };
-        config.validate_profile(self.auth_enabled)?;
+        config.validate_profile()?;
         Ok(config)
     }
 }

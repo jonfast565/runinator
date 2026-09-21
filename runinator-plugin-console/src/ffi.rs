@@ -6,7 +6,7 @@ use std::ffi::{c_char, c_int};
 use crate::runner::execute_request;
 
 const NAME: &str = "Console\0";
-const METADATA: &str = "{\"name\":\"Console\",\"actions\":[{\"function_name\":\"run\",\"description\":\"Run a shell command\",\"parameters\":[{\"name\":\"command\",\"ty\":{\"type\":\"string\"},\"required\":true}],\"results\":[{\"name\":\"success\",\"ty\":{\"type\":\"boolean\"}},{\"name\":\"exit_code\",\"ty\":{\"type\":\"integer\"}},{\"name\":\"command\",\"ty\":{\"type\":\"string\"}}]}],\"metadata\":{}}\0";
+const METADATA: &str = "{\"name\":\"Console\",\"actions\":[{\"function_name\":\"run\",\"description\":\"Run a shell command\",\"parameters\":[{\"name\":\"command\",\"type\":{\"type\":\"string\"},\"required\":true}],\"results\":[{\"name\":\"success\",\"type\":{\"type\":\"boolean\"}},{\"name\":\"exit_code\",\"type\":{\"type\":\"integer\"}},{\"name\":\"command\",\"type\":{\"type\":\"string\"}}]}],\"metadata\":{}}\0";
 
 #[unsafe(no_mangle)]
 pub extern "C" fn runinator_marker() -> c_int {

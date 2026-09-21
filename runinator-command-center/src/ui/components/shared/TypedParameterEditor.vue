@@ -48,7 +48,7 @@
         <TypedValueEditor
           v-else
           :model-value="parameterValue(parameter.name)"
-          :ty="parameter.ty"
+          :ty="parameter.type"
           :required="parameter.required"
           :placeholder="placeholder(parameter)"
           :force-expression="isWorkflowExpressionValue(parameterValue(parameter.name))"
@@ -123,7 +123,7 @@ const errors = computed(() => {
       continue;
     }
 
-    const typeError = validateValueType(value, parameter.ty, parameter.label ?? parameter.name);
+    const typeError = validateValueType(value, parameter.type, parameter.label ?? parameter.name);
 
     if (typeError) {
       result[parameter.name] = typeError;
@@ -154,11 +154,11 @@ function isForeignSource(parameter: ActionParameterMetadata): boolean {
 }
 
 function typeKind(parameter: ActionParameterMetadata): string {
-  return parameter.ty.type;
+  return parameter.type.type;
 }
 
 function typeLabel(parameter: ActionParameterMetadata): string {
-  return describeType(parameter.ty);
+  return describeType(parameter.type);
 }
 
 function stringValue(name: string): string {
@@ -251,7 +251,7 @@ function typeRows(
   parameter: ActionParameterMetadata,
 ): { path: string; required: boolean; type: string }[] {
   const rows: { path: string; required: boolean; type: string }[] = [];
-  collectTypeRows(parameter.ty, parameter.name, parameter.required, rows);
+  collectTypeRows(parameter.type, parameter.name, parameter.required, rows);
   return rows.slice(1, 9);
 }
 

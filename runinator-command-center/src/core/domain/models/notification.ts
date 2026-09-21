@@ -1,6 +1,6 @@
 import type { JsonRecord, JsonValue } from "../json";
 
-export type NotificationChannel = "in_app" | "email" | "slack";
+export type NotificationChannel = "app" | "provider";
 export type NotificationSeverity = "info" | "success" | "warning" | "error";
 
 export type NotificationInteractionState = "open" | "resolved" | "stale";

@@ -1,10 +1,8 @@
 // the `.rrx` settings surface: config/secret/profile declarations compiled into a versioned
-// `SettingsBundle`, with compatibility wrappers for the former secret-named API.
+// `SettingsBundle`.
 
 use chrono::{DateTime, Utc};
-use runinator_models::bundles::{
-    ExecutionProfileBundleEntry, SecretBundle, SettingBundleEntry, SettingsBundle,
-};
+use runinator_models::bundles::{ExecutionProfileBundleEntry, SettingBundleEntry, SettingsBundle};
 use runinator_models::settings::SettingKind;
 use runinator_models::validation::Validate;
 use runinator_models::value::{Map, Value};
@@ -12,11 +10,6 @@ use runinator_models::value::{Map, Value};
 use crate::ast::{Expr, ExprKind, PathSeg, ProfileDecl, SecretDecl, StrPart};
 use crate::errors::{RexRapError, Span};
 use runinator_rexrap_syntax::parser::parse_settings_document;
-
-/// Compatibility wrapper for the former secret-named parser.
-pub fn parse_secrets_str(src: &str) -> Result<SecretBundle, RexRapError> {
-    parse_settings_str(src)
-}
 
 pub fn parse_settings_str(src: &str) -> Result<SettingsBundle, RexRapError> {
     let document = parse_settings_document(src)?;
@@ -48,11 +41,6 @@ pub fn parse_settings_str(src: &str) -> Result<SettingsBundle, RexRapError> {
         settings,
         execution_profiles,
     })
-}
-
-/// Compatibility wrapper for the former secret-named formatter.
-pub fn secrets_to_rexraps(bundle: &SecretBundle) -> String {
-    settings_to_rexrap(bundle)
 }
 
 pub fn settings_to_rexrap(bundle: &SettingsBundle) -> String {
