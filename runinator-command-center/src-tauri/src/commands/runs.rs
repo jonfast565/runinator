@@ -67,7 +67,7 @@ pub async fn fetch_workflow_journal(
 }
 
 #[tauri::command]
-pub async fn fetch_workflow_vm_cursors(
+pub async fn fetch_workflow_cursors(
     state: State<'_, CommandCenterState>,
     workflow_run_id: Uuid,
 ) -> CommandResult<Vec<WorkflowVmCursor>> {

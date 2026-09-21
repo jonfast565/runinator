@@ -87,7 +87,7 @@ pub fn run() {
             crate::commands::download_workflow_effect_artifact,
             crate::commands::settle_workflow_effect,
             crate::commands::fetch_workflow_journal,
-            crate::commands::fetch_workflow_vm_cursors,
+            crate::commands::fetch_workflow_cursors,
             crate::commands::fetch_workflow_run_transitions,
             crate::commands::fetch_workflow_node_transitions,
             crate::commands::fetch_workflows,
