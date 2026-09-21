@@ -42,11 +42,46 @@ impl MariaDbBackend {
 
     pub async fn bootstrap(&self) -> Result<(), SendableError> {
         info!("Running embedded MariaDB bootstrap");
+        self.ensure_supported_schema().await?;
         MARIADB_MIGRATOR
             .run(&self.pool)
             .await
             .map_err(|err| -> SendableError { Box::new(err) })?;
         Ok(())
+    }
+
+    async fn ensure_supported_schema(&self) -> Result<(), SendableError> {
+        let table_count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'",
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        if table_count == 0 {
+            return Ok(());
+        }
+        let ledger_count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '_sqlx_migrations'",
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        if ledger_count != 1 {
+            return Err(crate::errors::PRE_047_DATABASE_UNSUPPORTED
+                .error("existing MariaDB database has no 0.47 baseline ledger"));
+        }
+        let migration_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations")
+            .fetch_one(&self.pool)
+            .await?;
+        let baseline_count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM _sqlx_migrations WHERE version = ? AND success = true",
+        )
+        .bind(crate::V047_BASELINE_VERSION)
+        .fetch_one(&self.pool)
+        .await?;
+        if migration_count == 1 && baseline_count == 1 {
+            return Ok(());
+        }
+        Err(crate::errors::PRE_047_DATABASE_UNSUPPORTED
+            .error("existing MariaDB database was not created from the 0.47 baseline"))
     }
 
     async fn execute_script(&self, script: &str) -> Result<(), SendableError> {

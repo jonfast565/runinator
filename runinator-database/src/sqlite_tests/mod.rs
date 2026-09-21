@@ -15,6 +15,7 @@ mod notifications;
 mod orchestrations;
 mod pack_transaction;
 mod parity;
+mod preflight;
 mod revisions;
 mod schema;
 mod settings;

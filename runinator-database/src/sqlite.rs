@@ -52,11 +52,46 @@ impl SqliteBackend {
 
     pub async fn bootstrap(&self) -> Result<(), SendableError> {
         info!("Running embedded SQLite bootstrap");
+        self.ensure_supported_schema().await?;
         SQLITE_MIGRATOR
             .run(&self.pool)
             .await
             .map_err(|err| -> SendableError { Box::new(err) })?;
         Ok(())
+    }
+
+    async fn ensure_supported_schema(&self) -> Result<(), SendableError> {
+        let table_count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        if table_count == 0 {
+            return Ok(());
+        }
+        let ledger_count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations'",
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        if ledger_count != 1 {
+            return Err(crate::errors::PRE_047_DATABASE_UNSUPPORTED
+                .error("existing SQLite database has no 0.47 baseline ledger"));
+        }
+        let migration_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations")
+            .fetch_one(&self.pool)
+            .await?;
+        let baseline_count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM _sqlx_migrations WHERE version = ? AND success = 1",
+        )
+        .bind(crate::V047_BASELINE_VERSION)
+        .fetch_one(&self.pool)
+        .await?;
+        if migration_count == 1 && baseline_count == 1 {
+            return Ok(());
+        }
+        Err(crate::errors::PRE_047_DATABASE_UNSUPPORTED
+            .error("existing SQLite database was not created from the 0.47 baseline"))
     }
 
     async fn execute_script(&self, script: &str) -> Result<(), SendableError> {

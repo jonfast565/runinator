@@ -2,6 +2,7 @@
 use super::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct WorkflowNode {
     pub id: String,
     pub kind: WorkflowNodeKind,

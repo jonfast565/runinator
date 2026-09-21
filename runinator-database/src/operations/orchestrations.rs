@@ -23,7 +23,7 @@ const COMMAND_COLUMNS: &str = "id, binding_id, epoch, command_type, operation_ke
 const EVIDENCE_COLUMNS: &str =
     "id, binding_id, epoch, kind, subject_revision, payload, source_event_id, created_at";
 const ADAPTER_COLUMNS: &str = "id, org_id, name, kind, current_revision, enabled, endpoint_identity, has_admitted_binding, created_at, updated_at";
-const ADAPTER_REVISION_COLUMNS: &str = "id, adapter_id, revision, kind_version, schema_digest, transport, configuration, secret_bindings, authentication, identity_configuration, created_at, actor_id";
+const ADAPTER_REVISION_COLUMNS: &str = "id, adapter_id, revision, kind_version, schema_digest, transport, configuration, authentication, identity_configuration, created_at, actor_id";
 const EXTERNAL_OPERATION_COLUMNS: &str = "id, binding_id, epoch, workflow_run_id, effect_id, operation_key, provider, action, semantics, attempt, status, ambiguous, provenance, receipt, created_at, updated_at";
 
 fn external_status(value: ExternalOperationStatus) -> &'static str {
@@ -741,14 +741,9 @@ where
             .bind(adapter.id).bind(adapter.org_id).bind(adapter.name).bind(adapter.kind)
             .bind(true).bind(adapter.endpoint_identity).bind(false).bind(now.timestamp()).bind(now.timestamp())
             .execute(&mut *tx).await?;
-        let legacy_bindings = adapter
-            .authentication
-            .secret_bindings()
-            .cloned()
-            .unwrap_or_default();
-        sqlx::query(&self.render("INSERT INTO orchestration_adapter_revisions (id, adapter_id, revision, kind_version, schema_digest, transport, configuration, secret_bindings, authentication, identity_configuration, created_at, actor_id) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)"))
+        sqlx::query(&self.render("INSERT INTO orchestration_adapter_revisions (id, adapter_id, revision, kind_version, schema_digest, transport, configuration, authentication, identity_configuration, created_at, actor_id) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)"))
             .bind(Uuid::now_v7()).bind(adapter.id).bind(adapter.kind_version).bind(adapter.schema_digest).bind(adapter.transport.as_str())
-            .bind(adapter.configuration.to_string()).bind(serde_json::to_string(&legacy_bindings)?)
+            .bind(adapter.configuration.to_string())
             .bind(serde_json::to_string(&adapter.authentication)?)
             .bind(adapter.identity_configuration.to_string()).bind(now.timestamp()).bind(adapter.actor_id)
             .execute(&mut *tx).await?;
@@ -883,14 +878,9 @@ where
             tx.rollback().await?;
             return Ok(None);
         }
-        let legacy_bindings = revision
-            .authentication
-            .secret_bindings()
-            .cloned()
-            .unwrap_or_default();
-        sqlx::query(&self.render("INSERT INTO orchestration_adapter_revisions (id, adapter_id, revision, kind_version, schema_digest, transport, configuration, secret_bindings, authentication, identity_configuration, created_at, actor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"))
+        sqlx::query(&self.render("INSERT INTO orchestration_adapter_revisions (id, adapter_id, revision, kind_version, schema_digest, transport, configuration, authentication, identity_configuration, created_at, actor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"))
             .bind(revision.id).bind(revision.adapter_id).bind(next).bind(revision.kind_version).bind(revision.schema_digest).bind(revision.transport.as_str())
-            .bind(revision.configuration.to_string()).bind(serde_json::to_string(&legacy_bindings)?)
+            .bind(revision.configuration.to_string())
             .bind(serde_json::to_string(&revision.authentication)?)
             .bind(revision.identity_configuration.to_string()).bind(now.timestamp()).bind(revision.actor_id)
             .execute(&mut *tx).await?;

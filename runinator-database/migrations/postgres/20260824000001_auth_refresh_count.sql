@@ -1,1 +1,0 @@
-ALTER TABLE auth_sessions ADD COLUMN refresh_count BIGINT NOT NULL DEFAULT 0;

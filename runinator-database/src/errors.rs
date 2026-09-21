@@ -85,6 +85,7 @@ pub const RESERVED_PLATFORM_ORGANIZATION: ErrorDescriptor = ErrorDescriptor::new
 
 pub const DICTIONARY: &[ErrorDescriptor] = &[
     ADAPTER_QUEUE_FULL,
+    PRE_047_DATABASE_UNSUPPORTED,
     WORKFLOW_PUBLICATION_CONFLICT,
     PLATFORM_RECONCILIATION_BLOCKED,
     HUMAN_PLATFORM_ROLE,
@@ -122,4 +123,10 @@ pub const ADAPTER_QUEUE_FULL: ErrorDescriptor = ErrorDescriptor::new(
     "RUNI517",
     "database.adapter.queue_full",
     "Adapter delivery journal is full",
+);
+
+pub const PRE_047_DATABASE_UNSUPPORTED: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI518",
+    "database.pre_047_unsupported",
+    "Pre-0.47 database unsupported",
 );

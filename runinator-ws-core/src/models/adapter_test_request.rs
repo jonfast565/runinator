@@ -2,6 +2,7 @@
 use super::*;
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AdapterTestRequest {
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
@@ -11,9 +12,6 @@ pub struct AdapterTestRequest {
     pub configuration: Option<Value>,
     #[serde(default)]
     pub authentication: Option<runinator_models::orchestration::AdapterAuthentication>,
-    /// Deprecated compatibility field. New clients send `authentication`.
-    #[serde(default)]
-    pub secret_bindings: Option<BTreeMap<String, Uuid>>,
 }
 
 impl Validate for AdapterTestRequest {
@@ -33,16 +31,6 @@ impl Validate for AdapterTestRequest {
                 ));
             }
             bounded_text(&format!("headers.{name}"), value, 8 * 1024)?;
-        }
-        if self
-            .secret_bindings
-            .as_ref()
-            .is_some_and(|bindings| bindings.len() > 128)
-        {
-            return Err(ValidationError::new(
-                "secret_bindings",
-                "must contain at most 128 entries",
-            ));
         }
         bounded_text("body_base64", &self.body_base64, 16 * 1024 * 1024)
     }

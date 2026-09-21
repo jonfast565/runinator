@@ -15,16 +15,22 @@ fn workflow_with_profiles() -> WorkflowDefinition {
                         "provider": "ai-command",
                         "function": "claude_code",
                         "execution_profile": {
-                            "id": "00000000-0000-0000-0000-000000000001",
-                            "name": "claude"
+                            "reference": {
+                                "kind": "execution_profile",
+                                "id": "00000000-0000-0000-0000-000000000001",
+                                "authored_path": { "key": "claude" }
+                            }
                         }
                     },
                     "compensation": {
                         "provider": "github",
                         "function": "ensure_comment",
                         "execution_profile": {
-                            "id": "00000000-0000-0000-0000-000000000002",
-                            "name": "github-default"
+                            "reference": {
+                                "kind": "execution_profile",
+                                "id": "00000000-0000-0000-0000-000000000002",
+                                "authored_path": { "key": "github-default" }
+                            }
                         }
                     }
                 },

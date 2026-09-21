@@ -10,6 +10,9 @@ use runinator_secrets::secret_cipher::SecretCipher;
 use runinator_store::DatabaseImpl;
 use uuid::Uuid;
 
+#[cfg(any(feature = "sqlite", feature = "postgres", feature = "mariadb"))]
+const V047_BASELINE_VERSION: i64 = 20260921000001;
+
 pub mod backend;
 #[cfg(test)]
 mod backend_tests;

@@ -2,6 +2,7 @@
 use super::*;
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AdapterApplyRequest {
     pub name: String,
     pub kind: String,
@@ -12,9 +13,6 @@ pub struct AdapterApplyRequest {
     pub configuration: Value,
     #[serde(default)]
     pub authentication: runinator_models::orchestration::AdapterAuthentication,
-    /// Deprecated compatibility field. New clients send `authentication`.
-    #[serde(default)]
-    pub secret_bindings: BTreeMap<String, Uuid>,
     #[serde(default)]
     pub identity_configuration: Value,
     #[serde(default)]
@@ -31,15 +29,6 @@ impl Validate for AdapterApplyRequest {
                 "expected_revision",
                 "must not be negative",
             ));
-        }
-        if self.secret_bindings.len() > 128 {
-            return Err(ValidationError::new(
-                "secret_bindings",
-                "must contain at most 128 entries",
-            ));
-        }
-        for key in self.secret_bindings.keys() {
-            identifier(&format!("secret_bindings.{key}"), key)?;
         }
         match &self.authentication {
             runinator_models::orchestration::AdapterAuthentication::Secrets { secret_bindings } => {

@@ -2,6 +2,7 @@
 use super::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct WorkflowSubflow {
     /// The durable target selected at authoring/import time.
     #[serde(default, skip_serializing_if = "Option::is_none")]

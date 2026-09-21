@@ -27,7 +27,7 @@ fn split_url(url: &str) -> (String, String) {
     (server.to_string(), db.to_string())
 }
 
-async fn fresh_db() -> Option<(PostgresDb, String, String)> {
+async fn fresh_unbootstrapped_db() -> Option<(PostgresDb, String, String)> {
     let url = base_url()?;
     let (server, _) = split_url(&url);
     let db = format!("runinator_test_{}", Uuid::new_v4().simple());
@@ -40,6 +40,11 @@ async fn fresh_db() -> Option<(PostgresDb, String, String)> {
     conn.close().await.ok();
 
     let pool = PostgresDb::new(&format!("{server}/{db}")).await.unwrap();
+    Some((pool, url, db))
+}
+
+async fn fresh_db() -> Option<(PostgresDb, String, String)> {
+    let (pool, url, db) = fresh_unbootstrapped_db().await?;
     pool.run_init_scripts(&Vec::new()).await.unwrap();
     Some((pool, url, db))
 }
@@ -71,5 +76,34 @@ async fn postgres_full_lifecycle() {
         .bind(org).execute(db.pool()).await.unwrap();
     crate::dialect_parity::assert_platform_reconciliation(&db, org).await;
 
+    drop_db(db, &maintenance_url, &dbname).await;
+}
+
+#[tokio::test]
+async fn postgres_rejects_pre_047_database_without_mutation() {
+    let Some((db, maintenance_url, dbname)) = fresh_unbootstrapped_db().await else {
+        return;
+    };
+    sqlx::query("CREATE TABLE legacy_marker (id BIGINT PRIMARY KEY)")
+        .execute(db.pool())
+        .await
+        .unwrap();
+
+    let error = db.run_init_scripts(&[]).await.unwrap_err();
+    assert!(error.to_string().contains("Pre-0.47 database unsupported"));
+    let marker_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'legacy_marker'",
+    )
+    .fetch_one(db.pool())
+    .await
+    .unwrap();
+    let ledger_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = '_sqlx_migrations'",
+    )
+    .fetch_one(db.pool())
+    .await
+    .unwrap();
+    assert_eq!(marker_count, 1);
+    assert_eq!(ledger_count, 0);
     drop_db(db, &maintenance_url, &dbname).await;
 }

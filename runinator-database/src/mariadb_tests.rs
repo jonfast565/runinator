@@ -25,7 +25,7 @@ fn split_url(url: &str) -> (String, String) {
     (server.to_string(), db.to_string())
 }
 
-async fn fresh_db(variable: &str) -> Option<(MariaDb, String, String)> {
+async fn fresh_unbootstrapped_db(variable: &str) -> Option<(MariaDb, String, String)> {
     let url = base_url(variable)?;
     let (server, _) = split_url(&url);
     let db = format!("runinator_test_{}", Uuid::new_v4().simple());
@@ -36,6 +36,11 @@ async fn fresh_db(variable: &str) -> Option<(MariaDb, String, String)> {
         .unwrap();
     let db_url = format!("{server}/{db}");
     let pool = MariaDb::new(&db_url).await.unwrap();
+    Some((pool, server, db))
+}
+
+async fn fresh_db(variable: &str) -> Option<(MariaDb, String, String)> {
+    let (pool, server, db) = fresh_unbootstrapped_db(variable).await?;
     pool.run_init_scripts(&Vec::new()).await.unwrap();
     Some((pool, server, db))
 }
@@ -62,5 +67,35 @@ async fn mariadb_full_lifecycle() {
         .bind(org).execute(db.pool()).await.unwrap();
     crate::dialect_parity::assert_platform_reconciliation(&db, org).await;
 
+    drop_db(db, &server, &dbname).await;
+}
+
+#[tokio::test]
+async fn mariadb_rejects_pre_047_database_without_mutation() {
+    let Some((db, server, dbname)) = fresh_unbootstrapped_db("RUNINATOR_TEST_MARIADB_URL").await
+    else {
+        return;
+    };
+    sqlx::query("CREATE TABLE legacy_marker (id BIGINT PRIMARY KEY)")
+        .execute(db.pool())
+        .await
+        .unwrap();
+
+    let error = db.run_init_scripts(&[]).await.unwrap_err();
+    assert!(error.to_string().contains("Pre-0.47 database unsupported"));
+    let marker_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'legacy_marker'",
+    )
+    .fetch_one(db.pool())
+    .await
+    .unwrap();
+    let ledger_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '_sqlx_migrations'",
+    )
+    .fetch_one(db.pool())
+    .await
+    .unwrap();
+    assert_eq!(marker_count, 1);
+    assert_eq!(ledger_count, 0);
     drop_db(db, &server, &dbname).await;
 }

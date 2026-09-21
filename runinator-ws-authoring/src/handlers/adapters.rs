@@ -448,16 +448,7 @@ async fn validate_with_host(
 }
 
 fn effective_authentication(request: &AdapterApplyRequest) -> AdapterAuthentication {
-    match &request.authentication {
-        AdapterAuthentication::Secrets { secret_bindings }
-            if secret_bindings.is_empty() && !request.secret_bindings.is_empty() =>
-        {
-            AdapterAuthentication::Secrets {
-                secret_bindings: request.secret_bindings.clone(),
-            }
-        }
-        authentication => authentication.clone(),
-    }
+    request.authentication.clone()
 }
 
 fn authentication_for_kind(
@@ -1240,11 +1231,6 @@ pub async fn test<
     };
     let authentication = request
         .authentication
-        .or_else(|| {
-            request
-                .secret_bindings
-                .map(|secret_bindings| AdapterAuthentication::Secrets { secret_bindings })
-        })
         .unwrap_or_else(|| revision.authentication.clone());
     if matches!(
         authentication,
@@ -2100,7 +2086,6 @@ mod tests {
             transport: AdapterTransport::Webhook,
             configuration: json!({ "pointer": 42 }),
             authentication: AdapterAuthentication::default(),
-            secret_bindings: BTreeMap::new(),
             identity_configuration: Value::Null,
             expected_revision: None,
         };
@@ -2178,7 +2163,6 @@ mod tests {
                 required_labels: BTreeMap::from([("runner".into(), "desktop".into())]),
                 required_scopes: vec![],
             },
-            secret_bindings: BTreeMap::new(),
             identity_configuration: Value::Null,
             expected_revision: None,
         };
@@ -2209,7 +2193,6 @@ mod tests {
             transport: AdapterTransport::Polling,
             configuration: json!({ "poll_interval_seconds": 60 }),
             authentication: AdapterAuthentication::default(),
-            secret_bindings: BTreeMap::new(),
             identity_configuration: Value::Null,
             expected_revision: None,
         };

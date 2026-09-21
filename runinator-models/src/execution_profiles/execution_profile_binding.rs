@@ -47,6 +47,7 @@ impl<'de> Deserialize<'de> for ExecutionProfileBinding {
         D: serde::Deserializer<'de>,
     {
         #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
         struct Wire {
             reference: ArtifactRef,
         }

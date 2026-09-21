@@ -5,20 +5,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-/// versions a single dialect carries alone. each is a fix for something only that engine does, with
-/// no counterpart to write elsewhere; anything not listed here must exist in all three.
-const DIALECT_ONLY: &[(&str, &str, &str)] = &[
-    (
-        "postgres",
-        "20260527000001",
-        "drops bigserial-era id-defaulting triggers that only postgres ever had",
-    ),
-    (
-        "postgres",
-        "20260607000002",
-        "widens replicas.port to BIGINT; sqlite is untyped and mariadb already declared it that way",
-    ),
-];
+const DIALECT_ONLY: &[(&str, &str, &str)] = &[];
 
 fn migrations_dir(dialect: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
