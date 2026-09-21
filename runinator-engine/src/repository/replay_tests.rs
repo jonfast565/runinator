@@ -9,7 +9,7 @@ async fn source() -> (SqliteDb, Uuid) {
     let db = SqliteDb::new(path.to_str().unwrap()).await.unwrap();
     db.run_init_scripts(&Vec::new()).await.unwrap();
     let snapshot: WorkflowDefinition = serde_json::from_value(serde_json::json!({
-        "id": null, "name": "replay", "enabled": true,
+        "id": null, "name": "replay", "key": "replay", "namespace": "tests", "enabled": true,
         "definition": { "start": "start", "nodes": [
             { "id": "start", "kind": "start", "transitions": { "next": { "$node": "a" } } },
             { "id": "a", "kind": "action", "action": { "provider": "test", "function": "capture", "configuration": {} }, "transitions": { "next": { "$node": "b" } } },

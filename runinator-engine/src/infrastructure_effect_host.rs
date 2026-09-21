@@ -1184,7 +1184,7 @@ mod tests {
             output_type: Default::default(),
             id: None,
             name: "child".into(),
-            key: None,
+            key: Some("child".into()),
             namespace: Some("acme.billing".into()),
             org_id: None,
             version: SemVer::new(1, 0, 0),
