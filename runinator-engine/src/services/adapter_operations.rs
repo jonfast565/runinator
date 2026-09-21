@@ -19,7 +19,7 @@ use runinator_models::{
 };
 use runinator_secrets::{secret_cipher::SecretCipher, stored_secret::StoredSecret};
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         DefinitionStore, IngressStore, NewAdapterDefinition, NewAdapterRevision, OrchestrationStore,
     },
@@ -122,7 +122,7 @@ impl<T: OrchestrationStore> AdapterOperations<T> {
     }
 }
 
-impl<T: RuntimeStore> AdapterOperations<T> {
+impl<T: EngineStore> AdapterOperations<T> {
     pub async fn resolve_secrets(
         &self,
         org_id: Option<Uuid>,
@@ -178,7 +178,7 @@ impl<T: RuntimeStore> AdapterOperations<T> {
     }
 }
 
-impl<T: DefinitionStore + IngressStore + RuntimeStore> AdapterOperations<T> {
+impl<T: DefinitionStore + IngressStore + EngineStore> AdapterOperations<T> {
     pub async fn pipeline_for_event(
         &self,
         adapter: &AdapterDefinition,
@@ -338,7 +338,7 @@ impl<T: IngressStore + OrchestrationStore> AdapterOperations<T> {
     }
 }
 
-impl<T: DefinitionStore + IngressStore + OrchestrationStore + RuntimeStore> AdapterOperations<T> {
+impl<T: DefinitionStore + IngressStore + OrchestrationStore + EngineStore> AdapterOperations<T> {
     pub async fn preview_event(
         &self,
         adapter: &AdapterDefinition,

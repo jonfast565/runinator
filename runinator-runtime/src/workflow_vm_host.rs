@@ -16,7 +16,7 @@ use runinator_models::{
     workflows::WorkflowStatus,
     workspaces::{WORKSPACE_INSTANCE_LABEL, WorkspaceAffinity},
 };
-use runinator_store::{RuntimeStore, roles::WorkflowVmStore};
+use runinator_store::{EngineStore, roles::WorkflowVmStore};
 use uuid::Uuid;
 
 use crate::{
@@ -74,11 +74,11 @@ impl WorkflowVmDriveOutcome {
 }
 
 /// Drives continuations leased by a scheduler through their snapshotted workflow modules.
-pub struct WorkflowVmHost<'a, S: WorkflowVmStore + RuntimeStore> {
+pub struct WorkflowVmHost<'a, S: WorkflowVmStore + EngineStore> {
     store: &'a S,
 }
 
-impl<'a, S: WorkflowVmStore + RuntimeStore> WorkflowVmHost<'a, S> {
+impl<'a, S: WorkflowVmStore + EngineStore> WorkflowVmHost<'a, S> {
     pub fn new(store: &'a S) -> Self {
         Self { store }
     }

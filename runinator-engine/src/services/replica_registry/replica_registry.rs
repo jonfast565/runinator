@@ -437,7 +437,7 @@ impl<T: AuthStore + RbacStore> ReplicaRegistry<T> {
     }
 }
 
-impl<T: AuthStore + RbacStore + ReplicaStore + RuntimeStore> ReplicaRegistry<T> {
+impl<T: AuthStore + RbacStore + ReplicaStore + EngineStore> ReplicaRegistry<T> {
     /// Disable a machine principal, revoke all of its agent credentials, and kick every replica it
     /// owns. Returns `None` when the service account is not an enrolled agent machine.
     pub async fn invalidate_machine(

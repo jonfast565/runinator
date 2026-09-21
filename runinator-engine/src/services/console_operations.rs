@@ -9,7 +9,7 @@ use runinator_models::{
     web::TaskResponse,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         ConsoleStore, DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore,
         ScheduleStore, WorkflowVmStore,
@@ -45,7 +45,7 @@ impl<T> ConsoleOperations<T> {
 
     async fn run_changed(&self, run_id: Uuid)
     where
-        T: RuntimeStore,
+        T: EngineStore,
     {
         let org_id = repository::org_id_for_workflow_run(self.store.as_ref(), run_id).await;
         emit_workflow_run(&self.events, run_id, org_id);
@@ -57,7 +57,7 @@ impl<T> ConsoleOperations<T> {
 
 impl<
     T: ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore

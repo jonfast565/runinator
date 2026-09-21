@@ -19,7 +19,7 @@ use runinator_models::{
     workflows::{WorkflowDefinition, WorkflowRun, WorkflowTrigger},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AuthStore, DefinitionStore, RbacStore, ScheduleStore},
 };
 use uuid::Uuid;
@@ -61,7 +61,7 @@ impl<T> SchedulingOperations<T> {
     }
 }
 
-impl<T: RuntimeStore + DefinitionStore + ScheduleStore> SchedulingOperations<T> {
+impl<T: EngineStore + DefinitionStore + ScheduleStore> SchedulingOperations<T> {
     pub async fn workflows(&self) -> Result<Vec<WorkflowDefinition>, SendableError> {
         repository::fetch_calendar_workflows(self.store.as_ref()).await
     }

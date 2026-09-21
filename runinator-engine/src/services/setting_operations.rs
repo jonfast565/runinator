@@ -11,7 +11,7 @@ use runinator_models::{
 };
 use runinator_secrets::secret_cipher::SecretCipher;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, IngressStore, SettingStore},
 };
 use uuid::Uuid;

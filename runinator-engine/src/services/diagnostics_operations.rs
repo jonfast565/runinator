@@ -7,7 +7,7 @@ use runinator_models::{
     errors::SendableError,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DeliveryStore, WorkflowVmStore},
 };
 use uuid::Uuid;
@@ -42,7 +42,7 @@ impl<T: DeliveryStore> DiagnosticsOperations<T> {
     }
 }
 
-impl<T: DeliveryStore + RuntimeStore + WorkflowVmStore> DiagnosticsOperations<T> {
+impl<T: DeliveryStore + EngineStore + WorkflowVmStore> DiagnosticsOperations<T> {
     pub async fn record(&self, mut records: Vec<RuntimeLogRecord>) -> Result<(), SendableError> {
         for record in &mut records {
             if let Some(effect_id) = record.effect_id {

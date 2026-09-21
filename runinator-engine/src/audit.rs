@@ -5,7 +5,7 @@
 
 use runinator_models::errors::error_code_or_unknown;
 use runinator_models::json;
-use runinator_store::{RuntimeStore, roles::DeliveryStore};
+use runinator_store::{EngineStore, roles::DeliveryStore};
 use tracing::error;
 use uuid::Uuid;
 
@@ -88,7 +88,7 @@ impl AuditOutcome {
 
 /// append an audit-log entry. `actor_id`/`actor_kind` describe the principal; `resource_*` are
 /// optional and name the affected resource for authz decisions.
-pub async fn record_audit<T: RuntimeStore>(db: &T, entry: AuditEntry<'_>) {
+pub async fn record_audit<T: EngineStore>(db: &T, entry: AuditEntry<'_>) {
     let record = json!({
         "actor_id": entry.actor_id.map(|id| id.to_string()),
         "actor_kind": entry.actor_kind,

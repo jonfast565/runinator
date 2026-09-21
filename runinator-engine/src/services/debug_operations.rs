@@ -5,7 +5,7 @@ use std::sync::Arc;
 use runinator_broker_core::{EmbeddedEngineSignals, UiEventPublisher, emit_workflow_run};
 use runinator_comm::DebugVerb;
 use runinator_models::{errors::SendableError, web::TaskResponse};
-use runinator_store::{RuntimeStore, roles::WorkflowVmStore};
+use runinator_store::{EngineStore, roles::WorkflowVmStore};
 use uuid::Uuid;
 
 use crate::repository;
@@ -33,7 +33,7 @@ impl<T> DebugOperations<T> {
 
     async fn changed(&self, workflow_run_id: Uuid)
     where
-        T: RuntimeStore,
+        T: EngineStore,
     {
         let org_id =
             repository::org_id_for_workflow_run(self.store.as_ref(), workflow_run_id).await;
@@ -44,7 +44,7 @@ impl<T> DebugOperations<T> {
     }
 }
 
-impl<T: RuntimeStore + WorkflowVmStore> DebugOperations<T> {
+impl<T: EngineStore + WorkflowVmStore> DebugOperations<T> {
     pub async fn command(
         &self,
         workflow_run_id: Uuid,

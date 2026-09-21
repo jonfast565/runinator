@@ -14,7 +14,7 @@ use runinator_models::{
     errors::SendableError,
     files::{FileDescriptor, FileScope, StoredFile, validate_relative_path},
 };
-use runinator_store::{RuntimeStore, roles::FileStore};
+use runinator_store::{EngineStore, roles::FileStore};
 use uuid::Uuid;
 
 /// Kept private to this service so the handler can stream without importing the generic artifact

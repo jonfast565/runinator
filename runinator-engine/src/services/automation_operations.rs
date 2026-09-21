@@ -12,7 +12,7 @@ use runinator_models::{
     workflows::WorkflowRun,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AutomationStore, DeliveryStore},
 };
 use uuid::Uuid;
@@ -31,7 +31,7 @@ impl<T> AutomationOperations<T> {
     }
 }
 
-impl<T: RuntimeStore + AutomationStore + DeliveryStore> AutomationOperations<T> {
+impl<T: EngineStore + AutomationStore + DeliveryStore> AutomationOperations<T> {
     pub async fn list_records(
         &self,
         record_type: &str,
@@ -142,7 +142,7 @@ impl<T: RuntimeStore + AutomationStore + DeliveryStore> AutomationOperations<T> 
     }
 }
 
-impl<T: RuntimeStore> AutomationOperations<T> {
+impl<T: EngineStore> AutomationOperations<T> {
     pub async fn workflow_run(
         &self,
         workflow_run_id: Uuid,

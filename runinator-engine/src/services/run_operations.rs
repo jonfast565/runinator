@@ -20,7 +20,7 @@ use runinator_models::{
     workflows::{WorkflowRun, WorkflowStatus},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         AiUsageStore, FileStore, OrchestrationStore, RunStore, ScheduleStore, WorkflowVmStore,
     },

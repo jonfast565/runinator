@@ -12,7 +12,7 @@ use runinator_rexrap::{
     CompileOptions, RexRapError, RexRapFragmentKind, Severity, WorkflowSignature,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, FunctionStore, NotificationStore, ScheduleStore},
 };
 use serde::{Deserialize, Serialize};
@@ -55,7 +55,7 @@ fn validate_source(path: &str, source: &str) -> Result<(), ValidationError> {
 pub async fn compile_rexrap<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore,
@@ -84,7 +84,7 @@ pub async fn compile_rexrap<
 pub async fn import_rexrap<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -169,7 +169,7 @@ pub async fn import_rexrap<
 pub async fn analyze_rexrap<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore,
@@ -233,7 +233,7 @@ pub async fn analyze_rexrap<
 async fn fetch_provider_metadata<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore,
@@ -250,7 +250,7 @@ async fn fetch_provider_metadata<
 async fn workflow_signatures_for_compile<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore,
@@ -461,7 +461,7 @@ fn rexrap_error_to_summary(err: RexRapError, source: &str) -> DiagnosticSummary 
 pub fn routes<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore

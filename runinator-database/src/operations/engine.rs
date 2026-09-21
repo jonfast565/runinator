@@ -1,6 +1,6 @@
 //! the operations the workflow state machine calls.
 //!
-//! the `RuntimeStore` half of the generic sql implementation. bodies are written once, over any
+//! the `EngineStore` half of the generic sql implementation. bodies are written once, over any
 //! `SqlBackend`; see `super` for the shared helpers they call.
 
 use super::*;
@@ -8,7 +8,7 @@ use super::*;
 // the bound list is repeated verbatim in every role impl in this directory. it stays spelled out
 // rather than hidden behind a macro so that type errors inside the query bodies — the part that
 // actually gets edited — keep pointing at real source lines instead of a macro expansion.
-impl<B> RuntimeStore for SqlStore<B>
+impl<B> EngineStore for SqlStore<B>
 where
     B: SqlBackend,
     // encode bounds for every bound value type.

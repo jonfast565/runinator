@@ -31,7 +31,7 @@ pub async fn fetch_notification<T: NotificationStore>(
 
 /// persist a notification and resolve the org that owns it, so the caller emits the UI event to the
 /// right audience rather than globally.
-pub async fn create_notification<T: NotificationStore + RuntimeStore>(
+pub async fn create_notification<T: NotificationStore + EngineStore>(
     db: &T,
     notification: &NewNotification,
 ) -> Result<CreatedNotification, SendableError> {

@@ -37,7 +37,7 @@ pub(crate) fn validate_trigger_schedules(configuration: &Value) -> Result<(), Se
     Ok(())
 }
 
-pub async fn fetch_workflow_triggers<T: ScheduleStore + RuntimeStore>(
+pub async fn fetch_workflow_triggers<T: ScheduleStore + EngineStore>(
     db: &T,
     workflow_id: Uuid,
 ) -> Result<Vec<WorkflowTrigger>, SendableError> {
@@ -57,7 +57,7 @@ pub async fn fetch_due_workflow_triggers<T: ScheduleStore>(
     db.fetch_due_workflow_triggers(Utc::now()).await
 }
 
-pub async fn claim_due_workflow_trigger_firings<T: ScheduleStore + RuntimeStore>(
+pub async fn claim_due_workflow_trigger_firings<T: ScheduleStore + EngineStore>(
     db: &T,
     scheduler_id: String,
     limit: i64,
@@ -82,7 +82,7 @@ pub async fn claim_due_workflow_trigger_firings<T: ScheduleStore + RuntimeStore>
 
 /// replay a cron trigger's missed slots across a past range. slots the loop already fired keep
 /// their original run, so a backfill is safe to re-issue over an overlapping range.
-pub async fn backfill_workflow_trigger<T: ScheduleStore + RuntimeStore>(
+pub async fn backfill_workflow_trigger<T: ScheduleStore + EngineStore>(
     db: &T,
     trigger_id: Uuid,
     request: &BackfillRequest,
@@ -193,7 +193,7 @@ pub async fn delete_workflow_trigger<T: ScheduleStore>(
     })
 }
 
-pub async fn create_workflow_run_for_trigger<T: ScheduleStore + RuntimeStore + WorkflowVmStore>(
+pub async fn create_workflow_run_for_trigger<T: ScheduleStore + EngineStore + WorkflowVmStore>(
     db: &T,
     trigger_id: Uuid,
     parameters: Value,

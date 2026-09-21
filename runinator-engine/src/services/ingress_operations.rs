@@ -16,7 +16,7 @@ use runinator_models::{
     },
     value::Value,
 };
-use runinator_store::RuntimeStore;
+use runinator_store::EngineStore;
 use runinator_store::roles::{DeliveryStore, IngressStore, RbacStore};
 use uuid::Uuid;
 
@@ -363,7 +363,7 @@ impl<T: DeliveryStore> IngressOperations<T> {
     }
 }
 
-impl<T: IngressStore + RbacStore + RuntimeStore> IngressOperations<T> {
+impl<T: IngressStore + RbacStore + EngineStore> IngressOperations<T> {
     pub async fn owner_scope_for_target(
         &self,
         target: &IngressTarget,
@@ -401,7 +401,7 @@ impl<T: IngressStore + RbacStore + RuntimeStore> IngressOperations<T> {
     }
 }
 
-impl<T: IngressStore + RuntimeStore> IngressOperations<T> {
+impl<T: IngressStore + EngineStore> IngressOperations<T> {
     /// Persist an active/terminal event without changing the admission's owner or generation.
     pub async fn record_event(
         &self,

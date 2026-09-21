@@ -13,7 +13,7 @@ use runinator_models::{
     workflows::{WorkflowDefinition, WorkflowGraph},
 };
 use runinator_secrets::secret_cipher::SecretCipher;
-use runinator_store::{DatabaseImpl, RuntimeStore, roles::SettingStore};
+use runinator_store::{DatabaseImpl, EngineStore, roles::SettingStore};
 use uuid::Uuid;
 
 use super::*;

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::{Extension, Json, extract::Path, http::StatusCode};
 use runinator_comm::DebugVerb;
 use runinator_models::auth::{AuthContext, Permission};
-use runinator_store::{RuntimeStore, roles::WorkflowVmStore};
+use runinator_store::{EngineStore, roles::WorkflowVmStore};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -15,7 +15,7 @@ use runinator_ws_middleware::authz::{AuthorizationStore, AuthzChecker};
 
 /// Unified VM debugger entrypoint. Step and Continue are continuation-scoped; breakpoint updates
 /// replace the run-scoped set shared by every continuation.
-pub async fn debug_command<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn debug_command<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(debug): Extension<Arc<DebugOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -52,7 +52,7 @@ fn cursor_of(body: &Option<ValidatedJson<CursorRequest>>) -> Option<Uuid> {
     body.as_ref().and_then(|ValidatedJson(req)| req.cursor)
 }
 
-pub async fn step_debug_workflow_run<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn step_debug_workflow_run<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(debug): Extension<Arc<DebugOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -71,7 +71,7 @@ pub async fn step_debug_workflow_run<T: AuthorizationStore + RuntimeStore + Work
     }
 }
 
-pub async fn continue_debug_workflow_run<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn continue_debug_workflow_run<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(debug): Extension<Arc<DebugOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -93,9 +93,7 @@ pub async fn continue_debug_workflow_run<T: AuthorizationStore + RuntimeStore + 
     }
 }
 
-pub fn routes<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
-    pool: Arc<T>,
-) -> axum::Router {
+pub fn routes<T: AuthorizationStore + EngineStore + WorkflowVmStore>(pool: Arc<T>) -> axum::Router {
     use axum::routing::post;
 
     axum::Router::new()

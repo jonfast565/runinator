@@ -33,7 +33,7 @@ pub fn merge_json_object(defaults: &Value, parameters: &Value) -> Value {
 }
 
 pub async fn upsert_workflow<
-    T: DefinitionStore + RuntimeStore + FunctionStore + ExecutionProfileStore,
+    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
 >(
     db: &T,
     workflow: &WorkflowDefinition,
@@ -44,9 +44,7 @@ pub async fn upsert_workflow<
     upsert_prepared_workflow(db, &workflow, &known_subflows, author).await
 }
 
-pub async fn prepare_workflow_for_save<
-    T: DefinitionStore + RuntimeStore + ExecutionProfileStore,
->(
+pub async fn prepare_workflow_for_save<T: DefinitionStore + EngineStore + ExecutionProfileStore>(
     db: &T,
     workflow: &WorkflowDefinition,
 ) -> Result<WorkflowDefinition, SendableError> {
@@ -66,7 +64,7 @@ pub async fn prepare_workflow_for_save<
 /// `known_subflows` permits mutually-recursive workflows in the same pack: their UUIDs are
 /// preassigned and committed exactly once, instead of using a name lookup or creating a second
 /// revision just to backfill their edges.
-pub async fn upsert_prepared_workflow<T: DefinitionStore + RuntimeStore + FunctionStore>(
+pub async fn upsert_prepared_workflow<T: DefinitionStore + EngineStore + FunctionStore>(
     db: &T,
     workflow: &WorkflowDefinition,
     known_subflows: &HashSet<Uuid>,
@@ -174,7 +172,7 @@ pub async fn fetch_workflow_revisions<T: DefinitionStore>(
     db.fetch_workflow_revisions(workflow_id, limit).await
 }
 
-pub async fn workflow_contract_impact<T: DefinitionStore + RuntimeStore>(
+pub async fn workflow_contract_impact<T: DefinitionStore + EngineStore>(
     db: &T,
     proposed: &WorkflowDefinition,
 ) -> Result<runinator_models::workflow_contracts::WorkflowContractImpact, SendableError> {
@@ -248,7 +246,7 @@ pub async fn fetch_workflow_revision<T: DefinitionStore>(
 /// from resurrecting a definition referencing an action that has since been removed — it fails
 /// loudly instead of persisting something that cannot run.
 pub async fn restore_workflow_revision<
-    T: DefinitionStore + RuntimeStore + FunctionStore + ExecutionProfileStore,
+    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
 >(
     db: &T,
     workflow_id: Uuid,
@@ -278,7 +276,7 @@ pub async fn restore_workflow_revision<
 }
 
 pub async fn validate_workflow_definition_with_catalog<
-    T: DefinitionStore + RuntimeStore + FunctionStore,
+    T: DefinitionStore + EngineStore + FunctionStore,
 >(
     db: &T,
     workflow: &WorkflowDefinition,
@@ -288,7 +286,7 @@ pub async fn validate_workflow_definition_with_catalog<
 }
 
 async fn validate_workflow_definition_with_catalog_and_known_subflows<
-    T: DefinitionStore + RuntimeStore + FunctionStore,
+    T: DefinitionStore + EngineStore + FunctionStore,
 >(
     db: &T,
     workflow: &WorkflowDefinition,
@@ -393,7 +391,7 @@ async fn validate_workflow_function_bindings<T: FunctionStore>(
     Ok(())
 }
 
-async fn validate_workflow_subflows<T: RuntimeStore + DefinitionStore>(
+async fn validate_workflow_subflows<T: EngineStore + DefinitionStore>(
     db: &T,
     workflow: &WorkflowDefinition,
     known_subflows: &HashSet<Uuid>,
@@ -498,7 +496,7 @@ pub async fn fetch_workflows_with_managed<T: DefinitionStore>(
     Ok(normalized)
 }
 
-pub async fn fetch_workflow<T: RuntimeStore + DefinitionStore>(
+pub async fn fetch_workflow<T: EngineStore + DefinitionStore>(
     db: &T,
     workflow_id: Uuid,
 ) -> Result<Option<WorkflowDefinition>, SendableError> {
@@ -516,7 +514,7 @@ pub async fn set_workflow_org<T: DefinitionStore>(
     db.set_workflow_org(workflow_id, org_id).await
 }
 
-pub async fn fetch_workflow_by_name<T: RuntimeStore + DefinitionStore>(
+pub async fn fetch_workflow_by_name<T: EngineStore + DefinitionStore>(
     db: &T,
     name: String,
 ) -> Result<Option<WorkflowDefinition>, SendableError> {
@@ -539,7 +537,7 @@ fn incoming_is_newer(incoming: Option<DateTime<Utc>>, stored: Option<DateTime<Ut
 
 pub async fn import_workflow_bundle<
     T: DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -556,7 +554,7 @@ pub async fn import_workflow_bundle<
 // background sync relies on. callers that reconcile (gossip, plain imports) pass `false`.
 pub async fn import_workflow_bundle_with<
     T: DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -577,7 +575,7 @@ pub async fn import_workflow_bundle_with<
 
 pub async fn import_workflow_bundle_authored<
     T: DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -662,7 +660,7 @@ pub async fn import_workflow_bundle_authored<
 /// UUID first and then contribute to the same index. A bare path is accepted for compatibility only
 /// when it identifies exactly one workflow. New strict-namespace clients should emit a qualified
 /// path, while persisted edges no longer depend on either spelling.
-async fn prepare_workflows_for_save<T: DefinitionStore + RuntimeStore + ExecutionProfileStore>(
+async fn prepare_workflows_for_save<T: DefinitionStore + EngineStore + ExecutionProfileStore>(
     db: &T,
     mut incoming: Vec<WorkflowDefinition>,
     allow_unresolved_dependencies: bool,
@@ -806,7 +804,7 @@ async fn resolve_execution_profile_bindings<T: DefinitionStore + ExecutionProfil
     Ok(())
 }
 
-async fn resolve_setting_bindings<T: RuntimeStore>(
+async fn resolve_setting_bindings<T: EngineStore>(
     db: &T,
     workflows: &mut [WorkflowDefinition],
     allow_unresolved: bool,
@@ -1112,7 +1110,7 @@ fn workflow_has_resolved_subflow_references(workflow: &WorkflowDefinition) -> bo
 }
 
 /// Resolve every chained trigger to the workflow UUID present in this bundle or already stored.
-async fn resolve_chained_targets<T: DefinitionStore + RuntimeStore>(
+async fn resolve_chained_targets<T: DefinitionStore + EngineStore>(
     db: &T,
     bundle: &mut WorkflowBundle,
 ) -> Result<(), SendableError> {
@@ -1256,7 +1254,7 @@ async fn materialize_workflow_notifications<T: NotificationStore>(
 /// `definition.metadata.triggers`. manually-added triggers are left untouched; re-import is
 /// idempotent (delete the pack-managed set, then insert the current declarations). each spec's
 /// `kind` selects the trigger kind (absent ⇒ `cron` for back-compat with older packs).
-async fn materialize_workflow_triggers<T: ScheduleStore + RuntimeStore>(
+async fn materialize_workflow_triggers<T: ScheduleStore + EngineStore>(
     db: &T,
     workflow: &WorkflowDefinition,
 ) -> Result<(), SendableError> {
@@ -1389,7 +1387,7 @@ fn parse_trigger_datetime(value: &str) -> Result<DateTime<Utc>, SendableError> {
         })
 }
 
-pub async fn export_workflow_bundle<T: DefinitionStore + RuntimeStore + ScheduleStore>(
+pub async fn export_workflow_bundle<T: DefinitionStore + EngineStore + ScheduleStore>(
     db: &T,
     workflow_id: Option<Uuid>,
 ) -> Result<WorkflowBundle, SendableError> {
@@ -1433,7 +1431,7 @@ async fn normalize_persisted_workflow<T: DefinitionStore>(
 // version. the copy is a fresh, disabled draft (new id) so it never clobbers the original or
 // inherits its triggers; the highest-versioned sibling is left to the caller to promote.
 pub async fn duplicate_workflow<
-    T: DefinitionStore + RuntimeStore + FunctionStore + ExecutionProfileStore,
+    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
 >(
     db: &T,
     workflow_id: Uuid,

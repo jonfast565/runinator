@@ -194,7 +194,7 @@ The `effect`, `control`, and `agent` paths are target-routed. `events` is the ex
 
 `runinator-models` and `runinator-comm` are the shared domain and wire-contract foundations.
 `runinator-store` declares persistence roles, including `WorkflowVmStore` for modules,
-continuations, effects, and journal entries, plus the focused `RuntimeStore` used by engine-level
+continuations, effects, and journal entries, plus the focused `EngineStore` used by engine-level
 run orchestration. `runinator-database` provides their SQLite, Postgres, and MariaDB implementations
 and owns SQL mapping. This keeps database behavior out of the HTTP handler and runtime crates.
 

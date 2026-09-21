@@ -29,7 +29,7 @@ pub async fn delete_catalog_item<T: DefinitionStore>(
     db.delete_catalog_item(uri.to_string()).await
 }
 
-pub async fn create_automation_record<T: RuntimeStore>(
+pub async fn create_automation_record<T: EngineStore>(
     db: &T,
     record_type: &str,
     record: Value,
@@ -38,7 +38,7 @@ pub async fn create_automation_record<T: RuntimeStore>(
         .await
 }
 
-pub async fn fetch_automation_records<T: AutomationStore + RuntimeStore>(
+pub async fn fetch_automation_records<T: AutomationStore + EngineStore>(
     db: &T,
     record_type: &str,
     workflow_run_id: Option<Uuid>,
@@ -112,7 +112,7 @@ pub async fn fetch_gates<T: AutomationStore>(
     db.fetch_gates(workflow_run_id, status).await
 }
 
-pub async fn fetch_gate<T: RuntimeStore>(
+pub async fn fetch_gate<T: EngineStore>(
     db: &T,
     gate_id: Uuid,
 ) -> Result<Option<Value>, SendableError> {
@@ -132,6 +132,6 @@ pub async fn delete_automation_record<T: AutomationStore>(
         .await
 }
 
-pub async fn create_gate<T: RuntimeStore>(db: &T, record: Value) -> Result<Value, SendableError> {
+pub async fn create_gate<T: EngineStore>(db: &T, record: Value) -> Result<Value, SendableError> {
     db.create_gate(record).await
 }

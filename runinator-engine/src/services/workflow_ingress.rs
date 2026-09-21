@@ -14,7 +14,7 @@ use runinator_models::{
     replicas::WorkflowRunProvenance,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         AuthStore, FileStore, IngressStore, OrchestrationStore, RbacStore, RunStore, ScheduleStore,
         WorkflowVmStore,

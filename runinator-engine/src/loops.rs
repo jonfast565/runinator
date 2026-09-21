@@ -22,7 +22,7 @@ use runinator_models::{
     workspaces::{WORKSPACE_TIMELINE_STREAM, WorkspaceAffinity, WorkspacePhaseEvent},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         DefinitionStore, ExternalOperationUpdate, IngressStore, NewOrchestrationCommand,
         NewOrchestrationCorrelationAlias, NewOrchestrationEpoch, NotificationStore,
@@ -35,7 +35,7 @@ use runinator_store::{
 /// interpretation has already happened at the adapter edge; this loop only sees named intents and
 /// the engine's closed control-effect vocabulary.
 pub async fn run_correlated_orchestration_reducer<
-    T: RuntimeStore
+    T: EngineStore
         + WorkflowVmStore
         + DefinitionStore
         + IngressStore
@@ -166,7 +166,7 @@ pub async fn run_correlated_orchestration_reducer<
 }
 
 async fn execute_orchestration_command<
-    T: RuntimeStore
+    T: EngineStore
         + WorkflowVmStore
         + DefinitionStore
         + IngressStore
@@ -602,7 +602,7 @@ fn workspace_labels(
 }
 
 async fn settle_current_orchestration_epoch<
-    T: RuntimeStore + IngressStore + OrchestrationStore + WorkspaceStore,
+    T: EngineStore + IngressStore + OrchestrationStore + WorkspaceStore,
 >(
     db: &T,
     owner: &str,
@@ -1222,7 +1222,7 @@ fn queue_age(
 /// Drive compiled workflow continuations. Effect publication is intentionally separate: the VM
 /// host writes an effect outbox record which the generic dispatcher drains.
 pub async fn run_workflow_vm_driver<
-    T: RuntimeStore + WorkflowVmStore + IngressStore + DefinitionStore,
+    T: EngineStore + WorkflowVmStore + IngressStore + DefinitionStore,
 >(
     db: Arc<T>,
     instance: String,
@@ -1315,7 +1315,7 @@ pub async fn run_workflow_vm_driver<
 }
 
 async fn settle_terminal_vm_run<
-    T: RuntimeStore + WorkflowVmStore + IngressStore + DefinitionStore,
+    T: EngineStore + WorkflowVmStore + IngressStore + DefinitionStore,
 >(
     db: &T,
     run_id: uuid::Uuid,
@@ -1350,7 +1350,7 @@ async fn settle_terminal_vm_run<
 }
 
 async fn settle_terminal_pipeline_ingress<
-    T: RuntimeStore + WorkflowVmStore + IngressStore + DefinitionStore,
+    T: EngineStore + WorkflowVmStore + IngressStore + DefinitionStore,
 >(
     db: &T,
     pipeline_run_id: uuid::Uuid,
@@ -1379,7 +1379,7 @@ async fn settle_terminal_pipeline_ingress<
 }
 
 async fn start_ingress_promotion<
-    T: RuntimeStore + WorkflowVmStore + IngressStore + DefinitionStore,
+    T: EngineStore + WorkflowVmStore + IngressStore + DefinitionStore,
 >(
     db: &T,
     promotion: IngressPromotion,
@@ -1561,7 +1561,7 @@ pub async fn run_workflow_effect_dispatcher<
         + runinator_store::roles::DurableWorkspaceStore
         + runinator_store::roles::RbacStore
         + runinator_store::roles::AuthStore
-        + runinator_store::RuntimeStore,
+        + runinator_store::EngineStore,
 >(
     db: Arc<T>,
     workspace_limits: runinator_models::workspaces::WorkspaceLimits,
@@ -2010,7 +2010,7 @@ pub async fn run_notification_effect_dispatcher<T: NotificationStore>(
 /// Periodically samples durable operational state so an idle deployment still has useful gauges.
 /// This deliberately queries only aggregate queue/fleet state and never emits record identities.
 pub async fn run_operational_metrics_sampler<
-    T: RuntimeStore + WorkflowVmStore + NotificationStore + OrgStore + ReplicaStore,
+    T: EngineStore + WorkflowVmStore + NotificationStore + OrgStore + ReplicaStore,
 >(
     db: Arc<T>,
     settings: ServerSettingsHandle,
@@ -2212,7 +2212,7 @@ fn bucket_to_interval(
 mod tests;
 
 pub async fn run_workspace_reconciler<
-    T: WorkspaceStore + ReplicaStore + OrchestrationStore + IngressStore + RuntimeStore,
+    T: WorkspaceStore + ReplicaStore + OrchestrationStore + IngressStore + EngineStore,
 >(
     db: Arc<T>,
     publisher: crate::events::EventSender,
@@ -2397,7 +2397,7 @@ async fn reconcile_finalizing_workspaces<T: WorkspaceStore + ReplicaStore>(
 }
 
 async fn record_workspace_abandonment<
-    T: OrchestrationStore + IngressStore + RuntimeStore + WorkspaceStore,
+    T: OrchestrationStore + IngressStore + EngineStore + WorkspaceStore,
 >(
     db: &T,
     publisher: &crate::events::EventSender,
@@ -2455,7 +2455,7 @@ async fn record_workspace_abandonment<
     Ok(())
 }
 
-async fn workspace_belongs_to_current_epoch<T: OrchestrationStore + RuntimeStore>(
+async fn workspace_belongs_to_current_epoch<T: OrchestrationStore + EngineStore>(
     db: &T,
     binding: &runinator_models::orchestration::OrchestrationBinding,
     workspace_id: uuid::Uuid,
@@ -2545,7 +2545,7 @@ pub async fn run_usage_sampler<T: OrgStore>(
 
 /// periodically turn due workflow triggers into runs (formerly a waker loop, now in-process).
 pub async fn run_trigger_loop<
-    T: RuntimeStore + DefinitionStore + ScheduleStore + WorkflowVmStore,
+    T: EngineStore + DefinitionStore + ScheduleStore + WorkflowVmStore,
 >(
     db: Arc<T>,
     events: EventSender,

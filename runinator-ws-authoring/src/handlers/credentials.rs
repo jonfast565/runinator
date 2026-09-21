@@ -12,7 +12,7 @@ use runinator_models::{
 };
 use runinator_secrets::secret_cipher::SecretCipher;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, IngressStore, SettingStore},
 };
 
@@ -41,7 +41,7 @@ pub struct RuntimeConsumerQuery {
     pub consumer_run_id: uuid::Uuid,
 }
 
-pub async fn get_credential<T: AuthorizationStore + SettingStore + RuntimeStore>(
+pub async fn get_credential<T: AuthorizationStore + SettingStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Query(query): Query<CredentialQuery>,
@@ -167,7 +167,7 @@ pub async fn get_credential<T: AuthorizationStore + SettingStore + RuntimeStore>
     }
 }
 
-pub async fn get_credential_by_id<T: AuthorizationStore + SettingStore + RuntimeStore>(
+pub async fn get_credential_by_id<T: AuthorizationStore + SettingStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(setting_id): Path<uuid::Uuid>,
@@ -215,7 +215,7 @@ pub async fn get_credential_by_id<T: AuthorizationStore + SettingStore + Runtime
 
 /// Runtime-only secret materialization. Only authenticated worker/agent system principals can
 /// resolve plaintext, and the row must belong to their organization.
-pub async fn resolve_runtime_secret<T: SettingStore + RuntimeStore>(
+pub async fn resolve_runtime_secret<T: SettingStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(setting_id): Path<uuid::Uuid>,
@@ -268,7 +268,7 @@ pub async fn resolve_runtime_secret<T: SettingStore + RuntimeStore>(
     }
 }
 
-pub async fn put_credential<T: AuthorizationStore + SettingStore + RuntimeStore>(
+pub async fn put_credential<T: AuthorizationStore + SettingStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Extension(policy): Extension<Arc<runinator_ws_middleware::RuntimePolicy>>,
@@ -359,7 +359,7 @@ pub async fn put_credential<T: AuthorizationStore + SettingStore + RuntimeStore>
 /// Re-encrypt stored settings sealed by a secondary key with the current primary key. Run it while
 /// the old key is still configured as a secondary, then retire that key. Values already sealed by
 /// the primary key are left untouched.
-pub async fn reencrypt_settings<T: AuthorizationStore + SettingStore + RuntimeStore>(
+pub async fn reencrypt_settings<T: AuthorizationStore + SettingStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> (StatusCode, Json<ApiResponse>) {
@@ -419,7 +419,7 @@ pub async fn reencrypt_settings<T: AuthorizationStore + SettingStore + RuntimeSt
 }
 
 pub async fn delete_credential<
-    T: AuthorizationStore + DefinitionStore + IngressStore + SettingStore + RuntimeStore,
+    T: AuthorizationStore + DefinitionStore + IngressStore + SettingStore + EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
@@ -471,7 +471,7 @@ pub async fn delete_credential<
 }
 
 pub async fn move_credential<
-    T: AuthorizationStore + DefinitionStore + SettingStore + RuntimeStore,
+    T: AuthorizationStore + DefinitionStore + SettingStore + EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
@@ -533,7 +533,7 @@ pub async fn move_credential<
 
 /// the `credentials` endpoints.
 pub fn routes<
-    T: AuthorizationStore + DefinitionStore + IngressStore + SettingStore + RuntimeStore,
+    T: AuthorizationStore + DefinitionStore + IngressStore + SettingStore + EngineStore,
 >(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {

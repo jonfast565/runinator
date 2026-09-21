@@ -14,7 +14,7 @@ use runinator_models::{
     workflows::{WorkflowDefinition, WorkflowDuplicateRequest, WorkflowSimulateRequest},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore, ScheduleStore,
         WorkflowVmStore,
@@ -71,7 +71,7 @@ fn publication_error(
 pub async fn upsert_workflow<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -266,7 +266,7 @@ fn is_rexrap_identifier(value: &str) -> bool {
 pub async fn validate_workflow<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -292,7 +292,7 @@ pub async fn validate_workflow<
 pub async fn simulate_workflow<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -346,7 +346,7 @@ pub async fn simulate_workflow<
 pub async fn get_workflows<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -397,7 +397,7 @@ pub async fn get_workflows<
 pub async fn export_workflow_bundle<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -432,7 +432,7 @@ pub async fn export_workflow_bundle<
 pub async fn export_single_workflow_bundle<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -461,7 +461,7 @@ pub async fn export_single_workflow_bundle<
 pub async fn get_workflow<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -505,7 +505,7 @@ const MAX_REVISION_LIMIT: i64 = 500;
 pub async fn get_workflow_revisions<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -553,7 +553,7 @@ pub async fn get_workflow_revisions<
 pub async fn get_workflow_revision<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -597,7 +597,7 @@ pub async fn get_workflow_revision<
 pub async fn restore_workflow_revision<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + ExecutionProfileStore
         + NotificationStore
@@ -638,7 +638,7 @@ pub async fn restore_workflow_revision<
 pub async fn duplicate_workflow<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + ExecutionProfileStore
         + NotificationStore
@@ -681,7 +681,7 @@ pub async fn duplicate_workflow<
 pub async fn workflow_contract_impact<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore,
@@ -724,7 +724,7 @@ pub async fn workflow_contract_impact<
 pub async fn delete_workflow<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore
@@ -751,7 +751,7 @@ pub async fn delete_workflow<
 pub fn routes<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore

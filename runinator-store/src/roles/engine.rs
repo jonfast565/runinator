@@ -31,10 +31,9 @@ use crate::roles::NewWorkflowVmRun;
 /// it deliberately spans several domains: keeping one use-case trait small is what makes the
 /// in-memory fake practical. an operation that belongs to exactly one domain goes on that domain's
 /// role instead.
-pub trait RuntimeStore: Send + Sync + 'static {
-    /// Transitional pipeline seam: atomically bootstrap a compiled member workflow. Pipeline
-    /// orchestration supplies the already-compiled module so persistence never depends on the
-    /// graph compiler. Removed together with `RuntimeStore` at the legacy-runtime cutover.
+pub trait EngineStore: Send + Sync + 'static {
+    /// Atomically bootstrap a compiled member workflow. Pipeline orchestration supplies the
+    /// already-compiled module so persistence never depends on the graph compiler.
     fn bootstrap_workflow_vm_run(
         &self,
         start: NewWorkflowVmRun,

@@ -11,9 +11,9 @@ Concrete SQL, mapping, migrations, and dialect behavior belong to `runinator-dat
 
 - `src/roles/` owns one trait per domain. Add an operation to the role that owns the data; do not add
   domain operations directly to `DatabaseImpl`.
-- `DatabaseImpl` composes role traits, `RuntimeStore`, and `PackTransactionStore`; it keeps only
+- `DatabaseImpl` composes role traits, `EngineStore`, and `PackTransactionStore`; it keeps only
   initialization behavior of its own.
-- `RuntimeStore` is the narrow use-case contract called by the engine's store-backed runtime host.
+- `EngineStore` is the narrow use-case contract called by the engine's store-backed runtime host.
   Keep it small enough for the in-memory runtime fake rather than making it a database facade.
 - `WorkflowVmStore` owns persistence required by the continuation VM: modules, continuations,
   effects, dispatches, receipts, and journal state.
@@ -28,7 +28,7 @@ every other implementation. Check API/CLI/UI serialization consumers when a fiel
 ## Where to Start
 
 - Role traits: `src/roles/`.
-- Runtime/VM contracts: `src/runtime_store.rs`, `src/roles/workflow_vm.rs`.
+- Runtime/VM contracts: `src/roles/engine.rs`, `src/roles/workflow_vm.rs`.
 - Trait composition and prelude: `src/lib.rs`.
 - SQL implementation: `../runinator-database/AGENTS.md`.
 

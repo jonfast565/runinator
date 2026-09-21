@@ -29,7 +29,7 @@ use runinator_models::validation::{Validate, ValidationError};
 use runinator_models::value::Value;
 use runinator_secrets::secret_cipher::SecretCipher;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AuthStore, OrgStore, RbacStore, SettingStore},
 };
 use serde::Serialize;
@@ -65,7 +65,7 @@ fn session_metadata(headers: &HeaderMap, addr: SocketAddr) -> SessionMetadata {
     }
 }
 
-async fn max_refreshes<T: AuthStore + RbacStore + RuntimeStore + SettingStore>(
+async fn max_refreshes<T: AuthStore + RbacStore + EngineStore + SettingStore>(
     db: &T,
 ) -> Result<i64, Reply> {
     runinator_engine::settings::load_server_settings(db)
@@ -98,7 +98,7 @@ fn too_many_requests(retry_after_secs: f64) -> Reply {
     )
 }
 
-async fn enabled_admin_count<T: AuthStore + RbacStore + RuntimeStore>(
+async fn enabled_admin_count<T: AuthStore + RbacStore + EngineStore>(
     db: &T,
 ) -> Result<usize, Reply> {
     let assignments = db
@@ -131,7 +131,7 @@ async fn enabled_admin_count<T: AuthStore + RbacStore + RuntimeStore>(
     Ok(count)
 }
 
-async fn would_remove_last_enabled_admin<T: AuthStore + RbacStore + RuntimeStore>(
+async fn would_remove_last_enabled_admin<T: AuthStore + RbacStore + EngineStore>(
     db: &T,
     user: &User,
     removes_admin: bool,
@@ -163,7 +163,7 @@ fn ok_value<T: Serialize>(value: &T) -> Reply {
     }
 }
 
-async fn user_with_platform_role<T: AuthStore + RbacStore + RuntimeStore>(
+async fn user_with_platform_role<T: AuthStore + RbacStore + EngineStore>(
     db: &T,
     user: &User,
 ) -> Result<Value, Reply> {
@@ -201,7 +201,7 @@ async fn can_start_user_session<T: OrgStore + RbacStore>(
         .map_err(|err| api_error(err.to_string()))
 }
 
-async fn issue_session<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>(
+async fn issue_session<T: AuthStore + RbacStore + EngineStore + SettingStore + OrgStore>(
     db: &T,
     config: &AuthConfig,
     user: User,
@@ -290,7 +290,7 @@ pub async fn auth_config(
         (status = 403, description = "user is neither a platform administrator nor a member of an enabled organization", body = ApiError),
     ),
 )]
-pub async fn login<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>(
+pub async fn login<T: AuthStore + RbacStore + EngineStore + SettingStore + OrgStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(config): Extension<Arc<AuthConfig>>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
@@ -369,7 +369,7 @@ pub async fn login<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgS
 }
 
 /// record a failed login attempt without leaking the credential material.
-async fn audit_login_failure<T: AuthStore + RbacStore + RuntimeStore>(
+async fn audit_login_failure<T: AuthStore + RbacStore + EngineStore>(
     db: &T,
     username: &str,
     reason: &str,
@@ -389,7 +389,7 @@ async fn audit_login_failure<T: AuthStore + RbacStore + RuntimeStore>(
     .await;
 }
 
-async fn audit_credential_change<T: AuthStore + RbacStore + RuntimeStore>(
+async fn audit_credential_change<T: AuthStore + RbacStore + EngineStore>(
     db: &T,
     ctx: &AuthContext,
     action: &str,
@@ -422,7 +422,7 @@ async fn audit_credential_change<T: AuthStore + RbacStore + RuntimeStore>(
         (status = 403, description = "user is neither a platform administrator nor a member of an enabled organization", body = ApiError),
     ),
 )]
-pub async fn refresh<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>(
+pub async fn refresh<T: AuthStore + RbacStore + EngineStore + SettingStore + OrgStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(config): Extension<Arc<AuthConfig>>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
@@ -480,7 +480,7 @@ pub async fn refresh<T: AuthStore + RbacStore + RuntimeStore + SettingStore + Or
     tag = "Auth",
     responses((status = 200, description = "refresh policy", body = serde_json::Value)),
 )]
-pub async fn auth_settings<T: AuthStore + RbacStore + RuntimeStore + SettingStore>(
+pub async fn auth_settings<T: AuthStore + RbacStore + EngineStore + SettingStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -505,7 +505,7 @@ pub async fn auth_settings<T: AuthStore + RbacStore + RuntimeStore + SettingStor
     request_body = serde_json::Value,
     responses((status = 200, description = "refresh policy saved", body = serde_json::Value)),
 )]
-pub async fn update_auth_settings<T: AuthStore + RbacStore + RuntimeStore + SettingStore>(
+pub async fn update_auth_settings<T: AuthStore + RbacStore + EngineStore + SettingStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<AuthSettingsRequest>,
@@ -656,7 +656,7 @@ fn runtime_setting_catalog() -> Vec<RuntimeSettingDefinition> {
     ]
 }
 
-pub async fn server_settings<T: AuthStore + RbacStore + RuntimeStore + SettingStore>(
+pub async fn server_settings<T: AuthStore + RbacStore + EngineStore + SettingStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -691,7 +691,7 @@ pub async fn worker_settings<T: SettingStore>(
     }
 }
 
-pub async fn update_server_settings<T: AuthStore + RbacStore + RuntimeStore + SettingStore>(
+pub async fn update_server_settings<T: AuthStore + RbacStore + EngineStore + SettingStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(settings): ValidatedJson<ServerSettings>,
@@ -722,7 +722,7 @@ pub async fn update_server_settings<T: AuthStore + RbacStore + RuntimeStore + Se
         (status = 401, description = "request is missing or has an invalid credential", body = ApiError),
     ),
 )]
-pub async fn logout<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn logout<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     ValidatedJson(request): ValidatedJson<RefreshRequest>,
 ) -> Reply {
@@ -742,7 +742,7 @@ pub async fn logout<T: AuthStore + RbacStore + RuntimeStore>(
     tag = "Auth",
     responses((status = 200, description = "current principal", body = serde_json::Value)),
 )]
-pub async fn me<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn me<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -792,7 +792,7 @@ fn current_user_ids(ctx: &AuthContext) -> Result<(Uuid, Uuid), GuardError> {
     Ok((user_id, session_id))
 }
 
-async fn audit_profile_event<T: AuthStore + RbacStore + RuntimeStore>(
+async fn audit_profile_event<T: AuthStore + RbacStore + EngineStore>(
     db: &T,
     ctx: &AuthContext,
     action: &str,
@@ -814,7 +814,7 @@ async fn audit_profile_event<T: AuthStore + RbacStore + RuntimeStore>(
     .await;
 }
 
-pub async fn update_current_user<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn update_current_user<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<UpdateCurrentUserRequest>,
@@ -842,7 +842,7 @@ pub async fn update_current_user<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn change_current_password<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn change_current_password<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<ChangePasswordRequest>,
@@ -893,7 +893,7 @@ pub async fn change_current_password<T: AuthStore + RbacStore + RuntimeStore>(
     task_response_success("Password changed")
 }
 
-pub async fn list_current_sessions<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn list_current_sessions<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -928,7 +928,7 @@ pub async fn list_current_sessions<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn revoke_current_session<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn revoke_current_session<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(session_id): Path<Uuid>,
@@ -956,7 +956,7 @@ pub async fn revoke_current_session<T: AuthStore + RbacStore + RuntimeStore>(
     task_response_success("Session revoked")
 }
 
-pub async fn revoke_other_sessions<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn revoke_other_sessions<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -978,7 +978,7 @@ pub async fn revoke_other_sessions<T: AuthStore + RbacStore + RuntimeStore>(
     task_response_success("Other sessions revoked")
 }
 
-pub async fn list_personal_api_keys<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn list_personal_api_keys<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -995,7 +995,7 @@ pub async fn list_personal_api_keys<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn personal_api_key_scopes<T: AuthStore + RbacStore + RuntimeStore + OrgStore>(
+pub async fn personal_api_key_scopes<T: AuthStore + RbacStore + EngineStore + OrgStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -1035,7 +1035,7 @@ pub async fn personal_api_key_scopes<T: AuthStore + RbacStore + RuntimeStore + O
     }
 }
 
-pub async fn create_personal_api_key<T: AuthStore + RbacStore + RuntimeStore + OrgStore>(
+pub async fn create_personal_api_key<T: AuthStore + RbacStore + EngineStore + OrgStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<CreatePersonalApiKeyRequest>,
@@ -1104,7 +1104,7 @@ pub async fn create_personal_api_key<T: AuthStore + RbacStore + RuntimeStore + O
 
 // ---- user administration (admin only) ----
 
-pub async fn list_users<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn list_users<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -1129,7 +1129,7 @@ pub async fn list_users<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn create_user<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn create_user<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<CreateUserRequest>,
@@ -1162,7 +1162,7 @@ pub async fn create_user<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn update_user<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn update_user<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(user_id): Path<Uuid>,
@@ -1239,7 +1239,7 @@ pub async fn update_user<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn delete_user<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn delete_user<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(user_id): Path<Uuid>,
@@ -1266,7 +1266,7 @@ pub async fn delete_user<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn list_user_identities<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn list_user_identities<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(user_id): Path<Uuid>,
@@ -1287,7 +1287,7 @@ pub async fn list_user_identities<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn create_user_identity<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn create_user_identity<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(user_id): Path<Uuid>,
@@ -1316,7 +1316,7 @@ pub async fn create_user_identity<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn delete_user_identity<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn delete_user_identity<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path((user_id, identity_id)): Path<(Uuid, Uuid)>,
@@ -1333,7 +1333,7 @@ pub async fn delete_user_identity<T: AuthStore + RbacStore + RuntimeStore>(
 
 // ---- api keys ----
 
-pub async fn list_api_keys<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn list_api_keys<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -1352,7 +1352,7 @@ pub async fn list_api_keys<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn create_api_key<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn create_api_key<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<CreateApiKeyRequest>,
@@ -1440,7 +1440,7 @@ pub async fn create_api_key<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn update_api_key<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn update_api_key<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(key_id): Path<Uuid>,
@@ -1466,7 +1466,7 @@ pub async fn update_api_key<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn rotate_api_key<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn rotate_api_key<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(key_id): Path<Uuid>,
@@ -1513,7 +1513,7 @@ pub async fn rotate_api_key<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn revoke_api_key<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn revoke_api_key<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(key_id): Path<Uuid>,
@@ -1552,7 +1552,7 @@ fn can_manage_api_key(ctx: &AuthContext, key: &ApiKey) -> bool {
 const MAX_ENROLLMENT_TTL_SECONDS: u64 = 86_400;
 const ENROLLMENT_REJECTED: &str = "enrollment rejected";
 
-pub async fn create_agent_enrollment_token<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn create_agent_enrollment_token<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<CreateAgentEnrollmentTokenRequest>,
@@ -1618,7 +1618,7 @@ pub async fn create_agent_enrollment_token<T: AuthStore + RbacStore + RuntimeSto
     }
 }
 
-pub async fn list_agent_enrollment_tokens<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn list_agent_enrollment_tokens<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -1637,7 +1637,7 @@ pub async fn list_agent_enrollment_tokens<T: AuthStore + RbacStore + RuntimeStor
     }
 }
 
-pub async fn delete_agent_enrollment_token<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn delete_agent_enrollment_token<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(token_id): Path<String>,
@@ -1654,7 +1654,7 @@ pub async fn delete_agent_enrollment_token<T: AuthStore + RbacStore + RuntimeSto
     }
 }
 
-pub async fn enroll_agent<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn enroll_agent<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     ValidatedJson(request): ValidatedJson<EnrollAgentRequest>,
@@ -1697,7 +1697,7 @@ fn ungranted_label<'a>(
     })
 }
 
-async fn authorize_enrollment<T: AuthStore + RbacStore + RuntimeStore>(
+async fn authorize_enrollment<T: AuthStore + RbacStore + EngineStore>(
     db: &T,
     request: EnrollAgentRequest,
 ) -> Result<Option<EnrollAgentResponse>, runinator_models::errors::SendableError> {
@@ -1781,7 +1781,7 @@ async fn authorize_enrollment<T: AuthStore + RbacStore + RuntimeStore>(
 
 // ---- teams (scoped administration) ----
 
-async fn require_team_management<T: AuthStore + RbacStore + RuntimeStore>(
+async fn require_team_management<T: AuthStore + RbacStore + EngineStore>(
     db: &T,
     ctx: &AuthContext,
     team_id: Uuid,
@@ -1795,7 +1795,7 @@ async fn require_team_management<T: AuthStore + RbacStore + RuntimeStore>(
         .map_err(IntoReply::into_reply)
 }
 
-pub async fn list_teams<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn list_teams<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -1817,7 +1817,7 @@ pub async fn list_teams<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn list_user_teams<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn list_user_teams<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(user_id): Path<Uuid>,
@@ -1840,7 +1840,7 @@ pub async fn list_user_teams<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn create_team<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn create_team<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<CreateTeamRequest>,
@@ -1855,7 +1855,7 @@ pub async fn create_team<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn update_team<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn update_team<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(team_id): Path<Uuid>,
@@ -1870,7 +1870,7 @@ pub async fn update_team<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn delete_team<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn delete_team<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(team_id): Path<Uuid>,
@@ -1884,7 +1884,7 @@ pub async fn delete_team<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn list_team_members<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn list_team_members<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(team_id): Path<Uuid>,
@@ -1901,7 +1901,7 @@ pub async fn list_team_members<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn add_team_member<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn add_team_member<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(team_id): Path<Uuid>,
@@ -1919,7 +1919,7 @@ pub async fn add_team_member<T: AuthStore + RbacStore + RuntimeStore>(
     }
 }
 
-pub async fn remove_team_member<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn remove_team_member<T: AuthStore + RbacStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path((team_id, user_id)): Path<(Uuid, Uuid)>,
@@ -1934,7 +1934,7 @@ pub async fn remove_team_member<T: AuthStore + RbacStore + RuntimeStore>(
 }
 
 /// endpoints needed by every profile, including auth-disabled personal mode.
-pub fn core_routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>(
+pub fn core_routes<T: AuthStore + RbacStore + EngineStore + SettingStore + OrgStore>(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {
     use axum::{Extension, routing::get};
@@ -1959,7 +1959,7 @@ pub fn core_routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgS
 }
 
 /// identity, session, user, key, enrollment, and team endpoints.
-pub fn identity_routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>(
+pub fn identity_routes<T: AuthStore + RbacStore + EngineStore + SettingStore + OrgStore>(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {
     use axum::Extension;
@@ -2090,7 +2090,7 @@ pub fn identity_routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + 
 }
 
 /// the complete `auth` surface retained for callers that assemble every profile capability.
-pub fn routes<T: AuthStore + RbacStore + RuntimeStore + SettingStore + OrgStore>(
+pub fn routes<T: AuthStore + RbacStore + EngineStore + SettingStore + OrgStore>(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {
     core_routes(pool.clone()).merge(identity_routes(pool))

@@ -5,7 +5,7 @@ use super::adapter_operations::AdapterOperations;
 use runinator_database::sqlite::SqliteDb;
 use runinator_models::settings::SettingKind;
 use runinator_secrets::{secret_cipher::SecretCipher, stored_secret::StoredSecret};
-use runinator_store::{DatabaseImpl, RuntimeStore, roles::SettingStore};
+use runinator_store::{DatabaseImpl, EngineStore, roles::SettingStore};
 use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
 use uuid::Uuid;
 

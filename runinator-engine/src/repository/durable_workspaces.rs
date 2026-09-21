@@ -7,11 +7,11 @@ use runinator_models::{
     workspaces::*,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AuthStore, DurableWorkspaceStore, RbacStore},
 };
 
-pub async fn prepare_dispatch<T: RuntimeStore + AuthStore + RbacStore + DurableWorkspaceStore>(
+pub async fn prepare_dispatch<T: EngineStore + AuthStore + RbacStore + DurableWorkspaceStore>(
     db: &T,
     command: &mut runinator_comm::EffectCommand,
     limits: WorkspaceLimits,

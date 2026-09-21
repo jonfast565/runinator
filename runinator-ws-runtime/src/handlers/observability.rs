@@ -9,7 +9,7 @@ use runinator_models::diagnostics::{RuntimeLogBatch, RuntimeLogQuery};
 use runinator_models::rbac::SystemRole;
 use runinator_platform::env;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AutomationStore, DeliveryStore, WorkflowVmStore},
 };
 
@@ -168,7 +168,7 @@ pub async fn get_audit_log<T: AutomationStore>(
     request_body = serde_json::Value,
     responses((status = 202, description = "diagnostics batch accepted")),
 )]
-pub async fn post_runtime_logs<T: DeliveryStore + RuntimeStore + WorkflowVmStore>(
+pub async fn post_runtime_logs<T: DeliveryStore + EngineStore + WorkflowVmStore>(
     Extension(operations): Extension<Arc<DiagnosticsOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(batch): ValidatedJson<RuntimeLogBatch>,

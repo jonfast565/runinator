@@ -15,7 +15,7 @@ use runinator_models::{
     workflows::{WorkflowBundle, WorkflowDefinition, WorkflowRun},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore, ScheduleStore,
         WorkflowVmStore,
@@ -49,7 +49,7 @@ impl<T> WorkflowAuthoring<T> {
     }
 }
 
-impl<T: DefinitionStore + RuntimeStore + FunctionStore + NotificationStore + ScheduleStore>
+impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + ScheduleStore>
     WorkflowAuthoring<T>
 {
     /// Validate and persist an authored workflow, recording its revision through the repository
@@ -220,7 +220,7 @@ impl<T: DefinitionStore + RuntimeStore + FunctionStore + NotificationStore + Sch
 
 impl<
     T: DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + FunctionStore
         + NotificationStore
         + ScheduleStore

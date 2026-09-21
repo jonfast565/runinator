@@ -13,7 +13,7 @@ use runinator_models::{
     rbac::{Action, ScopeRef},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AuthStore, RbacStore, ReplicaStore},
 };
 use runinator_ws_core::{
@@ -127,7 +127,7 @@ pub async fn list_machines<T: AuthStore + RbacStore>(
     }
 }
 
-pub async fn invalidate_machine<T: AuthStore + RbacStore + ReplicaStore + RuntimeStore>(
+pub async fn invalidate_machine<T: AuthStore + RbacStore + ReplicaStore + EngineStore>(
     Extension(registry): Extension<std::sync::Arc<ReplicaRegistry<T>>>,
     Extension(events): Extension<EventSender>,
     Extension(ctx): Extension<AuthContext>,
@@ -184,7 +184,7 @@ async fn require_visible_replica<T: ReplicaStore>(
     }
 }
 
-pub fn routes<T: ReplicaStore + AuthStore + RbacStore + RuntimeStore>(
+pub fn routes<T: ReplicaStore + AuthStore + RbacStore + EngineStore>(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {
     use axum::routing::{delete, get};

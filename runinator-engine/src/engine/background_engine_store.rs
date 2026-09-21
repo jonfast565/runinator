@@ -2,7 +2,7 @@
 use super::*;
 
 pub trait BackgroundEngineStore:
-    RuntimeStore
+    EngineStore
     + WorkflowVmStore
     + RunStore
     + runinator_store::roles::AiUsageStore
@@ -24,7 +24,7 @@ pub trait BackgroundEngineStore:
 }
 
 impl<T> BackgroundEngineStore for T where
-    T: RuntimeStore
+    T: EngineStore
         + WorkflowVmStore
         + RunStore
         + runinator_store::roles::AiUsageStore

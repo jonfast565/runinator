@@ -8,7 +8,7 @@
 //!
 //! - [`roles`] carries one trait per persistence domain (runs, schedules, auth, orgs, …).
 //!   [`DatabaseImpl`] composes all of them and stays the bound for callers that touch many domains.
-//! - [`RuntimeStore`] is a *use-case* trait, cut to exactly what the workflow state machine calls.
+//! - [`EngineStore`] is a *use-case* trait, cut to exactly what the workflow state machine calls.
 //!   it deliberately spans several domains; keeping it small is what makes an in-memory fake
 //!   practical, and it is why `runinator-runtime` needs no database driver.
 //!
@@ -22,22 +22,21 @@ pub mod archive;
 pub mod pack_transaction;
 pub mod resource_access;
 pub mod roles;
-pub mod runtime_store;
 pub mod workflow_mutex;
 
 pub use pack_transaction::PackTransactionStore;
-pub use runtime_store::RuntimeStore;
+pub use roles::EngineStore;
 
 /// The full persistence surface: every role trait, composed.
 ///
 /// This stays the bound for composition roots and genuinely whole-store work such as schema
 /// initialization. A caller that needs one slice should bound on that role (or a small named
-/// use-case contract) instead, the way `runinator-runtime` bounds on `RuntimeStore`.
+/// use-case contract) instead, the way `runinator-runtime` bounds on `EngineStore`.
 ///
 /// Because the roles are separate traits, calling methods from several of them means bringing each
 /// into scope; glob [`prelude`] when that list would be long and uninformative.
 pub trait DatabaseImpl:
-    RuntimeStore
+    roles::EngineStore
     + PackTransactionStore
     + roles::ArchiveStore
     + roles::AiUsageStore
@@ -80,6 +79,7 @@ pub trait DatabaseImpl:
 pub mod prelude {
     pub use crate::DatabaseImpl;
     pub use crate::pack_transaction::PackTransactionStore;
+    pub use crate::roles::EngineStore;
     pub use crate::roles::{
         AdapterControlStore, AiUsageStore, ArchiveStore, AuthStore, AutomationStore, ConsoleStore,
         DefinitionStore, DeliveryStore, DurableWorkspaceStore, ExecutionProfileStore, FileStore,
@@ -88,5 +88,4 @@ pub mod prelude {
         OrgStore, QueueSnapshot, RbacStore, ReplicaStore, RunStore, ScheduleStore,
         ScheduledWorkflowVm, SettingStore, WorkflowTimerInterrupt, WorkflowVmStore, WorkspaceStore,
     };
-    pub use crate::runtime_store::RuntimeStore;
 }

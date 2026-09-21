@@ -15,7 +15,7 @@ use axum::{
 };
 use runinator_models::auth::AuthContext;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AuthStore, RbacStore},
 };
 use uuid::Uuid;
@@ -28,7 +28,7 @@ pub use runinator_auth::{
 };
 
 /// state threaded into the auth middleware: config + db for API key/session lookups.
-pub struct AuthState<T: AuthStore + RbacStore + RuntimeStore> {
+pub struct AuthState<T: AuthStore + RbacStore + EngineStore> {
     pub config: Arc<AuthConfig>,
     pub db: Arc<T>,
     pub policy: Arc<crate::RuntimePolicy>,
@@ -41,7 +41,7 @@ pub const WEBSOCKET_AUTH_PROTOCOL: &str = "runinator-auth";
 pub const WEBSOCKET_TOKEN_PROTOCOL_PREFIX: &str = "runinator-token.";
 
 // manual Clone: the fields are `Arc`, so cloning never requires `T: Clone` (the derive would).
-impl<T: AuthStore + RbacStore + RuntimeStore> Clone for AuthState<T> {
+impl<T: AuthStore + RbacStore + EngineStore> Clone for AuthState<T> {
     fn clone(&self) -> Self {
         Self {
             config: self.config.clone(),
@@ -52,7 +52,7 @@ impl<T: AuthStore + RbacStore + RuntimeStore> Clone for AuthState<T> {
 }
 
 // bridge the database to the auth library's storage trait so credential resolution lives in the lib.
-impl<T: AuthStore + RbacStore + RuntimeStore> runinator_auth::CredentialStore for AuthState<T> {
+impl<T: AuthStore + RbacStore + EngineStore> runinator_auth::CredentialStore for AuthState<T> {
     async fn api_key_by_prefix(
         &self,
         prefix: String,
@@ -165,7 +165,7 @@ fn url_query_value(query: &str, key: &str) -> Option<String> {
 }
 
 /// gate every non-public request. Personal injects its machine-local owner identity.
-pub async fn auth_middleware<T: AuthStore + RbacStore + RuntimeStore>(
+pub async fn auth_middleware<T: AuthStore + RbacStore + EngineStore>(
     State(state): State<AuthState<T>>,
     mut req: Request<Body>,
     next: Next,
@@ -218,7 +218,7 @@ pub async fn auth_middleware<T: AuthStore + RbacStore + RuntimeStore>(
 }
 
 /// Bind an `X-Org-Id` only when a live assignment authorizes that organization.
-async fn resolve_header_org<T: AuthStore + RbacStore + RuntimeStore>(
+async fn resolve_header_org<T: AuthStore + RbacStore + EngineStore>(
     state: &AuthState<T>,
     context: &mut AuthContext,
     org_id: Uuid,

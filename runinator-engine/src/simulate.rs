@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use runinator_models::errors::SendableError;
 use runinator_models::value::Value;
 use runinator_models::workflows::WorkflowDefinition;
-use runinator_store::{RuntimeStore, roles::WorkflowVmStore};
+use runinator_store::{EngineStore, roles::WorkflowVmStore};
 use runinator_workflows::{
     NodeEvalRequest, NodeOutcome, SimulationEnv, SimulationRun, simulate_workflow,
 };
@@ -24,7 +24,7 @@ impl DbSimulationEnv {
     /// load config from the settings store and, when `replay_run` is set, that run's recorded
     /// effect outcomes. Async because both come from the database; the trait methods are then pure
     /// reads.
-    pub async fn load<T: WorkflowVmStore + RuntimeStore>(
+    pub async fn load<T: WorkflowVmStore + EngineStore>(
         db: &T,
         org_id: Option<Uuid>,
         replay_run: Option<Uuid>,
@@ -86,7 +86,7 @@ impl SimulationEnv for DbSimulationEnv {
 
 /// dry-run `workflow` against live config (and optionally a prior run's outputs) without publishing
 /// effects. Used for server-side branch preview and live editing.
-pub async fn simulate_run<T: WorkflowVmStore + RuntimeStore>(
+pub async fn simulate_run<T: WorkflowVmStore + EngineStore>(
     db: &T,
     workflow: &WorkflowDefinition,
     inputs: Value,

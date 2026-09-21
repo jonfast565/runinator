@@ -14,7 +14,7 @@ use runinator_models::{
         ReplicaRegistrationRequest,
     },
 };
-use runinator_store::{RuntimeStore, roles::ReplicaStore};
+use runinator_store::{EngineStore, roles::ReplicaStore};
 
 use runinator_ws_core::ValidatedJson;
 use runinator_ws_core::events::{AppEvent, AppEventKind, EventSender, emit};
@@ -149,7 +149,7 @@ pub async fn kick_replica<T: ReplicaStore>(
     tag = "Replicas",
     responses((status = 200, description = "service replicas", body = serde_json::Value)),
 )]
-pub async fn get_replicas<T: ReplicaStore + RuntimeStore>(
+pub async fn get_replicas<T: ReplicaStore + EngineStore>(
     Extension(registry): Extension<Arc<ReplicaRegistry<T>>>,
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
@@ -222,7 +222,7 @@ pub async fn get_replicas<T: ReplicaStore + RuntimeStore>(
 }
 
 /// fetch a replica's recent telemetry samples for charting.
-pub async fn get_replica_samples<T: ReplicaStore + RuntimeStore>(
+pub async fn get_replica_samples<T: ReplicaStore + EngineStore>(
     Extension(registry): Extension<Arc<ReplicaRegistry<T>>>,
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
@@ -332,7 +332,7 @@ async fn reject_unowned_agent_replica<T: ReplicaStore>(
 }
 
 /// the `replicas` endpoints.
-pub fn routes<T: ReplicaStore + RuntimeStore>(pool: std::sync::Arc<T>) -> axum::Router {
+pub fn routes<T: ReplicaStore + EngineStore>(pool: std::sync::Arc<T>) -> axum::Router {
     use axum::Extension;
     use axum::routing::{get, post};
     let registry = Arc::new(ReplicaRegistry::new(pool.clone()));

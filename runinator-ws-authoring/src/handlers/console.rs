@@ -18,7 +18,7 @@ use runinator_models::{
     validation::{SHORT_TEXT_MAX, Validate, ValidationError, optional_text},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         ConsoleStore, DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore,
         ScheduleStore, WorkflowVmStore,
@@ -67,7 +67,7 @@ fn session_name(request: &ConsoleSessionRequest) -> String {
 pub async fn get_console_sessions<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + ExecutionProfileStore
@@ -108,7 +108,7 @@ pub async fn get_console_sessions<
 pub async fn create_console_session<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -144,7 +144,7 @@ pub async fn create_console_session<
 pub async fn get_console_session<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -176,7 +176,7 @@ pub async fn get_console_session<
 pub async fn rename_console_session<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -214,7 +214,7 @@ pub async fn rename_console_session<
 pub async fn delete_console_session<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -246,7 +246,7 @@ pub async fn delete_console_session<
 pub async fn clear_console_session<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -278,7 +278,7 @@ pub async fn clear_console_session<
 pub async fn create_console_cell<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -304,7 +304,7 @@ pub async fn create_console_cell<
 pub async fn update_console_cell<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -345,7 +345,7 @@ pub async fn update_console_cell<
 pub async fn delete_console_cell<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -393,7 +393,7 @@ pub async fn delete_console_cell<
 pub async fn run_console_cell<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + ExecutionProfileStore
@@ -431,7 +431,7 @@ pub async fn run_console_cell<
 pub async fn replay_console_cell<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + ExecutionProfileStore
@@ -451,7 +451,7 @@ pub async fn replay_console_cell<
 pub async fn cancel_console_cell<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -488,7 +488,7 @@ pub async fn cancel_console_cell<
 pub async fn get_console_cell<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -528,7 +528,7 @@ pub async fn get_console_cell<
 async fn require_session<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -548,7 +548,7 @@ async fn require_session<
 async fn require_cell<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + NotificationStore
@@ -575,7 +575,7 @@ async fn require_cell<
 pub fn routes<
     T: AuthorizationStore
         + ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + ExecutionProfileStore

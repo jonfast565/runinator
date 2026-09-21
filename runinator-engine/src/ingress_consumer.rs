@@ -21,7 +21,7 @@ use runinator_models::{
 };
 use runinator_platform::env;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DeliveryStore, OrchestrationStore, RbacStore, ReplicaStore, WorkflowVmStore},
 };
 use tokio::sync::Notify;
@@ -38,7 +38,7 @@ const DEFAULT_DIAGNOSTICS_PAYLOAD_BUDGET_BYTES: u64 = 1024 * 1024 * 1024;
 /// that owns it; anything else is returned to the broker, since dropping an ingress message loses
 /// the only copy of a due timer or a directive reply.
 pub async fn run_ingress_consumer<
-    T: RuntimeStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
+    T: EngineStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
 >(
     db: Arc<T>,
     broker: Arc<dyn Broker>,
@@ -49,7 +49,7 @@ pub async fn run_ingress_consumer<
 
 #[cfg(test)]
 pub async fn run_ingress_consumer_with_orchestration_nudge<
-    T: RuntimeStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
+    T: EngineStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
 >(
     db: Arc<T>,
     broker: Arc<dyn Broker>,
@@ -62,7 +62,7 @@ pub async fn run_ingress_consumer_with_orchestration_nudge<
 /// Apply ingress with a hot-reloadable per-replica concurrency limit. Before the unified policy is
 /// first saved, the process value remains authoritative.
 pub async fn run_ingress_consumer_with_settings<
-    T: RuntimeStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
+    T: EngineStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
 >(
     db: Arc<T>,
     broker: Arc<dyn Broker>,
@@ -82,7 +82,7 @@ pub async fn run_ingress_consumer_with_settings<
 }
 
 async fn run_ingress_consumer_inner<
-    T: RuntimeStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
+    T: EngineStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
 >(
     db: Arc<T>,
     broker: Arc<dyn Broker>,
@@ -230,7 +230,7 @@ fn diagnostics_payload_budget_bytes() -> u64 {
 }
 
 async fn settle_delivery<
-    T: RuntimeStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
+    T: EngineStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
 >(
     db: Arc<T>,
     broker: Arc<dyn Broker>,
@@ -288,7 +288,7 @@ async fn resource_scope<T: RbacStore>(
         .unwrap_or(ScopeRef::PLATFORM))
 }
 
-async fn command_scope<T: RuntimeStore + RbacStore + OrchestrationStore>(
+async fn command_scope<T: EngineStore + RbacStore + OrchestrationStore>(
     db: &T,
     command: &WsIngressCommand,
 ) -> Result<ScopeRef, SendableError> {
@@ -320,7 +320,7 @@ async fn command_scope<T: RuntimeStore + RbacStore + OrchestrationStore>(
 }
 
 async fn inspect_or_apply<
-    T: RuntimeStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
+    T: EngineStore + ReplicaStore + WorkflowVmStore + DeliveryStore + RbacStore + OrchestrationStore,
 >(
     db: Arc<T>,
     broker: &dyn Broker,
@@ -389,7 +389,7 @@ async fn inspect_or_apply<
     }
 }
 
-async fn apply_command<T: RuntimeStore + ReplicaStore + WorkflowVmStore>(
+async fn apply_command<T: EngineStore + ReplicaStore + WorkflowVmStore>(
     db: Arc<T>,
     broker: &dyn Broker,
     orchestration_nudge: &Notify,

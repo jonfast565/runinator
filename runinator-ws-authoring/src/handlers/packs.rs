@@ -13,7 +13,7 @@ use runinator_models::{
     workflows::WorkflowBundle,
 };
 use runinator_store::{
-    PackTransactionStore, RuntimeStore,
+    EngineStore, PackTransactionStore,
     roles::{
         DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore, ScheduleStore,
         SettingStore,
@@ -77,7 +77,7 @@ pub async fn list_starter_packs<T: DefinitionStore + ExecutionProfileStore + Aut
 pub async fn install_starter_pack<
     T: DefinitionStore
         + AuthorizationStore
-        + RuntimeStore
+        + EngineStore
         + PackTransactionStore
         + FunctionStore
         + NotificationStore
@@ -136,7 +136,7 @@ pub struct PackImportParams {
 pub async fn import_pack<
     T: DefinitionStore
         + AuthorizationStore
-        + RuntimeStore
+        + EngineStore
         + PackTransactionStore
         + FunctionStore
         + NotificationStore
@@ -297,7 +297,7 @@ fn stamp_bundle_org(bundle: &mut WorkflowBundle, org_id: Option<uuid::Uuid>) {
 pub fn routes<
     T: DefinitionStore
         + AuthorizationStore
-        + RuntimeStore
+        + EngineStore
         + PackTransactionStore
         + FunctionStore
         + NotificationStore

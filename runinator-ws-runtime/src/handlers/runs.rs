@@ -11,7 +11,7 @@ use runinator_models::{
     replicas::{TriggerActorType, TriggerSourceKind, WorkflowRunProvenance},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         AiUsageStore, FileStore, IngressStore, OrchestrationStore, RunStore, ScheduleStore,
         WorkflowVmStore,

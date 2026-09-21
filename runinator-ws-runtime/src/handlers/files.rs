@@ -14,7 +14,7 @@ use runinator_models::{
     auth::{AuthContext, Permission, ResourceType},
     rbac::Action,
 };
-use runinator_store::{RuntimeStore, roles::FileStore};
+use runinator_store::{EngineStore, roles::FileStore};
 use runinator_ws_core::{
     models::ApiResponse,
     openapi::docs::{
@@ -158,7 +158,7 @@ pub async fn archive_library_file<T: AuthorizationStore + FileStore>(
 /// Stream a file only after checking the authenticated caller has workspace-level view access.
 /// The object-store URI never reaches the browser, and workers use this same route with their
 /// system credential when materializing an input for a provider.
-pub async fn download_workflow_file<T: AuthorizationStore + FileStore + RuntimeStore>(
+pub async fn download_workflow_file<T: AuthorizationStore + FileStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<WorkflowFiles<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -260,7 +260,7 @@ pub async fn download_workflow_file<T: AuthorizationStore + FileStore + RuntimeS
         })
 }
 
-pub fn routes<T: AuthorizationStore + FileStore + RuntimeStore>(pool: Arc<T>) -> axum::Router {
+pub fn routes<T: AuthorizationStore + FileStore + EngineStore>(pool: Arc<T>) -> axum::Router {
     use axum::routing::{delete, get, post};
     axum::Router::new()
         .route(

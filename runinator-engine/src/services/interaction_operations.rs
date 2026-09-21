@@ -17,7 +17,7 @@ use runinator_models::{
     workflow_vm::{WorkflowEffectRequest, WorkflowEffectStatus},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AuthStore, NewNotificationInteraction, NotificationStore, RbacStore, WorkflowVmStore},
 };
 use uuid::Uuid;
@@ -43,7 +43,7 @@ impl<T> InteractionOperations<T> {
 
 impl<T> InteractionOperations<T>
 where
-    T: NotificationStore + RuntimeStore + WorkflowVmStore,
+    T: NotificationStore + EngineStore + WorkflowVmStore,
 {
     pub async fn create_for_notification(
         &self,
@@ -292,7 +292,7 @@ pub(crate) async fn create_interaction_for_notification<T: NotificationStore + W
 
 impl<T> InteractionOperations<T>
 where
-    T: AuthStore + NotificationStore + RbacStore + RuntimeStore + WorkflowVmStore,
+    T: AuthStore + NotificationStore + RbacStore + EngineStore + WorkflowVmStore,
 {
     pub async fn apply_external(
         &self,

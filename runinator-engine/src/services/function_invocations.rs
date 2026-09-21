@@ -11,7 +11,7 @@ use runinator_models::{
     workflows::WorkflowRun,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, DeliveryStore, FunctionStore, WorkflowVmStore},
 };
 use uuid::Uuid;

@@ -17,7 +17,7 @@ use runinator_models::{
     validation::Validate,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, OrchestrationStore},
 };
 use std::collections::{BTreeMap, HashSet};
@@ -381,7 +381,7 @@ impl<T: ExecutionProfileStore> ExecutionProfileOperations<T> {
     }
 }
 
-impl<T: RuntimeStore> ExecutionProfileOperations<T> {
+impl<T: EngineStore> ExecutionProfileOperations<T> {
     /// Check that a profile was frozen into the admitted workflow snapshot.
     pub async fn run_admitted_profile(
         &self,

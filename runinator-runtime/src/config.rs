@@ -2,7 +2,7 @@ use runinator_models::settings::SettingKind;
 use runinator_models::types::RuninatorType;
 use runinator_models::value::{Map, Value};
 use runinator_secrets::secret_cipher::SecretCipher;
-use runinator_store::RuntimeStore;
+use runinator_store::EngineStore;
 use std::collections::BTreeMap;
 use uuid::Uuid;
 
@@ -20,7 +20,7 @@ fn settings_cipher() -> SecretCipher {
 }
 
 /// the config reference tree `{ <scope>: { <name>: <value> } }`.
-pub async fn config_tree<T: RuntimeStore>(db: &T, org_id: Option<Uuid>) -> Value {
+pub async fn config_tree<T: EngineStore>(db: &T, org_id: Option<Uuid>) -> Value {
     let cipher = settings_cipher();
     let Ok(entries) = db.list_settings(org_id).await else {
         return Value::Object(Map::new());
@@ -47,7 +47,7 @@ pub async fn config_tree<T: RuntimeStore>(db: &T, org_id: Option<Uuid>) -> Value
 /// Build the run's config snapshot and re-expose UUID-bound settings at the path the workflow was
 /// authored against. A later setting move therefore changes only its current alias, not deployed
 /// workflow behavior.
-pub async fn config_tree_for_workflow<T: RuntimeStore>(
+pub async fn config_tree_for_workflow<T: EngineStore>(
     db: &T,
     workflow: &runinator_models::workflows::WorkflowDefinition,
 ) -> Value {
@@ -104,7 +104,7 @@ pub async fn config_tree_for_workflow<T: RuntimeStore>(
 }
 
 /// fetch one config value by scope/name, decrypting and decoding the persisted payload.
-pub async fn config_value<T: RuntimeStore>(
+pub async fn config_value<T: EngineStore>(
     db: &T,
     org_id: Option<Uuid>,
     scope: &str,
@@ -129,7 +129,7 @@ pub async fn config_value<T: RuntimeStore>(
 }
 
 /// the config type tree `{ <scope>: { <name>: <type> } }` used to type-check config refs.
-pub async fn config_type_tree<T: RuntimeStore>(db: &T, org_id: Option<Uuid>) -> RuninatorType {
+pub async fn config_type_tree<T: EngineStore>(db: &T, org_id: Option<Uuid>) -> RuninatorType {
     let cipher = settings_cipher();
     let Ok(entries) = db.list_settings(org_id).await else {
         return RuninatorType::map(RuninatorType::Any);

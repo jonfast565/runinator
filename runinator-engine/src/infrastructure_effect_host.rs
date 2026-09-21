@@ -14,7 +14,7 @@ use runinator_models::{
     workflow_vm::{WorkflowEffectRequest, WorkflowEffectStatus},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, WorkflowVmStore},
 };
 use tokio::{sync::Notify, task::JoinSet};
@@ -22,7 +22,7 @@ use tracing::{info, warn};
 
 const CONSUMER_ID: &str = "runinator-infrastructure-effects";
 
-pub async fn run_infrastructure_effect_host<T: RuntimeStore + WorkflowVmStore + DefinitionStore>(
+pub async fn run_infrastructure_effect_host<T: EngineStore + WorkflowVmStore + DefinitionStore>(
     db: Arc<T>,
     broker: Arc<dyn Broker>,
     shutdown: Arc<Notify>,
@@ -31,7 +31,7 @@ pub async fn run_infrastructure_effect_host<T: RuntimeStore + WorkflowVmStore + 
 }
 
 pub(crate) async fn run_infrastructure_effect_host_with_settings<
-    T: RuntimeStore + WorkflowVmStore + DefinitionStore,
+    T: EngineStore + WorkflowVmStore + DefinitionStore,
 >(
     db: Arc<T>,
     broker: Arc<dyn Broker>,
@@ -42,7 +42,7 @@ pub(crate) async fn run_infrastructure_effect_host_with_settings<
 }
 
 async fn run_infrastructure_effect_host_inner<
-    T: RuntimeStore + WorkflowVmStore + DefinitionStore,
+    T: EngineStore + WorkflowVmStore + DefinitionStore,
 >(
     db: Arc<T>,
     broker: Arc<dyn Broker>,
@@ -102,7 +102,7 @@ enum Outcome {
     },
 }
 
-async fn handle_delivery<T: RuntimeStore + WorkflowVmStore + DefinitionStore>(
+async fn handle_delivery<T: EngineStore + WorkflowVmStore + DefinitionStore>(
     db: Arc<T>,
     broker: Arc<dyn Broker>,
     delivery: EffectDelivery,
@@ -190,7 +190,7 @@ fn instant_from_unix(due_at: i64) -> DateTime<Utc> {
         .unwrap_or_else(Utc::now)
 }
 
-async fn execute<T: RuntimeStore + WorkflowVmStore + DefinitionStore>(
+async fn execute<T: EngineStore + WorkflowVmStore + DefinitionStore>(
     db: &T,
     delivery: &EffectDelivery,
 ) -> Outcome {
@@ -343,7 +343,7 @@ async fn execute<T: RuntimeStore + WorkflowVmStore + DefinitionStore>(
     }
 }
 
-async fn scoped_coordination_name<T: RuntimeStore>(
+async fn scoped_coordination_name<T: EngineStore>(
     db: &T,
     workflow_run_id: uuid::Uuid,
     name: &str,
@@ -354,7 +354,7 @@ async fn scoped_coordination_name<T: RuntimeStore>(
     }
 }
 
-async fn execute_mutex<T: RuntimeStore + WorkflowVmStore>(
+async fn execute_mutex<T: EngineStore + WorkflowVmStore>(
     db: &T,
     command: &runinator_comm::EffectCommand,
     key: &str,
@@ -394,7 +394,7 @@ async fn execute_mutex<T: RuntimeStore + WorkflowVmStore>(
     }
 }
 
-async fn execute_coordination<T: RuntimeStore + WorkflowVmStore>(
+async fn execute_coordination<T: EngineStore + WorkflowVmStore>(
     db: &T,
     delivery: &EffectDelivery,
     kind: &str,
@@ -533,7 +533,7 @@ async fn execute_coordination<T: RuntimeStore + WorkflowVmStore>(
     })
 }
 
-async fn execute_barrier<T: RuntimeStore + WorkflowVmStore>(
+async fn execute_barrier<T: EngineStore + WorkflowVmStore>(
     db: &T,
     command: &runinator_comm::EffectCommand,
     input: &runinator_models::value::Value,
@@ -611,7 +611,7 @@ async fn execute_barrier<T: RuntimeStore + WorkflowVmStore>(
     }
 }
 
-async fn execute_record_coordination<T: RuntimeStore + WorkflowVmStore>(
+async fn execute_record_coordination<T: EngineStore + WorkflowVmStore>(
     db: &T,
     command: &runinator_comm::EffectCommand,
     kind: &str,
@@ -734,7 +734,7 @@ async fn execute_record_coordination<T: RuntimeStore + WorkflowVmStore>(
     }
 }
 
-async fn execute_condition_gate<T: RuntimeStore + WorkflowVmStore>(
+async fn execute_condition_gate<T: EngineStore + WorkflowVmStore>(
     db: &T,
     command: &runinator_comm::EffectCommand,
     condition: &runinator_models::workflows::WorkflowCondition,
@@ -783,7 +783,7 @@ struct ChildRunRequest<'a> {
     run_name: Option<runinator_models::value::Value>,
 }
 
-async fn execute_child_run<T: RuntimeStore + WorkflowVmStore + DefinitionStore>(
+async fn execute_child_run<T: EngineStore + WorkflowVmStore + DefinitionStore>(
     db: &T,
     command: &runinator_comm::EffectCommand,
     request: ChildRunRequest<'_>,
@@ -863,7 +863,7 @@ async fn execute_child_run<T: RuntimeStore + WorkflowVmStore + DefinitionStore>(
     }
 }
 
-async fn execute_await_run<T: RuntimeStore + WorkflowVmStore>(
+async fn execute_await_run<T: EngineStore + WorkflowVmStore>(
     db: &T,
     command: &runinator_comm::EffectCommand,
     workflow_name: &str,
@@ -943,7 +943,7 @@ mod tests {
         types::RuninatorType,
         workflows::{WorkflowDefinition, WorkflowGraph},
     };
-    use runinator_store::{DatabaseImpl, RuntimeStore, roles::DefinitionStore};
+    use runinator_store::{DatabaseImpl, EngineStore, roles::DefinitionStore};
     use uuid::Uuid;
 
     #[tokio::test]

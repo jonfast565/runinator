@@ -12,7 +12,7 @@ use runinator_models::replicas::ReplicaKind;
 use runinator_models::value::Value;
 use runinator_provisioner::ProvisionerRegistry;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{OrgStore, SettingStore},
 };
 use serde::Serialize;
@@ -67,14 +67,14 @@ pub fn projected_monthly_cents(groups: &[OrgResourceGroup], card: &RateCard) -> 
 }
 
 /// the platform rate card (any authenticated principal may read it).
-pub async fn get_rate_card<T: RuntimeStore>(Extension(db): Extension<Arc<T>>) -> Reply {
+pub async fn get_rate_card<T: EngineStore>(Extension(db): Extension<Arc<T>>) -> Reply {
     match runinator_engine::settings::load_rate_card(db.as_ref()).await {
         Ok(card) => ok_value(&card),
         Err(error) => api_error(error.to_string()),
     }
 }
 
-pub async fn put_ai_rate_card<T: RuntimeStore + SettingStore>(
+pub async fn put_ai_rate_card<T: EngineStore + SettingStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<UpdateAiRateCardRequest>,
@@ -97,7 +97,7 @@ pub async fn put_ai_rate_card<T: RuntimeStore + SettingStore>(
 }
 
 /// an org's dedicated allocations, each annotated with its projected monthly cost.
-pub async fn get_org_nodes<T: OrgStore + RuntimeStore>(
+pub async fn get_org_nodes<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
@@ -121,7 +121,7 @@ pub async fn get_org_nodes<T: OrgStore + RuntimeStore>(
 
 /// scale an org's dedicated allocation for a (backend, kind), enforcing quota, then scale the org's
 /// own labeled node pool (`org-<slug>-<kind>`) to match so its work routes to dedicated workers.
-pub async fn scale_org_nodes<T: OrgStore + RuntimeStore>(
+pub async fn scale_org_nodes<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(registry): Extension<Arc<ProvisionerRegistry>>,
     Extension(ctx): Extension<AuthContext>,
@@ -204,7 +204,7 @@ pub async fn scale_org_nodes<T: OrgStore + RuntimeStore>(
 }
 
 /// an org's quota (or an unset default), viewable by any org member.
-pub async fn get_org_quota<T: OrgStore + RuntimeStore>(
+pub async fn get_org_quota<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
@@ -226,7 +226,7 @@ pub async fn get_org_quota<T: OrgStore + RuntimeStore>(
 }
 
 /// set an org's quota (platform admin only — quotas are a platform-level cap on tenants).
-pub async fn put_org_quota<T: OrgStore + RuntimeStore>(
+pub async fn put_org_quota<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
@@ -258,7 +258,7 @@ pub async fn put_org_quota<T: OrgStore + RuntimeStore>(
 }
 
 /// an org's accrued usage and cost since a rolling 30-day window.
-pub async fn get_org_usage<T: OrgStore + RuntimeStore>(
+pub async fn get_org_usage<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
@@ -378,7 +378,7 @@ pub fn integrate_usage(org_id: Uuid, samples: Vec<UsageSample>, card: &RateCard)
 }
 
 /// the `billing` endpoints.
-pub fn routes<T: OrgStore + RuntimeStore + SettingStore>(pool: std::sync::Arc<T>) -> axum::Router {
+pub fn routes<T: OrgStore + EngineStore + SettingStore>(pool: std::sync::Arc<T>) -> axum::Router {
     use axum::Extension;
     use axum::routing::{get, post};
     axum::Router::new()

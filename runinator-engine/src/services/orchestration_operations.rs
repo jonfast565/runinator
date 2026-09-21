@@ -18,7 +18,7 @@ use runinator_models::{
     value::Value,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         DefinitionStore, ExternalOperationUpdate, IngressStore, NewOrchestrationCommand,
         NewOrchestrationCorrelationAlias, NewOrchestrationEpoch, OrchestrationBindingFilter,

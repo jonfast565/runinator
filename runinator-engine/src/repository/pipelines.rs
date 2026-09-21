@@ -18,7 +18,7 @@ pub async fn upsert_pipeline<T: DefinitionStore>(
     upsert_pipeline_with_author(db, pipeline, &RevisionAuthor::system(RevisionSource::Api)).await
 }
 
-pub(crate) async fn bind_pipeline_ingress_settings<T: RuntimeStore>(
+pub(crate) async fn bind_pipeline_ingress_settings<T: EngineStore>(
     db: &T,
     pipeline: &mut Pipeline,
     prior: Option<&Pipeline>,
@@ -49,7 +49,7 @@ pub(crate) async fn bind_pipeline_ingress_settings<T: RuntimeStore>(
     Ok(())
 }
 
-async fn bind_ingress_policy_settings<T: RuntimeStore>(
+async fn bind_ingress_policy_settings<T: EngineStore>(
     db: &T,
     org_id: Option<Uuid>,
     policy: &mut IngressPolicy,
@@ -110,7 +110,7 @@ async fn bind_ingress_policy_settings<T: RuntimeStore>(
 /// Read every config-bound predicate against its current UUID-targeted value without rewriting the
 /// policy's source reference. The temporary values are skipped by serde, preserving live lookup in
 /// active admission snapshots.
-pub(crate) async fn resolve_ingress_policy_settings<T: RuntimeStore>(
+pub(crate) async fn resolve_ingress_policy_settings<T: EngineStore>(
     db: &T,
     org_id: Option<Uuid>,
     policy: &IngressPolicy,
@@ -560,7 +560,7 @@ fn resolve_chained_trigger_configuration(
 /// to ids, upsert the pipeline by its stable `(org, key)` identity, and atomically replace its
 /// first-class graph. pack-managed pipelines carry
 /// `metadata.managed_by = "rexrap"`; only pipeline start triggers are materialized separately.
-pub async fn import_pipeline_bundle_with<T: DefinitionStore + RuntimeStore + ScheduleStore>(
+pub async fn import_pipeline_bundle_with<T: DefinitionStore + EngineStore + ScheduleStore>(
     db: &T,
     bundle: &PipelineBundle,
     import_org: Option<Uuid>,
@@ -585,7 +585,7 @@ pub async fn import_pipeline_bundle_with<T: DefinitionStore + RuntimeStore + Sch
 
 /// Apply one pipeline source document to an existing pipeline. Unlike pack import, this keeps the
 /// selected durable identity even when the source changes its namespace or stable key.
-pub async fn update_pipeline_from_rexrap<T: DefinitionStore + RuntimeStore + ScheduleStore>(
+pub async fn update_pipeline_from_rexrap<T: DefinitionStore + EngineStore + ScheduleStore>(
     db: &T,
     pipeline_id: Uuid,
     source: &str,
@@ -694,7 +694,7 @@ pub fn pipeline_to_rexrap(pipeline: &Pipeline, triggers: &[PipelineTrigger]) -> 
     runinator_rexrap::pipeline_to_rexrapp(&bundle)
 }
 
-async fn import_pipeline_spec<T: DefinitionStore + RuntimeStore + ScheduleStore>(
+async fn import_pipeline_spec<T: DefinitionStore + EngineStore + ScheduleStore>(
     db: &T,
     spec: &PipelineSpec,
     import_org: Option<Uuid>,
@@ -862,7 +862,7 @@ pub async fn fetch_pipelines<T: DefinitionStore>(db: &T) -> Result<Vec<Pipeline>
     db.fetch_pipelines().await
 }
 
-pub async fn fetch_pipeline<T: RuntimeStore>(
+pub async fn fetch_pipeline<T: EngineStore>(
     db: &T,
     pipeline_id: Uuid,
 ) -> Result<Option<Pipeline>, SendableError> {
@@ -935,7 +935,7 @@ pub async fn delete_pipeline_trigger<T: ScheduleStore>(
 // --- pipeline runs ---
 
 /// start a manual pipeline run for a pipeline id (creates the run and its entry members).
-pub async fn create_manual_pipeline_run<T: DefinitionStore + RuntimeStore + WorkflowVmStore>(
+pub async fn create_manual_pipeline_run<T: DefinitionStore + EngineStore + WorkflowVmStore>(
     db: &T,
     pipeline_id: Uuid,
     parameters: Value,
@@ -984,7 +984,7 @@ pub async fn create_manual_pipeline_run<T: DefinitionStore + RuntimeStore + Work
 
 /// start a pipeline run from a manual/cron pipeline trigger id.
 pub async fn create_pipeline_run_for_trigger<
-    T: DefinitionStore + ScheduleStore + RuntimeStore + WorkflowVmStore,
+    T: DefinitionStore + ScheduleStore + EngineStore + WorkflowVmStore,
 >(
     db: &T,
     trigger_id: Uuid,
@@ -1021,7 +1021,7 @@ pub async fn create_pipeline_run_for_trigger<
 /// fire due cron pipeline triggers and start each created run's entry members. mirrors the workflow
 /// trigger claim wrapper.
 pub async fn claim_due_pipeline_trigger_firings<
-    T: ScheduleStore + RuntimeStore + WorkflowVmStore,
+    T: ScheduleStore + EngineStore + WorkflowVmStore,
 >(
     db: &T,
     scheduler_id: String,
@@ -1041,7 +1041,7 @@ pub async fn claim_due_pipeline_trigger_firings<
     Ok(admitted)
 }
 
-pub async fn fetch_pipeline_run<T: RuntimeStore>(
+pub async fn fetch_pipeline_run<T: EngineStore>(
     db: &T,
     pipeline_run_id: Uuid,
 ) -> Result<Option<PipelineRun>, SendableError> {
@@ -1051,7 +1051,7 @@ pub async fn fetch_pipeline_run<T: RuntimeStore>(
 /// Apply pipeline graph consequences only after the VM has durably settled a member run. Keeping
 /// this dispatch in the engine prevents the pure VM host from depending on pipeline
 /// persistence surface.
-pub async fn advance_pipeline_from_vm_terminal<T: RuntimeStore + WorkflowVmStore>(
+pub async fn advance_pipeline_from_vm_terminal<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
 ) -> Result<(), SendableError> {
@@ -1072,7 +1072,7 @@ pub async fn fetch_recent_pipeline_runs<T: DefinitionStore>(
 }
 
 /// fetch a pipeline run together with the member workflow runs it started.
-pub async fn fetch_pipeline_run_detail<T: RuntimeStore>(
+pub async fn fetch_pipeline_run_detail<T: EngineStore>(
     db: &T,
     pipeline_run_id: Uuid,
 ) -> Result<Option<PipelineRunDetail>, SendableError> {
@@ -1157,7 +1157,7 @@ pub async fn delete_pipeline_run<T: DefinitionStore>(
 }
 
 /// cancel a pipeline run and every active member workflow run it owns.
-pub async fn cancel_pipeline_run<T: RuntimeStore + WorkflowVmStore>(
+pub async fn cancel_pipeline_run<T: EngineStore + WorkflowVmStore>(
     db: &T,
     broker: &dyn runinator_broker_core::Broker,
     pipeline_run_id: Uuid,
@@ -1196,7 +1196,7 @@ pub async fn cancel_pipeline_run<T: RuntimeStore + WorkflowVmStore>(
     })
 }
 
-pub async fn pause_pipeline_run<T: RuntimeStore + WorkflowVmStore>(
+pub async fn pause_pipeline_run<T: EngineStore + WorkflowVmStore>(
     db: &T,
     pipeline_run_id: Uuid,
 ) -> Result<TaskResponse, SendableError> {
@@ -1237,7 +1237,7 @@ pub async fn pause_pipeline_run<T: RuntimeStore + WorkflowVmStore>(
     })
 }
 
-pub async fn resume_pipeline_run<T: RuntimeStore + WorkflowVmStore>(
+pub async fn resume_pipeline_run<T: EngineStore + WorkflowVmStore>(
     db: &T,
     pipeline_run_id: Uuid,
 ) -> Result<TaskResponse, SendableError> {
@@ -1268,7 +1268,7 @@ pub async fn resume_pipeline_run<T: RuntimeStore + WorkflowVmStore>(
 /// resolve a pipeline run's pending inquiry (a member with `Inquire` failure mode paused it).
 /// `continue_pipeline` fires the failed member's onward pipeline links and resumes; `false` aborts
 /// (settles the pipeline run `failed` now).
-pub async fn resolve_pipeline_run_inquiry<T: RuntimeStore + WorkflowVmStore>(
+pub async fn resolve_pipeline_run_inquiry<T: EngineStore + WorkflowVmStore>(
     db: &T,
     pipeline_run_id: Uuid,
     continue_pipeline: bool,
@@ -1290,7 +1290,7 @@ pub async fn resolve_pipeline_run_inquiry<T: RuntimeStore + WorkflowVmStore>(
     .await
 }
 
-pub async fn retry_pipeline_run_member<T: RuntimeStore + WorkflowVmStore>(
+pub async fn retry_pipeline_run_member<T: EngineStore + WorkflowVmStore>(
     db: &T,
     pipeline_run_id: Uuid,
     member_key: String,

@@ -142,7 +142,7 @@ impl<T: OrchestrationStore> OrchestrationOperations<T> {
     }
 }
 
-impl<T: OrchestrationStore + RuntimeStore + WorkflowVmStore> OrchestrationOperations<T> {
+impl<T: OrchestrationStore + EngineStore + WorkflowVmStore> OrchestrationOperations<T> {
     /// Resolve the one active steerable AI effect owned by the binding's current epoch.
     pub async fn active_mission_harness_effect(
         &self,
@@ -407,7 +407,7 @@ impl<T: OrchestrationStore + DefinitionStore> OrchestrationOperations<T> {
     }
 }
 
-impl<T: OrchestrationStore + IngressStore + RuntimeStore> OrchestrationOperations<T> {
+impl<T: OrchestrationStore + IngressStore + EngineStore> OrchestrationOperations<T> {
     /// Put an administrator's emergency low-level run control through the durable inbox. The
     /// control itself remains deliberately out of band, but its immutable event is reduced in
     /// sequence with adapter and operator intents so the timeline cannot hide the bypass.

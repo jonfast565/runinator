@@ -28,7 +28,7 @@ use runinator_models::{
     validation::{Validate, ValidationError, identifier},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, FunctionStore},
 };
 use serde::Deserialize;
@@ -49,7 +49,7 @@ fn selected_scope(ctx: &AuthContext) -> ScopeRef {
 
 /// list packages visible to the caller.
 pub async fn get_functions<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -86,7 +86,7 @@ pub async fn get_functions<
 /// only the current release: a workflow pinned to version 2 must still type-check after version 3
 /// ships.
 pub async fn get_function_catalog<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -121,7 +121,7 @@ pub async fn get_function_catalog<
 
 /// publish one version of a package.
 pub async fn publish_function<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore + ExecutionProfileStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore + ExecutionProfileStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -177,9 +177,7 @@ pub async fn publish_function<
 }
 
 /// one package with its versions, aliases, and current exports.
-pub async fn get_function<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
->(
+pub async fn get_function<T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -217,7 +215,7 @@ pub async fn get_function<
 
 /// delete a package and everything under it.
 pub async fn delete_function<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -250,7 +248,7 @@ pub async fn delete_function<
 
 /// restore an archived package.
 pub async fn restore_function<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore + ExecutionProfileStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore + ExecutionProfileStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -286,7 +284,7 @@ pub async fn restore_function<
 }
 
 pub async fn move_function_package<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -337,7 +335,7 @@ pub async fn move_function_package<
 
 /// point an alias at a version.
 pub async fn set_function_alias<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -378,7 +376,7 @@ pub async fn set_function_alias<
 
 /// delete an alias, leaving the version it named untouched.
 pub async fn delete_function_alias<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -414,7 +412,7 @@ pub async fn delete_function_alias<
 /// the invocation path's single read. a version is immutable, so a worker caches the answer for as
 /// long as it caches the code, and a promotion never changes what an already-dispatched action runs.
 pub async fn resolve_function_export<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -442,7 +440,7 @@ pub async fn resolve_function_export<
 
 /// the artifact record for a digest, or 404. this is the "do I need to upload?" probe.
 pub async fn get_function_artifact<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -466,7 +464,7 @@ pub async fn get_function_artifact<
 
 /// upload package bytes under their digest. re-uploading bytes already stored is a no-op.
 pub async fn upload_function_artifact<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     Extension(_db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -491,7 +489,7 @@ pub async fn upload_function_artifact<
 
 /// stream an artifact's bytes. this is the worker's fetch path.
 pub async fn download_function_artifact<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<FunctionPackages<T>>>,
@@ -535,7 +533,7 @@ pub async fn download_function_artifact<
 }
 
 async fn function_export_visible<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     db: &T,
     service: &FunctionPackages<T>,
@@ -552,7 +550,7 @@ async fn function_export_visible<
 }
 
 async fn function_artifact_visible<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore,
 >(
     db: &T,
     service: &FunctionPackages<T>,
@@ -583,7 +581,7 @@ fn split_qualified(package: &str) -> (Option<String>, String) {
     }
 }
 
-async fn resolve_package<T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore>(
+async fn resolve_package<T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore>(
     service: &FunctionPackages<T>,
     ctx: &AuthContext,
     package: &str,
@@ -597,7 +595,7 @@ async fn resolve_package<T: AuthorizationStore + FunctionStore + DefinitionStore
 
 /// the `functions` endpoints.
 pub fn routes<
-    T: AuthorizationStore + FunctionStore + DefinitionStore + RuntimeStore + ExecutionProfileStore,
+    T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore + ExecutionProfileStore,
 >(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {

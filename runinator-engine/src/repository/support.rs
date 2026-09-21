@@ -1,7 +1,7 @@
 use super::*;
 use uuid::Uuid;
 
-pub(super) async fn fetch_workflow_snapshot<T: RuntimeStore>(
+pub(super) async fn fetch_workflow_snapshot<T: EngineStore>(
     db: &T,
     workflow_id: Uuid,
 ) -> Result<WorkflowDefinition, SendableError> {
@@ -14,7 +14,7 @@ pub(super) async fn fetch_workflow_snapshot<T: RuntimeStore>(
 /// supplies logical identity (namespace/org/enabled); executable graph data comes from the
 /// revision snapshot, so a child run started after a later deploy still runs exactly what its
 /// parent recorded.
-pub(crate) async fn fetch_workflow_revision_snapshot<T: RuntimeStore + DefinitionStore>(
+pub(crate) async fn fetch_workflow_revision_snapshot<T: EngineStore + DefinitionStore>(
     db: &T,
     workflow_id: Uuid,
     revision: i64,

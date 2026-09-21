@@ -11,7 +11,7 @@ impl<T> SettingOperations<T> {
     }
 }
 
-impl<T: SettingStore + RuntimeStore> SettingOperations<T> {
+impl<T: SettingStore + EngineStore> SettingOperations<T> {
     /// Check that a runtime setting was frozen into the admitted workflow snapshot.
     pub async fn run_admitted_setting(
         &self,
@@ -119,7 +119,7 @@ impl<T: SettingStore + RuntimeStore> SettingOperations<T> {
     }
 }
 
-impl<T: DefinitionStore + IngressStore + SettingStore + RuntimeStore> SettingOperations<T> {
+impl<T: DefinitionStore + IngressStore + SettingStore + EngineStore> SettingOperations<T> {
     pub async fn delete(
         &self,
         org_id: Option<Uuid>,

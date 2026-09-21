@@ -7,7 +7,7 @@ use runinator_models::orgs::{
     PlatformContextResponse, SwitchOrgRequest, UpdateOrgMemberRequest, UpdateOrgRequest, slugify,
 };
 use runinator_models::value::Value;
-use runinator_store::{RuntimeStore, roles::OrgStore};
+use runinator_store::{EngineStore, roles::OrgStore};
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -60,7 +60,7 @@ fn require_principal(ctx: &AuthContext) -> Result<Uuid, GuardError> {
 }
 
 /// create an organization. the creating user becomes its owner (self-serve signup).
-pub async fn create_org<T: OrgStore + RuntimeStore>(
+pub async fn create_org<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<CreateOrgRequest>,
@@ -102,7 +102,7 @@ pub async fn create_org<T: OrgStore + RuntimeStore>(
 }
 
 /// list every org (platform-admin view).
-pub async fn list_orgs<T: OrgStore + RuntimeStore>(
+pub async fn list_orgs<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -119,7 +119,7 @@ pub async fn list_orgs<T: OrgStore + RuntimeStore>(
 }
 
 /// the caller's org memberships, each with their role.
-pub async fn list_my_orgs<T: OrgStore + RuntimeStore>(
+pub async fn list_my_orgs<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -140,7 +140,7 @@ pub async fn list_my_orgs<T: OrgStore + RuntimeStore>(
 }
 
 /// fetch one org (any member, or platform admin).
-pub async fn get_org<T: OrgStore + RuntimeStore>(
+pub async fn get_org<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
@@ -158,7 +158,7 @@ pub async fn get_org<T: OrgStore + RuntimeStore>(
 }
 
 /// rename or (dis|en)able an org (org admin, or platform admin).
-pub async fn update_org<T: OrgStore + RuntimeStore>(
+pub async fn update_org<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
@@ -180,7 +180,7 @@ pub async fn update_org<T: OrgStore + RuntimeStore>(
 }
 
 /// delete an org and its memberships (org owner, or platform admin).
-pub async fn delete_org<T: OrgStore + RuntimeStore>(
+pub async fn delete_org<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
@@ -197,7 +197,7 @@ pub async fn delete_org<T: OrgStore + RuntimeStore>(
 }
 
 /// list an org's members (any member, or platform admin).
-pub async fn list_org_members<T: OrgStore + RuntimeStore>(
+pub async fn list_org_members<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
@@ -214,7 +214,7 @@ pub async fn list_org_members<T: OrgStore + RuntimeStore>(
 }
 
 /// add or re-role a member (org admin, or platform admin).
-pub async fn add_org_member<T: OrgStore + RuntimeStore>(
+pub async fn add_org_member<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
@@ -246,7 +246,7 @@ pub async fn add_org_member<T: OrgStore + RuntimeStore>(
 }
 
 /// change a member's role (org admin, or platform admin).
-pub async fn update_org_member<T: OrgStore + RuntimeStore>(
+pub async fn update_org_member<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path((org_id, user_id)): Path<(Uuid, Uuid)>,
@@ -271,7 +271,7 @@ pub async fn update_org_member<T: OrgStore + RuntimeStore>(
 }
 
 /// remove a member (org admin, or platform admin).
-pub async fn remove_org_member<T: OrgStore + RuntimeStore>(
+pub async fn remove_org_member<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path((org_id, user_id)): Path<(Uuid, Uuid)>,
@@ -293,7 +293,7 @@ pub async fn remove_org_member<T: OrgStore + RuntimeStore>(
 }
 
 /// switch the active org: re-issue an access token bound to `org_id` and the caller's role there.
-pub async fn switch_org<T: OrgStore + RuntimeStore>(
+pub async fn switch_org<T: OrgStore + EngineStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(config): Extension<Arc<AuthConfig>>,
     Extension(ctx): Extension<AuthContext>,
@@ -337,7 +337,7 @@ pub async fn switch_org<T: OrgStore + RuntimeStore>(
 }
 
 /// switch back to the platform scope without rotating the refresh session.
-pub async fn switch_platform<T: OrgStore + RuntimeStore>(
+pub async fn switch_platform<T: OrgStore + EngineStore>(
     Extension(config): Extension<Arc<AuthConfig>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> Reply {
@@ -366,7 +366,7 @@ pub async fn switch_platform<T: OrgStore + RuntimeStore>(
 }
 
 /// reject a role change/removal that would leave `org_id` with no owner.
-async fn guard_last_owner<T: OrgStore + RuntimeStore>(
+async fn guard_last_owner<T: OrgStore + EngineStore>(
     db: &T,
     org_id: Uuid,
     user_id: Uuid,
@@ -395,7 +395,7 @@ async fn guard_last_owner<T: OrgStore + RuntimeStore>(
 }
 
 /// the `orgs` endpoints.
-pub fn routes<T: OrgStore + RuntimeStore>(pool: std::sync::Arc<T>) -> axum::Router {
+pub fn routes<T: OrgStore + EngineStore>(pool: std::sync::Arc<T>) -> axum::Router {
     use axum::Extension;
     use axum::routing::{get, patch, post};
     axum::Router::new()

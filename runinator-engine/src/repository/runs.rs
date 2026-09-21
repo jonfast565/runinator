@@ -30,7 +30,7 @@ pub async fn delete_workflow_run<T: RunStore>(
     })
 }
 
-pub async fn create_workflow_run<T: RuntimeStore + WorkflowVmStore>(
+pub async fn create_workflow_run<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_id: Uuid,
     parameters: Value,
@@ -41,7 +41,7 @@ pub async fn create_workflow_run<T: RuntimeStore + WorkflowVmStore>(
     create_workflow_run_with_id(db, workflow_id, parameters, debug, name, provenance, None).await
 }
 
-pub async fn create_workflow_run_with_id<T: RuntimeStore + WorkflowVmStore>(
+pub async fn create_workflow_run_with_id<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_id: Uuid,
     parameters: Value,
@@ -84,7 +84,7 @@ pub async fn create_workflow_run_with_id<T: RuntimeStore + WorkflowVmStore>(
     )
     .await
 }
-pub(crate) async fn create_workflow_vm_run<T: RuntimeStore + WorkflowVmStore>(
+pub(crate) async fn create_workflow_vm_run<T: EngineStore + WorkflowVmStore>(
     db: &T,
     request: WorkflowVmRunRequest,
 ) -> Result<WorkflowRun, SendableError> {
@@ -133,7 +133,7 @@ pub(crate) async fn create_workflow_vm_run<T: RuntimeStore + WorkflowVmStore>(
 }
 
 pub async fn validate_workflow_dependency_access<
-    T: RuntimeStore + runinator_store::roles::AuthStore + runinator_store::roles::RbacStore,
+    T: EngineStore + runinator_store::roles::AuthStore + runinator_store::roles::RbacStore,
 >(
     db: &T,
     workflow: &WorkflowDefinition,
@@ -232,7 +232,7 @@ pub async fn fetch_recent_workflow_runs<T: RunStore>(
     db.fetch_recent_workflow_runs(limit).await
 }
 
-pub async fn fetch_workflow_runs_for_workflow<T: RuntimeStore>(
+pub async fn fetch_workflow_runs_for_workflow<T: EngineStore>(
     db: &T,
     workflow_id: Uuid,
 ) -> Result<Vec<WorkflowRun>, SendableError> {
@@ -241,14 +241,14 @@ pub async fn fetch_workflow_runs_for_workflow<T: RuntimeStore>(
 
 /// Fetch a VM-backed workflow run. Continuations, effects, and journal entries are read through
 /// their dedicated resources; node-run history is intentionally not reconstructed here.
-pub async fn fetch_workflow_run<T: RuntimeStore>(
+pub async fn fetch_workflow_run<T: EngineStore>(
     db: &T,
     workflow_run_id: Uuid,
 ) -> Result<Option<WorkflowRun>, SendableError> {
     db.fetch_workflow_run(workflow_run_id).await
 }
 
-pub async fn fetch_workflow_runs_by_name<T: RuntimeStore>(
+pub async fn fetch_workflow_runs_by_name<T: EngineStore>(
     db: &T,
     name: String,
     open_only: bool,
@@ -259,7 +259,7 @@ pub async fn fetch_workflow_runs_by_name<T: RuntimeStore>(
     db.fetch_workflow_runs_by_name(name, open_only).await
 }
 
-pub async fn update_workflow_run_status<T: RuntimeStore>(
+pub async fn update_workflow_run_status<T: EngineStore>(
     db: &T,
     workflow_run_id: Uuid,
     status: WorkflowStatus,
@@ -348,7 +348,7 @@ pub async fn deliver_run_event<T: WorkflowVmStore>(
 ///
 /// asked before changing an existing behaviour on a run's behalf, so a workflow that never opted in
 /// keeps the behaviour it had.
-async fn declares_interrupt<T: RuntimeStore>(
+async fn declares_interrupt<T: EngineStore>(
     db: &T,
     workflow_run_id: Uuid,
     source: InterruptSource,
@@ -380,7 +380,7 @@ async fn declares_interrupt<T: RuntimeStore>(
 /// rather than left to fire at some arbitrary later point.
 ///
 /// `continuation_id` names one thread of control; `None` targets the run's oldest live one.
-pub async fn request_run_interrupt<T: RuntimeStore + WorkflowVmStore>(
+pub async fn request_run_interrupt<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
     source: InterruptSource,
@@ -421,7 +421,7 @@ pub async fn request_run_interrupt<T: RuntimeStore + WorkflowVmStore>(
     }
 }
 
-pub async fn deliver_signal<T: RuntimeStore + WorkflowVmStore>(
+pub async fn deliver_signal<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
     name: String,
@@ -476,7 +476,7 @@ pub async fn deliver_signal<T: RuntimeStore + WorkflowVmStore>(
     })
 }
 
-pub async fn set_workflow_run_name<T: RuntimeStore>(
+pub async fn set_workflow_run_name<T: EngineStore>(
     db: &T,
     workflow_run_id: Uuid,
     name: Option<String>,

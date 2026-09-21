@@ -20,7 +20,7 @@ use runinator_models::revisions::{RevisionAuthor, RevisionSource};
 use runinator_models::value::Value;
 use runinator_models::workflows::WorkflowRun;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         ConsoleStore, DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore,
         ScheduleStore, WorkflowVmStore,
@@ -131,7 +131,7 @@ pub async fn session_context<T: ConsoleStore>(
 /// catalog.
 pub async fn run_cell<
     T: ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + ExecutionProfileStore
@@ -211,7 +211,7 @@ pub async fn run_cell<
 /// called when a run reaches a terminal state. a console cell whose run finished but which still
 /// reads `Running` is the failure mode this exists to prevent — the cell is the only place a
 /// console user looks.
-pub async fn settle_cell_for_run<T: ConsoleStore + RuntimeStore + WorkflowVmStore>(
+pub async fn settle_cell_for_run<T: ConsoleStore + EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
 ) -> Result<Option<ConsoleCell>, SendableError> {
@@ -270,7 +270,7 @@ pub async fn settle_cell_for_run<T: ConsoleStore + RuntimeStore + WorkflowVmStor
 // compile the cell into a scratch workflow and start a run of it.
 async fn run_scratch_workflow<
     T: ConsoleStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + FunctionStore
         + ExecutionProfileStore

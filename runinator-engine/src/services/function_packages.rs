@@ -15,7 +15,7 @@ use runinator_models::{
     },
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, FunctionStore},
 };
 use uuid::Uuid;
@@ -35,7 +35,7 @@ impl<T> FunctionPackages<T> {
     }
 }
 
-impl<T: FunctionStore + DefinitionStore + RuntimeStore> FunctionPackages<T> {
+impl<T: FunctionStore + DefinitionStore + EngineStore> FunctionPackages<T> {
     pub async fn list(&self) -> Result<Vec<FunctionPackage>, SendableError> {
         repository::functions::fetch_packages(self.store.as_ref()).await
     }

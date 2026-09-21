@@ -190,7 +190,7 @@ block healthy neighbors or suppress handling of outcomes already committed.
 #### 10.9 — P2 — Apply bounded pagination to every workflow-run query
 
 - [ ] Unify listing in [get_workflow_runs](runinator-ws-runtime/src/handlers/runs.rs) and the
-  [run](runinator-database/src/operations/runs.rs)/[runtime](runinator-database/src/operations/runtime.rs)
+  [run](runinator-database/src/operations/runs.rs)/[engine](runinator-database/src/operations/engine.rs)
   store queries.
 
 Only the unfiltered recent-run branch applies the 200 default/1,000 maximum limit. Supplying
@@ -360,7 +360,7 @@ and ingress variants without adding another timer-settlement path.
 ### 8.2 Application-service boundary for HTTP — shipped 2026-08-22
 - **Owning crates:** `runinator-engine`, `runinator-ws-core`, `runinator-ws-identity`, `runinator-ws-authoring`, `runinator-ws-runtime`.
 - **Delivered:** `runinator-engine::services` now owns the command/query seams for workflow authoring, runs, pipelines, scheduling, replicas, packages, functions, artifacts, notifications, console execution, debugging, catalog operations, and automation. Their handlers translate HTTP and perform authorization, then call an injected service; durable publication, broker control, and optional embedded-engine nudges occur only after the service's persistence work succeeds.
-- **Boundary:** each service binds only the store roles and capability ports it needs. The three WS domain crates no longer re-export engine implementation modules, and `runinator-ws-middleware` resolves a run parent through its own `RuntimeStore` bound rather than an engine repository compatibility alias. The `runinator-ws` source lint ratchets both requirements across every handler crate.
+- **Boundary:** each service binds only the store roles and capability ports it needs. The three WS domain crates no longer re-export engine implementation modules, and `runinator-ws-middleware` resolves a run parent through its own engine-store bound rather than an engine repository compatibility alias. The `runinator-ws` source lint ratchets both requirements across every handler crate.
 - **Identity exception:** direct store access remains intentionally limited to thin identity/tenancy/billing CRUD, credentials, VM operator rows, catalog startup seeding, and readiness. The closed allowlist in `runinator-ws/src/store_access_tests.rs` documents and tests those exceptions; the runtime does not orchestrate them, so an `IdentityAdmin` facade would add indirection without owning a cross-domain transaction.
 
 ### 8.3 Restore the waker's broker-only boundary — shipped 2026-08-22

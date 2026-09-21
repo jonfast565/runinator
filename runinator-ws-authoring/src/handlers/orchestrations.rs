@@ -486,7 +486,7 @@ pub async fn resolve_operation<T: AuthorizationStore + OrchestrationStore + Work
 /// Fence steering through the mission binding so callers never need to discover or race a raw
 /// effect id. The worker remains the sole owner of the active AI harness protocol.
 pub async fn steer_mission<
-    T: AuthorizationStore + OrchestrationStore + WorkflowVmStore + runinator_store::RuntimeStore,
+    T: AuthorizationStore + OrchestrationStore + WorkflowVmStore + runinator_store::EngineStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(broker): Extension<Arc<dyn Broker>>,
@@ -722,7 +722,7 @@ where
         + DefinitionStore
         + OrchestrationStore
         + IngressStore
-        + runinator_store::RuntimeStore
+        + runinator_store::EngineStore
         + WorkflowVmStore
         + WorkspaceStore,
 {

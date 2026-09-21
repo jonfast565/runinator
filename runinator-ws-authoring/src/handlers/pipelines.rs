@@ -11,7 +11,7 @@ use runinator_models::{
     pipelines::{Pipeline, PipelineTrigger},
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         DefinitionStore, IngressStore, OrchestrationStore, RbacStore, ScheduleStore,
         WorkflowVmStore,
@@ -33,7 +33,7 @@ use runinator_ws_core::responses::{api_error, bad_request, not_found};
 use runinator_ws_middleware::authz::{AuthorizationStore, AuthzChecker};
 
 pub async fn get_pipelines<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -59,7 +59,7 @@ pub async fn get_pipelines<
 }
 
 pub async fn get_pipeline<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -83,7 +83,7 @@ const DEFAULT_REVISION_LIMIT: i64 = 50;
 const MAX_REVISION_LIMIT: i64 = 500;
 
 pub async fn get_pipeline_revisions<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -111,7 +111,7 @@ pub async fn get_pipeline_revisions<
 }
 
 pub async fn get_pipeline_revision<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -132,7 +132,7 @@ pub async fn get_pipeline_revision<
 }
 
 pub async fn create_pipeline<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -168,7 +168,7 @@ pub async fn create_pipeline<
 }
 
 pub async fn update_pipeline<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -198,7 +198,7 @@ pub async fn update_pipeline<
 /// The textual source shown alongside the canvas. It contains the pipeline and REXRAP-managed
 /// triggers; manually configured triggers are intentionally not rewritten by source edits.
 pub async fn get_pipeline_rexrap<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -221,7 +221,7 @@ pub async fn get_pipeline_rexrap<
 /// Compile a complete single-pipeline REXRAP document and atomically replace its source-managed
 /// graph, orchestration metadata, and managed triggers.
 pub async fn update_pipeline_rexrap<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -247,7 +247,7 @@ pub async fn update_pipeline_rexrap<
 
 /// Changes whether a pipeline may admit new runs without changing its graph.
 pub async fn set_enabled<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -279,7 +279,7 @@ pub async fn set_enabled<
 }
 
 pub async fn delete_pipeline<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -301,7 +301,7 @@ pub async fn delete_pipeline<
 // --- pipeline triggers ---
 
 pub async fn get_pipeline_triggers<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -324,7 +324,7 @@ pub async fn get_pipeline_triggers<
 }
 
 pub async fn upsert_pipeline_trigger<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -346,7 +346,7 @@ pub async fn upsert_pipeline_trigger<
 }
 
 pub async fn update_pipeline_trigger<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -368,7 +368,7 @@ pub async fn update_pipeline_trigger<
 }
 
 pub async fn delete_pipeline_trigger<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -394,7 +394,7 @@ pub async fn delete_pipeline_trigger<
 pub async fn ingress_pipeline_run<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + IngressStore
@@ -419,7 +419,7 @@ pub async fn ingress_pipeline_run<
 /// Provider-neutral ingress core shared by authenticated direct calls and verified adapter events.
 pub async fn process_pipeline_ingress<
     T: DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + IngressStore
@@ -491,7 +491,7 @@ fn pipeline_ingress_conflict(message: impl Into<String>) -> (StatusCode, Json<Ap
 }
 
 pub async fn create_pipeline_run<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -521,7 +521,7 @@ pub async fn create_pipeline_run<
 }
 
 pub async fn create_pipeline_trigger_run<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -545,7 +545,7 @@ pub async fn create_pipeline_trigger_run<
 }
 
 pub async fn get_pipeline_runs<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -571,7 +571,7 @@ pub async fn get_pipeline_runs<
 }
 
 pub async fn get_pipeline_run<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -592,7 +592,7 @@ pub async fn get_pipeline_run<
 }
 
 pub async fn delete_pipeline_run<
-    T: AuthorizationStore + DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<PipelineOperations<T>>>,
@@ -617,7 +617,7 @@ pub async fn delete_pipeline_run<
 pub async fn cancel_pipeline_run<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + IngressStore
@@ -657,7 +657,7 @@ pub async fn cancel_pipeline_run<
 pub async fn pause_pipeline_run<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + IngressStore
@@ -697,7 +697,7 @@ pub async fn pause_pipeline_run<
 pub async fn resume_pipeline_run<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + IngressStore
@@ -740,7 +740,7 @@ pub async fn resume_pipeline_run<
 pub async fn resolve_pipeline_run<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + IngressStore
@@ -792,7 +792,7 @@ pub async fn resolve_pipeline_run<
 pub async fn retry_pipeline_member<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + IngressStore
@@ -843,7 +843,7 @@ pub async fn retry_pipeline_member<
     }
 }
 async fn require_unmanaged_pipeline_run<
-    T: DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore,
+    T: DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
     service: &PipelineOperations<T>,
     pipeline_run_id: Uuid,
@@ -858,7 +858,7 @@ async fn require_unmanaged_pipeline_run<
 }
 async fn authorize_pipeline_run_control<
     T: DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + IngressStore
@@ -931,7 +931,7 @@ async fn authorize_pipeline_run_control<
 pub fn routes<
     T: AuthorizationStore
         + DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + IngressStore

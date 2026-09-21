@@ -3,7 +3,7 @@ use super::*;
 
 pub trait RunOperationsStore:
     AuthorizationStore
-    + RuntimeStore
+    + EngineStore
     + WorkflowVmStore
     + RunStore
     + ScheduleStore
@@ -16,7 +16,7 @@ pub trait RunOperationsStore:
 
 impl<T> RunOperationsStore for T where
     T: AuthorizationStore
-        + RuntimeStore
+        + EngineStore
         + WorkflowVmStore
         + RunStore
         + ScheduleStore

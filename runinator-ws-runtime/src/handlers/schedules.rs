@@ -21,7 +21,7 @@ use runinator_models::{
     workflows::WorkflowTriggerKind,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, ScheduleStore},
 };
 use serde::Deserialize;
@@ -44,7 +44,7 @@ pub enum CalendarScope {
 }
 
 pub async fn create_calendar_subscription<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(service): Extension<Arc<SchedulingOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -87,7 +87,7 @@ pub async fn create_calendar_subscription<
 }
 
 pub async fn delete_calendar_subscription<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(service): Extension<Arc<SchedulingOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -109,7 +109,7 @@ pub async fn delete_calendar_subscription<
 }
 
 pub async fn subscribed_calendar<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<SchedulingOperations<T>>>,
@@ -173,7 +173,7 @@ fn sha256(value: &str) -> String {
 
 /// Outlook-compatible iCalendar export of every scheduled workflow/pipeline the caller can view.
 pub async fn schedule_calendar<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<SchedulingOperations<T>>>,
@@ -370,7 +370,7 @@ fn calendar_schedules(
 }
 
 pub async fn list_freeze_windows<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(service): Extension<Arc<SchedulingOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -398,7 +398,7 @@ pub async fn list_freeze_windows<
 }
 
 pub async fn create_freeze_window<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<SchedulingOperations<T>>>,
@@ -422,7 +422,7 @@ pub async fn create_freeze_window<
 }
 
 pub async fn update_freeze_window<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<SchedulingOperations<T>>>,
@@ -468,7 +468,7 @@ pub async fn update_freeze_window<
 }
 
 pub async fn delete_freeze_window<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<SchedulingOperations<T>>>,
@@ -502,7 +502,7 @@ pub async fn delete_freeze_window<
 /// replay a cron trigger's slots across a past range. slots the loop already fired keep their
 /// original run, so re-issuing an overlapping backfill is safe.
 pub async fn backfill_workflow_trigger<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<SchedulingOperations<T>>>,
@@ -529,7 +529,7 @@ pub async fn backfill_workflow_trigger<
 }
 
 async fn require_window_target<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     db: &T,
     ctx: &AuthContext,
@@ -555,7 +555,7 @@ async fn require_window_target<
 }
 
 /// the `schedules` endpoints.
-pub fn routes<T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore>(
+pub fn routes<T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore>(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {
     use axum::Extension;

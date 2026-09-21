@@ -31,7 +31,7 @@ use runinator_models::{
     },
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{FileStore, WorkflowVmStore},
 };
 use serde::Deserialize;
@@ -46,7 +46,7 @@ use runinator_ws_core::{
 };
 use runinator_ws_middleware::authz::{AuthorizationStore, AuthzChecker};
 
-async fn authorize_run<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+async fn authorize_run<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     db: &T,
     ctx: &AuthContext,
     workflow_run_id: Uuid,
@@ -56,7 +56,7 @@ async fn authorize_run<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
         .await
 }
 
-pub async fn list_continuations<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn list_continuations<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(workflow_run_id): Path<Uuid>,
@@ -73,7 +73,7 @@ pub async fn list_continuations<T: AuthorizationStore + RuntimeStore + WorkflowV
     }
 }
 
-pub async fn get_continuation<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn get_continuation<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(continuation_id): Path<Uuid>,
@@ -93,7 +93,7 @@ pub async fn get_continuation<T: AuthorizationStore + RuntimeStore + WorkflowVmS
     }
 }
 
-pub async fn list_effects<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn list_effects<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(workflow_run_id): Path<Uuid>,
@@ -112,7 +112,7 @@ pub async fn list_effects<T: AuthorizationStore + RuntimeStore + WorkflowVmStore
 
 /// Effects outlive the continuation location that issued them. Project their immutable journal
 /// boundary through the pinned module so operator clients can keep historical node highlights.
-async fn project_effect_nodes<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+async fn project_effect_nodes<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
 ) -> Result<Vec<WorkflowEffect>, runinator_models::errors::SendableError> {
@@ -124,7 +124,7 @@ async fn project_effect_nodes<T: AuthorizationStore + RuntimeStore + WorkflowVmS
     let Some(module) = module else {
         return Ok(effects);
     };
-    let mut node_by_effect = journal
+    let node_by_effect = journal
         .into_iter()
         .filter_map(|record| match record.entry {
             WorkflowJournalEntry::EffectRequested {
@@ -136,197 +136,20 @@ async fn project_effect_nodes<T: AuthorizationStore + RuntimeStore + WorkflowVmS
             _ => None,
         })
         .collect::<std::collections::HashMap<_, _>>();
-    // Runs created before EffectRequested carried its instruction pointer still have the frozen
-    // module and immutable effect request. If that request occurs in exactly one graph node, it is
-    // a safe historical source-map fallback. Ambiguous duplicate requests deliberately remain
-    // unassigned instead of being painted onto the continuation's final cursor.
-    let legacy_candidates = module
-        .instructions
-        .iter()
-        .enumerate()
-        .filter_map(|(instruction_pointer, instruction)| match instruction {
-            runinator_models::workflow_vm::WorkflowInstruction::Effect { request } => module
-                .graph_location(instruction_pointer)
-                .map(|location| (request, location.node_id.as_str())),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    for effect in &effects {
-        if node_by_effect.contains_key(&effect.id) {
-            continue;
-        }
-        let candidates = legacy_candidates
-            .iter()
-            .filter_map(|(request, node_id)| {
-                legacy_effect_call_site_matches(request, &effect.request).then_some(*node_id)
-            })
-            .collect::<std::collections::BTreeSet<_>>();
-        if let Some(node_id) = candidates
-            .iter()
-            .copied()
-            .next()
-            .filter(|_| candidates.len() == 1)
-        {
-            node_by_effect.insert(effect.id, node_id.to_owned());
-        }
-    }
     for effect in &mut effects {
         effect.node_id = node_by_effect.get(&effect.id).cloned();
     }
     Ok(effects)
 }
 
-/// VM v1 receipts created before `EffectRequested` stored its instruction pointer contain the
-/// evaluated request, while the frozen module still contains expressions. Exact equality therefore
-/// cannot recover an action such as `console.run({ command: { $concat: [...] } })` after the VM has
-/// resolved it to a string. Match the stable call-site identity instead, and let the caller's
-/// single-candidate rule reject genuinely ambiguous workflows.
-fn legacy_effect_call_site_matches(
-    compiled: &runinator_models::workflow_vm::WorkflowEffectRequest,
-    executed: &runinator_models::workflow_vm::WorkflowEffectRequest,
-) -> bool {
-    use runinator_models::workflow_vm::WorkflowEffectRequest;
-
-    if compiled == executed {
-        return true;
-    }
-
-    match (compiled, executed) {
-        (
-            WorkflowEffectRequest::Action {
-                provider: compiled_provider,
-                function: compiled_function,
-                ..
-            },
-            WorkflowEffectRequest::Action {
-                provider: executed_provider,
-                function: executed_function,
-                ..
-            },
-        ) => compiled_provider == executed_provider && compiled_function == executed_function,
-        (WorkflowEffectRequest::Timer { .. }, WorkflowEffectRequest::Timer { .. })
-        | (WorkflowEffectRequest::TimerDelay { .. }, WorkflowEffectRequest::TimerDelay { .. })
-        | (WorkflowEffectRequest::Approval { .. }, WorkflowEffectRequest::Approval { .. })
-        | (WorkflowEffectRequest::Input { .. }, WorkflowEffectRequest::Input { .. }) => true,
-        (
-            WorkflowEffectRequest::Gate {
-                kind: compiled_kind,
-                label: compiled_label,
-                ..
-            },
-            WorkflowEffectRequest::Gate {
-                kind: executed_kind,
-                label: executed_label,
-                ..
-            },
-        ) => compiled_kind == executed_kind && compiled_label == executed_label,
-        (
-            WorkflowEffectRequest::Signal {
-                key: compiled_key, ..
-            },
-            WorkflowEffectRequest::Signal {
-                key: executed_key, ..
-            },
-        ) => compiled_key == executed_key,
-        (
-            WorkflowEffectRequest::EventWait {
-                event_type: compiled_type,
-                ..
-            },
-            WorkflowEffectRequest::EventWait {
-                event_type: executed_type,
-                ..
-            },
-        ) => compiled_type == executed_type,
-        (
-            WorkflowEffectRequest::ChildRun {
-                workflow_id: compiled_id,
-                ..
-            },
-            WorkflowEffectRequest::ChildRun {
-                workflow_id: executed_id,
-                ..
-            },
-        ) => compiled_id == executed_id,
-        (
-            WorkflowEffectRequest::AwaitRun {
-                workflow: compiled_workflow,
-                ..
-            },
-            WorkflowEffectRequest::AwaitRun {
-                workflow: executed_workflow,
-                ..
-            },
-        ) => compiled_workflow == executed_workflow,
-        (
-            WorkflowEffectRequest::MutexAcquire { key: compiled_key },
-            WorkflowEffectRequest::MutexAcquire { key: executed_key },
-        ) => compiled_key == executed_key,
-        (
-            WorkflowEffectRequest::Coordination {
-                kind: compiled_kind,
-                ..
-            },
-            WorkflowEffectRequest::Coordination {
-                kind: executed_kind,
-                ..
-            },
-        ) => compiled_kind == executed_kind,
-        _ => false,
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use runinator_models::{
-        value::Value,
-        workflow_vm::{
-            WORKFLOW_JOURNAL_VERSION, WorkflowEffectRequest, WorkflowJournalEntry,
-            WorkflowJournalRecord,
-        },
-        workflows::WorkflowRetry,
+    use runinator_models::workflow_vm::{
+        WORKFLOW_JOURNAL_VERSION, WorkflowJournalEntry, WorkflowJournalRecord,
     };
     use uuid::Uuid;
 
-    use super::{journal_transitions, legacy_effect_call_site_matches, node_transition_stats};
-
-    fn action(input: Value) -> WorkflowEffectRequest {
-        WorkflowEffectRequest::Action {
-            provider: "console".into(),
-            function: "run".into(),
-            input,
-            timeout_seconds: Some(300),
-            retry: WorkflowRetry::default(),
-            tags: Vec::new(),
-            required_labels: Default::default(),
-            workspace_affinity: None,
-            execution_profile: None,
-            idempotency_key: None,
-            function_binding: None,
-        }
-    }
-
-    #[test]
-    fn legacy_projection_matches_a_resolved_action_input() {
-        let compiled = action(runinator_models::json!({
-            "command": { "$concat": ["echo ", "hello"] }
-        }));
-        let executed = action(runinator_models::json!({ "command": "echo hello" }));
-
-        assert!(legacy_effect_call_site_matches(&compiled, &executed));
-    }
-
-    #[test]
-    fn legacy_projection_does_not_cross_action_call_sites() {
-        let compiled = action(runinator_models::json!({ "command": "echo hello" }));
-        let mut executed = action(runinator_models::json!({ "command": "echo hello" }));
-        let WorkflowEffectRequest::Action { provider, .. } = &mut executed else {
-            unreachable!();
-        };
-        *provider = "git".into();
-
-        assert!(!legacy_effect_call_site_matches(&compiled, &executed));
-    }
+    use super::{journal_transitions, node_transition_stats};
 
     fn entered_node(
         id: u128,
@@ -378,7 +201,7 @@ mod tests {
     }
 }
 
-pub async fn get_effect<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn get_effect<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(effect_id): Path<Uuid>,
@@ -395,7 +218,7 @@ pub async fn get_effect<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
     }
 }
 
-pub async fn list_effect_output<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn list_effect_output<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(effect_id): Path<Uuid>,
@@ -420,7 +243,7 @@ pub async fn list_effect_output<T: AuthorizationStore + RuntimeStore + WorkflowV
 /// Route operator input to the worker currently holding an interactive provider effect.
 /// Delivery is intentionally not replayed after reconnect. Interactive keystrokes remain
 /// ephemeral; a structured harness provider may retain an accepted message as durable progress.
-pub async fn control_effect_terminal<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn control_effect_terminal<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(broker): Extension<Arc<dyn Broker>>,
     Extension(ctx): Extension<AuthContext>,
@@ -486,7 +309,7 @@ pub async fn control_effect_terminal<T: AuthorizationStore + RuntimeStore + Work
 /// Stream an artifact owned by one durable VM effect-output event. This deliberately addresses the
 /// event rather than a legacy run_artifacts row: the journal output is the authoritative history.
 pub async fn download_effect_artifact<
-    T: AuthorizationStore + RuntimeStore + WorkflowVmStore + FileStore,
+    T: AuthorizationStore + EngineStore + WorkflowVmStore + FileStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(files): Extension<Arc<WorkflowFiles<T>>>,
@@ -563,7 +386,7 @@ impl Validate for SettleEffectRequest {
 
 /// Resolve an approval/input/signal/gate/event wait by its durable effect identity. Provider
 /// effects use the broker result path; accepting them here would bypass worker attempt ownership.
-pub async fn settle_effect<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn settle_effect<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(events): Extension<EventSender>,
     Extension(ctx): Extension<AuthContext>,
@@ -634,7 +457,7 @@ pub async fn settle_effect<T: AuthorizationStore + RuntimeStore + WorkflowVmStor
     }
 }
 
-pub async fn list_journal<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn list_journal<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(workflow_run_id): Path<Uuid>,
@@ -710,7 +533,7 @@ fn node_transition_stats(
     stats.into_values().collect()
 }
 
-pub async fn list_run_transitions<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn list_run_transitions<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(workflow_run_id): Path<Uuid>,
@@ -727,7 +550,7 @@ pub async fn list_run_transitions<T: AuthorizationStore + RuntimeStore + Workflo
     }
 }
 
-pub async fn list_node_transitions<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn list_node_transitions<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path((workflow_id, node_id)): Path<(Uuid, String)>,
@@ -749,7 +572,7 @@ pub async fn list_node_transitions<T: AuthorizationStore + RuntimeStore + Workfl
     }
 }
 
-pub async fn list_cursors<T: AuthorizationStore + RuntimeStore + WorkflowVmStore>(
+pub async fn list_cursors<T: AuthorizationStore + EngineStore + WorkflowVmStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(ctx): Extension<AuthContext>,
     Path(workflow_run_id): Path<Uuid>,
@@ -819,7 +642,7 @@ pub async fn list_cursors<T: AuthorizationStore + RuntimeStore + WorkflowVmStore
     }
 }
 
-pub fn routes<T: AuthorizationStore + RuntimeStore + WorkflowVmStore + FileStore>(
+pub fn routes<T: AuthorizationStore + EngineStore + WorkflowVmStore + FileStore>(
     pool: Arc<T>,
 ) -> axum::Router {
     use axum::routing::{get, post};

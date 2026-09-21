@@ -3,13 +3,13 @@ use super::*;
 
 pub(super) struct EmissionContextBuilder<
     'a,
-    T: RuntimeStore + NotificationStore + RunStore + WorkflowVmStore,
+    T: EngineStore + NotificationStore + RunStore + WorkflowVmStore,
 > {
     pub(super) db: &'a T,
     pub(super) run: &'a WorkflowRun,
 }
 
-impl<T: RuntimeStore + NotificationStore + RunStore + WorkflowVmStore>
+impl<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>
     EmissionContextBuilder<'_, T>
 {
     /// render the message for a failed run.

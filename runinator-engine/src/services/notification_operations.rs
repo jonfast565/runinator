@@ -10,7 +10,7 @@ use runinator_models::{
         NotificationPolicy,
     },
 };
-use runinator_store::{RuntimeStore, roles::NotificationStore};
+use runinator_store::{EngineStore, roles::NotificationStore};
 use uuid::Uuid;
 
 use crate::repository;
@@ -35,7 +35,7 @@ impl<T> NotificationOperations<T> {
     }
 }
 
-impl<T: RuntimeStore + NotificationStore> NotificationOperations<T> {
+impl<T: EngineStore + NotificationStore> NotificationOperations<T> {
     async fn hydrate(&self, mut notification: Notification) -> Result<Notification, SendableError> {
         notification.interaction = self
             .store

@@ -29,7 +29,7 @@ impl<T> PackOperations<T> {
     }
 }
 
-impl<T: DefinitionStore + RuntimeStore + FunctionStore + NotificationStore + ScheduleStore>
+impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + ScheduleStore>
     PackOperations<T>
 {
     pub async fn import_workflows(
@@ -195,7 +195,7 @@ impl<T: DefinitionStore + ExecutionProfileStore> PackOperations<T> {
 
 impl<
     T: DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + PackTransactionStore
         + FunctionStore
         + NotificationStore
@@ -500,7 +500,7 @@ impl<
 /// The paths come from the same walk that binds settings at save, so what is reported here is
 /// exactly what a run will look for. A store failure yields no findings rather than a false
 /// report: this is a diagnostic beside a successful apply, and it must not invent one.
-async fn unresolved_setting_slots<T: runinator_store::RuntimeStore>(
+async fn unresolved_setting_slots<T: runinator_store::EngineStore>(
     db: &T,
     org_id: Option<Uuid>,
     workflows: &[runinator_models::workflows::WorkflowDefinition],

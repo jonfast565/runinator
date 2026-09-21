@@ -20,7 +20,7 @@ use runinator_models::{
     web::TaskResponse,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, ScheduleStore, WorkflowVmStore},
 };
 use uuid::Uuid;
@@ -60,7 +60,7 @@ impl<T> PipelineOperations<T> {
 
     async fn pipeline_org(&self, pipeline_id: Uuid, fallback: Option<Uuid>) -> Option<Uuid>
     where
-        T: RuntimeStore,
+        T: EngineStore,
     {
         match repository::fetch_pipeline(self.store.as_ref(), pipeline_id).await {
             Ok(Some(pipeline)) => pipeline.org_id.or(fallback),
@@ -70,7 +70,7 @@ impl<T> PipelineOperations<T> {
 
     async fn publish_run_changed(&self, pipeline_run_id: Uuid) -> Option<Uuid>
     where
-        T: RuntimeStore,
+        T: EngineStore,
     {
         let org_id =
             repository::org_id_for_pipeline_run(self.store.as_ref(), pipeline_run_id).await;
@@ -86,7 +86,7 @@ impl<T> PipelineOperations<T> {
     }
 }
 
-impl<T: DefinitionStore + RuntimeStore + ScheduleStore + WorkflowVmStore> PipelineOperations<T> {
+impl<T: DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore> PipelineOperations<T> {
     pub async fn list(&self) -> Result<Vec<Pipeline>, SendableError> {
         repository::fetch_pipelines(self.store.as_ref()).await
     }

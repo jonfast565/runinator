@@ -183,7 +183,7 @@ impl<T: FileStore> WorkflowFiles<T> {
     }
 }
 
-impl<T: RuntimeStore> WorkflowFiles<T> {
+impl<T: EngineStore> WorkflowFiles<T> {
     /// Check whether a file belongs to, or was frozen as an input of, an admitted run.
     pub async fn run_admitted_file(
         &self,

@@ -1,7 +1,7 @@
 //! the role traits `DatabaseImpl` is composed from.
 //!
 //! the store's operations split by domain so a caller can bound on the slice it uses instead of
-//! the whole 200-plus-method surface. `RuntimeStore` (one level up) is the exception: it is a
+//! the whole 200-plus-method surface. `EngineStore` (one level up) is the exception: it is a
 //! use-case trait cut to what the state machine calls, deliberately spanning several of these
 //! domains, because keeping it small is what makes an in-memory fake practical.
 
@@ -23,6 +23,7 @@ pub mod automation;
 pub mod console;
 pub mod definitions;
 pub mod delivery;
+pub mod engine;
 pub mod execution_profiles;
 pub mod files;
 pub mod functions;
@@ -45,6 +46,7 @@ pub use automation::AutomationStore;
 pub use console::ConsoleStore;
 pub use definitions::DefinitionStore;
 pub use delivery::DeliveryStore;
+pub use engine::EngineStore;
 pub use execution_profiles::ExecutionProfileStore;
 pub use files::FileStore;
 pub use functions::FunctionStore;

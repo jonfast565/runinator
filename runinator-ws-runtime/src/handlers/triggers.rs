@@ -7,7 +7,7 @@ use runinator_models::{
     workflows::WorkflowTrigger,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, ScheduleStore},
 };
 
@@ -22,7 +22,7 @@ use runinator_ws_middleware::authz::{AuthContextExt, IntoReply};
 use runinator_ws_middleware::authz::{AuthorizationStore, AuthzChecker};
 
 pub async fn upsert_workflow_trigger<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(scheduling): Extension<Arc<SchedulingOperations<T>>>,
@@ -44,7 +44,7 @@ pub async fn upsert_workflow_trigger<
 }
 
 pub async fn update_workflow_trigger<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(scheduling): Extension<Arc<SchedulingOperations<T>>>,
@@ -66,7 +66,7 @@ pub async fn update_workflow_trigger<
 }
 
 pub async fn get_workflow_trigger<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(scheduling): Extension<Arc<SchedulingOperations<T>>>,
@@ -87,7 +87,7 @@ pub async fn get_workflow_trigger<
 }
 
 pub async fn get_workflow_triggers<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(scheduling): Extension<Arc<SchedulingOperations<T>>>,
@@ -110,7 +110,7 @@ pub async fn get_workflow_triggers<
 }
 
 pub async fn get_due_workflow_triggers<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(_db): Extension<Arc<T>>,
     Extension(scheduling): Extension<Arc<SchedulingOperations<T>>>,
@@ -132,7 +132,7 @@ pub async fn get_due_workflow_triggers<
 }
 
 pub async fn delete_workflow_trigger<
-    T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore,
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(scheduling): Extension<Arc<SchedulingOperations<T>>>,
@@ -155,7 +155,7 @@ pub async fn delete_workflow_trigger<
 }
 
 /// the `triggers` endpoints.
-pub fn routes<T: AuthorizationStore + RuntimeStore + DefinitionStore + ScheduleStore>(
+pub fn routes<T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore>(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {
     use axum::Extension;

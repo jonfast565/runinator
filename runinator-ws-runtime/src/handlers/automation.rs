@@ -13,7 +13,7 @@ use runinator_models::orchestration::{
 use runinator_models::value::Value;
 use runinator_models::web::TaskResponse;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AutomationStore, DeliveryStore},
 };
 
@@ -30,7 +30,7 @@ use runinator_ws_core::responses::{api_error, not_found};
 use runinator_ws_middleware::authz::{AuthContextExt, IntoReply};
 use runinator_ws_middleware::authz::{AuthorizationStore, AuthzChecker};
 
-async fn list_records<T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore>(
+async fn list_records<T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore>(
     db: &T,
     service: &AutomationOperations<T>,
     ctx: &AuthContext,
@@ -49,7 +49,7 @@ async fn list_records<T: AuthorizationStore + RuntimeStore + AutomationStore + D
     }
 }
 
-async fn create_record<T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore>(
+async fn create_record<T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore>(
     service: &AutomationOperations<T>,
     ctx: &AuthContext,
     record_type: &'static str,
@@ -69,7 +69,7 @@ async fn create_record<T: AuthorizationStore + RuntimeStore + AutomationStore + 
 }
 
 pub async fn get_external_items<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
@@ -80,7 +80,7 @@ pub async fn get_external_items<
 }
 
 pub async fn create_external_item<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -89,7 +89,7 @@ pub async fn create_external_item<
     create_record(&service, &ctx, "external_items", json).await
 }
 
-pub async fn get_gates<T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore>(
+pub async fn get_gates<T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -107,7 +107,7 @@ pub async fn get_gates<T: AuthorizationStore + RuntimeStore + AutomationStore + 
     }
 }
 
-pub async fn get_gate<T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore>(
+pub async fn get_gate<T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -126,7 +126,7 @@ pub async fn get_gate<T: AuthorizationStore + RuntimeStore + AutomationStore + D
     }
 }
 
-pub async fn create_gate<T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore>(
+pub async fn create_gate<T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore>(
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(record): ValidatedJson<Value>,
@@ -144,7 +144,7 @@ pub async fn create_gate<T: AuthorizationStore + RuntimeStore + AutomationStore 
     }
 }
 
-pub async fn delete_gate<T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore>(
+pub async fn delete_gate<T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -164,7 +164,7 @@ pub async fn delete_gate<T: AuthorizationStore + RuntimeStore + AutomationStore 
 }
 
 pub async fn get_automation_events<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
@@ -175,7 +175,7 @@ pub async fn get_automation_events<
 }
 
 pub async fn create_automation_event<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -185,7 +185,7 @@ pub async fn create_automation_event<
 }
 
 pub async fn delete_automation_event<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
@@ -206,7 +206,7 @@ pub async fn delete_automation_event<
 }
 
 pub async fn get_approvals<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
@@ -217,7 +217,7 @@ pub async fn get_approvals<
 }
 
 pub async fn create_approval<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -233,7 +233,7 @@ fn scoped_idempotency_scope(org_id: Option<Uuid>, scope: &str) -> String {
     }
 }
 
-async fn idempotency_scope_for_run<T: RuntimeStore>(
+async fn idempotency_scope_for_run<T: EngineStore>(
     service: &AutomationOperations<T>,
     ctx: &AuthContext,
     workflow_run_id: Uuid,
@@ -252,7 +252,7 @@ async fn idempotency_scope_for_run<T: RuntimeStore>(
 }
 
 pub async fn get_idempotency_key<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -290,7 +290,7 @@ pub async fn get_idempotency_key<
 }
 
 pub async fn put_idempotency_key<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -324,7 +324,7 @@ pub async fn put_idempotency_key<
 }
 
 pub async fn claim_idempotency_key<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -358,7 +358,7 @@ pub async fn claim_idempotency_key<
 }
 
 pub async fn complete_idempotency_key<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -399,7 +399,7 @@ pub async fn complete_idempotency_key<
 }
 
 pub async fn release_idempotency_key<
-    T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore,
+    T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore,
 >(
     Extension(service): Extension<Arc<AutomationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -439,7 +439,7 @@ pub async fn release_idempotency_key<
     }
 }
 
-async fn filter_records<T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore>(
+async fn filter_records<T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore>(
     db: &T,
     service: &AutomationOperations<T>,
     ctx: &AuthContext,
@@ -479,7 +479,7 @@ async fn filter_records<T: AuthorizationStore + RuntimeStore + AutomationStore +
 }
 
 /// the `automation` endpoints.
-pub fn routes<T: AuthorizationStore + RuntimeStore + AutomationStore + DeliveryStore>(
+pub fn routes<T: AuthorizationStore + EngineStore + AutomationStore + DeliveryStore>(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {
     use axum::Extension;

@@ -26,7 +26,7 @@ use runinator_models::{
     workflows::{WorkflowBundle, WorkflowDefinition, WorkflowGraph},
 };
 use runinator_store::{
-    DatabaseImpl, RuntimeStore,
+    DatabaseImpl, EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, FunctionStore, RbacStore},
 };
 use uuid::Uuid;

@@ -23,7 +23,7 @@ pub async fn resume_workflow_run<T: WorkflowVmStore>(
     })
 }
 
-pub async fn cancel_workflow_run<T: RuntimeStore + WorkflowVmStore>(
+pub async fn cancel_workflow_run<T: EngineStore + WorkflowVmStore>(
     db: &T,
     broker: &dyn Broker,
     workflow_run_id: Uuid,
@@ -58,7 +58,7 @@ async fn publish_worker_control_command(
 }
 
 /// Dispatch a VM-native debugger command against a run.
-pub async fn apply_debug_command<T: RuntimeStore + WorkflowVmStore>(
+pub async fn apply_debug_command<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
     verb: DebugVerb,
@@ -78,7 +78,7 @@ pub async fn apply_debug_command<T: RuntimeStore + WorkflowVmStore>(
     }
 }
 
-pub async fn set_debug_pause_on_failure<T: RuntimeStore + WorkflowVmStore>(
+pub async fn set_debug_pause_on_failure<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
     enabled: bool,
@@ -119,7 +119,7 @@ pub async fn set_debug_pause_on_failure<T: RuntimeStore + WorkflowVmStore>(
         .error("workflow state changed repeatedly while updating pause on failure"))
 }
 
-pub async fn run_to_debug_node<T: RuntimeStore + WorkflowVmStore>(
+pub async fn run_to_debug_node<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
     continuation_id: Uuid,
@@ -197,7 +197,7 @@ pub async fn run_to_debug_node<T: RuntimeStore + WorkflowVmStore>(
 }
 
 /// Replace the breakpoint configuration without disturbing any continuation's current position.
-pub async fn set_debug_breakpoints<T: RuntimeStore + WorkflowVmStore>(
+pub async fn set_debug_breakpoints<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
     breakpoints: Vec<String>,
@@ -253,7 +253,7 @@ pub async fn set_debug_breakpoints<T: RuntimeStore + WorkflowVmStore>(
 }
 
 /// advance one thread of control by exactly one node.
-pub async fn step_debug_cursor<T: RuntimeStore + WorkflowVmStore>(
+pub async fn step_debug_cursor<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
     cursor: Option<Uuid>,
@@ -304,7 +304,7 @@ pub async fn step_debug_cursor<T: RuntimeStore + WorkflowVmStore>(
 }
 
 /// resume one thread of control, still honoring breakpoints.
-pub async fn continue_debug_cursor<T: RuntimeStore + WorkflowVmStore>(
+pub async fn continue_debug_cursor<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
     cursor: Option<Uuid>,
@@ -351,7 +351,7 @@ pub async fn continue_debug_cursor<T: RuntimeStore + WorkflowVmStore>(
     })
 }
 
-pub async fn replay_workflow_run<T: RuntimeStore + WorkflowVmStore>(
+pub async fn replay_workflow_run<T: EngineStore + WorkflowVmStore>(
     db: &T,
     workflow_run_id: Uuid,
     from_step_id: Option<String>,

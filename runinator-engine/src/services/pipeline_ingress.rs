@@ -12,7 +12,7 @@ use runinator_models::{
     value::Value,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         DefinitionStore, IngressStore, OrchestrationStore, RbacStore, ScheduleStore,
         WorkflowVmStore,
@@ -59,7 +59,7 @@ pub(super) fn result(
 impl<T> PipelineOperations<T>
 where
     T: DefinitionStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + IngressStore

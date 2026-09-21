@@ -28,7 +28,7 @@ use runinator_models::{
     workflows::WorkflowRun,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, DeliveryStore, FunctionStore, WorkflowVmStore},
 };
 use serde::Deserialize;
@@ -65,7 +65,7 @@ pub async fn create_function_invocation<
         + DefinitionStore
         + DeliveryStore
         + FunctionStore
-        + RuntimeStore
+        + EngineStore
         + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
@@ -203,7 +203,7 @@ pub async fn get_function_invocation<
         + DefinitionStore
         + DeliveryStore
         + FunctionStore
-        + RuntimeStore
+        + EngineStore
         + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
@@ -225,7 +225,7 @@ pub async fn cancel_function_invocation<
         + DefinitionStore
         + DeliveryStore
         + FunctionStore
-        + RuntimeStore
+        + EngineStore
         + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
@@ -252,7 +252,7 @@ async fn settle_or_accept<
         + DefinitionStore
         + DeliveryStore
         + FunctionStore
-        + RuntimeStore
+        + EngineStore
         + WorkflowVmStore,
 >(
     service: &FunctionInvocations<T>,
@@ -294,7 +294,7 @@ async fn replay<
         + DefinitionStore
         + DeliveryStore
         + FunctionStore
-        + RuntimeStore
+        + EngineStore
         + WorkflowVmStore,
 >(
     service: &FunctionInvocations<T>,
@@ -323,7 +323,7 @@ async fn require_run_access<
         + DefinitionStore
         + DeliveryStore
         + FunctionStore
-        + RuntimeStore
+        + EngineStore
         + WorkflowVmStore,
 >(
     db: &T,
@@ -377,7 +377,7 @@ pub fn routes<
         + DefinitionStore
         + DeliveryStore
         + FunctionStore
-        + RuntimeStore
+        + EngineStore
         + WorkflowVmStore,
 >(
     pool: std::sync::Arc<T>,

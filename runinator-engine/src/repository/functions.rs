@@ -23,7 +23,7 @@ use runinator_models::functions::{
     FunctionVersion, FunctionVersionRef, NewFunctionVersion, digest_from_hex, is_valid_digest,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, FunctionStore},
 };
 use tokio::io::AsyncRead;
@@ -181,7 +181,7 @@ pub async fn delete_artifact<T: FunctionStore>(
 
 /// publish one version, refusing a publish whose artifact was never uploaded.
 pub async fn publish_version<
-    T: FunctionStore + RuntimeStore + DefinitionStore + ExecutionProfileStore,
+    T: FunctionStore + EngineStore + DefinitionStore + ExecutionProfileStore,
 >(
     db: &T,
     request: &NewFunctionVersion,
@@ -411,7 +411,7 @@ pub async fn delete_package<T: FunctionStore + DefinitionStore>(
 
 /// restore an archived package and rebuild its derived catalog mirror.
 pub async fn restore_package<
-    T: FunctionStore + RuntimeStore + DefinitionStore + ExecutionProfileStore,
+    T: FunctionStore + EngineStore + DefinitionStore + ExecutionProfileStore,
 >(
     db: &T,
     package_id: Uuid,

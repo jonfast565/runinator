@@ -33,7 +33,7 @@ use runinator_models::{
 use runinator_secrets::secret_cipher::SecretCipher;
 use runinator_secrets::stored_secret::StoredSecret;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, SettingStore},
 };
 
@@ -163,7 +163,7 @@ fn settings_cipher() -> SecretCipher {
 /// Import settings through the supplied store, preserving the reconciliation semantics used by
 /// both the credentials endpoint and compiled packs. Passing a transactional store makes these
 /// writes part of the caller's larger operation.
-pub async fn import_setting_bundle_with<T: SettingStore + RuntimeStore>(
+pub async fn import_setting_bundle_with<T: SettingStore + EngineStore>(
     db: &T,
     org_id: Option<Uuid>,
     bundle: &SettingsBundle,
@@ -260,7 +260,7 @@ fn redacted_entry(setting: &SettingBundleEntry) -> SettingBundleEntry {
 /// the config type tree `{ <scope>: { <name>: <type> } }` used to type-check `config.*` references
 /// at workflow validation. each level is an open struct, so a not-yet-configured scope or name
 /// stays permissive (`any`) rather than failing validation.
-pub async fn config_type_tree<T: RuntimeStore>(db: &T, org_id: Option<Uuid>) -> RuninatorType {
+pub async fn config_type_tree<T: EngineStore>(db: &T, org_id: Option<Uuid>) -> RuninatorType {
     let cipher = settings_cipher();
     let Ok(entries) = db.list_settings(org_id).await else {
         return RuninatorType::map(RuninatorType::Any);
@@ -299,7 +299,7 @@ pub async fn config_type_tree<T: RuntimeStore>(db: &T, org_id: Option<Uuid>) -> 
 
 /// Resolve one UUID-bound config setting for an ingress policy. The binding UUID is authoritative;
 /// the authored path is retained solely for source round-tripping and matching the policy reference.
-pub(crate) async fn config_value_for_binding<T: RuntimeStore>(
+pub(crate) async fn config_value_for_binding<T: EngineStore>(
     db: &T,
     org_id: Option<Uuid>,
     binding: &SettingBinding,
@@ -339,7 +339,7 @@ pub(crate) async fn config_value_for_binding<T: RuntimeStore>(
 
 /// Report organization workflows whose durable setting UUID still points at a platform-owned row.
 /// The migration deliberately does not copy or fall back to those values.
-pub async fn audit_platform_setting_bindings<T: RuntimeStore + DefinitionStore>(db: &T) {
+pub async fn audit_platform_setting_bindings<T: EngineStore + DefinitionStore>(db: &T) {
     let Ok(settings) = db.list_all_settings().await else {
         return;
     };
@@ -381,9 +381,7 @@ pub async fn audit_platform_setting_bindings<T: RuntimeStore + DefinitionStore>(
 
 /// Load the platform operating policy, falling back field-by-field to the compiled defaults when
 /// no row exists or an older stored document predates newly-added fields.
-pub async fn load_server_settings<T: RuntimeStore>(
-    db: &T,
-) -> Result<ServerSettings, SendableError> {
+pub async fn load_server_settings<T: EngineStore>(db: &T) -> Result<ServerSettings, SendableError> {
     let records = db.list_settings(None).await?;
     let Some(record) = records.iter().find(|record| {
         record.kind == SettingKind::Config
@@ -722,7 +720,7 @@ async fn save_server_string_setting<T: SettingStore>(
 
 /// Load the platform AI rate card. Infrastructure rates retain their compiled defaults and AI
 /// entries default empty so an unknown model is never silently priced as free.
-pub async fn load_rate_card<T: RuntimeStore>(db: &T) -> Result<RateCard, SendableError> {
+pub async fn load_rate_card<T: EngineStore>(db: &T) -> Result<RateCard, SendableError> {
     let records = db.list_settings(None).await?;
     let Some(record) = records.iter().find(|record| {
         record.kind == SettingKind::Config
@@ -777,7 +775,7 @@ pub async fn save_rate_card<T: SettingStore>(db: &T, card: &RateCard) -> Result<
 
 /// Refresh the shared snapshot so UI changes take effect without restarting server or worker
 /// replicas. The refresh interval itself is read from the current snapshot.
-pub async fn run_server_settings_refresher<T: RuntimeStore + SettingStore>(
+pub async fn run_server_settings_refresher<T: EngineStore + SettingStore>(
     db: Arc<T>,
     settings: ServerSettingsHandle,
     shutdown: Arc<Notify>,

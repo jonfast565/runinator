@@ -2,11 +2,11 @@
 use super::*;
 
 pub trait AuthorizationStore:
-    AuthStore + RbacStore + ScheduleStore + RuntimeStore + AutomationStore
+    AuthStore + RbacStore + ScheduleStore + EngineStore + AutomationStore
 {
 }
 
 impl<T> AuthorizationStore for T where
-    T: AuthStore + RbacStore + ScheduleStore + RuntimeStore + AutomationStore
+    T: AuthStore + RbacStore + ScheduleStore + EngineStore + AutomationStore
 {
 }

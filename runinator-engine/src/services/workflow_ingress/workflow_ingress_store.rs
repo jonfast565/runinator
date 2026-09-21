@@ -2,7 +2,7 @@
 use super::*;
 
 pub trait WorkflowIngressStore:
-    RuntimeStore
+    EngineStore
     + WorkflowVmStore
     + RunStore
     + ScheduleStore
@@ -15,7 +15,7 @@ pub trait WorkflowIngressStore:
 }
 
 impl<T> WorkflowIngressStore for T where
-    T: RuntimeStore
+    T: EngineStore
         + WorkflowVmStore
         + RunStore
         + ScheduleStore

@@ -51,7 +51,7 @@ impl<T: AiUsageStore> RunOperations<T> {
     }
 }
 
-impl<T: RuntimeStore + OrchestrationStore> RunOperations<T> {
+impl<T: EngineStore + OrchestrationStore> RunOperations<T> {
     /// Resolve whether a workflow run is owned by a correlated pipeline execution. Keeping this
     /// traversal in the run service makes every transport apply the same managed-run guard.
     pub async fn managed_orchestration_binding(
@@ -79,7 +79,7 @@ impl<T: RuntimeStore + OrchestrationStore> RunOperations<T> {
 }
 
 impl<
-    T: RuntimeStore
+    T: EngineStore
         + WorkflowVmStore
         + RunStore
         + ScheduleStore

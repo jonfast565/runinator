@@ -17,7 +17,7 @@ use runinator_models::types::RuninatorType;
 use runinator_models::value::Value;
 use runinator_models::workflows::WorkflowDefinition;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, FunctionStore},
 };
 use uuid::Uuid;
@@ -45,7 +45,7 @@ pub fn adapter_workflow_name(entry: &FunctionCatalogEntry) -> String {
 /// exports and leaves the old ones pointing at the old code — which is what keeps an in-flight
 /// invocation of the previous version running exactly what it started.
 pub async fn sync_adapter_workflows<
-    T: FunctionStore + RuntimeStore + DefinitionStore + ExecutionProfileStore,
+    T: FunctionStore + EngineStore + DefinitionStore + ExecutionProfileStore,
 >(
     db: &T,
     package_id: Uuid,

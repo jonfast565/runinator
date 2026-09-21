@@ -33,14 +33,14 @@ impl<T> FunctionInvocations<T> {
 
     pub(super) async fn publish_run_changed(&self, run_id: Uuid)
     where
-        T: RuntimeStore,
+        T: EngineStore,
     {
         let org_id = repository::org_id_for_workflow_run(self.store.as_ref(), run_id).await;
         emit_workflow_run(&self.events, run_id, org_id);
     }
 }
 
-impl<T: DefinitionStore + DeliveryStore + FunctionStore + RuntimeStore + WorkflowVmStore>
+impl<T: DefinitionStore + DeliveryStore + FunctionStore + EngineStore + WorkflowVmStore>
     FunctionInvocations<T>
 {
     pub async fn fetch_package(

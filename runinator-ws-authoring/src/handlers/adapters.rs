@@ -29,7 +29,7 @@ use runinator_models::{
 };
 use runinator_platform::env;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         DefinitionStore, ExecutionProfileStore, IngressStore, NewAdapterDefinition,
         NewAdapterRevision, NotificationStore, OrchestrationStore, RbacStore, ReplicaStore,
@@ -530,7 +530,7 @@ pub async fn test_draft<
     T: OrchestrationStore
         + AuthorizationStore
         + SettingStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + IngressStore
         + ExecutionProfileStore,
@@ -1209,7 +1209,7 @@ pub async fn test<
     T: OrchestrationStore
         + AuthorizationStore
         + SettingStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + IngressStore
         + ExecutionProfileStore,
@@ -1419,7 +1419,7 @@ pub async fn webhook<
     T: OrchestrationStore
         + AuthorizationStore
         + SettingStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + IngressStore
         + runinator_store::roles::RbacStore
@@ -1664,7 +1664,7 @@ where
     T: OrchestrationStore
         + AuthorizationStore
         + SettingStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + IngressStore
         + ScheduleStore
@@ -1691,7 +1691,7 @@ where
     T: OrchestrationStore
         + AuthorizationStore
         + SettingStore
-        + RuntimeStore
+        + EngineStore
         + DefinitionStore
         + IngressStore
         + ScheduleStore

@@ -18,7 +18,7 @@ use runinator_models::{
     workflows::{WorkflowDefinition, WorkflowGraph, WorkflowTriggerKind},
 };
 use runinator_store::{
-    DatabaseImpl, RuntimeStore,
+    DatabaseImpl, EngineStore,
     roles::{DefinitionStore, ScheduleStore},
 };
 

@@ -29,7 +29,7 @@ use runinator_models::{
 };
 use runinator_secrets::secret_cipher::SecretCipher;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, OrchestrationStore},
 };
 use runinator_ws_core::{
@@ -123,7 +123,7 @@ pub struct ProfileLookup {
     pub consumer_adapter_dispatch_id: Option<Uuid>,
 }
 
-async fn consumer_admitted_profile<T: RuntimeStore + OrchestrationStore>(
+async fn consumer_admitted_profile<T: EngineStore + OrchestrationStore>(
     service: &ExecutionProfileOperations<T>,
     store: &T,
     query: &ProfileLookup,
@@ -386,7 +386,7 @@ pub async fn complete_operation<T: AuthorizationStore + ExecutionProfileStore>(
 }
 
 pub async fn get_profile<
-    T: AuthorizationStore + ExecutionProfileStore + RuntimeStore + OrchestrationStore,
+    T: AuthorizationStore + ExecutionProfileStore + EngineStore + OrchestrationStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<ExecutionProfileOperations<T>>>,
@@ -431,7 +431,7 @@ pub async fn get_profile<
 }
 
 pub async fn resolve<
-    T: AuthorizationStore + ExecutionProfileStore + RuntimeStore + OrchestrationStore,
+    T: AuthorizationStore + ExecutionProfileStore + EngineStore + OrchestrationStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<ExecutionProfileOperations<T>>>,
@@ -668,7 +668,7 @@ pub async fn publish<T: AuthorizationStore + ExecutionProfileStore>(
 }
 
 pub async fn content<
-    T: AuthorizationStore + ExecutionProfileStore + RuntimeStore + OrchestrationStore,
+    T: AuthorizationStore + ExecutionProfileStore + EngineStore + OrchestrationStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<ExecutionProfileOperations<T>>>,
@@ -1143,11 +1143,7 @@ pub async fn report_status<T: AuthorizationStore + ExecutionProfileStore>(
 }
 
 pub fn routes<
-    T: AuthorizationStore
-        + DefinitionStore
-        + ExecutionProfileStore
-        + RuntimeStore
-        + OrchestrationStore,
+    T: AuthorizationStore + DefinitionStore + ExecutionProfileStore + EngineStore + OrchestrationStore,
 >(
     pool: Arc<T>,
 ) -> axum::Router {

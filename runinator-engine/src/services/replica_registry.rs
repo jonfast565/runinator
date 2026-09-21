@@ -17,7 +17,7 @@ use runinator_models::{
 };
 use runinator_platform::env;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AuthStore, RbacStore, ReplicaStore},
 };
 use uuid::Uuid;

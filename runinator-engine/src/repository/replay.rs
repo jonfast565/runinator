@@ -11,13 +11,13 @@ use runinator_models::{
 };
 use runinator_runtime::workflow_vm::{WorkflowVmStep, step_to_replay_checkpoint};
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{NewWorkflowVmRun, WorkflowVmStore, workflow_vm::WorkflowReplaySeed},
 };
 use std::collections::{BTreeMap, BTreeSet};
 use uuid::Uuid;
 
-pub async fn replay_plan<T: RuntimeStore + WorkflowVmStore>(
+pub async fn replay_plan<T: EngineStore + WorkflowVmStore>(
     db: &T,
     id: Uuid,
     from: Option<String>,
@@ -25,7 +25,7 @@ pub async fn replay_plan<T: RuntimeStore + WorkflowVmStore>(
     Ok(prepare(db, id, from).await?.0)
 }
 
-pub async fn replay_with_options<T: RuntimeStore + WorkflowVmStore>(
+pub async fn replay_with_options<T: EngineStore + WorkflowVmStore>(
     db: &T,
     id: Uuid,
     options: ReplayOptions,
@@ -55,7 +55,7 @@ pub fn validate_plan(plan: &ReplayPlan, options: &ReplayOptions) -> Result<(), S
     Ok(())
 }
 
-async fn prepare<T: RuntimeStore + WorkflowVmStore>(
+async fn prepare<T: EngineStore + WorkflowVmStore>(
     db: &T,
     id: Uuid,
     from: Option<String>,

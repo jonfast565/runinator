@@ -15,7 +15,7 @@ use runinator_models::rbac::{
 use runinator_models::revisions::{RevisionAuthor, RevisionSource};
 use runinator_models::value::Value;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{AuthStore, AutomationStore, RbacStore, ScheduleStore},
 };
 use uuid::Uuid;

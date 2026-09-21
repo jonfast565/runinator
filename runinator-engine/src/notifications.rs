@@ -22,7 +22,7 @@ use runinator_models::{settings::SettingKind, settings::SettingRecord};
 use runinator_secrets::secret_cipher::SecretCipher;
 use runinator_secrets::stored_secret::secret_expiry_occurrence;
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{NewNotificationDelivery, NotificationStore, RunStore, WorkflowVmStore},
 };
 use tokio::sync::Notify;
@@ -37,7 +37,7 @@ use crate::settings::{ServerSettingsHandle, load_server_settings};
 
 /// evaluate the run-terminal policies for a run that has just settled. a run that ended anywhere
 /// other than failed/timed-out is not an alertable condition and returns without querying policies.
-pub async fn on_run_terminal<T: RuntimeStore + NotificationStore + RunStore + WorkflowVmStore>(
+pub async fn on_run_terminal<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>(
     db: &T,
     events: &EventSender,
     workflow_run_id: Uuid,
@@ -85,7 +85,7 @@ pub async fn on_run_terminal<T: RuntimeStore + NotificationStore + RunStore + Wo
 /// periodically emit scan-based events, which have no transition to hang off. each policy's
 /// threshold is applied to the matching run or secret.
 pub async fn run_notification_scanner<
-    T: RuntimeStore + NotificationStore + RunStore + WorkflowVmStore,
+    T: EngineStore + NotificationStore + RunStore + WorkflowVmStore,
 >(
     db: Arc<T>,
     events: EventSender,
@@ -117,7 +117,7 @@ pub async fn run_notification_scanner<
 }
 
 /// one sweep across secret expiry and duration-based run events.
-async fn scan_once<T: RuntimeStore + NotificationStore + RunStore + WorkflowVmStore>(
+async fn scan_once<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>(
     db: &T,
     events: &EventSender,
     settings: &runinator_models::server_settings::ServerSettings,
@@ -184,7 +184,7 @@ async fn scan_once<T: RuntimeStore + NotificationStore + RunStore + WorkflowVmSt
 /// opened only long enough to read the envelope metadata; notification content never includes the
 /// value. a policy/secret/expiry/window tuple is the logical occurrence, so repeated scans dedupe
 /// while a rotated secret with a new expiry can warn again.
-async fn scan_secret_expiry<T: RuntimeStore + NotificationStore + RunStore + WorkflowVmStore>(
+async fn scan_secret_expiry<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>(
     db: &T,
     events: &EventSender,
     now: chrono::DateTime<chrono::Utc>,

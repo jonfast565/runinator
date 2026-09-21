@@ -6,7 +6,7 @@
 use uuid::Uuid;
 
 use runinator_broker_core::UiEventPublisher;
-use runinator_store::RuntimeStore;
+use runinator_store::EngineStore;
 
 use crate::repository;
 
@@ -19,7 +19,7 @@ pub use runinator_broker_core::{
 // owning a second publisher abstraction.
 pub type EventSender = UiEventPublisher;
 
-pub async fn emit_workflow_run_resolved<T: RuntimeStore>(
+pub async fn emit_workflow_run_resolved<T: EngineStore>(
     db: &T,
     events: &EventSender,
     run_id: Uuid,
@@ -28,7 +28,7 @@ pub async fn emit_workflow_run_resolved<T: RuntimeStore>(
     emit_workflow_run(events, run_id, org_id);
 }
 
-pub async fn emit_pipeline_run_resolved<T: RuntimeStore>(
+pub async fn emit_pipeline_run_resolved<T: EngineStore>(
     db: &T,
     events: &EventSender,
     run_id: Uuid,

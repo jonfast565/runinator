@@ -14,7 +14,7 @@ use runinator_models::{
     web::TaskResponse,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{NotificationStore, WorkflowVmStore},
 };
 use serde::Deserialize;
@@ -58,7 +58,7 @@ fn forbidden(message: &str) -> Reply {
     )
 }
 
-pub async fn list_notifications<T: AuthorizationStore + RuntimeStore + NotificationStore>(
+pub async fn list_notifications<T: AuthorizationStore + EngineStore + NotificationStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -91,7 +91,7 @@ pub async fn list_notifications<T: AuthorizationStore + RuntimeStore + Notificat
     }
 }
 
-pub async fn create_notification<T: AuthorizationStore + RuntimeStore + NotificationStore>(
+pub async fn create_notification<T: AuthorizationStore + EngineStore + NotificationStore>(
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(notification): ValidatedJson<NewNotification>,
@@ -108,7 +108,7 @@ pub async fn create_notification<T: AuthorizationStore + RuntimeStore + Notifica
     }
 }
 
-pub async fn mark_notification_read<T: AuthorizationStore + RuntimeStore + NotificationStore>(
+pub async fn mark_notification_read<T: AuthorizationStore + EngineStore + NotificationStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -146,7 +146,7 @@ pub async fn mark_notification_read<T: AuthorizationStore + RuntimeStore + Notif
     }
 }
 
-pub async fn delete_notification<T: AuthorizationStore + RuntimeStore + NotificationStore>(
+pub async fn delete_notification<T: AuthorizationStore + EngineStore + NotificationStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -184,9 +184,7 @@ pub async fn delete_notification<T: AuthorizationStore + RuntimeStore + Notifica
     }
 }
 
-pub async fn list_notification_policies<
-    T: AuthorizationStore + RuntimeStore + NotificationStore,
->(
+pub async fn list_notification_policies<T: AuthorizationStore + EngineStore + NotificationStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -238,9 +236,7 @@ pub async fn list_notification_policies<
     }
 }
 
-pub async fn create_notification_policy<
-    T: AuthorizationStore + RuntimeStore + NotificationStore,
->(
+pub async fn create_notification_policy<T: AuthorizationStore + EngineStore + NotificationStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -273,9 +269,7 @@ pub async fn create_notification_policy<
     }
 }
 
-pub async fn update_notification_policy<
-    T: AuthorizationStore + RuntimeStore + NotificationStore,
->(
+pub async fn update_notification_policy<T: AuthorizationStore + EngineStore + NotificationStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -327,9 +321,7 @@ pub async fn update_notification_policy<
     }
 }
 
-pub async fn delete_notification_policy<
-    T: AuthorizationStore + RuntimeStore + NotificationStore,
->(
+pub async fn delete_notification_policy<T: AuthorizationStore + EngineStore + NotificationStore>(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
@@ -368,7 +360,7 @@ pub async fn delete_notification_policy<
     }
 }
 
-async fn require_policy_target<T: AuthorizationStore + RuntimeStore + NotificationStore>(
+async fn require_policy_target<T: AuthorizationStore + EngineStore + NotificationStore>(
     db: &T,
     ctx: &AuthContext,
     workflow_id: Option<Uuid>,
@@ -392,7 +384,7 @@ async fn require_policy_target<T: AuthorizationStore + RuntimeStore + Notificati
 /// the external-channel delivery attempts for one notification, so an operator can see whether the
 /// alert actually reached slack/email rather than only that it was raised.
 pub async fn list_notification_deliveries<
-    T: AuthorizationStore + RuntimeStore + NotificationStore,
+    T: AuthorizationStore + EngineStore + NotificationStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
@@ -423,7 +415,7 @@ pub async fn list_notification_deliveries<
 }
 
 pub async fn mark_all_notifications_read<
-    T: AuthorizationStore + RuntimeStore + NotificationStore,
+    T: AuthorizationStore + EngineStore + NotificationStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
@@ -466,7 +458,7 @@ pub async fn mark_all_notifications_read<
 }
 
 pub async fn apply_notification_action<
-    T: AuthorizationStore + RuntimeStore + NotificationStore + WorkflowVmStore,
+    T: AuthorizationStore + EngineStore + NotificationStore + WorkflowVmStore,
 >(
     Extension(db): Extension<Arc<T>>,
     Extension(service): Extension<Arc<NotificationOperations<T>>>,
@@ -508,7 +500,7 @@ pub async fn apply_notification_action<
 }
 
 /// the `notifications` endpoints.
-pub fn routes<T: AuthorizationStore + RuntimeStore + NotificationStore + WorkflowVmStore>(
+pub fn routes<T: AuthorizationStore + EngineStore + NotificationStore + WorkflowVmStore>(
     pool: std::sync::Arc<T>,
 ) -> axum::Router {
     use axum::Extension;

@@ -9,7 +9,7 @@ pub struct ServerSettingsHandle {
 }
 
 impl ServerSettingsHandle {
-    pub async fn load<T: RuntimeStore + SettingStore>(db: &T) -> Result<Self, SendableError> {
+    pub async fn load<T: EngineStore + SettingStore>(db: &T) -> Result<Self, SendableError> {
         let persisted = load_persisted_server_settings(db).await?;
         let configured = persisted.is_some();
         let current = match persisted {
@@ -34,7 +34,7 @@ impl ServerSettingsHandle {
         self.configured.load(Ordering::SeqCst)
     }
 
-    pub(super) async fn refresh<T: RuntimeStore + SettingStore>(
+    pub(super) async fn refresh<T: EngineStore + SettingStore>(
         &self,
         db: &T,
     ) -> Result<(), SendableError> {

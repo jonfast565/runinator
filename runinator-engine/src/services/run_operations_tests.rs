@@ -10,7 +10,7 @@ use runinator_models::{
     types::RuninatorType,
     workflows::{WorkflowDefinition, WorkflowGraph},
 };
-use runinator_store::{DatabaseImpl, RuntimeStore, roles::WorkflowVmStore};
+use runinator_store::{DatabaseImpl, EngineStore, roles::WorkflowVmStore};
 
 use super::*;
 use crate::repository;

@@ -3,14 +3,14 @@ use super::*;
 
 pub(super) struct NotificationDispatcher<
     'a,
-    T: RuntimeStore + NotificationStore + RunStore + WorkflowVmStore,
+    T: EngineStore + NotificationStore + RunStore + WorkflowVmStore,
 > {
     pub(super) db: &'a T,
     pub(super) events: &'a EventSender,
     pub(super) delivery_timeout_seconds: i64,
 }
 
-impl<T: RuntimeStore + NotificationStore + RunStore + WorkflowVmStore>
+impl<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>
     NotificationDispatcher<'_, T>
 {
     /// load the policies for one transition-based event and fire each.

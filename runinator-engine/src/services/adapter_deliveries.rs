@@ -13,7 +13,7 @@ use runinator_models::{
     value::Value,
 };
 use runinator_store::{
-    RuntimeStore,
+    EngineStore,
     roles::{
         DefinitionStore, IngressStore, OrchestrationStore, RbacStore, ScheduleStore,
         WorkflowVmStore,
@@ -68,7 +68,7 @@ where
         + OrchestrationStore
         + DefinitionStore
         + IngressStore
-        + RuntimeStore
+        + EngineStore
         + ScheduleStore
         + WorkflowVmStore
         + RbacStore,
