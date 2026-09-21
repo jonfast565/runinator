@@ -5,7 +5,7 @@ use axum::{
     extract::{Path, Query},
     http::StatusCode,
 };
-use runinator_models::auth::{AuthContext, Permission, ResourceType};
+use runinator_models::auth::{AuthContext, Permission, PrincipalKind, ResourceType};
 use runinator_models::value::Value;
 use runinator_models::{
     server_settings::is_reserved_server_setting, settings::SettingKind, web::TaskResponse,
@@ -221,12 +221,16 @@ pub async fn resolve_runtime_secret<T: SettingStore + EngineStore>(
     Path(setting_id): Path<uuid::Uuid>,
     Query(query): Query<RuntimeConsumerQuery>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    if !matches!(
+    // personal runs the worker in the same process with authentication disabled, so its calls
+    // arrive as the local owner rather than a worker system role. the run admission check below
+    // is what actually scopes this read, and it applies to every caller here
+    let runtime_caller = matches!(
         ctx.system_role,
         Some(
             runinator_models::rbac::SystemRole::Worker | runinator_models::rbac::SystemRole::Agent
         )
-    ) {
+    ) || ctx.kind == PrincipalKind::LocalOwner;
+    if !runtime_caller {
         return not_found("credential not found");
     }
     // a store failure is not a verdict on the reference, so it must not answer 404 here
