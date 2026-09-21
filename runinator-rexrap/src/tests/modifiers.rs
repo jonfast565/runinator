@@ -776,7 +776,7 @@ fn pre_047_interrupt_metadata_is_rejected() {
         .definition
         .metadata
         .pointer_mut("/interrupts/0")
-        .and_then(serde_json::Value::as_object_mut)
+        .and_then(Value::as_object_mut)
         .expect("interrupt object")
         .remove("enabled");
     let error = decompile(&missing_enabled).expect_err("enabled is required");
@@ -795,7 +795,7 @@ fn pre_047_interrupt_metadata_is_rejected() {
         .metadata
         .pointer_mut("/interrupts/0/handler")
         .expect("handler")
-        .clone_from(&serde_json::Value::String(body));
+        .clone_from(&Value::String(body));
     let error = decompile(&direct_handler).expect_err("handler must be an interrupt entry");
     assert!(error.to_string().contains("is not an interrupt entry"));
 }
