@@ -310,3 +310,67 @@ fn test_claude_code_json_output_parsed() {
         .to_string();
     assert!(text.contains("{\"ok\":true}"));
 }
+
+#[test]
+fn an_effort_level_reaches_the_claude_argv_and_omission_leaves_it_out() {
+    let argv_for = |parameters: runinator_models::value::Value| {
+        let request = ProviderExecutionRequest {
+            run_id: Some(uuid::Uuid::now_v7()),
+            action_name: "ai-command".into(),
+            action_function: "claude_code".into(),
+            parameters,
+            timeout_secs: 30,
+            artifact_dir: "".into(),
+            events_jsonl_path: "".into(),
+            idempotency_key: None,
+            workspace_path: None,
+            execution_profile: None,
+            credential_injections: Default::default(),
+        };
+        AiCommandProvider
+            .execute_service(
+                request,
+                None,
+                runinator_plugin::cancel::CancellationToken::new(),
+            )
+            .unwrap()
+            .output_json
+            .unwrap()["response"]["text"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+
+    let text = argv_for(json!({
+        "binary": "/bin/echo",
+        "output_format": "text",
+        "effort": "medium",
+        "prompt": "hello-world-prompt"
+    }));
+    assert!(
+        text.contains("--effort medium"),
+        "argv must carry the effort level: {text}"
+    );
+
+    // a blank slot is the authoring idiom for no override, so it must not reach the cli
+    let text = argv_for(json!({
+        "binary": "/bin/echo",
+        "output_format": "text",
+        "effort": "   ",
+        "prompt": "hello-world-prompt"
+    }));
+    assert!(
+        !text.contains("--effort"),
+        "a blank effort must not reach the cli: {text}"
+    );
+
+    let text = argv_for(json!({
+        "binary": "/bin/echo",
+        "output_format": "text",
+        "prompt": "hello-world-prompt"
+    }));
+    assert!(
+        !text.contains("--effort"),
+        "an omitted effort must not reach the cli: {text}"
+    );
+}

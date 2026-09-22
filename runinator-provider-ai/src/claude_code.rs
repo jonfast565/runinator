@@ -682,6 +682,7 @@ fn build_claude_argv(params: &ClaudeCodeParams) -> Vec<String> {
         "--output-format".into(),
         params.output_format.clone(),
     ];
+    append_effort(&mut argv, params);
     if let Some(tools) = params.allowed_tools.as_deref() {
         argv.push("--allowedTools".into());
         argv.push(tools.into());
@@ -710,6 +711,7 @@ fn build_claude_harness_argv(params: &ClaudeCodeParams) -> Vec<String> {
         "stream-json".into(),
         "--verbose".into(),
     ];
+    append_effort(&mut argv, params);
     if let Some(session) = params
         .resume_session
         .as_deref()
@@ -747,6 +749,19 @@ fn build_claude_harness_argv(params: &ClaudeCodeParams) -> Vec<String> {
     argv
 }
 
+fn append_effort(argv: &mut Vec<String>, params: &ClaudeCodeParams) {
+    let Some(effort) = params
+        .effort
+        .as_deref()
+        .map(str::trim)
+        .filter(|effort| !effort.is_empty())
+    else {
+        return;
+    };
+    argv.push("--effort".into());
+    argv.push(effort.into());
+}
+
 fn append_output_schema(argv: &mut Vec<String>, params: &ClaudeCodeParams) {
     if let Some(schema) = &params.output_schema {
         argv.push("--json-schema".into());
@@ -768,6 +783,7 @@ fn mission_mcp_config(params: &ClaudeCodeParams) -> String {
 
 fn build_claude_interactive_argv(params: &ClaudeCodeParams) -> Vec<String> {
     let mut argv = vec!["--model".into(), params.model.clone()];
+    append_effort(&mut argv, params);
     if let Some(tools) = params.allowed_tools.as_deref() {
         argv.push("--allowedTools".into());
         argv.push(tools.into());

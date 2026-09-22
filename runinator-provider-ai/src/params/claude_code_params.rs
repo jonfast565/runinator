@@ -7,6 +7,10 @@ pub(crate) struct ClaudeCodeParams {
     pub binary: String,
     #[serde(default = "default_model")]
     pub model: String,
+    /// Reasoning effort for the session
+    /// omission leaves the model on its own default rather than pinning one here
+    #[serde(default)]
+    pub effort: Option<String>,
     pub prompt: String,
     /// Stable pack-local identity for the prompt text. The provider records it with the digest of
     /// the exact text sent to Claude and uses it to resolve execution-profile overrides.

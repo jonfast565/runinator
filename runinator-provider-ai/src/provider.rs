@@ -69,6 +69,7 @@ impl<R: ProcessRunner + Clone + 'static> Provider for AiCommandProvider<R> {
                         .with_default(json!(false)),
                     ParameterMetadata::optional("model", RuninatorType::String)
                         .with_default(json!(default_model())),
+                    ParameterMetadata::optional("effort", RuninatorType::String),
                     ParameterMetadata::optional("binary", RuninatorType::String)
                         .with_default(json!(default_binary())),
                     ParameterMetadata::optional("working_dir", RuninatorType::String),
