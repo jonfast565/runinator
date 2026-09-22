@@ -4,12 +4,16 @@ use super::*;
 pub(super) struct State {
     pub(super) client: Client,
     pub(super) server: String,
-    pub(super) tab: usize,
+    pub(super) tab: Tab,
     pub(super) selected: usize,
     pub(super) query: String,
     pub(super) input: Option<InputMode>,
     pub(super) workflows: Vec<WorkflowDefinition>,
+    pub(super) pipelines: Vec<Pipeline>,
     pub(super) runs: Vec<WorkflowRun>,
+    pub(super) pipeline_runs: Vec<PipelineRun>,
+    pub(super) workflow_history: bool,
+    pub(super) pipeline_history: bool,
     pub(super) missions: Vec<OrchestrationBinding>,
     pub(super) mission_recipes: Vec<Pipeline>,
     pub(super) approvals: Vec<Value>,
@@ -27,6 +31,7 @@ pub(super) struct State {
     pub(super) detail_json: Option<Vec<String>>,
     pub(super) detail_raw: bool,
     pub(super) detail_scroll: u16,
+    pub(super) progress: Option<RunProgress>,
 }
 
 impl State {
@@ -39,12 +44,16 @@ impl State {
         Self {
             client,
             server,
-            tab: 0,
+            tab: Tab::Overview,
             selected: 0,
             query: String::new(),
             input: None,
             workflows: Vec::new(),
+            pipelines: Vec::new(),
             runs: Vec::new(),
+            pipeline_runs: Vec::new(),
+            workflow_history: false,
+            pipeline_history: false,
             missions: Vec::new(),
             mission_recipes: Vec::new(),
             approvals: Vec::new(),
@@ -62,6 +71,7 @@ impl State {
             detail_json: None,
             detail_raw: false,
             detail_scroll: 0,
+            progress: None,
         }
     }
 
@@ -78,7 +88,11 @@ impl State {
             }
             terminal.draw(|frame| self.draw(frame))?;
             if Instant::now() >= next_refresh {
-                self.refresh().await;
+                if let Some(progress) = &mut self.progress {
+                    progress.refresh(&self.client).await;
+                } else {
+                    self.refresh().await;
+                }
                 next_refresh = Instant::now() + REFRESH;
             }
             if !event::poll(Duration::from_millis(100))? {
@@ -98,6 +112,51 @@ impl State {
     }
 
     pub(super) async fn handle_input(&mut self, key: KeyEvent) -> Result<bool, Error> {
+        if let Some(progress) = &mut self.progress {
+            match key.code {
+                KeyCode::Esc if progress.mode == ProgressMode::Help => {
+                    progress.mode = ProgressMode::Graph
+                }
+                KeyCode::Esc | KeyCode::Char('q') => self.progress = None,
+                KeyCode::Char('?') => {
+                    progress.mode = ProgressMode::Help;
+                    progress.selected = 0;
+                }
+                KeyCode::Char('g') => {
+                    progress.mode = ProgressMode::Graph;
+                    progress.selected = 0;
+                }
+                KeyCode::Char('t') => {
+                    progress.mode = ProgressMode::Gantt;
+                    progress.selected = 0;
+                }
+                KeyCode::Char('s') => {
+                    progress.mode = ProgressMode::Summary;
+                    progress.selected = 0;
+                }
+                KeyCode::F(2) => {
+                    progress.mode = ProgressMode::Json;
+                    progress.selected = 0;
+                }
+                KeyCode::Down | KeyCode::Char('j') => {
+                    progress.selected = progress.selected.saturating_add(1).min(
+                        match progress.mode {
+                            ProgressMode::Graph | ProgressMode::Gantt => progress.rows.len(),
+                            ProgressMode::Summary => progress.summary.len(),
+                            ProgressMode::Json => progress.json.len(),
+                            ProgressMode::Help => 8,
+                        }
+                        .saturating_sub(1),
+                    )
+                }
+                KeyCode::Up | KeyCode::Char('k') => {
+                    progress.selected = progress.selected.saturating_sub(1)
+                }
+                KeyCode::Char('r') => progress.refresh(&self.client).await,
+                _ => {}
+            }
+            return Ok(false);
+        }
         if self.detail.is_some() {
             match key.code {
                 KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') => {
@@ -133,8 +192,10 @@ impl State {
             let buffer = match &mut input {
                 InputMode::Search(buffer)
                 | InputMode::LaunchJson(buffer)
+                | InputMode::PipelineLaunchJson(buffer)
                 | InputMode::MissionRecipe(buffer) => buffer,
                 InputMode::LaunchForm(form) => &mut form.buffer,
+                InputMode::PipelineLaunchForm(form) => &mut form.buffer,
                 InputMode::MissionLaunchForm(form) => &mut form.buffer,
                 InputMode::ReplayStep { buffer, .. } => buffer,
                 InputMode::MissionSteer { buffer, .. } => buffer,
@@ -152,12 +213,23 @@ impl State {
                             self.selected = 0;
                         }
                         InputMode::LaunchJson(value) => self.launch_json(&value).await,
+                        InputMode::PipelineLaunchJson(value) => {
+                            self.launch_pipeline_json(&value).await
+                        }
                         InputMode::LaunchForm(mut form) => match form.advance() {
                             Ok(true) => self.launch_form(form).await,
                             Ok(false) => self.input = Some(InputMode::LaunchForm(form)),
                             Err(error) => {
                                 self.status = error;
                                 self.input = Some(InputMode::LaunchForm(form));
+                            }
+                        },
+                        InputMode::PipelineLaunchForm(mut form) => match form.advance() {
+                            Ok(true) => self.launch_pipeline_form(form).await,
+                            Ok(false) => self.input = Some(InputMode::PipelineLaunchForm(form)),
+                            Err(error) => {
+                                self.status = error;
+                                self.input = Some(InputMode::PipelineLaunchForm(form));
                             }
                         },
                         InputMode::MissionRecipe(value) => self.select_mission_recipe(&value),
@@ -205,22 +277,42 @@ impl State {
             KeyCode::Char('q') | KeyCode::Esc => return Ok(true),
             KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => return Ok(true),
             KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
-                self.tab = (self.tab + 1) % TABS.len();
+                self.tab = self.tab.next();
                 self.selected = 0;
             }
-            KeyCode::BackTab | KeyCode::Left | KeyCode::Char('h') => {
-                self.tab = self.tab.checked_sub(1).unwrap_or(TABS.len() - 1);
+            KeyCode::BackTab | KeyCode::Left => {
+                self.tab = self.tab.previous();
                 self.selected = 0;
+            }
+            KeyCode::Char('h') if self.tab == Tab::WorkflowRuns => {
+                self.workflow_history = !self.workflow_history;
+                self.selected = 0;
+                self.status = if self.workflow_history {
+                    "showing workflow run history"
+                } else {
+                    "showing non-terminal workflow runs"
+                }
+                .into();
+            }
+            KeyCode::Char('h') if self.tab == Tab::PipelineRuns => {
+                self.pipeline_history = !self.pipeline_history;
+                self.selected = 0;
+                self.status = if self.pipeline_history {
+                    "showing pipeline run history"
+                } else {
+                    "showing non-terminal pipeline runs"
+                }
+                .into();
             }
             KeyCode::Down | KeyCode::Char('j') => self.selected = self.selected.saturating_add(1),
             KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
             KeyCode::Char('/') => self.input = Some(InputMode::Search(self.query.clone())),
             KeyCode::Char('?') => self.show_help(),
-            KeyCode::Char(choice @ ('a' | 'r')) if self.tab == 5 => {
+            KeyCode::Char(choice @ ('a' | 'r')) if self.tab == Tab::Attention => {
                 self.resolve_approval(choice == 'a').await;
             }
             KeyCode::Char('r') => self.refresh().await,
-            KeyCode::Char('n') if self.tab == 2 => {
+            KeyCode::Char('n') if self.tab == Tab::Workflows => {
                 let Some(workflow) = self.filtered_workflows().get(self.selected).copied() else {
                     return Ok(false);
                 };
@@ -229,34 +321,96 @@ impl State {
                     Err(error) => self.status = error,
                 }
             }
-            KeyCode::F(2) if self.tab == 2 => self.input = Some(InputMode::LaunchJson("{}".into())),
-            KeyCode::Char('+') if self.tab == 1 => self.scale(1).await,
-            KeyCode::Char('-') if self.tab == 1 => self.scale(-1).await,
-            KeyCode::Char('p') if self.tab == 3 => self.run_action("pause").await,
-            KeyCode::Char('u') if self.tab == 3 => self.run_action("resume").await,
-            KeyCode::Char('x') if self.tab == 3 => {
-                if let Some(run) = self.filtered_runs().get(self.selected) {
-                    self.input = Some(InputMode::Confirm(ConfirmAction::Cancel(run.id)));
+            KeyCode::Char('n') if self.tab == Tab::Pipelines => {
+                let Some(pipeline) = self.filtered_pipelines().get(self.selected).copied() else {
+                    return Ok(false);
+                };
+                let input = if Self::is_mission_recipe(pipeline) {
+                    MissionLaunchForm::new(pipeline).map(InputMode::MissionLaunchForm)
+                } else {
+                    PipelineLaunchForm::new(pipeline).map(InputMode::PipelineLaunchForm)
+                };
+                match input {
+                    Ok(input) => self.input = Some(input),
+                    Err(error) => self.status = error,
                 }
             }
-            KeyCode::Char('y') if self.tab == 3 => self.replay().await,
-            KeyCode::Char('e') if self.tab == 3 => {
-                if let Some(run) = self.filtered_runs().get(self.selected) {
-                    self.input = Some(InputMode::ReplayStep {
-                        run_id: run.id,
-                        buffer: String::new(),
-                    });
+            KeyCode::F(2) if self.tab == Tab::Workflows => {
+                self.input = Some(InputMode::LaunchJson("{}".into()))
+            }
+            KeyCode::F(2) if self.tab == Tab::Pipelines => {
+                if self
+                    .filtered_pipelines()
+                    .get(self.selected)
+                    .is_some_and(|pipeline| Self::is_mission_recipe(pipeline))
+                {
+                    self.status = "mission recipes use the guided ingress form (n)".into();
+                } else {
+                    self.input = Some(InputMode::PipelineLaunchJson("{}".into()));
                 }
             }
-            KeyCode::Enter if self.tab == 3 => self.inspect_run().await,
-            KeyCode::Enter if self.tab == 4 => self.inspect_mission().await,
-            KeyCode::Enter if self.tab == 1 => self.inspect_component(),
-            KeyCode::Enter if self.tab == 2 => self.inspect_workflow().await,
-            KeyCode::Enter if self.tab == 5 => self.inspect_approval(),
-            KeyCode::Char('n') if self.tab == 4 => {
+            KeyCode::Char('e') if self.tab == Tab::Workflows => self.toggle_workflow().await,
+            KeyCode::Char('e') if self.tab == Tab::Pipelines => self.toggle_pipeline().await,
+            KeyCode::Char('+') if self.tab == Tab::Components => self.scale(1).await,
+            KeyCode::Char('-') if self.tab == Tab::Components => self.scale(-1).await,
+            KeyCode::Char('p') if self.tab == Tab::WorkflowRuns => self.run_action("pause").await,
+            KeyCode::Char('u') if self.tab == Tab::WorkflowRuns => self.run_action("resume").await,
+            KeyCode::Char('x') if self.tab == Tab::WorkflowRuns => {
+                if let Some(run) = self.filtered_runs().get(self.selected) {
+                    let id = run.id;
+                    let reason = Self::workflow_control_reason(run);
+                    match reason {
+                        Some(reason) => self.status = reason,
+                        None => self.input = Some(InputMode::Confirm(ConfirmAction::Cancel(id))),
+                    };
+                }
+            }
+            KeyCode::Char('p') if self.tab == Tab::PipelineRuns => {
+                self.pipeline_run_action("pause").await
+            }
+            KeyCode::Char('u') if self.tab == Tab::PipelineRuns => {
+                self.pipeline_run_action("resume").await
+            }
+            KeyCode::Char('x') if self.tab == Tab::PipelineRuns => {
+                if let Some(run) = self.filtered_pipeline_runs().get(self.selected) {
+                    let id = run.id;
+                    let reason = Self::pipeline_control_reason(run);
+                    match reason {
+                        Some(reason) => self.status = reason,
+                        None => {
+                            self.input = Some(InputMode::Confirm(ConfirmAction::CancelPipeline(id)))
+                        }
+                    };
+                }
+            }
+            KeyCode::Char('y') if self.tab == Tab::WorkflowRuns => self.replay().await,
+            KeyCode::Char('e') if self.tab == Tab::WorkflowRuns => {
+                if let Some(run) = self.filtered_runs().get(self.selected) {
+                    if let Some(parent) = run.pipeline_run_id {
+                        self.status = format!("member run; use parent pipeline run {parent}");
+                    } else {
+                        self.input = Some(InputMode::ReplayStep {
+                            run_id: run.id,
+                            buffer: String::new(),
+                        });
+                    }
+                }
+            }
+            KeyCode::Enter if self.tab == Tab::WorkflowRuns => {
+                self.open_progress(ProgressKind::Workflow).await
+            }
+            KeyCode::Enter if self.tab == Tab::Missions => self.inspect_mission().await,
+            KeyCode::Enter if self.tab == Tab::Components => self.inspect_component(),
+            KeyCode::Enter if self.tab == Tab::Workflows => self.inspect_workflow().await,
+            KeyCode::Enter if self.tab == Tab::Pipelines => self.inspect_pipeline().await,
+            KeyCode::Enter if self.tab == Tab::PipelineRuns => {
+                self.open_progress(ProgressKind::Pipeline).await
+            }
+            KeyCode::Enter if self.tab == Tab::Attention => self.inspect_approval(),
+            KeyCode::Char('n') if self.tab == Tab::Missions => {
                 self.input = Some(InputMode::MissionRecipe(String::new()));
             }
-            KeyCode::Char('s') if self.tab == 4 => {
+            KeyCode::Char('s') if self.tab == Tab::Missions => {
                 if let Some(mission) = self.filtered_missions().get(self.selected) {
                     self.input = Some(InputMode::MissionSteer {
                         mission_id: mission.id,
@@ -264,12 +418,12 @@ impl State {
                     });
                 }
             }
-            KeyCode::Char('x') if self.tab == 4 => {
+            KeyCode::Char('x') if self.tab == Tab::Missions => {
                 if let Some(mission) = self.filtered_missions().get(self.selected) {
                     self.input = Some(InputMode::Confirm(ConfirmAction::CancelMission(mission.id)));
                 }
             }
-            KeyCode::Char(' ') if self.tab == 6 => {
+            KeyCode::Char(' ') if self.tab == Tab::Logs => {
                 self.logs_paused = !self.logs_paused;
                 self.status = if self.logs_paused {
                     "log tail paused".into()
@@ -277,12 +431,12 @@ impl State {
                     "log tail following".into()
                 };
             }
-            KeyCode::Char('f') if self.tab == 6 => {
+            KeyCode::Char('f') if self.tab == Tab::Logs => {
                 self.logs_paused = false;
                 self.selected = 0;
                 self.status = "log tail following".into();
             }
-            KeyCode::Char(level @ ('1' | '2' | '3' | '4' | '5')) if self.tab == 6 => {
+            KeyCode::Char(level @ ('1' | '2' | '3' | '4' | '5')) if self.tab == Tab::Logs => {
                 self.log_level_filter = match level {
                     '1' => None,
                     '2' => Some("error".into()),
@@ -320,12 +474,23 @@ impl State {
                     }),
                 self.client.fetch_approvals(None),
                 self.client.fetch_pipelines(),
+                self.client.fetch_pipeline_runs(None),
                 self.client.fetch_system_profile(),
             )
         })
         .await;
-        let Ok((workflows, runs, groups, replicas, logs, missions, approvals, pipelines, profile)) =
-            refreshed
+        let Ok((
+            workflows,
+            runs,
+            groups,
+            replicas,
+            logs,
+            missions,
+            approvals,
+            pipelines,
+            pipeline_runs,
+            profile,
+        )) = refreshed
         else {
             self.status =
                 "connection timed out · showing last successful data · reconnecting".into();
@@ -395,7 +560,7 @@ impl State {
         match pipelines {
             Ok(value) => {
                 self.mission_recipes = value
-                    .into_iter()
+                    .iter()
                     .filter(|pipeline| {
                         pipeline.metadata.get("mission_authoring").is_some()
                             && pipeline
@@ -405,7 +570,16 @@ impl State {
                                 .and_then(Value::as_str)
                                 .is_some_and(|scope| scope.starts_with("mission."))
                     })
+                    .cloned()
                     .collect();
+                self.pipelines = value;
+                successes += 1;
+            }
+            Err(error) => failures.push(error.to_string()),
+        }
+        match pipeline_runs {
+            Ok(value) => {
+                self.pipeline_runs = value;
                 successes += 1;
             }
             Err(error) => failures.push(error.to_string()),
@@ -464,7 +638,7 @@ impl State {
         match self.client.create_workflow_run(id, parameters).await {
             Ok(run) => {
                 self.status = format!("started run {}", run.id);
-                self.tab = 3;
+                self.tab = Tab::WorkflowRuns;
                 self.refresh().await;
             }
             Err(error) => self.status = format!("launch failed: {error}"),
@@ -494,11 +668,157 @@ impl State {
         match result {
             Ok(run) => {
                 self.status = format!("started run {}", run.id);
-                self.tab = 3;
+                self.tab = Tab::WorkflowRuns;
                 self.refresh().await;
             }
             Err(error) => self.status = format!("launch failed: {error}"),
         }
+    }
+
+    fn is_mission_recipe(pipeline: &Pipeline) -> bool {
+        pipeline.metadata.get("mission_authoring").is_some()
+            && pipeline
+                .metadata
+                .get("ingress")
+                .and_then(|value| value.get("scope"))
+                .and_then(Value::as_str)
+                .is_some_and(|scope| scope.starts_with("mission."))
+    }
+
+    pub(super) async fn launch_pipeline_json(&mut self, source: &str) {
+        let Some(pipeline) = self.filtered_pipelines().get(self.selected).copied() else {
+            return;
+        };
+        if Self::is_mission_recipe(pipeline) {
+            self.status = "mission recipes use the guided ingress form (n)".into();
+            return;
+        }
+        let Some(id) = pipeline.id else {
+            self.status = "selected pipeline has no id".into();
+            return;
+        };
+        let parameters = match serde_json::from_str::<serde_json::Value>(source) {
+            Ok(serde_json::Value::Object(values)) => Value::from(serde_json::Value::Object(values)),
+            Ok(_) => {
+                self.status = "pipeline input must be a JSON object".into();
+                return;
+            }
+            Err(error) => {
+                self.status = format!("invalid pipeline input: {error}");
+                return;
+            }
+        };
+        self.start_pipeline(id, parameters).await;
+    }
+
+    pub(super) async fn launch_pipeline_form(&mut self, form: PipelineLaunchForm) {
+        let (id, parameters) = form.finish();
+        self.start_pipeline(id, parameters).await;
+    }
+
+    async fn start_pipeline(&mut self, id: uuid::Uuid, parameters: Value) {
+        match self.client.create_pipeline_run(id, parameters).await {
+            Ok(run) => {
+                self.status = format!("started pipeline run {}", run.id);
+                self.tab = Tab::PipelineRuns;
+                self.refresh().await;
+            }
+            Err(error) => self.status = format!("pipeline launch failed: {error}"),
+        }
+    }
+
+    async fn toggle_workflow(&mut self) {
+        let Some(workflow) = self.filtered_workflows().get(self.selected).copied() else {
+            return;
+        };
+        let Some(id) = workflow.id else {
+            self.status = "selected workflow has no id".into();
+            return;
+        };
+        if workflow.enabled {
+            self.input = Some(InputMode::Confirm(ConfirmAction::DisableWorkflow(id)));
+            return;
+        }
+        self.set_workflow_enabled(id, true).await;
+    }
+
+    async fn set_workflow_enabled(&mut self, id: uuid::Uuid, enabled: bool) {
+        let mut workflow = match self.client.fetch_workflow(id).await {
+            Ok(workflow) => workflow,
+            Err(error) => {
+                self.status = format!("workflow refresh failed: {error}");
+                return;
+            }
+        };
+        workflow.enabled = enabled;
+        self.status = match self.client.upsert_workflow(&workflow).await {
+            Ok(_) => format!("workflow {}", if enabled { "enabled" } else { "disabled" }),
+            Err(error) => format!("workflow update failed: {error}"),
+        };
+        self.refresh().await;
+    }
+
+    async fn toggle_pipeline(&mut self) {
+        let Some(pipeline) = self.filtered_pipelines().get(self.selected).copied() else {
+            return;
+        };
+        let Some(id) = pipeline.id else {
+            self.status = "selected pipeline has no id".into();
+            return;
+        };
+        if pipeline.enabled {
+            self.input = Some(InputMode::Confirm(ConfirmAction::DisablePipeline(id)));
+            return;
+        }
+        self.set_pipeline_enabled(id, true).await;
+    }
+
+    async fn set_pipeline_enabled(&mut self, id: uuid::Uuid, enabled: bool) {
+        self.status = match self.client.set_pipeline_enabled(id, enabled).await {
+            Ok(_) => format!("pipeline {}", if enabled { "enabled" } else { "disabled" }),
+            Err(error) => format!("pipeline update failed: {error}"),
+        };
+        self.refresh().await;
+    }
+
+    fn workflow_control_reason(run: &WorkflowRun) -> Option<String> {
+        if let Some(parent) = run.pipeline_run_id {
+            return Some(format!("member run; control parent pipeline run {parent}"));
+        }
+        run.status
+            .is_terminal()
+            .then(|| "terminal run has no direct controls".into())
+    }
+
+    fn pipeline_control_reason(run: &PipelineRun) -> Option<String> {
+        if let Some(mission) = run.orchestration_binding_id {
+            return Some(format!(
+                "mission-managed epoch; control mission {mission} in Missions"
+            ));
+        }
+        run.status
+            .is_terminal()
+            .then(|| "terminal run has no direct controls".into())
+    }
+
+    async fn pipeline_run_action(&mut self, action: &str) {
+        let Some(run) = self.filtered_pipeline_runs().get(self.selected).copied() else {
+            return;
+        };
+        if let Some(reason) = Self::pipeline_control_reason(run) {
+            self.status = reason;
+            return;
+        }
+        let id = run.id;
+        let result = match action {
+            "pause" => self.client.pause_pipeline_run(id).await,
+            _ => self.client.resume_pipeline_run(id).await,
+        };
+        self.status = match result {
+            Ok(_) => format!("{action} accepted for pipeline run {id}"),
+            Err(error) => format!("{action} failed: {error}"),
+        };
+        self.refresh().await;
     }
 
     pub(super) fn select_mission_recipe(&mut self, query: &str) {
@@ -557,6 +877,10 @@ impl State {
         let Some(run) = self.filtered_runs().get(self.selected).copied() else {
             return;
         };
+        if let Some(reason) = Self::workflow_control_reason(run) {
+            self.status = reason;
+            return;
+        }
         let result = match action {
             "pause" => self.client.pause_workflow_run(run.id).await,
             "resume" => self.client.resume_workflow_run(run.id).await,
@@ -573,10 +897,20 @@ impl State {
         let Some(run) = self.filtered_runs().get(self.selected).copied() else {
             return;
         };
+        if let Some(parent) = run.pipeline_run_id {
+            self.status = format!("member run; use parent pipeline run {parent}");
+            return;
+        }
         self.replay_from(run.id, None).await;
     }
 
     pub(super) async fn replay_from(&mut self, run_id: uuid::Uuid, from_step_id: Option<String>) {
+        if let Some(run) = self.runs.iter().find(|run| run.id == run_id)
+            && let Some(parent) = run.pipeline_run_id
+        {
+            self.status = format!("member run; use parent pipeline run {parent}");
+            return;
+        }
         let plan = match self
             .client
             .workflow_replay_plan(run_id, from_step_id.as_deref())
@@ -671,11 +1005,31 @@ impl State {
     pub(super) async fn confirm(&mut self, action: ConfirmAction) {
         match action {
             ConfirmAction::Cancel(run_id) => {
+                if let Some(run) = self.runs.iter().find(|run| run.id == run_id)
+                    && let Some(reason) = Self::workflow_control_reason(run)
+                {
+                    self.status = reason;
+                    return;
+                }
                 self.status = match self.client.cancel_workflow_run(run_id).await {
                     Ok(_) => format!("cancel accepted for {run_id}"),
                     Err(error) => format!("cancel failed: {error}"),
                 };
             }
+            ConfirmAction::CancelPipeline(id) => {
+                if let Some(run) = self.pipeline_runs.iter().find(|run| run.id == id)
+                    && let Some(reason) = Self::pipeline_control_reason(run)
+                {
+                    self.status = reason;
+                    return;
+                }
+                self.status = match self.client.cancel_pipeline_run(id).await {
+                    Ok(_) => format!("cancel accepted for pipeline run {id}"),
+                    Err(error) => format!("pipeline cancel failed: {error}"),
+                };
+            }
+            ConfirmAction::DisableWorkflow(id) => self.set_workflow_enabled(id, false).await,
+            ConfirmAction::DisablePipeline(id) => self.set_pipeline_enabled(id, false).await,
             ConfirmAction::ScaleDown { request, .. } => {
                 self.status = match self.client.scale_nodes(&request).await {
                     Ok(value) => format!("{} desired count is {}", value.name, value.desired),
@@ -801,70 +1155,46 @@ impl State {
         self.refresh().await;
     }
 
-    pub(super) async fn inspect_run(&mut self) {
-        let Some(run_id) = self.filtered_runs().get(self.selected).map(|run| run.id) else {
-            return;
+    async fn open_progress(&mut self, kind: ProgressKind) {
+        let id = match kind {
+            ProgressKind::Workflow => self.filtered_runs().get(self.selected).map(|run| run.id),
+            ProgressKind::Pipeline => self
+                .filtered_pipeline_runs()
+                .get(self.selected)
+                .map(|run| run.id),
         };
-        self.status = format!("loading run {run_id}");
-        let log_query = RuntimeLogQuery {
-            workflow_run_id: Some(run_id),
-            limit: Some(500),
-            ..Default::default()
-        };
-        let (run, continuations, effects, journal, transitions, logs) = tokio::join!(
-            self.client.fetch_workflow_run(run_id),
-            self.client.fetch_workflow_continuations(run_id),
-            self.client.fetch_workflow_effects(run_id),
-            self.client.fetch_workflow_journal(run_id),
-            self.client.fetch_workflow_run_transitions(run_id),
-            self.client.fetch_runtime_logs(&log_query),
-        );
-        let continuation_count = continuations.as_ref().map_or(0, Vec::len);
-        let effect_count = effects.as_ref().map_or(0, Vec::len);
-        let log_count = logs.as_ref().map_or(0, |page| page.records.len());
-        let mut lines = Vec::new();
-        append_json(&mut lines, "run", run);
-        append_json(&mut lines, "continuations", continuations);
-        append_json(&mut lines, "effects", effects);
-        append_json(&mut lines, "journal", journal);
-        append_json(&mut lines, "transitions", transitions);
-        append_json(&mut lines, "correlated logs", logs.map(|page| page.records));
-        self.detail = Some((
-            format!(" Run {run_id} · F2 JSON · Esc closes "),
-            vec![
-                format!("Run: {run_id}"),
-                format!(
-                    "Status: {}",
-                    self.filtered_runs()
-                        .iter()
-                        .find(|item| item.id == run_id)
-                        .map(|item| item.status.as_str())
-                        .unwrap_or("unknown")
-                ),
-                format!("Continuations: {continuation_count}"),
-                format!("Effects: {effect_count}"),
-                format!("Correlated logs: {log_count}"),
-                String::new(),
-                "Use F2 for complete run, journal, transition, and log data.".into(),
-            ],
-        ));
-        self.detail_json = Some(lines);
-        self.detail_raw = false;
-        self.detail_scroll = 0;
-        self.status = "run detail loaded".into();
+        let Some(id) = id else { return };
+        self.status = format!("loading progress for {id}");
+        match tokio::time::timeout(
+            Duration::from_secs(4),
+            RunProgress::load(&self.client, id, kind),
+        )
+        .await
+        {
+            Ok(Ok(progress)) => {
+                self.progress = Some(progress);
+                self.status = format!("progress loaded for {id}");
+            }
+            Ok(Err(error)) => self.status = format!("progress unavailable: {error}"),
+            Err(_) => self.status = "progress request timed out".into(),
+        }
     }
 
     fn show_help(&mut self) {
         self.detail = Some((
             " Keyboard help ".into(),
             vec![
-                "Tab / Shift-Tab or ← / →: switch views".into(),
+                "Tab / Shift-Tab or ← / →: switch named views (also works on narrow terminals)".into(),
                 "j / k or ↑ / ↓: select an item".into(),
                 "Enter: inspect the selected item; F2: toggle complete JSON when available".into(),
                 "/: search; r: refresh; q / Esc: close".into(),
-                "Workflows: n guided launch, F2 advanced JSON launch".into(),
+                "Workflows: n guided launch, F2 advanced JSON launch, e enable/disable".into(),
+                "Pipelines: n guided launch (mission recipes use ingress), F2 advanced JSON, e enable/disable".into(),
                 "Components: + / - scale a manageable group".into(),
-                "Runs: p pause, u resume, x cancel, y replay, e replay from step".into(),
+                "Workflow/Pipeline Runs: h completed history; Enter live progress; p pause, u resume, x cancel".into(),
+                "Workflow Runs: y replay, e replay from step; member runs use their parent pipeline".into(),
+                "Progress: g graph, t Gantt, s summary, F2 JSON, j/k rows, Esc list".into(),
+                "Mission-managed pipeline epochs use Missions for controls".into(),
                 "Missions: n launch, s steer, x cancel".into(),
                 "Attention: a approve, r reject".into(),
                 "Logs: 1-5 level, Space pause, f follow".into(),
@@ -1038,6 +1368,77 @@ impl State {
         self.set_inspection(format!("Workflow {}", workflow.name), lines, &workflow);
     }
 
+    async fn inspect_pipeline(&mut self) {
+        let Some(pipeline) = self
+            .filtered_pipelines()
+            .get(self.selected)
+            .copied()
+            .cloned()
+        else {
+            return;
+        };
+        let pipeline = match pipeline.id {
+            Some(id) => self.client.fetch_pipeline(id).await.unwrap_or(pipeline),
+            None => pipeline,
+        };
+        let mut lines = vec![
+            format!("Pipeline: {}", pipeline.name),
+            format!(
+                "ID: {}",
+                pipeline
+                    .id
+                    .map_or_else(|| "not persisted".into(), |id| id.to_string())
+            ),
+            format!(
+                "Key: {} · namespace: {}",
+                pipeline.key.as_deref().unwrap_or("none"),
+                pipeline.namespace.as_deref().unwrap_or("none")
+            ),
+            format!(
+                "State: {} · kind: {}",
+                if pipeline.enabled {
+                    "enabled"
+                } else {
+                    "disabled"
+                },
+                if Self::is_mission_recipe(&pipeline) {
+                    "mission recipe"
+                } else {
+                    "ordinary"
+                }
+            ),
+            format!(
+                "Members: {} · links: {} · joins: {}",
+                pipeline.graph.members.len(),
+                pipeline.graph.links.len(),
+                pipeline.graph.joins.len()
+            ),
+            format!(
+                "Description: {}",
+                pipeline.description.as_deref().unwrap_or("none")
+            ),
+            "Members:".into(),
+        ];
+        lines.extend(
+            pipeline
+                .graph
+                .members
+                .iter()
+                .map(|member| format!("  {} → workflow {}", member.key, member.workflow_id)),
+        );
+        lines.push("Links:".into());
+        lines.extend(pipeline.graph.links.iter().map(|link| {
+            format!(
+                "  {} -{}→ {}{}",
+                link.from,
+                link.on.as_str(),
+                link.to,
+                if link.enabled { "" } else { " (disabled)" }
+            )
+        }));
+        self.set_inspection(format!("Pipeline {}", pipeline.name), lines, &pipeline);
+    }
+
     fn inspect_approval(&mut self) {
         let Some(approval) = self
             .filtered_approvals()
@@ -1075,19 +1476,45 @@ impl State {
             .collect()
     }
 
+    pub(super) fn filtered_pipelines(&self) -> Vec<&Pipeline> {
+        self.pipelines
+            .iter()
+            .filter(|item| {
+                matches_query(
+                    &format!("{} {}", item.name, item.key.as_deref().unwrap_or_default()),
+                    &self.query,
+                )
+            })
+            .collect()
+    }
+
+    pub(super) fn filtered_pipeline_runs(&self) -> Vec<&PipelineRun> {
+        self.pipeline_runs
+            .iter()
+            .filter(|item| {
+                (self.pipeline_history || !item.status.is_terminal())
+                    && matches_query(
+                        &format!("{} {} {}", item.id, item.pipeline_id, item.status.as_str()),
+                        &self.query,
+                    )
+            })
+            .collect()
+    }
+
     pub(super) fn filtered_runs(&self) -> Vec<&WorkflowRun> {
         self.runs
             .iter()
             .filter(|item| {
-                matches_query(
-                    &format!(
-                        "{} {} {}",
-                        item.id,
-                        item.status.as_str(),
-                        item.name.as_deref().unwrap_or_default()
-                    ),
-                    &self.query,
-                )
+                (self.workflow_history || !item.status.is_terminal())
+                    && matches_query(
+                        &format!(
+                            "{} {} {}",
+                            item.id,
+                            item.status.as_str(),
+                            item.name.as_deref().unwrap_or_default()
+                        ),
+                        &self.query,
+                    )
             })
             .collect()
     }
@@ -1131,7 +1558,7 @@ impl State {
 
     pub(super) fn item_count(&self) -> usize {
         match self.tab {
-            1 => {
+            Tab::Components => {
                 self.local_snapshot
                     .as_ref()
                     .map_or(0, |value| value.components.len())
@@ -1141,12 +1568,14 @@ impl State {
                         .as_ref()
                         .map_or(0, |value| value.replicas.len())
             }
-            2 => self.filtered_workflows().len(),
-            3 => self.filtered_runs().len(),
-            4 => self.filtered_missions().len(),
-            5 => self.filtered_approvals().len(),
-            6 => self.logs.len().max(1),
-            7 => self.system_lines().len(),
+            Tab::Workflows => self.filtered_workflows().len(),
+            Tab::Pipelines => self.filtered_pipelines().len(),
+            Tab::WorkflowRuns => self.filtered_runs().len(),
+            Tab::PipelineRuns => self.filtered_pipeline_runs().len(),
+            Tab::Missions => self.filtered_missions().len(),
+            Tab::Attention => self.filtered_approvals().len(),
+            Tab::Logs => self.logs.len().max(1),
+            Tab::System => self.system_lines().len(),
             _ => 1,
         }
     }
@@ -1163,33 +1592,59 @@ impl State {
             Constraint::Length(1),
         ])
         .areas(frame.area());
-        let tab_start = self.tab.saturating_sub(1).min(TABS.len().saturating_sub(3));
-        let tabs = TABS
-            .iter()
-            .enumerate()
-            .skip(tab_start)
-            .take(3)
-            .flat_map(|(index, tab)| {
-                let style = if index == self.tab {
-                    Style::default()
-                        .fg(Color::Cyan)
-                        .add_modifier(Modifier::BOLD)
-                } else {
-                    Style::default().fg(Color::DarkGray)
-                };
-                [
-                    Span::styled(format!(" {}:{tab} ", index + 1), style),
-                    Span::raw(" "),
-                ]
-            })
-            .collect::<Vec<_>>();
-        let freshness = self.refreshed_at.map_or("connecting", |at| {
-            if at.elapsed() > Duration::from_secs(6) {
+        let tabs = if header.width < 72 {
+            vec![Span::styled(
+                format!(
+                    " ← {}/{} {} → ",
+                    self.tab.index() + 1,
+                    Tab::ALL.len(),
+                    self.tab.name()
+                ),
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(Modifier::BOLD),
+            )]
+        } else {
+            let tab_start = self
+                .tab
+                .index()
+                .saturating_sub(1)
+                .min(Tab::ALL.len().saturating_sub(3));
+            Tab::ALL
+                .iter()
+                .enumerate()
+                .skip(tab_start)
+                .take(3)
+                .flat_map(|(index, tab)| {
+                    let style = if *tab == self.tab {
+                        Style::default()
+                            .fg(Color::Cyan)
+                            .add_modifier(Modifier::BOLD)
+                    } else {
+                        Style::default().fg(Color::DarkGray)
+                    };
+                    [
+                        Span::styled(format!(" {}:{} ", index + 1, tab.name()), style),
+                        Span::raw(" "),
+                    ]
+                })
+                .collect::<Vec<_>>()
+        };
+        let freshness = if let Some(progress) = &self.progress {
+            if progress.stale || progress.updated_at.elapsed() > Duration::from_secs(6) {
                 "stale"
             } else {
                 "connected"
             }
-        });
+        } else {
+            self.refreshed_at.map_or("connecting", |at| {
+                if at.elapsed() > Duration::from_secs(6) {
+                    "stale"
+                } else {
+                    "connected"
+                }
+            })
+        };
         frame.render_widget(
             Paragraph::new(vec![
                 Line::from(tabs),
@@ -1218,15 +1673,22 @@ impl State {
         let prompt = match &self.input {
             Some(InputMode::Search(value)) => format!("search: {value}_  · Enter apply · Esc cancel"),
             Some(InputMode::LaunchJson(value)) => format!("advanced workflow input JSON: {value}_  · Enter launch · Esc cancel"),
+            Some(InputMode::PipelineLaunchJson(value)) => format!("advanced pipeline input JSON: {value}_  · Enter launch · Esc cancel"),
             Some(InputMode::LaunchForm(form)) => format!("{}  · Enter next · Esc cancel", form.prompt()),
+            Some(InputMode::PipelineLaunchForm(form)) => format!("{}  · Enter next · Esc cancel", form.prompt()),
             Some(InputMode::MissionRecipe(value)) => format!("mission recipe name or key: {value}_ · Enter select · Esc cancel"),
             Some(InputMode::MissionLaunchForm(form)) => format!("{} · Enter next · Esc cancel", form.prompt()),
             Some(InputMode::ReplayStep { buffer, .. }) => format!("replay from step id: {buffer}_ · Enter review · Esc cancel"),
             Some(InputMode::MissionSteer { buffer, .. }) => format!("steer mission: {buffer}_ · Enter send · Esc cancel"),
             Some(InputMode::Confirm(confirm)) => confirm.prompt(),
-            None if self.tab == 4 => "n start recipe · j/k select · Enter inspect · s steer · x cancel · / search · r refresh · q quit".into(),
-            None if self.tab == 5 => "j/k select · a approve · r reject · / search · q quit".into(),
-            None if self.tab == 6 => "j/k scroll · / text search · 1 all · 2 error · 3 warn · 4 info · 5 debug · Space pause · f follow · q quit".into(),
+            None if self.progress.is_some() => "g graph · t Gantt · s summary · F2 JSON · ? help · j/k select/scroll · r refresh · Esc list".into(),
+            None if self.tab == Tab::Workflows => "n guided launch · F2 advanced input · e enable/disable · Enter inspect · Tab views · ? help".into(),
+            None if self.tab == Tab::Pipelines => "n guided launch/mission ingress · F2 advanced input · e enable/disable · Enter inspect · Tab views".into(),
+            None if self.tab == Tab::WorkflowRuns => "h history · Enter progress · p pause · u resume · x cancel · y replay · e replay step · Tab views".into(),
+            None if self.tab == Tab::PipelineRuns => "h history · Enter progress · p pause · u resume · x cancel · Tab views".into(),
+            None if self.tab == Tab::Missions => "n start recipe · j/k select · Enter inspect · s steer · x cancel · / search · r refresh · q quit".into(),
+            None if self.tab == Tab::Attention => "j/k select · a approve · r reject · / search · q quit".into(),
+            None if self.tab == Tab::Logs => "j/k scroll · / text search · 1 all · 2 error · 3 warn · 4 info · 5 debug · Space pause · f follow · q quit".into(),
             None => "Tab/←/→ views · j/k select · Enter inspect · ? help · / search · r refresh · q quit".into(),
         };
         frame.render_widget(
@@ -1236,6 +1698,10 @@ impl State {
     }
 
     pub(super) fn draw_body(&self, frame: &mut ratatui::Frame, area: ratatui::layout::Rect) {
+        if let Some(progress) = &self.progress {
+            progress.draw(frame, area);
+            return;
+        }
         if let Some((title, lines)) = &self.detail {
             let lines = if self.detail_raw {
                 self.detail_json.as_ref().unwrap_or(lines)
@@ -1251,14 +1717,16 @@ impl State {
             return;
         }
         let lines = match self.tab {
-            0 => self.overview_lines(),
-            1 => self.component_lines(),
-            2 => self.workflow_lines(),
-            3 => self.run_lines(),
-            4 => self.mission_lines(),
-            5 => self.approval_lines(),
-            6 => self.log_lines(),
-            _ => self.system_lines(),
+            Tab::Overview => self.overview_lines(),
+            Tab::Components => self.component_lines(),
+            Tab::Workflows => self.workflow_lines(),
+            Tab::Pipelines => self.pipeline_lines(),
+            Tab::WorkflowRuns => self.run_lines(),
+            Tab::PipelineRuns => self.pipeline_run_lines(),
+            Tab::Missions => self.mission_lines(),
+            Tab::Attention => self.approval_lines(),
+            Tab::Logs => self.log_lines(),
+            Tab::System => self.system_lines(),
         };
         let visible = usize::from(area.height.saturating_sub(2)).max(1);
         let start = self.selected.saturating_sub(visible.saturating_sub(1));
@@ -1268,7 +1736,7 @@ impl State {
             .skip(start)
             .take(visible)
             .map(|(index, line)| {
-                let style = if index == self.selected && self.tab != 0 {
+                let style = if index == self.selected && self.tab != Tab::Overview {
                     Style::default().bg(Color::DarkGray)
                 } else {
                     Style::default()
@@ -1280,7 +1748,25 @@ impl State {
             List::new(items).block(
                 Block::default()
                     .borders(Borders::ALL)
-                    .title(format!(" {} ", TABS[self.tab])),
+                    .title(match self.tab {
+                        Tab::WorkflowRuns => format!(
+                            " Workflow Runs · {} ",
+                            if self.workflow_history {
+                                "history"
+                            } else {
+                                "non-terminal"
+                            }
+                        ),
+                        Tab::PipelineRuns => format!(
+                            " Pipeline Runs · {} ",
+                            if self.pipeline_history {
+                                "history"
+                            } else {
+                                "non-terminal"
+                            }
+                        ),
+                        _ => format!(" {} ", self.tab.name()),
+                    }),
             ),
             area,
         );
@@ -1564,6 +2050,47 @@ impl State {
                 )
             })
             .map(Line::raw)
+            .collect()
+    }
+
+    pub(super) fn pipeline_lines(&self) -> Vec<Line<'static>> {
+        self.filtered_pipelines()
+            .into_iter()
+            .map(|pipeline| {
+                let kind = if Self::is_mission_recipe(pipeline) {
+                    "mission recipe"
+                } else {
+                    "ordinary"
+                };
+                Line::raw(format!(
+                    "{:<42}  {:<14}  {:<8}  {} members",
+                    pipeline.name,
+                    kind,
+                    if pipeline.enabled {
+                        "enabled"
+                    } else {
+                        "disabled"
+                    },
+                    pipeline.graph.members.len()
+                ))
+            })
+            .collect()
+    }
+
+    pub(super) fn pipeline_run_lines(&self) -> Vec<Line<'static>> {
+        self.filtered_pipeline_runs()
+            .into_iter()
+            .map(|run| {
+                Line::raw(format!(
+                    "{}  {:<14}  pipeline {}{}",
+                    run.id,
+                    run.status.as_str(),
+                    run.pipeline_id,
+                    run.orchestration_binding_id
+                        .map(|id| format!("  mission {id}"))
+                        .unwrap_or_default()
+                ))
+            })
             .collect()
     }
 

@@ -96,5 +96,8 @@ pub(super) use launch_form::LaunchForm;
 mod mission_launch_form;
 pub(super) use mission_launch_form::MissionLaunchForm;
 
+mod pipeline_launch_form;
+pub(super) use pipeline_launch_form::PipelineLaunchForm;
+
 mod form_field;
 use form_field::FormField;

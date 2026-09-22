@@ -4,6 +4,8 @@ pub(super) enum InputMode {
     Search(String),
     LaunchJson(String),
     LaunchForm(LaunchForm),
+    PipelineLaunchJson(String),
+    PipelineLaunchForm(PipelineLaunchForm),
     MissionRecipe(String),
     MissionLaunchForm(MissionLaunchForm),
     ReplayStep {

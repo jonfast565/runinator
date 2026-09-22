@@ -414,13 +414,30 @@ command, working directory, log path, and last error.
 
 The shared `runinator-tui` library also owns the full-screen console, supervisor display, desktop
 controls, runtime dashboards, ANSI log rendering, and terminal capture. Its operations console has
-Overview, Components, Workflows, Runs, Missions, Attention, Logs, and System tabs. It can scale supported groups, launch a
-workflow through guided type-aware fields (with JSON as the advanced input), inspect and control
-runs, review whole-run or selected-step replay plans, and filter retained process logs. Enter opens
-readable details for components, replicas, workflows, runs, missions, and approvals; F2 toggles the
-complete JSON. `?` shows keyboard help. System shows the active edition, topology, license,
-capabilities, transition, and local host. Local
-standalone attachment supplements API data from an atomic, versioned `dashboard.json`; remote
+Overview, Components, Workflows, Pipelines, Workflow Runs, Pipeline Runs, Missions, Attention,
+Logs, and System tabs. Tab and Shift-Tab move between views, including on narrow terminals. The
+definition views support Enter for readable details (F2 there opens full JSON), `n` for guided
+launch, and `e` to enable or confirm disabling. Ordinary pipelines use their default parameters as a guided
+starting point; mission recipes open the mission ingress form. Advanced JSON launch is available
+for ordinary workflows and pipelines. The run views show non-terminal runs by default, including
+paused and waiting work; `h` toggles completed history independently in each view. Enter opens a
+live progress graph, `t` switches to a proportional Gantt chart, `g` returns to the graph, `s`
+shows a readable summary, F2 shows JSON, and Esc returns to the list. The graph includes the
+frozen full topology with pending nodes, labeled links, visit counts, and retry rows. When a frozen
+snapshot is unavailable, it shows the observed execution path and warns that pending topology is
+unknown. Pipeline attempt bars split persisted waiting and active times; historical workflow
+effect claim/start times are not retained, so settled effect bars show their recorded interval
+without an invented split. Pure workflow nodes appear as ticks. On narrow terminals, Gantt becomes
+a scrolling duration list. A failed detail refresh freezes live bars and labels the view stale
+while retaining the last successful data. `p` pauses,
+`u` resumes, and `x` confirms cancellation for ordinary active runs. Pipeline-member workflow
+runs and mission-managed pipeline epochs remain inspectable but are controlled through their
+parent Pipeline Run or Missions view; terminal runs have no direct pause/resume/cancel controls.
+Workflow replay remains available for standalone workflow runs. Components can scale supported
+groups, and Logs can filter retained process logs. Enter also opens readable details for
+components, replicas, missions, and approvals. `?` shows keyboard help. System shows the active
+edition, topology, license, capabilities, transition, and local host. Local standalone attachment
+supplements API data from an atomic, versioned `dashboard.json`; remote
 views reconnect and retain the last successful display while stale.
 
 The command console uses the same edition-aware title in its status line, alongside the session,

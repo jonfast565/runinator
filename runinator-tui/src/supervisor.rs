@@ -552,10 +552,18 @@ mod tests {
         assert!(lines.iter().any(|line| line.contains("Restart events")));
         assert!(lines.iter().any(|line| line.contains("RUNNING")));
         assert!(lines.iter().any(|line| line.contains("FAILED")));
-        assert!(lines.iter().any(|line| line.contains("Runinator (Unknown) - Supervisor")));
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("Runinator (Unknown) - Supervisor"))
+        );
         assert!(lines.iter().any(|line| line.contains("Started: unknown")));
         assert!(lines.iter().any(|line| line.contains("Restarts: 0")));
-        assert!(lines.iter().any(|line| line.contains("Log: /tmp/worker.log")));
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("Log: /tmp/worker.log"))
+        );
         assert!(lines.iter().any(|line| line.contains("Last error: none")));
     }
 }

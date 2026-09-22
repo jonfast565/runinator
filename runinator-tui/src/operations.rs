@@ -25,7 +25,7 @@ use runinator_models::{
     local_runtime::LocalDashboardSnapshot,
     operating_profile::{RuntimeCapability, SystemProfileResponse},
     orchestration::OrchestrationBinding,
-    pipelines::Pipeline,
+    pipelines::{Pipeline, PipelineRun},
     provisioning::{NodeSpec, ProvisionedGroup, ScaleNodesRequest},
     replay::{ReplayOptions, ReplayVerdict},
     replicas::{ReplicaListResponse, ReplicaStatus},
@@ -34,21 +34,21 @@ use runinator_models::{
 };
 
 mod form;
-use form::{LaunchForm, MissionLaunchForm};
+use form::{LaunchForm, MissionLaunchForm, PipelineLaunchForm};
+mod tab;
+use tab::Tab;
+mod progress_kind;
+use progress_kind::ProgressKind;
+mod progress_mode;
+use progress_mode::ProgressMode;
+mod progress_row;
+use progress_row::ProgressRow;
+mod run_progress;
+use run_progress::RunProgress;
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub type Client = AsyncApiClient<StaticLocator>;
 
-const TABS: [&str; 8] = [
-    "Overview",
-    "Components",
-    "Workflows",
-    "Runs",
-    "Missions",
-    "Attention",
-    "Logs",
-    "System",
-];
 const REFRESH: Duration = Duration::from_secs(2);
 const LOCAL_REFRESH: Duration = Duration::from_secs(1);
 
