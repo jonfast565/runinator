@@ -10,6 +10,13 @@ Start the single-process local stack with:
 
     bash scripts/run-local.sh start
 
+Open the operations console in a second terminal:
+
+    bash scripts/run-local.sh tui
+
+Press `:` and choose **Workflows**, **Workflow Runs**, **Pipelines**, or **Pipeline Runs**.
+`start --tui` opens the runtime dashboard instead of the operations console.
+
 Then use the task-oriented guides below. The previous single-file README has been split so setup, authoring, deployment, and operational details are easier to find and maintain.
 
 ## Help guides

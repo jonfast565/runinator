@@ -276,6 +276,14 @@ MSG
   logs-watch)
     show_logs watch
     ;;
+  tui)
+    ctl_api_key="${RUNINATOR_API_KEY:-}"
+    if [[ -z "$ctl_api_key" && "$API_BASE_URL" == "http://127.0.0.1:8080/" ]]; then
+      ctl_api_key="$LOCAL_SERVICE_API_KEY_DEFAULT"
+    fi
+    RUNINATOR_API_KEY="$ctl_api_key" cargo run -p runinator-ctl -- \
+      --api-base-url "$API_BASE_URL" tui
+    ;;
   sync)
     sync_import
     ;;
