@@ -1,0 +1,100 @@
+language rexrap-1
+
+package {
+  {
+    "name": "GitHub Copilot Availability Test Pack",
+    "version": 1
+  }
+}
+
+settings {
+  profile "github-default" = {
+    description: "GitHub CLI login used by GitHub Copilot CLI",
+    credential_scopes: ["github", "copilot"],
+    collection: {
+      version: 1,
+      probe: { argv: ["gh", "auth", "status"] },
+      refresh: { argv: ["gh", "auth", "login"], interactive: true },
+      sources: [
+        {
+          type: "directory",
+          path: "~/.config/gh",
+          glob: "*",
+          target: ".config/gh"
+        }
+      ]
+    },
+    exposure: {
+      version: 1,
+      home_overlay: true,
+      environment: { GH_CONFIG_DIR: "${PROFILE_HOME}/.config/gh" }
+    },
+    enabled: true
+  }
+}
+
+namespace runinator.tests.copilot {
+
+workflow "GitHub Copilot Availability" v1 {
+    key copilot_availability
+
+    do {
+        @id("copilot_probe")
+        @timeout(90s)
+        @retry(1)
+        @runner("kubernetes")
+        @profile("github-default")
+        ai-command.copilot(
+            prompt: "Reply with exactly the lowercase word yes. Do not use tools, explain your answer, or add punctuation."
+        )
+            routes {
+                on success { continue answer }
+                on failure { continue unavailable }
+                on timeout { continue unavailable }
+            }
+
+        @id("answer")
+        if std.strings.lower(std.strings.trim(copilot_probe.response.result)) == "yes" {
+            @id("available")
+            output { emit ("yes") }
+        } else {
+            @id("reported_no")
+            output { emit ("no") } routes { on next { continue fail } }
+        }
+    }
+
+    join unavailable {
+        @id("unavailable_no")
+        output { emit ("no") } routes { on next { continue fail } }
+    }
+}
+
+}
+
+tests {
+  {
+    "workflow": "GitHub Copilot Availability",
+    "tests": [
+      {
+        "name": "a yes response succeeds",
+        "mocks": { "copilot_probe": { "output": { "response": { "result": "yes" } } } },
+        "expect": {
+          "status": "succeeded",
+          "reached": ["copilot_probe", "answer", "available"],
+          "not_reached": ["reported_no", "fail"],
+          "output": "yes"
+        }
+      },
+      {
+        "name": "an unavailable Copilot invocation fails",
+        "mocks": { "copilot_probe": { "status": "failed" } },
+        "expect": {
+          "status": "failed",
+          "reached": ["copilot_probe", "unavailable_no", "fail"],
+          "not_reached": ["answer", "available", "reported_no"],
+          "output": "no"
+        }
+      }
+    ]
+  }
+}

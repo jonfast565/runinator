@@ -15,10 +15,11 @@ use runinator_plugin::provider::{Provider, ProviderEventSink};
 
 use crate::claude_code::run_claude_code;
 use crate::codex::run_codex;
+use crate::copilot::run_copilot;
 use crate::errors::INVALID_PARAMS;
 use crate::params::{
-    default_binary, default_codex_binary, default_codex_sandbox, default_model,
-    default_output_format,
+    default_binary, default_codex_binary, default_codex_sandbox, default_copilot_binary,
+    default_model, default_output_format,
 };
 
 #[derive(Clone)]
@@ -143,9 +144,56 @@ impl<R: ProcessRunner + Clone + 'static> Provider for AiCommandProvider<R> {
                 ])
                 .allow_multiple())
                 .with_credential_scopes(["codex"]),
+                ActionMetadata::new(
+                    "copilot",
+                    "Invoke GitHub Copilot CLI as a one-shot command or steerable ACP session",
+                )
+                .with_parameters(vec![
+                    ParameterMetadata::required("prompt", RuninatorType::String),
+                    ParameterMetadata::optional("token", RuninatorType::String)
+                        .secret()
+                        .inject(CredentialInjection::Environment {
+                            name: "COPILOT_GITHUB_TOKEN".into(),
+                            template: "${secret}".into(),
+                        }),
+                    ParameterMetadata::optional("binary", RuninatorType::String)
+                        .with_default(json!(default_copilot_binary())),
+                    ParameterMetadata::optional("model", RuninatorType::String),
+                    ParameterMetadata::optional("reasoning_effort", RuninatorType::String),
+                    ParameterMetadata::optional("working_dir", RuninatorType::String),
+                    ParameterMetadata::optional("harnessed", RuninatorType::Boolean)
+                        .with_default(json!(false)),
+                    ParameterMetadata::optional("role", RuninatorType::String),
+                    ParameterMetadata::optional("resume_session", RuninatorType::String),
+                    ParameterMetadata::optional("session_slot", RuninatorType::String),
+                    ParameterMetadata::optional("mission_mcp", RuninatorType::Boolean)
+                        .with_default(json!(false)),
+                    ParameterMetadata::optional("mission_id", RuninatorType::String),
+                    ParameterMetadata::optional(
+                        "allow_tools",
+                        RuninatorType::array(RuninatorType::String),
+                    ),
+                    ParameterMetadata::optional(
+                        "allow_urls",
+                        RuninatorType::array(RuninatorType::String),
+                    ),
+                    ParameterMetadata::optional(
+                        "available_tools",
+                        RuninatorType::array(RuninatorType::String),
+                    ),
+                ])
+                .with_results(vec![ResultMetadata::new("response", RuninatorType::Any)])
+                .as_agent("prompt", "/response/result")
+                .with_authentication(ActionAuthenticationMetadata::required(vec![
+                    ActionAuthenticationAlternative::secrets(["token"]),
+                    ActionAuthenticationAlternative::ExecutionProfile,
+                    ActionAuthenticationAlternative::LocalMachine,
+                ])
+                .allow_multiple())
+                .with_credential_scopes(["copilot"]),
             ],
             metadata: ProviderRuntimeMetadata {
-                credential_scopes: vec!["claude".into(), "codex".into()],
+                credential_scopes: vec!["claude".into(), "codex".into(), "copilot".into()],
                 contract: Some("stdin/stdout JSON".into()),
                 execution_profile: ExecutionProfileSupport::Subprocess,
             },
@@ -161,6 +209,7 @@ impl<R: ProcessRunner + Clone + 'static> Provider for AiCommandProvider<R> {
         match request.action_function.as_str() {
             "claude_code" => run_claude_code(&request, sink, token, &self.runner),
             "codex" => run_codex(&request, sink, token, &self.runner),
+            "copilot" => run_copilot(&request, sink, token, &self.runner),
             other => {
                 Err(INVALID_PARAMS.error(format!("unsupported ai-command function '{other}'")))
             }

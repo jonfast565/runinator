@@ -127,7 +127,7 @@ name lookup and execution. Tests can supply independent clients without replacin
 
 The adapter host registers built-in metadata, webhook handling, and polling through `BuiltinAdapter`.
 Dynamic adapters retain disposable-process isolation. `runinator-provider-support::process_runner`
-provides `ProcessRunner` for non-interactive Git, Claude Code, and GitHub CLI subprocesses; providers
+provides `ProcessRunner` for non-interactive Git, Claude Code, Codex, Copilot, and GitHub CLI subprocesses; providers
 accept a runner through `with_runner` and map its failures to their own error dictionaries. Interactive
 terminals continue through the PTY/ConPTY contract. Supervisor restart/shutdown behavior uses
 `ProcessBackend` and `ManagedChild`, with native process creation and signaling behind that boundary.

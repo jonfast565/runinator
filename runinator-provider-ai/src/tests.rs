@@ -59,6 +59,36 @@ fn codex_advertises_isolated_authentication_and_agent_semantics() {
 }
 
 #[test]
+fn copilot_advertises_profile_local_and_secret_authentication() {
+    let metadata = AiCommandProvider.metadata();
+    let action = metadata
+        .actions
+        .iter()
+        .find(|action| action.function_name == "copilot")
+        .unwrap();
+    assert_eq!(action.credential_scopes, ["copilot"]);
+    assert_eq!(
+        action.agent.as_ref().unwrap().response_text_pointer,
+        "/response/result"
+    );
+    let authentication = action.authentication.as_ref().unwrap();
+    assert!(authentication.required);
+    assert!(authentication.allow_multiple);
+    assert!(
+        authentication
+            .alternatives
+            .contains(&runinator_models::providers::ActionAuthenticationAlternative::LocalMachine)
+    );
+    let token = action
+        .parameters
+        .iter()
+        .find(|parameter| parameter.name == "token")
+        .unwrap();
+    assert!(token.secret);
+    assert_eq!(token.credential_injections.len(), 1);
+}
+
+#[test]
 fn removed_shell_command_function_is_rejected() {
     let provider = AiCommandProvider;
     let request = ProviderExecutionRequest {

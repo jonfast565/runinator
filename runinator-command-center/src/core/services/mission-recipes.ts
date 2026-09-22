@@ -3,7 +3,7 @@ import type { JsonRecord, JsonValue, Pipeline, WorkflowDefinition } from "../dom
 import { createZip } from "../utils/zip";
 
 export type MissionPresetId = "blank" | "coding" | "research_report";
-export type MissionAgentRuntime = "claude" | "codex";
+export type MissionAgentRuntime = "claude" | "codex" | "copilot";
 export type MissionInputKind = "string" | "integer" | "number" | "boolean" | "any";
 export type MissionRouteMode = "fixed" | "result" | "terminal";
 
@@ -184,7 +184,7 @@ export function switchMissionAgentRuntime(
     return next;
   }
 
-  const previousAction = next.agentRuntime === "codex" ? "codex" : "claude_code";
+  const previousAction = runtimeAction(next.agentRuntime);
   next.agentRuntime = agentRuntime;
 
   for (const phase of next.phases) {
@@ -198,6 +198,10 @@ export function switchMissionAgentRuntime(
       phase.actionParameters = {
         sandbox: ["implement", "investigate"].includes(phase.id) ? "workspace_write" : "read_only",
       };
+    } else if (agentRuntime === "copilot") {
+      phase.action = "copilot";
+      phase.profile = "github-default";
+      phase.actionParameters = copilotPhaseParameters(phase.id);
     } else {
       phase.action = "claude_code";
       phase.profile = "claude";
@@ -386,14 +390,20 @@ export function missionPhaseSource(draft: MissionRecipeDraft, phase: MissionPhas
         : phase.prompt;
   }
 
-  if (phase.provider === "ai-command" && ["claude_code", "codex"].includes(phase.action)) {
+  if (
+    phase.provider === "ai-command" &&
+    ["claude_code", "codex", "copilot"].includes(phase.action)
+  ) {
     parameters.harnessed ??= true;
     parameters.role ??= phase.role;
     parameters.mission_mcp ??= true;
     parameters.mission_id ??= "=params.orchestration.binding_id";
 
-    if (phase.action === "codex") {
+    if (phase.action === "codex" || phase.action === "copilot") {
       parameters.session_slot ??= phase.id;
+    }
+
+    if (phase.action === "codex") {
       parameters.output_schema ??=
         phase.routeMode === "result"
           ? {
@@ -680,22 +690,43 @@ function withAgentRuntime(
     return draft;
   }
 
-  draft.key = `codex_${draft.key}`;
-  draft.name = `Codex ${draft.name.toLowerCase()}`;
+  const label = agentRuntime === "codex" ? "Codex" : "Copilot";
+  draft.key = `${agentRuntime}_${draft.key}`;
+  draft.name = `${label} ${draft.name.toLowerCase()}`;
 
   for (const phase of draft.phases) {
     if (phase.provider !== "ai-command" || phase.action !== "claude_code") {
       continue;
     }
 
-    phase.action = "codex";
-    phase.profile = "codex";
-    phase.actionParameters = {
-      sandbox: ["implement", "investigate"].includes(phase.id) ? "workspace_write" : "read_only",
-    };
+    if (agentRuntime === "codex") {
+      phase.action = "codex";
+      phase.profile = "codex";
+      phase.actionParameters = {
+        sandbox: ["implement", "investigate"].includes(phase.id) ? "workspace_write" : "read_only",
+      };
+    } else {
+      phase.action = "copilot";
+      phase.profile = "github-default";
+      phase.actionParameters = copilotPhaseParameters(phase.id);
+    }
   }
 
   return draft;
+}
+
+function runtimeAction(runtime: MissionAgentRuntime): string {
+  return runtime === "claude" ? "claude_code" : runtime;
+}
+
+function copilotPhaseParameters(phaseId: string): JsonRecord {
+  const writable = ["implement", "investigate"].includes(phaseId);
+  return {
+    allow_tools: writable ? ["read", "write", "shell"] : ["read", "shell"],
+    available_tools: writable
+      ? ["view", "glob", "grep", "bash", "apply_patch", "create", "edit"]
+      : ["view", "glob", "grep", "bash"],
+  };
 }
 
 function basePhase(id: string, role: string, prompt: string): MissionPhaseDraft {

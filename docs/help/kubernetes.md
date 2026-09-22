@@ -80,13 +80,17 @@ which keeps a completed node from failing over an artifact copy.
 
 ### Container images and plugins
 
-The worker image includes Claude Code, pinned by `CLAUDE_CODE_VERSION` in `deploy/Dockerfile`
-and installed from Anthropic's signed Alpine repository. Updates arrive through image rebuilds;
-in-container automatic updates are disabled. See [Anthropic's installation guide](https://code.claude.com/docs/en/installation).
+The worker image includes Claude Code and GitHub Copilot CLI, pinned by `CLAUDE_CODE_VERSION` and
+`COPILOT_CLI_VERSION` in `deploy/Dockerfile`. Claude Code is installed from Anthropic's signed
+Alpine repository; the Copilot musl archive is verified against GitHub's published SHA-256 digest.
+Updates arrive through image rebuilds and in-container automatic updates are disabled. See
+[Anthropic's installation guide](https://code.claude.com/docs/en/installation) and the
+[Copilot CLI installation guide](https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli).
 Kubernetes workers advertise `runner=kubernetes` for workflows that must execute in the cluster.
-The `packs/claude-availability` probe uses this selector and a published execution profile: the
-desktop agent collects credentials, while the cluster worker downloads and stages them only for
-the provider action. No desktop filesystem or credential mount is required in Kubernetes.
+The `packs/claude-availability` and `packs/copilot-availability` probes use this selector and a
+published execution profile: the desktop agent collects credentials, while the cluster worker
+downloads and stages them only for the provider action. No desktop filesystem or credential mount
+is required in Kubernetes.
 
 Every rust service is one `--target` of the shared `deploy/Dockerfile`, so the
 whole dependency graph compiles once for the entire set:

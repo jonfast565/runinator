@@ -133,6 +133,7 @@ ENTRYPOINT ["/usr/local/bin/runinator-waker"]
 FROM runtime-base AS worker
 ARG CLAUDE_CODE_VERSION=2.1.236-r1
 ARG CODEX_CLI_VERSION=0.154.0
+ARG COPILOT_CLI_VERSION=1.0.87
 ARG TARGETARCH
 RUN wget -O /etc/apk/keys/claude-code.rsa.pub https://downloads.claude.ai/keys/claude-code.rsa.pub \
     && echo "https://downloads.claude.ai/claude-code/apk/stable" >> /etc/apk/repositories \
@@ -142,12 +143,18 @@ RUN wget -O /etc/apk/keys/claude-code.rsa.pub https://downloads.claude.ai/keys/c
     && tar -xzf /tmp/codex.tar.gz -C /usr/local/bin \
     && mv "/usr/local/bin/codex-${codex_target}" /usr/local/bin/codex \
     && rm /tmp/codex.tar.gz \
+    && case "$TARGETARCH" in amd64) copilot_target=x64; copilot_sha=1dd7de3486a4f1646e94bc827603422259aa8cef57d056ac96dc1496fb33e180 ;; arm64) copilot_target=arm64; copilot_sha=c678c89c82cd4170ce077d2759d72325d729f9b01f91190adbe83434eb350f8e ;; *) echo "unsupported Copilot architecture: $TARGETARCH" >&2; exit 2 ;; esac \
+    && wget -O /tmp/copilot.tar.gz "https://github.com/github/copilot-cli/releases/download/v${COPILOT_CLI_VERSION}/copilot-linuxmusl-${copilot_target}.tar.gz" \
+    && echo "${copilot_sha}  /tmp/copilot.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/copilot.tar.gz -C /usr/local/bin copilot \
+    && rm /tmp/copilot.tar.gz \
     && claude --version \
     && codex --version \
+    && copilot --version \
     && gh --version
 # .NET SDKs and PowerShell for workflows that build or test .NET repositories and run pwsh
 # acceptance scripts. Kept in its own layer so a toolchain bump does not invalidate the
-# claude-code/codex layer above, and vice versa.
+# claude-code/codex/copilot layer above, and vice versa.
 #
 # Alpine carries no dotnet6-sdk because net6.0 is end of life, but repositories still pin projects
 # to it, so the SDK comes from Microsoft's installer into the same root the apk SDKs use

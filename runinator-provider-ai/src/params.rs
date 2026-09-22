@@ -23,6 +23,10 @@ pub(crate) fn default_codex_sandbox() -> String {
     "read_only".into()
 }
 
+pub(crate) fn default_copilot_binary() -> String {
+    "copilot".into()
+}
+
 runinator_provider_support::provider_parse_params!(crate::errors::INVALID_PARAMS);
 
 mod claude_code_params;
@@ -30,3 +34,6 @@ pub(crate) use claude_code_params::ClaudeCodeParams;
 
 mod codex_params;
 pub(crate) use codex_params::CodexParams;
+
+mod copilot_params;
+pub(crate) use copilot_params::CopilotParams;

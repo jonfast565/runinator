@@ -70,6 +70,36 @@ pub(crate) const CLAUDE_SCHEMA: ErrorDescriptor = ErrorDescriptor::new(
     "ai_command.claude_code.schema",
     "Claude Code structured output did not match its schema",
 );
+pub(crate) const COPILOT_CANCELED: ErrorDescriptor = ErrorDescriptor::new(
+    "AI020",
+    "ai_command.copilot.canceled",
+    "GitHub Copilot command canceled",
+);
+pub(crate) const COPILOT_SPAWN: ErrorDescriptor = ErrorDescriptor::new(
+    "AI021",
+    "ai_command.copilot.spawn",
+    "Failed to spawn GitHub Copilot",
+);
+pub(crate) const COPILOT_TIMEOUT: ErrorDescriptor = ErrorDescriptor::new(
+    "AI022",
+    "ai_command.copilot.timeout",
+    "GitHub Copilot timed out",
+);
+pub(crate) const COPILOT_EXIT_CODE: ErrorDescriptor = ErrorDescriptor::new(
+    "AI023",
+    "ai_command.copilot.exit_code",
+    "GitHub Copilot exited with a non-zero status",
+);
+pub(crate) const COPILOT_PROTOCOL: ErrorDescriptor = ErrorDescriptor::new(
+    "AI024",
+    "ai_command.copilot.protocol",
+    "GitHub Copilot protocol failed",
+);
+pub(crate) const COPILOT_INPUT: ErrorDescriptor = ErrorDescriptor::new(
+    "AI025",
+    "ai_command.copilot.input",
+    "GitHub Copilot input is invalid",
+);
 
 pub(crate) const DICTIONARY: &[ErrorDescriptor] = &[
     INVALID_PARAMS,
@@ -87,6 +117,12 @@ pub(crate) const DICTIONARY: &[ErrorDescriptor] = &[
     CODEX_PROTOCOL,
     CODEX_INPUT,
     CLAUDE_SCHEMA,
+    COPILOT_CANCELED,
+    COPILOT_SPAWN,
+    COPILOT_TIMEOUT,
+    COPILOT_EXIT_CODE,
+    COPILOT_PROTOCOL,
+    COPILOT_INPUT,
 ];
 
 impl<R> ProviderErrors for AiCommandProvider<R> {

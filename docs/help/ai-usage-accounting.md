@@ -1,9 +1,9 @@
 # AI usage accounting
 
-Runinator records machine-readable token usage reported by Claude Code and Codex on each terminal
-effect attempt. The record is accounting metadata: it does not become workflow output, and broker
-redelivery cannot create a duplicate charge. Interactive or older CLI sessions that do not expose
-usage remain unaccounted instead of being recorded as zero.
+Runinator records machine-readable token usage reported by Claude Code, Codex, and GitHub Copilot
+on each terminal effect attempt. The record is accounting metadata: it does not become workflow
+output, and broker redelivery cannot create a duplicate charge. Interactive or older CLI sessions
+that do not expose usage remain unaccounted instead of being recorded as zero.
 
 Costs are stored as integer micro-USD. A provider-reported total is authoritative. If none is
 reported, the platform AI rate card first matches the exact provider and model, then a `*` model

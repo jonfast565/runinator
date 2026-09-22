@@ -89,7 +89,7 @@ fn is_active_harnessed_ai_effect(effect: &runinator_models::workflow_vm::Workflo
             input,
             ..
         } if provider == "ai-command"
-            && matches!(function.as_str(), "claude_code" | "codex")
+            && matches!(function.as_str(), "claude_code" | "codex" | "copilot")
             && input.get("harnessed").and_then(Value::as_bool) == Some(true)
     )
 }
@@ -220,6 +220,11 @@ mod tests {
         };
         *function = "codex".into();
         *input = runinator_models::json!({ "harnessed": true });
+        assert!(is_active_harnessed_ai_effect(&effect));
+        let WorkflowEffectRequest::Action { function, .. } = &mut effect.request else {
+            unreachable!();
+        };
+        *function = "copilot".into();
         assert!(is_active_harnessed_ai_effect(&effect));
     }
 

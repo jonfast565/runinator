@@ -42,6 +42,7 @@
           ><select :value="draft.agentRuntime" class="input" @change="selectAgentRuntime">
             <option value="claude">Claude Code</option>
             <option value="codex">Codex CLI</option>
+            <option value="copilot">GitHub Copilot CLI</option>
           </select></label
         >
         <div class="grid gap-3 md:grid-cols-2">
@@ -483,12 +484,18 @@ function addPhase(): void {
     name: "New phase",
     role: "Agent",
     provider: "ai-command",
-    action: draft.value.agentRuntime === "codex" ? "codex" : "claude_code",
+    action: draft.value.agentRuntime === "claude" ? "claude_code" : draft.value.agentRuntime,
     promptParameter: "prompt",
-    profile: draft.value.agentRuntime,
+    profile: draft.value.agentRuntime === "copilot" ? "github-default" : draft.value.agentRuntime,
     prompt: "",
     timeoutSeconds: 3600,
-    actionParameters: {},
+    actionParameters:
+      draft.value.agentRuntime === "copilot"
+        ? {
+            allow_tools: ["read", "shell"],
+            available_tools: ["view", "glob", "grep", "bash"],
+          }
+        : {},
     workspace: true,
     retainEvidence: true,
     routeMode: "terminal",

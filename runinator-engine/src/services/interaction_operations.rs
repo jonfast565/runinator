@@ -459,7 +459,8 @@ pub(crate) fn interaction_contract(
             input,
             ..
         } if ((provider == "console" && function == "run")
-            || (provider == "ai-command" && function == "claude_code"))
+            || (provider == "ai-command"
+                && matches!(function.as_str(), "claude_code" | "codex" | "copilot")))
             && (input.get("interactive").and_then(Value::as_bool) == Some(true)
                 || input.get("harnessed").and_then(Value::as_bool) == Some(true)) =>
         {

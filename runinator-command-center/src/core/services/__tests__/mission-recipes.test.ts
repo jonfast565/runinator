@@ -85,6 +85,20 @@ describe("mission recipe authoring", () => {
     expect(claude.phases[1].profile).toBe("claude");
   });
 
+  it("generates Copilot phases with scoped auto-approved tools", () => {
+    const draft = missionRecipePreset("coding", "copilot");
+    const implement = draft.phases.find((phase) => phase.id === "implement")!;
+    const review = draft.phases.find((phase) => phase.id === "review")!;
+
+    expect(draft.agentRuntime).toBe("copilot");
+    expect(implement.action).toBe("copilot");
+    expect(implement.profile).toBe("github-default");
+    expect(implement.actionParameters.allow_tools).toEqual(["read", "write", "shell"]);
+    expect(review.actionParameters.allow_tools).toEqual(["read", "shell"]);
+    expect(missionPhaseSource(draft, review)).toContain('session_slot: "review"');
+    expect(missionPhaseSource(draft, review)).toContain("mission_mcp: true");
+  });
+
   it("rejects version one mission drafts", () => {
     const obsolete = missionRecipePreset("blank") as unknown as Record<string, unknown>;
     obsolete.schemaVersion = 1;

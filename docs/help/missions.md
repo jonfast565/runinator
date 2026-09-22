@@ -12,9 +12,10 @@ A mission is a durable orchestration, not one long subprocess. Each phase is rec
 the source revision and pipeline policy are frozen when the mission starts, and every retry or
 review loop remains visible in the Missions page and CLI.
 
-Each preset can use Claude Code or Codex CLI. The Codex variants are also available from the
-explicit `packs/codex-missions` pack as `runinator.missions.codex_coding_mission` and
-`runinator.missions.codex_research_report_mission`.
+Each preset can use Claude Code, Codex CLI, or GitHub Copilot CLI. The runtime selector changes
+every AI phase while preserving the recipe's phase graph and workspace policy. The Codex variants
+are also available from the explicit `packs/codex-missions` pack as
+`runinator.missions.codex_coding_mission` and `runinator.missions.codex_research_report_mission`.
 
 Runinator also ships an opt-in `runinator.sdlc.sdlc_mission` pack for a complete label-driven
 software-delivery lifecycle. Its pipeline admits a Jira issue when it sees the label configured in
@@ -44,6 +45,12 @@ runinatorctl workflows apply packs/codex-missions
 ```
 
 `bash scripts/setup-codex-missions.sh` validates and applies both packs against the configured API.
+
+For GitHub Copilot, install its authentication and availability profile:
+
+```bash
+runinatorctl workflows apply packs/copilot-availability
+```
 
 For a local supervisor stack:
 
@@ -120,6 +127,21 @@ It is injected as `CODEX_API_KEY` and never appears in the durable action parame
 API key and profile are supplied, the API key is authoritative. Use **Refresh** to rotate and
 republish the isolated file-backed login.
 
+## Make the GitHub Copilot profile ready
+
+Apply `packs/copilot-availability`, select the `github-default` profile on the Execution Profiles
+page, and approve it on the desktop agent. The profile transfers the GitHub CLI configuration that
+Copilot can use as an authentication fallback. After publication, optionally run:
+
+```bash
+runinatorctl workflows run runinator.tests.copilot.copilot_availability
+```
+
+For unattended automation, a stored secret bound to the action's `token` parameter is preferred.
+It is injected as `COPILOT_GITHUB_TOKEN` and never appears in durable action parameters. Copilot's
+native `allow_tools`, `allow_urls`, and `available_tools` rules define which tools can proceed
+without a prompt. Harnessed phases reject every permission request outside those rules.
+
 ## Start the first mission
 
 Create `mission.json`. Use a repository URL the selected worker can clone non-interactively and a
@@ -171,9 +193,10 @@ runinatorctl missions evidence <mission-id>
 runinatorctl missions steer <mission-id> "Focus on the failing parser regression test"
 ```
 
-Steering is accepted only while a harnessed Claude or Codex phase owns a steerable effect. It is
-delivered through the provider's structured protocol, never as shell input. If a mission is between phases or already terminal, wait
-for the next active AI phase or inspect its final evidence instead.
+Steering is accepted only while a harnessed Claude, Codex, or Copilot phase owns a steerable
+effect. It is delivered through the provider's structured protocol, never as shell input. If a
+mission is between phases or already terminal, wait for the next active AI phase or inspect its
+final evidence instead.
 
 Interactive in-app notifications are the normal control surface for a parked mission. An
 interactive policy exposes only the actions supported by the current exact effect attempt:

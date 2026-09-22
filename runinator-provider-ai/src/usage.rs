@@ -132,6 +132,49 @@ pub(crate) fn codex_usage(value: &Value, fallback_model: Option<&str>) -> Option
     })
 }
 
+pub(crate) fn copilot_usage(value: &Value, fallback_model: Option<&str>) -> Option<AiUsage> {
+    let root = value.get("usage").unwrap_or(value);
+    let cached_input_tokens = token_at(
+        root,
+        &[
+            "/cached_input_tokens",
+            "/cachedInputTokens",
+            "/cacheReadTokens",
+        ],
+    );
+    let reported_input = token_at(
+        root,
+        &["/input_tokens", "/inputTokens", "/totalInputTokens"],
+    );
+    let reported_output = token_at(
+        root,
+        &["/output_tokens", "/outputTokens", "/totalOutputTokens"],
+    );
+    let reasoning_tokens = token_at(root, &["/reasoning_tokens", "/reasoningTokens"]);
+    let tokens = AiTokenUsage {
+        input_tokens: reported_input.saturating_sub(cached_input_tokens),
+        cached_input_tokens,
+        cache_creation_input_tokens: 0,
+        output_tokens: reported_output.saturating_sub(reasoning_tokens),
+        reasoning_tokens,
+    };
+    if tokens.is_empty() {
+        return None;
+    }
+    Some(AiUsage {
+        provider: "github_copilot".into(),
+        model: value
+            .get("model")
+            .or_else(|| root.get("model"))
+            .and_then(Value::as_str)
+            .or(fallback_model)
+            .unwrap_or("unknown")
+            .to_owned(),
+        tokens,
+        provider_cost_microusd: None,
+    })
+}
+
 pub(crate) fn emit(sink: Option<&Arc<dyn ProviderEventSink>>, usage: Option<AiUsage>) {
     if let (Some(sink), Some(usage)) = (sink, usage) {
         sink.emit(ProviderExecutionEvent::AiUsage { usage });
@@ -193,6 +236,7 @@ mod tests {
             .is_none()
         );
         assert!(codex_usage(&json!({"total":{"inputTokens":"many"}}), None).is_none());
+        assert!(copilot_usage(&json!({"inputTokens":"many"}), None).is_none());
     }
 
     #[test]
@@ -204,5 +248,23 @@ mod tests {
         .unwrap();
         assert_eq!(usage.provider_cost_microusd, Some(2));
         assert!(usage.tokens.is_empty());
+    }
+
+    #[test]
+    fn normalizes_copilot_usage() {
+        let usage = copilot_usage(
+            &json!({
+                "model": "copilot-test",
+                "inputTokens": 9,
+                "cachedInputTokens": 4,
+                "outputTokens": 3,
+            }),
+            None,
+        )
+        .unwrap();
+        assert_eq!(usage.provider, "github_copilot");
+        assert_eq!(usage.tokens.input_tokens, 5);
+        assert_eq!(usage.tokens.cached_input_tokens, 4);
+        assert_eq!(usage.tokens.output_tokens, 3);
     }
 }

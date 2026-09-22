@@ -1,5 +1,6 @@
 mod claude_code;
 mod codex;
+mod copilot;
 mod errors;
 mod params;
 mod provider;

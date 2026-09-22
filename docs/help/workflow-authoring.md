@@ -38,6 +38,12 @@ profile in the desktop agent and use `execution-profiles status [profile-id]` to
 collection, publication, and most recent sanitized error. Use `execution-profiles rotate
 <profile-id>` to request a collection.
 
+`ai-command.copilot` accepts either this GitHub profile or a secret `token`. One-shot calls return
+the final assistant message at `response.result`. Set `harnessed: true` for an ACP session and pass
+an explicit `allow_tools` list; optional `allow_urls` and `available_tools` further narrow Copilot's
+native permission policy. Runinator denies permission requests that fall outside those rules, so
+an unattended workflow never waits for an interactive approval prompt.
+
 The Execution Profiles table reports desktop collection health separately from publication
 availability. **Dry run** and **Rotate** queue a durable desktop operation for an agent that has
 locally approved the current configuration; a failed operation leaves the active credential

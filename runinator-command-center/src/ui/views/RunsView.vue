@@ -319,8 +319,8 @@ const isInteractiveEffect = computed(() => {
     action.type === "action" &&
     ((action.provider === "console" && action.function === "run") ||
       (action.provider === "ai-command" &&
-        ["claude_code", "codex"].includes(String(action.function)))) &&
-    input?.interactive === true
+        ["claude_code", "codex", "copilot"].includes(String(action.function)))) &&
+    (input?.interactive === true || input?.harnessed === true)
   );
 });
 const terminalActive = computed(

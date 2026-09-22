@@ -169,7 +169,7 @@ function isHarnessedAiEffect(effect: WorkflowEffect): boolean {
   return (
     request.type === "action" &&
     request.provider === "ai-command" &&
-    ["claude_code", "codex"].includes(String(request.function)) &&
+    ["claude_code", "codex", "copilot"].includes(String(request.function)) &&
     input.harnessed === true
   );
 }

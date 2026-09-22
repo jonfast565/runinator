@@ -343,7 +343,8 @@ pub async fn control_effect_terminal<T: AuthorizationStore + EngineStore + Workf
             input,
             ..
         } if ((provider == "console" && function == "run")
-            || (provider == "ai-command" && function == "claude_code"))
+            || (provider == "ai-command"
+                && matches!(function.as_str(), "claude_code" | "codex" | "copilot")))
             && (input.get("interactive").and_then(Value::as_bool) == Some(true)
                 || (provider == "ai-command"
                     && input.get("harnessed").and_then(Value::as_bool) == Some(true)))
