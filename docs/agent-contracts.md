@@ -3,6 +3,48 @@
 Read the sections relevant to the subsystem before changing it. These are the detailed contracts
 referenced by the repository-wide `AGENTS.md`.
 
+## Cross-Cutting Boundaries
+
+- `runinator-models` contains shared domain and wire structs, not services, database details,
+  transports, or runtime configuration.
+- `runinator-comm` owns broker/discovery contracts. Payloads crossing worker, waker, agent, engine,
+  or web-service boundaries must use these shared types end to end; do not create local duplicates.
+- `runinator-store` owns persistence traits and plain exchange types. `runinator-database` owns SQL,
+  row mapping, migrations, and concrete SQLite/Postgres/MariaDB implementations.
+- `runinator-api` owns web-service URL discovery behind locator types. Do not spread raw endpoint
+  construction through workers or CLI commands.
+- `runinator-runtime` owns graph interpretation through a durable host boundary. It must not gain
+  HTTP, concrete broker transports, service hosting, or SQLx.
+- `runinator-engine` owns durable orchestration, background loops, and repository application
+  behavior. The web service may host it but must not duplicate it.
+- `runinator-ws` and its sibling handler crates own HTTP/WebSocket transport, authentication,
+  authorization, validation, and response mapping; handlers delegate orchestrated work to the
+  engine.
+- `runinator-worker` resolves and executes providers. Workers and providers do not schedule work or
+  write directly to the database.
+- `runinator-waker` is a stateless timer relay. It does not execute providers, decide settlements,
+  call the web service, or write to the database.
+- `runinator-command-center` is a Tauri/Vue control client. It never hosts a worker or executes
+  provider actions; local execution belongs to `runinator-desktop-agent`.
+- Inbound adapter polling/webhooks belong to `runinator-adapter-*`; outbound actions belong to
+  `runinator-provider-*`. Do not combine the two directions.
+- `runinator-platform` owns application paths/process lifecycle and reusable environment/time
+  helpers and may depend on `runinator-observability`; observability must not depend back on
+  platform, application paths, or secrets. `runinator-hash` owns plain SHA-256 generation,
+  validation, and digest parsing; `runinator-provider-support` owns provider-neutral helpers.
+  Keep crypto/plaintext persistence auditable inside `runinator-secrets`.
+- `runinator-github` and `runinator-jira` own typed third-party API calls, endpoint construction,
+  response decoding, and client errors. Providers map those results into actions; adapters map them
+  into inbound events. Do not construct GitHub or Jira requests in provider or adapter crates.
+- When adding a new external service, first create a purpose-named internal client crate that owns
+  its typed operations, authentication, endpoint construction, transport, response decoding, and
+  error dictionary. Expose blocking and async clients over the same operation contract, then use
+  that crate from every provider, adapter, and other consumer. Implement pagination or polling with
+  the generic `runinator-provider-support::polling` helpers over a supplied fetch function; do not
+  duplicate service-specific calling or polling loops in consumers.
+- Prefer one purpose-named context or request object when an operation needs several related inputs.
+  Do not retain a long positional parameter list merely to avoid introducing a small domain type.
+
 ## Runtime and Transport Contract
 
 - The engine drives durable continuations in `runinator-runtime`, drains durable effect dispatches,
@@ -94,3 +136,36 @@ Authorization is deny-by-default and hierarchical; `docs/permissions.md` is the 
 - Keep blocking provider/plugin work behind `spawn_blocking` or equivalent isolation, preserve
   graceful shutdown, and never hold a lock across `.await`.
 
+## Coding and Change Hygiene
+
+- Build UI workflows with purpose-built, rich editors for their domain inputs. Do not make a raw JSON
+  form the primary experience; reserve JSON for clearly labeled advanced or escape-hatch inputs.
+- Before adding a function, type, or other item, look for an existing implementation and depend on
+  or re-export its owning library rather than duplicating it. Create a new implementation only when
+  the existing one cannot meet the required contract, and put it in the crate that owns that behavior.
+- Keep each Rust source file to one file-scope `struct`, `trait`, or `enum`. Keep that type's inherent and
+  trait implementations with its definition; supporting enums, aliases, constants, functions, and
+  nested modules may remain alongside it when they are genuinely shared. Name the file after the
+  primary type in snake case. Run `scripts/check-rust-type-layout.py` when adding or moving Rust
+  types; CI enforces the same check.
+- Require guard clauses for preconditions, missing/invalid values, and inapplicable work: use early
+  `return`, `continue`, or Rust `let ... else` to keep the main path flat. Do not nest the main path
+  inside success-only `if`/`else` branches when a guard preserves behavior. Extract a focused helper
+  when guards would otherwise skip required cleanup or later work. Retain branching when it
+  produces a value or when flattening would change evaluation order, resource lifetimes, or behavior.
+- Prefer traits for behavior with multiple implementations.
+- Keep comments lower case, single-line, and punctuated where practical. Keep public RustDoc short,
+  dense, and dispassionate.
+- Split libraries into focused modules. Prefer one primary struct, trait, or enum per file; treat
+  500 lines as a review threshold, not a mechanical limit.
+- Keep unit tests out of production files. Pair `module.rs` with `module_tests.rs`, or use a focused
+  `<subject>_tests/` directory whose child modules start with `use super::*;` and a `//!` subject
+  description. Do not add generic unit-test `tests.rs` files/directories; Cargo integration tests
+  remain in top-level `tests/`.
+- Keep changes scoped to the crate that owns the behavior. Avoid broad refactors and new workspace
+  dependencies for small conveniences; do not move shared structs between crates casually.
+- Update documentation and configuration examples in the same change as behavior.
+
+Before adding code, confirm that the owning crate is correct, dependency direction still points
+toward shared contracts, serializers/mappers/clients/config are updated, and the local supervisor
+stack can still run.

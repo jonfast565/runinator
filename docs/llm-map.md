@@ -35,6 +35,7 @@ does not load it automatically. This file is a routing index, not a second rule 
 - Change desktop-agent lifecycle, tray UI, sandbox, or desktop routing: `runinator-desktop-agent/src/`; keep reusable worker-loop behavior in `runinator-worker` and never add it to the command center.
 - Add a provider: create a new `runinator-provider-<name>` crate and expose metadata through `Provider::metadata()`.
 - Change command-line import or pack behavior: `runinator-ctl/src/` and `runinator-pack/AGENTS.md`, plus REXRAP and docs if syntax changes.
+- Change terminal console, output capture, or supervisor dashboard behavior: `runinator-tui/AGENTS.md` and its relevant leaf guide.
 - Change desktop UI workflow editing: `runinator-command-center/src/core/services/workflows/`, `runinator-command-center/src/core/workflow/`, `runinator-command-center/src/ui/adapters/pinia/workflows/`, and `runinator-command-center/src/ui/components/workflow/`.
 - Change local composition behavior: `runinator-standalone/src/`, `runinator-supervisor/src/`,
   `runinator-supervisor.json`, `scripts/run-local.sh`, and README examples.
@@ -63,7 +64,7 @@ When adding or renaming shared fields, inspect:
 
 ## Loading Hints
 
-- Start with the root `AGENTS.md`, then read the scoped or family guide named by its routing table
+- Start with the root `AGENTS.md`, then read the scoped or family guide named by its routing list
   before opening implementation files.
 - A crate without a local file may be covered by a sibling family guide; for example,
   `runinator-ws/AGENTS.md`, `runinator-rexrap/AGENTS.md`, and `runinator-broker/AGENTS.md` explicitly
