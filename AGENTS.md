@@ -20,8 +20,8 @@ rule plus a source-of-truth path over implementation history.
 
 ### Deployment
 
-Cluster deployment is never implicit. Build and deploy only when an operator explicitly requests
-it; otherwise, finish with local verification and report that no deployment was performed.
+Cluster deployment is optional and is not required to complete a task. Build and deploy only when
+an operator explicitly requests it; otherwise, finish with local verification.
 
 ### Pack-only changes
 
