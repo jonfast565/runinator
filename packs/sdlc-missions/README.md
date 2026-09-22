@@ -6,6 +6,10 @@ selection, Slack context, planning,
 implementation, review, verification, pull-request publication, feedback repair, exact-revision
 merge, deployment-impact analysis, named deployment, and Jira closure jobs.
 
+Planning and repair each read at most ten recent Slack matches. Keep the configured Slack query
+specific to the repository or ticket so those matches provide useful context without sending a
+large search response to Claude.
+
 ## Adapter setup
 
 Create a Jira polling adapter in **review** mode first. Use a 60-second cadence, set

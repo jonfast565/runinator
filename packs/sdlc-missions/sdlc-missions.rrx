@@ -52,7 +52,7 @@ workflow "Read Slack Context" v1 {
         let context = slack.search_messages(
             token: slack_settings.secret.token,
             query: string(params.profile.slack.search_query),
-            count: 50,
+            count: 10,
             sort: "timestamp",
             sort_dir: "desc"
         )
@@ -345,7 +345,7 @@ workflow "Repair Pull Request Feedback" v1 {
         let context = slack.search_messages(
             token: slack_settings.secret.token,
             query: string(params.profile.slack.search_query),
-            count: 50,
+            count: 10,
             sort: "timestamp",
             sort_dir: "desc"
         )

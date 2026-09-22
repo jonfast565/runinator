@@ -76,7 +76,6 @@ workflow "Review Codex Coding Mission" v1 {
             prompt: "Review the current diff for ${params.request.goal}. Do not edit files. Reply with only JSON: {\"next_member\":\"runinator.missions.codex.coding_implement\"|\"runinator.missions.codex.coding_summary\",\"summary\":\"...\",\"findings\":[\"...\"]}. Route to implement only for a concrete repair.",
             harnessed: true,
             role: "reviewer",
-            session_slot: "reviewer",
             mission_mcp: true,
             mission_id: params.orchestration.binding_id,
             sandbox: "read_only"
@@ -187,7 +186,6 @@ workflow "Critique Codex Research Mission" v1 {
             prompt: "Critique the evidence for ${params.request.goal}. Do not edit files. Reply with only JSON: {\"next_member\":\"runinator.missions.codex.research_investigate\"|\"runinator.missions.codex.research_report\",\"summary\":\"...\",\"gaps\":[\"...\"]}. Route back only for a material evidence gap.",
             harnessed: true,
             role: "critic",
-            session_slot: "critic",
             mission_mcp: true,
             mission_id: params.orchestration.binding_id,
             sandbox: "read_only"
