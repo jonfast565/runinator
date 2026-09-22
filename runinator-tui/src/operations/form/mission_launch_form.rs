@@ -3,12 +3,12 @@ use runinator_models::{pipelines::Pipeline, value::Value};
 use serde_json::{Map, json};
 use uuid::Uuid;
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct MissionLaunchForm {
     pipeline_id: Uuid,
-    pipeline_name: String,
+    pub(super) pipeline_name: String,
     scope: String,
-    fields: Vec<serde_json::Value>,
+    pub(super) fields: Vec<serde_json::Value>,
     values: serde_json::Value,
     correlation_key: Option<String>,
     pub index: usize,
@@ -46,34 +46,6 @@ impl MissionLaunchForm {
             index: 0,
             buffer: String::new(),
         })
-    }
-
-    pub fn prompt(&self) -> String {
-        if self.index == 0 {
-            return format!(
-                "{} · mission name (required): {}_",
-                self.pipeline_name, self.buffer
-            );
-        }
-        let field = &self.fields[self.index - 1];
-        let label = field
-            .get("label")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or("input");
-        let kind = field
-            .get("kind")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or("any");
-        let required = field
-            .get("required")
-            .and_then(serde_json::Value::as_bool)
-            .unwrap_or(false);
-        format!(
-            "{} · {label} ({kind}, {}): {}_",
-            self.pipeline_name,
-            if required { "required" } else { "optional" },
-            self.buffer
-        )
     }
 
     pub fn advance(&mut self) -> Result<bool, String> {

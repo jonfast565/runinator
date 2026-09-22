@@ -3,7 +3,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend};
 
 fn state() -> State {
-    let server = "http://127.0.0.1:8080".to_string();
+    let server = "http://127.0.0.1:0".to_string();
     let client = Client::with_credentials(StaticLocator::new(server.clone()), None)
         .expect("test API client");
     State::new(client, server, None, None)
@@ -58,11 +58,76 @@ async fn command_palette_and_view_selection_survive_navigation() {
 }
 
 #[tokio::test]
+async fn text_prompt_keeps_input_after_confirmation_dispatch() {
+    let mut state = state();
+    state.input = Some(InputMode::Command(String::new()));
+    state
+        .handle_input(KeyEvent::new(KeyCode::Char('W'), KeyModifiers::NONE))
+        .await
+        .unwrap();
+    assert!(matches!(state.input, Some(InputMode::Command(ref value)) if value == "W"));
+}
+
+#[tokio::test]
 async fn invalid_run_filter_keeps_prompt_open() {
     let mut state = state();
     state.apply_run_filter(false, "status=not-a-status").await;
     assert!(matches!(state.input, Some(InputMode::RunFilter { .. })));
     assert!(state.status.contains("unknown run status"));
+}
+
+#[tokio::test]
+async fn schedule_form_accepts_spaces_and_keeps_invalid_submission_open() {
+    let mut state = state();
+    state.tab = Tab::Schedules;
+    state
+        .handle_input(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE))
+        .await
+        .unwrap();
+    assert!(matches!(state.input, Some(InputMode::Form(_))));
+    state
+        .handle_input(KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL))
+        .await
+        .unwrap();
+    assert!(state.status.contains("choose a workflow"));
+    assert!(matches!(state.input, Some(InputMode::Form(_))));
+    for character in "sample".chars() {
+        state
+            .handle_input(KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE))
+            .await
+            .unwrap();
+    }
+    state
+        .handle_input(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE))
+        .await
+        .unwrap();
+    for character in "0 * * * *".chars() {
+        state
+            .handle_input(KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE))
+            .await
+            .unwrap();
+    }
+    let Some(InputMode::Form(mut editor)) = state.input.take() else {
+        panic!("schedule form expected")
+    };
+    let FormSubmission::Schedule {
+        owner,
+        expression,
+        timezone,
+        ..
+    } = editor.submit().unwrap()
+    else {
+        panic!("schedule expected")
+    };
+    assert_eq!(owner.as_deref(), Some("sample"));
+    assert_eq!(expression, "0 * * * *");
+    assert_eq!(timezone, "UTC");
+    state.input = Some(InputMode::Form(editor));
+    state
+        .handle_input(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
+        .await
+        .unwrap();
+    assert!(state.input.is_none());
 }
 
 #[tokio::test]
@@ -185,10 +250,7 @@ async fn pipeline_launch_and_disable_keys_use_guided_and_confirmed_paths() {
         .handle_input(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE))
         .await
         .expect("guided launch");
-    assert!(matches!(
-        state.input,
-        Some(InputMode::PipelineLaunchForm(_))
-    ));
+    assert!(matches!(state.input, Some(InputMode::Form(_))));
     state.input = None;
     state
         .handle_input(KeyEvent::new(KeyCode::Char('e'), KeyModifiers::NONE))
@@ -204,7 +266,7 @@ async fn pipeline_launch_and_disable_keys_use_guided_and_confirmed_paths() {
         .handle_input(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE))
         .await
         .expect("mission ingress");
-    assert!(matches!(state.input, Some(InputMode::MissionLaunchForm(_))));
+    assert!(matches!(state.input, Some(InputMode::Form(_))));
 }
 
 #[test]

@@ -10,10 +10,10 @@ fn guided_form_seeds_defaults_and_accepts_typed_overrides() {
         }))
         .expect("pipeline fixture");
     let mut form = PipelineLaunchForm::new(&pipeline).expect("guided form");
-    assert!(form.prompt().contains("count"));
+    assert_eq!(form.fields[0].0, "count");
     form.buffer = "3".into();
     assert!(!form.advance().expect("first field"));
-    assert!(form.prompt().contains("region"));
+    assert_eq!(form.fields[1].0, "region");
     assert!(form.advance().expect("use default"));
     let (_, value) = form.finish();
     let value: serde_json::Value = value.into();

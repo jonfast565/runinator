@@ -1,5 +1,6 @@
 use super::*;
 
+#[derive(Clone)]
 pub(crate) struct PipelineLaunchForm {
     pub(crate) pipeline_id: Uuid,
     pub(crate) name: String,
@@ -34,16 +35,6 @@ impl PipelineLaunchForm {
             index: 0,
             buffer: String::new(),
         })
-    }
-
-    pub(crate) fn prompt(&self) -> String {
-        let Some((key, default)) = self.fields.get(self.index) else {
-            return format!("{} · press Enter to launch with defaults", self.name);
-        };
-        format!(
-            "{} · {} [default {}]: {}_",
-            self.name, key, default, self.buffer
-        )
     }
 
     pub(crate) fn advance(&mut self) -> Result<bool, String> {

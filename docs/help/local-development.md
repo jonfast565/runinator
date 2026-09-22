@@ -421,8 +421,12 @@ and each view retains its selection when switching tabs. The
 definition views support Enter for readable details (F2 there opens full JSON), `n` for guided
 launch, and `e` to enable or confirm disabling. Ordinary pipelines use their default parameters as a guided
 starting point; mission recipes open the mission ingress form. Advanced JSON launch is available
-for ordinary workflows and pipelines. The run views show non-terminal runs by default, including
-paused and waiting work; `h` toggles server-paginated history independently in each view. In history,
+for ordinary workflows and pipelines. Launch and mission inputs open a full-screen field form:
+Tab or Down moves forward, Shift-Tab or Up moves back, Enter advances to the submit row,
+Ctrl-S submits from any field, Space toggles a boolean, and Esc cancels. Empty fields use their
+displayed defaults; validation returns focus to the invalid field. The run views show non-terminal
+runs by default, including paused and waiting work; `h` toggles server-paginated history
+independently in each view. In history,
 `f` filters by `status=failed`, `from=YYYY-MM-DD`, `to=YYYY-MM-DD`, and `order=asc|desc`;
 `n` and `b` move between pages. Enter opens a
 live progress graph, `t` switches to a proportional Gantt chart, `g` returns to the graph, `s`
@@ -442,7 +446,8 @@ runs and mission-managed pipeline epochs remain inspectable but are controlled t
 parent Pipeline Run or Missions view; terminal runs have no direct pause/resume/cancel controls.
 Workflow replay remains available for standalone workflow runs. Schedules shows cron triggers,
 next execution, and durable recent decisions including skipped ranges. `n` creates a cron trigger,
-`e` edits its expression, Space enables or confirms disabling, and Enter opens firing history;
+`e` opens a form for its expression and timezone, Space enables or confirms disabling, and Enter
+opens firing history;
 `n` loads older firing decisions and `o` opens the linked run for the selected decision.
 Workflow and pipeline definition details include
 manual and chained triggers. Ingress shows adapter health, poll attempts, deliveries, and held

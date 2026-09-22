@@ -435,7 +435,10 @@ impl State {
             }
             return Ok(false);
         }
-        if let Some(InputMode::Confirm(confirm)) = self.input.take() {
+        if matches!(self.input, Some(InputMode::Confirm(_))) {
+            let Some(InputMode::Confirm(confirm)) = self.input.take() else {
+                unreachable!("confirmation checked above")
+            };
             match key.code {
                 KeyCode::Char('y') | KeyCode::Char('Y') => self.confirm(confirm).await,
                 KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('N') => {
@@ -445,22 +448,66 @@ impl State {
             }
             return Ok(false);
         }
+        if matches!(self.input, Some(InputMode::Form(_))) {
+            let Some(InputMode::Form(mut form)) = self.input.take() else {
+                unreachable!("form checked above")
+            };
+            let submit = match key.code {
+                KeyCode::Esc => return Ok(false),
+                KeyCode::Tab | KeyCode::Down => {
+                    form.move_next();
+                    false
+                }
+                KeyCode::BackTab | KeyCode::Up => {
+                    form.move_previous();
+                    false
+                }
+                KeyCode::Enter if form.at_submit() => true,
+                KeyCode::Enter => {
+                    form.move_next();
+                    false
+                }
+                KeyCode::Char('s') if key.modifiers.contains(KeyModifiers::CONTROL) => true,
+                KeyCode::Backspace => {
+                    form.backspace();
+                    false
+                }
+                KeyCode::Char(' ') => {
+                    if !form.toggle_boolean() {
+                        form.insert(' ');
+                    }
+                    false
+                }
+                KeyCode::Char(character) if !key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    form.insert(character);
+                    false
+                }
+                _ => false,
+            };
+            if submit {
+                match form.submit() {
+                    Ok(submission) => self.submit_form(submission, form).await,
+                    Err(error) => {
+                        self.status = error;
+                        self.input = Some(InputMode::Form(form));
+                    }
+                }
+            } else {
+                self.input = Some(InputMode::Form(form));
+            }
+            return Ok(false);
+        }
         if let Some(mut input) = self.input.take() {
             let buffer = match &mut input {
                 InputMode::Search(buffer)
                 | InputMode::Command(buffer)
-                | InputMode::ScheduleTarget(buffer)
                 | InputMode::LaunchJson(buffer)
                 | InputMode::PipelineLaunchJson(buffer)
                 | InputMode::MissionRecipe(buffer) => buffer,
-                InputMode::LaunchForm(form) => &mut form.buffer,
-                InputMode::PipelineLaunchForm(form) => &mut form.buffer,
-                InputMode::MissionLaunchForm(form) => &mut form.buffer,
                 InputMode::ReplayStep { buffer, .. } => buffer,
                 InputMode::MissionSteer { buffer, .. } => buffer,
-                InputMode::ScheduleCron { buffer, .. } => buffer,
                 InputMode::RunFilter { buffer, .. } => buffer,
-                InputMode::Confirm(_) => unreachable!("confirmations are handled above"),
+                InputMode::Confirm(_) | InputMode::Form(_) => unreachable!("handled above"),
             };
             match key.code {
                 KeyCode::Esc => return Ok(false),
@@ -475,16 +522,6 @@ impl State {
                             self.selected = 0;
                         }
                         InputMode::Command(value) => self.run_palette_command(&value).await,
-                        InputMode::ScheduleTarget(value) => self.choose_schedule_target(&value),
-                        InputMode::ScheduleCron {
-                            pipeline,
-                            owner_id,
-                            original,
-                            buffer,
-                        } => {
-                            self.save_schedule(pipeline, owner_id, original, &buffer)
-                                .await;
-                        }
                         InputMode::RunFilter { pipeline, buffer } => {
                             self.apply_run_filter(pipeline, &buffer).await
                         }
@@ -492,31 +529,7 @@ impl State {
                         InputMode::PipelineLaunchJson(value) => {
                             self.launch_pipeline_json(&value).await
                         }
-                        InputMode::LaunchForm(mut form) => match form.advance() {
-                            Ok(true) => self.launch_form(form).await,
-                            Ok(false) => self.input = Some(InputMode::LaunchForm(form)),
-                            Err(error) => {
-                                self.status = error;
-                                self.input = Some(InputMode::LaunchForm(form));
-                            }
-                        },
-                        InputMode::PipelineLaunchForm(mut form) => match form.advance() {
-                            Ok(true) => self.launch_pipeline_form(form).await,
-                            Ok(false) => self.input = Some(InputMode::PipelineLaunchForm(form)),
-                            Err(error) => {
-                                self.status = error;
-                                self.input = Some(InputMode::PipelineLaunchForm(form));
-                            }
-                        },
                         InputMode::MissionRecipe(value) => self.select_mission_recipe(&value),
-                        InputMode::MissionLaunchForm(mut form) => match form.advance() {
-                            Ok(true) => self.launch_mission(form).await,
-                            Ok(false) => self.input = Some(InputMode::MissionLaunchForm(form)),
-                            Err(error) => {
-                                self.status = error;
-                                self.input = Some(InputMode::MissionLaunchForm(form));
-                            }
-                        },
                         InputMode::ReplayStep { run_id, buffer } => {
                             let step = buffer.trim();
                             if step.is_empty() {
@@ -537,7 +550,7 @@ impl State {
                                     };
                             }
                         }
-                        InputMode::Confirm(_) => unreachable!("confirmations are handled above"),
+                        InputMode::Confirm(_) | InputMode::Form(_) => unreachable!("handled above"),
                     }
                     return Ok(false);
                 }
@@ -626,7 +639,7 @@ impl State {
                     return Ok(false);
                 };
                 match LaunchForm::new(workflow) {
-                    Ok(form) => self.input = Some(InputMode::LaunchForm(form)),
+                    Ok(form) => self.input = Some(InputMode::Form(FormEditor::workflow(form))),
                     Err(error) => self.status = error,
                 }
             }
@@ -635,9 +648,13 @@ impl State {
                     return Ok(false);
                 };
                 let input = if Self::is_mission_recipe(pipeline) {
-                    MissionLaunchForm::new(pipeline).map(InputMode::MissionLaunchForm)
+                    MissionLaunchForm::new(pipeline)
+                        .map(FormEditor::mission)
+                        .map(InputMode::Form)
                 } else {
-                    PipelineLaunchForm::new(pipeline).map(InputMode::PipelineLaunchForm)
+                    PipelineLaunchForm::new(pipeline)
+                        .map(FormEditor::pipeline)
+                        .map(InputMode::Form)
                 };
                 match input {
                     Ok(input) => self.input = Some(input),
@@ -761,31 +778,11 @@ impl State {
             KeyCode::Enter if self.tab == Tab::Attention => self.inspect_approval(),
             KeyCode::Enter if self.tab == Tab::Schedules => self.inspect_schedule().await,
             KeyCode::Char('n') if self.tab == Tab::Schedules => {
-                self.input = Some(InputMode::ScheduleTarget(String::new()));
+                self.input = Some(InputMode::Form(FormEditor::schedule(None)));
             }
             KeyCode::Char('e') if self.tab == Tab::Schedules => {
                 if let Some(entry) = self.schedule_entries().get(self.selected).cloned() {
-                    let (pipeline, configuration) = match &entry {
-                        ScheduleEntry::Workflow(trigger) => (false, &trigger.configuration),
-                        ScheduleEntry::Pipeline(trigger) => (true, &trigger.configuration),
-                    };
-                    let cron = configuration
-                        .get("cron")
-                        .and_then(Value::as_str)
-                        .or_else(|| {
-                            configuration
-                                .get("schedule")
-                                .and_then(|schedule| schedule.get("recurrence"))
-                                .and_then(|recurrence| recurrence.get("expression"))
-                                .and_then(Value::as_str)
-                        })
-                        .unwrap_or("");
-                    self.input = Some(InputMode::ScheduleCron {
-                        pipeline,
-                        owner_id: entry.owner_id(),
-                        original: Some(entry.clone()),
-                        buffer: cron.into(),
-                    });
+                    self.input = Some(InputMode::Form(FormEditor::schedule(Some(entry))));
                 }
             }
             KeyCode::Char(' ') if self.tab == Tab::Schedules => {
@@ -1106,7 +1103,39 @@ impl State {
         }
     }
 
-    fn choose_schedule_target(&mut self, query: &str) {
+    async fn submit_form(&mut self, submission: FormSubmission, editor: FormEditor) {
+        match submission {
+            FormSubmission::Workflow(form) => self.launch_form(form).await,
+            FormSubmission::Pipeline(form) => self.launch_pipeline_form(form).await,
+            FormSubmission::Mission(form) => self.launch_mission(form).await,
+            FormSubmission::Schedule {
+                owner,
+                pipeline,
+                owner_id,
+                original,
+                expression,
+                timezone,
+            } => {
+                let target = match (owner, owner_id) {
+                    (Some(owner), _) => self.resolve_schedule_target(&owner),
+                    (None, Some(owner_id)) => Ok((pipeline, owner_id)),
+                    _ => Err("schedule owner is required".into()),
+                };
+                match target {
+                    Ok((pipeline, owner_id)) => {
+                        self.save_schedule(pipeline, owner_id, original, &expression, &timezone)
+                            .await
+                    }
+                    Err(error) => {
+                        self.status = error;
+                        self.input = Some(InputMode::Form(editor));
+                    }
+                }
+            }
+        }
+    }
+
+    fn resolve_schedule_target(&self, query: &str) -> Result<(bool, uuid::Uuid), String> {
         let query = query.trim();
         let workflows = self
             .workflows
@@ -1127,21 +1156,10 @@ impl State {
             })
             .filter_map(|pipeline| pipeline.id.map(|id| (true, id)));
         let matches = workflows.chain(pipelines).collect::<Vec<_>>();
-        if matches.len() == 1 {
-            let (pipeline, owner_id) = matches[0];
-            self.input = Some(InputMode::ScheduleCron {
-                pipeline,
-                owner_id,
-                original: None,
-                buffer: String::new(),
-            });
-        } else {
-            self.status = if matches.is_empty() {
-                "no matching workflow or pipeline".into()
-            } else {
-                "ambiguous owner; enter its UUID".into()
-            };
-            self.input = Some(InputMode::ScheduleTarget(query.into()));
+        match matches.as_slice() {
+            [match_] => Ok(*match_),
+            [] => Err("no matching workflow or pipeline".into()),
+            _ => Err("ambiguous owner; enter its UUID".into()),
         }
     }
 
@@ -1151,23 +1169,18 @@ impl State {
         owner_id: uuid::Uuid,
         original: Option<ScheduleEntry>,
         expression: &str,
+        timezone: &str,
     ) {
         let expression = expression.trim();
         let schedule = runinator_models::schedules::ScheduleSpec {
             recurrence: runinator_models::schedules::ScheduleRecurrence::Cron {
                 expression: expression.into(),
             },
-            timezone: "UTC".into(),
+            timezone: timezone.into(),
             duration_seconds: 0,
         };
         if let Err(error) = runinator_scheduling::validate(&schedule) {
             self.status = format!("invalid cron expression: {error}");
-            self.input = Some(InputMode::ScheduleCron {
-                pipeline,
-                owner_id,
-                original,
-                buffer: expression.into(),
-            });
             return;
         }
         let mut config = original
@@ -1181,10 +1194,12 @@ impl State {
                 }
             })
             .unwrap_or_else(|| serde_json::json!({}));
-        if config.get("schedule").is_some() {
-            config["schedule"]["recurrence"]["expression"] = serde_json::json!(expression);
-        } else {
-            config["cron"] = serde_json::json!(expression);
+        if let Some(object) = config.as_object_mut() {
+            object.remove("cron");
+            object.insert(
+                "schedule".into(),
+                serde_json::to_value(schedule).unwrap_or_default(),
+            );
         }
         let configuration: Value = match serde_json::from_value(config) {
             Ok(value) => value,
@@ -1881,7 +1896,7 @@ impl State {
             return;
         }
         match MissionLaunchForm::new(pipeline) {
-            Ok(form) => self.input = Some(InputMode::MissionLaunchForm(form)),
+            Ok(form) => self.input = Some(InputMode::Form(FormEditor::mission(form))),
             Err(error) => self.status = error,
         }
     }
@@ -2240,6 +2255,7 @@ impl State {
                 "/: search; r: refresh; q / Esc: close".into(),
                 "Workflows: n guided launch, F2 advanced JSON launch, e enable/disable".into(),
                 "Pipelines: n guided launch (mission recipes use ingress), F2 advanced JSON, e enable/disable".into(),
+                "Forms: Tab/Shift-Tab or arrows select fields; Enter advances; Ctrl-S submits; Space toggles booleans".into(),
                 "Components: + / - scale a manageable group".into(),
                 "Workflow/Pipeline Runs: h paginated history; f status/date/sort filter; n/b pages; Enter progress".into(),
                 "Workflow/Pipeline Runs: p pause, u resume, x cancel".into(),
@@ -2786,15 +2802,11 @@ impl State {
         let prompt = match &self.input {
             Some(InputMode::Search(value)) => format!("search: {value}_  · Enter apply · Esc cancel"),
             Some(InputMode::Command(value)) => format!("command: {value}_ · Enter select · Esc cancel"),
-            Some(InputMode::ScheduleTarget(value)) => format!("schedule owner (workflow or pipeline name/ID): {value}_ · Enter next"),
-            Some(InputMode::ScheduleCron { buffer, .. }) => format!("cron expression: {buffer}_ · Enter save · Esc cancel"),
+            Some(InputMode::Form(_)) => "↑/↓ or Tab/Shift-Tab fields · Enter next/submit · Ctrl-S submit · Space toggle boolean · Esc cancel".into(),
             Some(InputMode::RunFilter { buffer, .. }) => format!("filter (status=failed from=YYYY-MM-DD to=YYYY-MM-DD): {buffer}_"),
             Some(InputMode::LaunchJson(value)) => format!("advanced workflow input JSON: {value}_  · Enter launch · Esc cancel"),
             Some(InputMode::PipelineLaunchJson(value)) => format!("advanced pipeline input JSON: {value}_  · Enter launch · Esc cancel"),
-            Some(InputMode::LaunchForm(form)) => format!("{}  · Enter next · Esc cancel", form.prompt()),
-            Some(InputMode::PipelineLaunchForm(form)) => format!("{}  · Enter next · Esc cancel", form.prompt()),
             Some(InputMode::MissionRecipe(value)) => format!("mission recipe name or key: {value}_ · Enter select · Esc cancel"),
-            Some(InputMode::MissionLaunchForm(form)) => format!("{} · Enter next · Esc cancel", form.prompt()),
             Some(InputMode::ReplayStep { buffer, .. }) => format!("replay from step id: {buffer}_ · Enter review · Esc cancel"),
             Some(InputMode::MissionSteer { buffer, .. }) => format!("steer mission: {buffer}_ · Enter send · Esc cancel"),
             Some(InputMode::Confirm(confirm)) => confirm.prompt(),
@@ -2823,6 +2835,10 @@ impl State {
     }
 
     pub(super) fn draw_body(&self, frame: &mut ratatui::Frame, area: ratatui::layout::Rect) {
+        if let Some(InputMode::Form(form)) = &self.input {
+            form.draw(frame, area);
+            return;
+        }
         if let Some(InputMode::Command(query)) = &self.input {
             let mut choices = Tab::ALL
                 .iter()

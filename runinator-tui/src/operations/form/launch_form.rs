@@ -1,7 +1,7 @@
 #[allow(unused_imports)]
 use super::*;
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct LaunchForm {
     pub workflow_id: Uuid,
     pub workflow_name: String,
@@ -19,7 +19,9 @@ impl LaunchForm {
             .id
             .ok_or_else(|| "selected workflow has no id".to_string())?;
         let mut fields = Vec::new();
-        collect_fields(&workflow.input_type, Vec::new(), true, None, &mut fields);
+        let default = matches!(workflow.input_type, RuninatorType::Any)
+            .then(|| Value::from(serde_json::json!({})));
+        collect_fields(&workflow.input_type, Vec::new(), true, default, &mut fields);
         let values = if matches!(workflow.input_type, RuninatorType::Struct { .. }) {
             serde_json::Value::Object(Default::default())
         } else {
@@ -37,37 +39,6 @@ impl LaunchForm {
         })
     }
 
-    pub fn prompt(&self) -> String {
-        if self.index == 0 {
-            return format!(
-                "{} · run name (optional): {}_",
-                self.workflow_name, self.buffer
-            );
-        }
-        let field = &self.fields[self.index - 1];
-        let path = if field.path.is_empty() {
-            "input".to_string()
-        } else {
-            field.path.join(".")
-        };
-        let requirement = if field.required {
-            "required"
-        } else {
-            "optional"
-        };
-        let default = field
-            .default
-            .as_ref()
-            .map(|value| format!(" · default {value}"))
-            .unwrap_or_default();
-        format!(
-            "{} · {path} ({}, {requirement}{default}): {}_",
-            self.workflow_name,
-            field.ty.describe(),
-            self.buffer
-        )
-    }
-
     /// Accept the current entry. Returns true when the form is complete.
     pub fn advance(&mut self) -> Result<bool, String> {
         if self.index == 0 {
@@ -82,6 +53,9 @@ impl LaunchForm {
         if text.is_empty() {
             if field.required && field.default.is_none() {
                 return Err(format!("{} is required", field.path.join(".")));
+            }
+            if let Some(default) = &field.default {
+                insert_path(&mut self.values, &field.path, default.clone().into())?;
             }
         } else {
             let value = parse_value(text, &field.ty)?;

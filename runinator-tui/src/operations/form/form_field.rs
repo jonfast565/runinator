@@ -1,7 +1,7 @@
 #[allow(unused_imports)]
 use super::*;
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct FormField {
     pub(super) path: Vec<String>,
     pub(super) ty: RuninatorType,

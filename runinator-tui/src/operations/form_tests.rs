@@ -40,3 +40,26 @@ fn nested_fields_are_collected_and_validated() {
     let (_, value, _) = form.finish().unwrap();
     assert_eq!(value["config"]["enabled"], Value::Bool(true));
 }
+
+#[test]
+fn unconstrained_workflow_can_launch_with_empty_form_defaults() {
+    let workflow = WorkflowDefinition {
+        id: Some(Uuid::now_v7()),
+        name: "open input".into(),
+        key: None,
+        namespace: None,
+        org_id: None,
+        version: Default::default(),
+        enabled: true,
+        input_type: RuninatorType::Any,
+        output_type: RuninatorType::Any,
+        definition: WorkflowGraph::default(),
+        created_at: None,
+        updated_at: None,
+    };
+    let mut form = LaunchForm::new(&workflow).unwrap();
+    assert!(!form.advance().unwrap());
+    assert!(form.advance().unwrap());
+    let (_, value, _) = form.finish().unwrap();
+    assert_eq!(value, Value::from(serde_json::json!({})));
+}
