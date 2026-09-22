@@ -23,7 +23,7 @@ use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
-    widgets::{Block, Borders, Cell, Paragraph, Row, Sparkline, Table, TableState, Wrap},
+    widgets::{Block, Borders, Cell, Paragraph, Row, Sparkline, Table, TableState},
 };
 
 use runinator_platform::time::format_uptime;
@@ -38,7 +38,7 @@ fn read_snapshot(path: &Path) -> Result<StateSnapshot, DynError> {
 /// State is sampled twice per second, so 120 samples makes the graph a one-minute window.
 const HISTORY_CAPACITY: usize = 120;
 const REFRESH_INTERVAL: Duration = Duration::from_millis(500);
-const FIXED_DASHBOARD_ROWS: u16 = 3 + 5 + 5 + 1;
+const FIXED_DASHBOARD_ROWS: u16 = 3 + 8 + 8 + 1;
 const PROCESS_TABLE_CHROME_ROWS: u16 = 4;
 
 mod dashboard_mode;
@@ -93,9 +93,9 @@ fn render(
 ) {
     let [header, metrics, processes, detail, footer] = Layout::vertical([
         Constraint::Length(3),
-        Constraint::Length(5),
+        Constraint::Length(8),
         Constraint::Min(8),
-        Constraint::Length(5),
+        Constraint::Length(8),
         Constraint::Length(1),
     ])
     .areas(frame.area());
@@ -174,7 +174,7 @@ fn render_header(
     }
     frame.render_widget(
         Paragraph::new(lines).block(Block::new().borders(Borders::ALL).title(Span::styled(
-            " Runinator Supervisor ",
+            format!(" {} ", crate::identity::title(None, "Supervisor")),
             Style::new().fg(Color::Cyan).bold(),
         ))),
         area,
@@ -331,44 +331,42 @@ fn render_detail(
 ) {
     let process = snapshot.and_then(|state| state.processes.get(selected));
     let (title, lines) = match process {
-        Some(process) => {
-            let error = process
-                .last_error
-                .as_deref()
-                .map(|message| {
-                    Line::from(vec![
-                        Span::styled("Error: ", Style::new().fg(Color::Red).bold()),
-                        Span::styled(message, Style::new().fg(Color::Red)),
-                    ])
-                })
-                .unwrap_or_else(|| {
-                    Line::styled(
-                        format!(
-                            "Log: {}{}",
-                            process.log_file,
-                            process
-                                .last_exit_code
-                                .map(|code| format!(" · last exit {code}"))
-                                .unwrap_or_default()
-                        ),
-                        Style::new().fg(Color::DarkGray),
-                    )
-                });
-            (
-                format!(" {} ", process.name),
-                vec![
-                    Line::from(vec![
-                        Span::styled("Command: ", Style::new().fg(Color::Cyan)),
-                        Span::raw(&process.command),
-                    ]),
-                    Line::from(vec![
-                        Span::styled("Working directory: ", Style::new().fg(Color::Cyan)),
-                        Span::raw(&process.cwd),
-                    ]),
-                    error,
-                ],
-            )
-        }
+        Some(process) => (
+            format!(" {} ", process.name),
+            vec![
+                Line::from(vec![
+                    Span::styled("Command: ", Style::new().fg(Color::Cyan)),
+                    Span::raw(&process.command),
+                ]),
+                Line::from(vec![
+                    Span::styled("Working directory: ", Style::new().fg(Color::Cyan)),
+                    Span::raw(&process.cwd),
+                ]),
+                Line::from(format!(
+                    "Started: {}",
+                    process.started_at.as_deref().unwrap_or("unknown")
+                )),
+                Line::from(format!(
+                    "Restarts: {} · last exit: {}",
+                    process.restarts,
+                    process
+                        .last_exit_code
+                        .map_or_else(|| "-".into(), |code| code.to_string())
+                )),
+                Line::from(format!("Log: {}", process.log_file)),
+                Line::styled(
+                    format!(
+                        "Last error: {}",
+                        process.last_error.as_deref().unwrap_or("none")
+                    ),
+                    Style::new().fg(if process.last_error.is_some() {
+                        Color::Red
+                    } else {
+                        Color::DarkGray
+                    }),
+                ),
+            ],
+        ),
         None => (
             " Process details ".to_string(),
             vec![Line::styled(
@@ -378,9 +376,7 @@ fn render_detail(
         ),
     };
     frame.render_widget(
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: true })
-            .block(Block::new().borders(Borders::ALL).title(title)),
+        Paragraph::new(lines).block(Block::new().borders(Borders::ALL).title(title)),
         area,
     );
 }
@@ -556,6 +552,11 @@ mod tests {
         assert!(lines.iter().any(|line| line.contains("Restart events")));
         assert!(lines.iter().any(|line| line.contains("RUNNING")));
         assert!(lines.iter().any(|line| line.contains("FAILED")));
+        assert!(lines.iter().any(|line| line.contains("Runinator (Unknown) - Supervisor")));
+        assert!(lines.iter().any(|line| line.contains("Started: unknown")));
+        assert!(lines.iter().any(|line| line.contains("Restarts: 0")));
+        assert!(lines.iter().any(|line| line.contains("Log: /tmp/worker.log")));
+        assert!(lines.iter().any(|line| line.contains("Last error: none")));
     }
 }
 

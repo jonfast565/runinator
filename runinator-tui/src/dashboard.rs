@@ -3,6 +3,7 @@ use super::*;
 
 pub struct Dashboard {
     pub(super) started: Instant,
+    pub(super) title: RwLock<String>,
     pub(super) components: RwLock<BTreeMap<&'static str, Component>>,
     pub(super) logs: RwLock<VecDeque<StyledLine>>,
     pub(super) ansi: Mutex<AnsiParser>,
@@ -12,14 +13,24 @@ impl Default for Dashboard {
     fn default() -> Self {
         Self {
             started: Instant::now(),
+            title: RwLock::new(crate::identity::title(None, "Runtime")),
             components: RwLock::new(BTreeMap::new()),
-            logs: RwLock::new(VecDeque::with_capacity(MAX_LOG_LINES)),
+            logs: RwLock::new(VecDeque::with_capacity(LOG_HISTORY_CAPACITY)),
             ansi: Mutex::new(AnsiParser::default()),
         }
     }
 }
 
 impl Dashboard {
+    pub(super) fn identify(
+        &self,
+        profile: Option<runinator_models::operating_profile::OperatingProfile>,
+        product: &str,
+    ) {
+        *self.title.write().unwrap_or_else(|err| err.into_inner()) =
+            crate::identity::title(profile, product);
+    }
+
     pub(super) fn register(&self, name: &'static str, details: impl IntoIterator<Item = String>) {
         let mut components = self
             .components
@@ -77,7 +88,7 @@ impl Dashboard {
             return;
         }
         let mut logs = self.logs.write().unwrap_or_else(|err| err.into_inner());
-        if logs.len() == MAX_LOG_LINES {
+        if logs.len() == LOG_HISTORY_CAPACITY {
             logs.pop_front();
         }
         logs.push_back(line);
@@ -96,6 +107,11 @@ impl Dashboard {
             .cloned()
             .collect();
         DashboardSnapshot {
+            title: self
+                .title
+                .read()
+                .unwrap_or_else(|err| err.into_inner())
+                .clone(),
             uptime: self.started.elapsed(),
             components: components
                 .iter()
@@ -115,3 +131,7 @@ impl Dashboard {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "dashboard_tests.rs"]
+mod tests;

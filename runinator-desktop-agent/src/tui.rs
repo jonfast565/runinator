@@ -50,6 +50,7 @@ async fn serve(config: AgentConfig) -> Result<(), SendableError> {
     let broker_description = runtime_config.broker_description.clone();
 
     let dashboard = tui::install();
+    tui::identify(None, "Desktop Agent");
     tui::register(
         "desktop agent",
         [
@@ -127,6 +128,19 @@ async fn serve(config: AgentConfig) -> Result<(), SendableError> {
             None
         }
     };
+    if let Some(client) = profile_client.clone() {
+        tokio::spawn(async move {
+            loop {
+                let profile = client
+                    .fetch_system_profile()
+                    .await
+                    .ok()
+                    .map(|value| value.profile);
+                tui::identify(profile, "Desktop Agent");
+                tokio::time::sleep(Duration::from_secs(30)).await;
+            }
+        });
+    }
     let mut agent = match AgentRuntime::start(runtime_config, Arc::new(DashboardObserver)) {
         Ok(agent) => agent,
         Err(err) => {

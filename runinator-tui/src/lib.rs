@@ -37,8 +37,13 @@ use runinator_platform::time::format_duration;
 mod ansi;
 mod capture;
 pub mod console;
+pub mod identity;
 pub mod operations;
+mod runtime_page;
+mod runtime_view;
 pub mod supervisor;
+use runtime_page::RuntimePage;
+use runtime_view::RuntimeView;
 
 use ansi::{AnsiParser, StyledLine};
 
@@ -52,10 +57,10 @@ fn claim_terminal() -> io::Result<TerminalClaim> {
         .map_err(|_| io::Error::other("a Runinator full-screen terminal is already active"))
 }
 
-/// The compact dashboard reserves exactly three rows for recent events. Retaining the same number
-/// avoids a growing in-memory log and guarantees that the bottom panel never crowds out runtime
-/// status on a normal terminal.
-const MAX_LOG_LINES: usize = 3;
+/// The compact overview reserves exactly three rows for recent events; the Logs page retains the
+/// bounded history without crowding runtime status on a normal terminal.
+const OVERVIEW_LOG_LINES: usize = 3;
+const LOG_HISTORY_CAPACITY: usize = 200;
 /// Keep enough points for one minute of once-per-second resource samples. This is intentionally
 /// local to the dashboard: durable, cross-replica history remains the job of heartbeats and OTEL.
 const RESOURCE_HISTORY_CAPACITY: usize = 60;
@@ -64,7 +69,7 @@ const RESOURCE_SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
 /// than this fit in the available space are shown on adjacent pages instead of being squeezed down
 /// to zero-height rectangles by the layout engine.
 const COMPONENT_MIN_HEIGHT: u16 = 6;
-const DASHBOARD_FIXED_HEIGHT: u16 = 3 + 4 + 4 + (MAX_LOG_LINES as u16 + 2) + 1;
+const DASHBOARD_FIXED_HEIGHT: u16 = 3 + 4 + 4 + (OVERVIEW_LOG_LINES as u16 + 2) + 1;
 
 /// Configure terminal-safe logging and return whether the interactive dashboard can be started.
 /// A `--tui` invocation in a pipe or supervisor daemon deliberately falls back to ordinary logs.
@@ -119,6 +124,16 @@ pub fn register(component: &'static str, details: impl IntoIterator<Item = Strin
         return;
     };
     dashboard.register(component, details);
+}
+
+/// Set the active operating profile and the product hosted by this terminal.
+pub fn identify(
+    profile: Option<runinator_models::operating_profile::OperatingProfile>,
+    product: &str,
+) {
+    if let Some(dashboard) = current() {
+        dashboard.identify(profile, product);
+    }
 }
 
 /// Set the most recent unit of work. `expected` is a deadline/ETA, not a promise of completion.
@@ -177,9 +192,6 @@ pub fn spawn_with_key_handler(
     })
 }
 
-/// Shared mutable dashboard state. This only takes locks while the optional TUI is active; normal
-/// production telemetry continues through the binaries' existing OTEL/Prometheus instrumentation.
-
 fn push_history(history: &mut Vec<u64>, value: u64) {
     if history.len() == RESOURCE_HISTORY_CAPACITY {
         history.remove(0);
@@ -218,6 +230,10 @@ fn run(
     let mut resource_history = ResourceHistory::default();
     resource_history.push(&resources);
     let mut component_page = 0;
+    let mut page = RuntimePage::Overview;
+    let mut selected_component = 0;
+    let mut log_scroll = 0;
+    let mut detail_scroll = 0;
     let mut next_resource_sample = Instant::now() + RESOURCE_SAMPLE_INTERVAL;
     let mut raw = false;
     let mut alternate_screen = false;
@@ -235,12 +251,35 @@ fn run(
                 next_resource_sample = Instant::now() + RESOURCE_SAMPLE_INTERVAL;
             }
             let snapshot = dashboard.snapshot();
+            let has_profiles = snapshot
+                .components
+                .iter()
+                .any(|component| component.name == "execution profiles");
+            if !has_profiles && page == RuntimePage::Profiles {
+                page = RuntimePage::Overview;
+            }
             let page_count = component_page_count(
                 snapshot.components.len(),
                 dashboard_component_page_capacity(terminal.size()?.height),
             );
             component_page = component_page.min(page_count.saturating_sub(1));
-            terminal.draw(|frame| render(frame, &snapshot, &resource_history, component_page))?;
+            selected_component =
+                selected_component.min(snapshot.components.len().saturating_sub(1));
+            log_scroll = log_scroll.min(snapshot.logs.len().saturating_sub(1));
+            terminal.draw(|frame| {
+                render(
+                    frame,
+                    &snapshot,
+                    &resource_history,
+                    RuntimeView {
+                        page,
+                        component_page,
+                        selected_component,
+                        log_scroll,
+                        detail_scroll,
+                    },
+                )
+            })?;
             if !event::poll(Duration::from_millis(250))? {
                 continue;
             }
@@ -250,21 +289,7 @@ fn run(
             if key.kind != KeyEventKind::Press {
                 continue;
             }
-            if let KeyCode::Char(character) = key.code
-                && !key.modifiers.contains(event::KeyModifiers::CONTROL)
-                && handle_key(character)
-            {
-                continue;
-            }
             match key.code {
-                // Keep page navigation on unmodified arrows: this dashboard has no text
-                // editor or row selection competing for those keys.
-                KeyCode::Left | KeyCode::Up | KeyCode::Char('h') | KeyCode::Char('k') => {
-                    component_page = component_page.saturating_sub(1);
-                }
-                KeyCode::Right | KeyCode::Down | KeyCode::Char('l') | KeyCode::Char('j') => {
-                    component_page = (component_page + 1).min(page_count.saturating_sub(1));
-                }
                 KeyCode::Char('q') | KeyCode::Esc => {
                     (request_shutdown)();
                     break;
@@ -272,6 +297,57 @@ fn run(
                 KeyCode::Char('c') if key.modifiers.contains(event::KeyModifiers::CONTROL) => {
                     (request_shutdown)();
                     break;
+                }
+                KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
+                    page = page.next(has_profiles);
+                    detail_scroll = 0;
+                }
+                KeyCode::BackTab | KeyCode::Left | KeyCode::Char('h') => {
+                    page = page.previous(has_profiles);
+                    detail_scroll = 0;
+                }
+                KeyCode::Up | KeyCode::Char('k') => match page {
+                    RuntimePage::Overview => component_page = component_page.saturating_sub(1),
+                    RuntimePage::Components => {
+                        selected_component = selected_component.saturating_sub(1);
+                        detail_scroll = 0;
+                    }
+                    RuntimePage::Logs => {
+                        log_scroll = log_scroll
+                            .saturating_add(1)
+                            .min(snapshot.logs.len().saturating_sub(1))
+                    }
+                    RuntimePage::Profiles => detail_scroll = detail_scroll.saturating_sub(1),
+                    _ => {}
+                },
+                KeyCode::Down | KeyCode::Char('j') => match page {
+                    RuntimePage::Overview => {
+                        component_page = (component_page + 1).min(page_count.saturating_sub(1))
+                    }
+                    RuntimePage::Components => {
+                        selected_component = (selected_component + 1)
+                            .min(snapshot.components.len().saturating_sub(1));
+                        detail_scroll = 0;
+                    }
+                    RuntimePage::Logs => log_scroll = log_scroll.saturating_sub(1),
+                    RuntimePage::Profiles => detail_scroll = detail_scroll.saturating_add(1),
+                    _ => {}
+                },
+                KeyCode::Char('f') if page == RuntimePage::Logs => log_scroll = 0,
+                KeyCode::PageUp
+                    if matches!(page, RuntimePage::Components | RuntimePage::Profiles) =>
+                {
+                    detail_scroll = detail_scroll.saturating_sub(5)
+                }
+                KeyCode::PageDown
+                    if matches!(page, RuntimePage::Components | RuntimePage::Profiles) =>
+                {
+                    detail_scroll = detail_scroll.saturating_add(5)
+                }
+                KeyCode::Char(character)
+                    if !key.modifiers.contains(event::KeyModifiers::CONTROL) =>
+                {
+                    let _ = handle_key(character);
                 }
                 _ => {}
             }
@@ -315,8 +391,27 @@ fn render(
     frame: &mut ratatui::Frame,
     snapshot: &DashboardSnapshot,
     resource_history: &ResourceHistory,
-    component_page: usize,
+    view: RuntimeView,
 ) {
+    let RuntimeView {
+        page,
+        component_page,
+        selected_component,
+        log_scroll,
+        detail_scroll,
+    } = view;
+    if page != RuntimePage::Overview {
+        render_detail_page(
+            frame,
+            snapshot,
+            resource_history,
+            page,
+            selected_component,
+            log_scroll,
+            detail_scroll,
+        );
+        return;
+    }
     let layout = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -327,24 +422,12 @@ fn render(
             // bottom even on a short terminal, which is more useful during a failure than unused
             // whitespace or a truncated footer.
             Constraint::Min(0),
-            Constraint::Length(MAX_LOG_LINES as u16 + 2),
+            Constraint::Length(OVERVIEW_LOG_LINES as u16 + 2),
             Constraint::Length(1),
         ])
         .split(frame.area());
 
-    let title = Line::from(vec![
-        Span::styled(
-            " Runinator runtime dashboard ",
-            Style::default()
-                .fg(Color::Cyan)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::raw(format!("uptime {}", format_duration(snapshot.uptime))),
-    ]);
-    frame.render_widget(
-        Paragraph::new(title).block(Block::default().borders(Borders::ALL)),
-        layout[0],
-    );
+    render_header(frame, layout[0], snapshot, page);
 
     let top_resource_graphs = Layout::default()
         .direction(Direction::Horizontal)
@@ -471,6 +554,11 @@ fn render(
     let log_lines = snapshot
         .logs
         .iter()
+        .rev()
+        .take(OVERVIEW_LOG_LINES)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
         .map(StyledLine::to_ratatui_line)
         .collect::<Vec<_>>();
     frame.render_widget(
@@ -481,12 +569,350 @@ fn render(
 
     frame.render_widget(
         Paragraph::new(format!(
-            "←/↑ previous page · →/↓ next page · {}/{} · q / Esc / Ctrl-C: gracefully stop this runtime",
+            "Tab/←/→ views · ↑/↓ cards {}/{} · q / Esc / Ctrl-C stop",
             component_page + 1,
             page_count,
         ))
-            .style(Style::default().fg(Color::DarkGray)),
+        .style(Style::default().fg(Color::DarkGray)),
         layout[5],
+    );
+}
+
+fn render_header(
+    frame: &mut ratatui::Frame,
+    area: ratatui::layout::Rect,
+    snapshot: &DashboardSnapshot,
+    page: RuntimePage,
+) {
+    let has_profiles = snapshot
+        .components
+        .iter()
+        .any(|component| component.name == "execution profiles");
+    let mut pages = RuntimePage::COMMON.to_vec();
+    if has_profiles {
+        pages.push(RuntimePage::Profiles);
+    }
+    let start = if area.width < 85 {
+        (page as usize)
+            .saturating_sub(1)
+            .min(pages.len().saturating_sub(3))
+    } else {
+        0
+    };
+    let shown = if area.width < 85 { 3 } else { pages.len() };
+    let mut tabs = Vec::new();
+    for current in pages.into_iter().skip(start).take(shown) {
+        let style = if current == page {
+            Style::default()
+                .fg(Color::Cyan)
+                .add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().fg(Color::DarkGray)
+        };
+        tabs.push(Span::styled(format!(" {} ", current.name()), style));
+    }
+    tabs.push(Span::raw(format!(
+        "  up {}",
+        format_duration(snapshot.uptime)
+    )));
+    let attention = snapshot.components.iter().any(|component| {
+        component
+            .gauges
+            .get("degraded")
+            .is_some_and(|value| *value > 0)
+            || ["failed", "error", "backoff"]
+                .iter()
+                .any(|word| component.activity.to_ascii_lowercase().contains(word))
+    });
+    tabs.push(Span::styled(
+        if attention { "  ATTENTION" } else { "  OK" },
+        Style::default().fg(if attention {
+            Color::Yellow
+        } else {
+            Color::Green
+        }),
+    ));
+    frame.render_widget(
+        Paragraph::new(Line::from(tabs)).block(
+            Block::default().borders(Borders::ALL).title(Span::styled(
+                format!(" {} ", snapshot.title),
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(Modifier::BOLD),
+            )),
+        ),
+        area,
+    );
+}
+
+fn render_detail_page(
+    frame: &mut ratatui::Frame,
+    snapshot: &DashboardSnapshot,
+    resources: &ResourceHistory,
+    page: RuntimePage,
+    selected_component: usize,
+    log_scroll: usize,
+    detail_scroll: u16,
+) {
+    let [header, body, footer] = Layout::vertical([
+        Constraint::Length(3),
+        Constraint::Min(1),
+        Constraint::Length(1),
+    ])
+    .areas(frame.area());
+    render_header(frame, header, snapshot, page);
+    let help = match page {
+        RuntimePage::Components => {
+            render_component_detail(frame, body, snapshot, selected_component, detail_scroll);
+            "Tab/←/→ views · ↑/↓ select · PgUp/PgDn detail · q / Esc stop"
+        }
+        RuntimePage::Resources => {
+            render_resource_detail(frame, body, resources);
+            "Tab/←/→ views · resource samples every second · q / Esc stop"
+        }
+        RuntimePage::Logs => {
+            render_log_detail(frame, body, snapshot, log_scroll);
+            "Tab/←/→ views · ↑/↓ or j/k scroll · f follow · q / Esc stop"
+        }
+        RuntimePage::Profiles => {
+            render_profile_detail(frame, body, snapshot, detail_scroll);
+            "[/] or 1-9 select · a approve · A all · r revoke · ↑/↓ scroll · q stop"
+        }
+        RuntimePage::Overview => unreachable!(),
+    };
+    frame.render_widget(
+        Paragraph::new(help).style(Style::default().fg(Color::DarkGray)),
+        footer,
+    );
+}
+
+fn render_component_detail(
+    frame: &mut ratatui::Frame,
+    area: ratatui::layout::Rect,
+    snapshot: &DashboardSnapshot,
+    selected: usize,
+    detail_scroll: u16,
+) {
+    let [list_area, detail_area] =
+        Layout::horizontal([Constraint::Percentage(30), Constraint::Percentage(70)]).areas(area);
+    let visible = usize::from(list_area.height.saturating_sub(2)).max(1);
+    let start = selected.saturating_sub(visible.saturating_sub(1));
+    let names = snapshot
+        .components
+        .iter()
+        .enumerate()
+        .skip(start)
+        .take(visible)
+        .map(|(index, component)| {
+            let style = if index == selected {
+                Style::default().bg(Color::DarkGray).fg(Color::Cyan)
+            } else {
+                Style::default()
+            };
+            Line::styled(format!(" {}", component.name), style)
+        })
+        .collect::<Vec<_>>();
+    frame.render_widget(
+        Paragraph::new(names).block(Block::default().borders(Borders::ALL).title(" Components ")),
+        list_area,
+    );
+    let Some(component) = snapshot.components.get(selected) else {
+        frame.render_widget(
+            Paragraph::new("Waiting for components to register.")
+                .block(Block::default().borders(Borders::ALL).title(" Details ")),
+            detail_area,
+        );
+        return;
+    };
+    let mut lines = component
+        .details
+        .iter()
+        .cloned()
+        .map(Line::raw)
+        .collect::<Vec<_>>();
+    lines.push(Line::raw(""));
+    lines.push(Line::styled(
+        format!("Current: {}", component.activity),
+        Style::default().fg(Color::Yellow),
+    ));
+    lines.push(Line::raw(format!(
+        "Activity age: {}",
+        format_duration(component.activity_age)
+    )));
+    if let Some(remaining) = component.expected_remaining {
+        lines.push(Line::raw(format!(
+            "Deadline in: {}",
+            format_duration(remaining)
+        )));
+    }
+    if !component.gauges.is_empty() {
+        lines.push(Line::raw(""));
+        lines.push(Line::styled(
+            "Live metrics",
+            Style::default().fg(Color::Cyan),
+        ));
+        lines.extend(
+            component
+                .gauges
+                .iter()
+                .map(|(name, value)| Line::raw(format!("{name}: {value}"))),
+        );
+    }
+    if !component.counters.is_empty() {
+        lines.push(Line::raw(""));
+        lines.push(Line::styled("Totals", Style::default().fg(Color::Cyan)));
+        lines.extend(
+            component
+                .counters
+                .iter()
+                .map(|(name, value)| Line::raw(format!("{name}: {value}"))),
+        );
+    }
+    frame.render_widget(
+        Paragraph::new(lines)
+            .scroll((detail_scroll, 0))
+            .wrap(Wrap { trim: false })
+            .block(Block::default().borders(Borders::ALL).title(format!(
+                " {} · {} of {} ",
+                component.name,
+                selected + 1,
+                snapshot.components.len()
+            ))),
+        detail_area,
+    );
+}
+
+fn render_resource_detail(
+    frame: &mut ratatui::Frame,
+    area: ratatui::layout::Rect,
+    resources: &ResourceHistory,
+) {
+    let [sample, graphs_area] =
+        Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
+    let age = resources.sampled_at.map_or_else(
+        || "waiting for first sample".to_string(),
+        |at| format!("last sampled {}s ago", at.elapsed().as_secs()),
+    );
+    frame.render_widget(
+        Paragraph::new(format!(" Host and process telemetry · {age}")),
+        sample,
+    );
+    let graphs = Layout::vertical([Constraint::Ratio(1, 3); 3]).split(graphs_area);
+    let top = Layout::horizontal([Constraint::Ratio(1, 2); 2]).split(graphs[0]);
+    let middle = Layout::horizontal([Constraint::Ratio(1, 2); 2]).split(graphs[1]);
+    let bottom = Layout::horizontal([Constraint::Ratio(1, 2); 2]).split(graphs[2]);
+    render_sparkline(
+        frame,
+        top[0],
+        percent_graph_title("Host CPU", &resources.host_cpu),
+        &resources.host_cpu,
+        Some(100),
+        Color::Cyan,
+    );
+    render_sparkline(
+        frame,
+        top[1],
+        memory_graph_title(resources),
+        &resources.host_memory,
+        Some(100),
+        Color::Magenta,
+    );
+    render_sparkline(
+        frame,
+        middle[0],
+        percent_graph_title("Process CPU", &resources.process_cpu),
+        &resources.process_cpu,
+        None,
+        Color::Yellow,
+    );
+    render_sparkline(
+        frame,
+        middle[1],
+        rate_graph_title("Network in", &resources.network_rx),
+        &resources.network_rx,
+        None,
+        Color::Green,
+    );
+    render_sparkline(
+        frame,
+        bottom[0],
+        rate_graph_title("Network out", &resources.network_tx),
+        &resources.network_tx,
+        None,
+        Color::Red,
+    );
+    render_sparkline(
+        frame,
+        bottom[1],
+        rate_graph_title("Disk I/O", &resources.disk_io),
+        &resources.disk_io,
+        None,
+        Color::Blue,
+    );
+}
+
+fn render_log_detail(
+    frame: &mut ratatui::Frame,
+    area: ratatui::layout::Rect,
+    snapshot: &DashboardSnapshot,
+    scroll: usize,
+) {
+    let visible = usize::from(area.height.saturating_sub(2)).max(1);
+    let start = snapshot
+        .logs
+        .len()
+        .saturating_sub(visible.saturating_add(scroll));
+    let lines = snapshot
+        .logs
+        .iter()
+        .skip(start)
+        .take(visible)
+        .map(StyledLine::to_ratatui_line)
+        .collect::<Vec<_>>();
+    let position = if scroll == 0 { "following" } else { "scrolled" };
+    frame.render_widget(
+        Paragraph::new(lines).block(Block::default().borders(Borders::ALL).title(format!(
+            " Logs · {} retained · {position} ",
+            snapshot.logs.len()
+        ))),
+        area,
+    );
+}
+
+fn render_profile_detail(
+    frame: &mut ratatui::Frame,
+    area: ratatui::layout::Rect,
+    snapshot: &DashboardSnapshot,
+    detail_scroll: u16,
+) {
+    let Some(component) = snapshot
+        .components
+        .iter()
+        .find(|component| component.name == "execution profiles")
+    else {
+        return;
+    };
+    let mut lines = component
+        .details
+        .iter()
+        .cloned()
+        .map(Line::raw)
+        .collect::<Vec<_>>();
+    lines.push(Line::raw(""));
+    lines.push(Line::styled(
+        &component.activity,
+        Style::default().fg(Color::Yellow),
+    ));
+    frame.render_widget(
+        Paragraph::new(lines)
+            .scroll((detail_scroll, 0))
+            .wrap(Wrap { trim: false })
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .title(" Execution profiles "),
+            ),
+        area,
     );
 }
 
@@ -576,7 +1002,7 @@ fn format_metrics<T: std::fmt::Display>(
 mod tests {
     use super::{
         ComponentSnapshot, Dashboard, DashboardSnapshot, RESOURCE_HISTORY_CAPACITY,
-        ResourceHistory, component_page_capacity, component_page_count,
+        ResourceHistory, RuntimePage, RuntimeView, component_page_capacity, component_page_count,
         dashboard_component_page_capacity, format_bytes, format_duration, memory_graph_title,
         percent_graph_title, push_history, rate_graph_title, render,
     };
@@ -645,6 +1071,7 @@ mod tests {
             gauges: BTreeMap::new(),
         };
         let snapshot = DashboardSnapshot {
+            title: crate::identity::title(None, "Runtime"),
             uptime: Duration::ZERO,
             components: vec![component("engine"), component("worker")],
             logs: Vec::new(),
@@ -659,7 +1086,20 @@ mod tests {
         };
         let mut terminal = Terminal::new(TestBackend::new(120, 28)).expect("test terminal builds");
         terminal
-            .draw(|frame| render(frame, &snapshot, &history, 1))
+            .draw(|frame| {
+                render(
+                    frame,
+                    &snapshot,
+                    &history,
+                    RuntimeView {
+                        page: RuntimePage::Overview,
+                        component_page: 1,
+                        selected_component: 0,
+                        log_scroll: 0,
+                        detail_scroll: 0,
+                    },
+                )
+            })
             .expect("dashboard renders");
         let buffer = terminal.backend().buffer();
         let lines = (0..buffer.area.height)
@@ -685,6 +1125,65 @@ mod tests {
     }
 
     #[test]
+    fn detail_pages_render_on_a_short_terminal() {
+        let snapshot = DashboardSnapshot {
+            title: crate::identity::title(None, "Desktop Agent"),
+            uptime: Duration::from_secs(10),
+            components: vec![ComponentSnapshot {
+                name: "execution profiles",
+                details: vec![
+                    "Selected 1/1: local credentials".into(),
+                    "a approve · r revoke".into(),
+                ],
+                activity: "approval required".into(),
+                activity_age: Duration::from_secs(2),
+                expected_remaining: None,
+                counters: BTreeMap::new(),
+                gauges: BTreeMap::new(),
+            }],
+            logs: Vec::new(),
+        };
+        let history = ResourceHistory {
+            host_cpu: vec![24],
+            ..ResourceHistory::default()
+        };
+        for page in [
+            RuntimePage::Components,
+            RuntimePage::Resources,
+            RuntimePage::Logs,
+            RuntimePage::Profiles,
+        ] {
+            let mut terminal = Terminal::new(TestBackend::new(50, 14)).unwrap();
+            terminal
+                .draw(|frame| {
+                    render(
+                        frame,
+                        &snapshot,
+                        &history,
+                        RuntimeView {
+                            page,
+                            component_page: 0,
+                            selected_component: 0,
+                            log_scroll: 0,
+                            detail_scroll: 0,
+                        },
+                    )
+                })
+                .unwrap();
+            let buffer = terminal.backend().buffer();
+            let text = (0..buffer.area.height)
+                .map(|row| {
+                    (0..buffer.area.width)
+                        .map(|column| buffer[(column, row)].symbol())
+                        .collect::<String>()
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            assert!(text.contains(page.name()), "{page:?}: {text}");
+        }
+    }
+
+    #[test]
     fn dashboard_retains_current_work_and_metrics() {
         let dashboard = Dashboard::default();
         dashboard.register("worker", ["relay transport".to_string()]);
@@ -706,7 +1205,7 @@ mod tests {
     }
 
     #[test]
-    fn dashboard_retains_only_three_recent_log_lines() {
+    fn dashboard_retains_bounded_log_history() {
         let dashboard = Dashboard::default();
         for line in ["one", "two", "three", "four"] {
             dashboard.log_line(line.to_string());
@@ -719,7 +1218,7 @@ mod tests {
                 .iter()
                 .map(|line| line.plain.as_str())
                 .collect::<Vec<_>>(),
-            ["two", "three", "four"]
+            ["one", "two", "three", "four"]
         );
     }
 

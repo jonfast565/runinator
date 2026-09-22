@@ -39,7 +39,7 @@ use form::{LaunchForm, MissionLaunchForm};
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub type Client = AsyncApiClient<StaticLocator>;
 
-const TABS: [&str; 7] = [
+const TABS: [&str; 8] = [
     "Overview",
     "Components",
     "Workflows",
@@ -47,6 +47,7 @@ const TABS: [&str; 7] = [
     "Missions",
     "Attention",
     "Logs",
+    "System",
 ];
 const REFRESH: Duration = Duration::from_secs(2);
 const LOCAL_REFRESH: Duration = Duration::from_secs(1);

@@ -104,6 +104,9 @@ async fn run_process() -> Result<(), SendableError> {
         );
     }
     let tui = runinator_tui::prepare(tui);
+    if tui {
+        runinator_tui::identify(Some(profile), "Web Service");
+    }
     // A single-backend build compiles the other dispatch arms out. Keep their CLI fields accepted
     // (so the command surface stays stable) without warning when that happens.
     if !matches!(announce_scheme.as_str(), "http" | "https") {

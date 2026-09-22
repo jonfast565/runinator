@@ -44,6 +44,17 @@ fn ordinary_start_remains_daemonized() {
 }
 
 #[test]
+fn status_accepts_json_with_or_without_watch() {
+    for args in [
+        vec!["runinator-standalone", "status", "--json"],
+        vec!["runinator-standalone", "status", "--watch", "--json"],
+    ] {
+        let cli = Cli::try_parse_from(args).unwrap();
+        assert!(matches!(cli.command, Command::Status { json: true, .. }));
+    }
+}
+
+#[test]
 fn personal_is_the_default_auth_free_profile() {
     let cli = Cli::try_parse_from(["runinator-standalone", "--no-default-pack", "serve"]).unwrap();
     let config = cli.resolved_config().unwrap();

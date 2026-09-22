@@ -43,6 +43,8 @@ fn log(lines: &[&str]) -> Transcript {
 
 fn view<'a>(buffer: &'a str, output: &'a Window<'a>, menu: &'a [String]) -> PromptView<'a> {
     PromptView {
+        title: "Runinator (Unknown) - Console",
+        connection_verified: false,
         session: "scratch",
         api_base_url: "http://127.0.0.1:8080/",
         state: "ready",
@@ -61,10 +63,10 @@ fn the_status_line_names_the_session_and_the_service() {
     let empty = Transcript::default();
     let lines = rendered(&view("", &empty.view(4), &[]));
 
-    assert!(lines[0].contains("runinator"));
+    assert!(lines[0].contains("Runinator (Unknown) - Console"));
     assert!(lines[0].contains("scratch"));
     assert!(lines[0].contains("http://127.0.0.1:8080/"));
-    assert!(lines[0].contains("ready"));
+    assert!(lines[0].contains("unverified"));
 }
 
 #[test]

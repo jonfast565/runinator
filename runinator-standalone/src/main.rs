@@ -4,10 +4,11 @@ mod host;
 mod provisioner;
 mod runtime_factory;
 mod state;
+mod status;
 
 use std::{
     fs,
-    io::{self, Write},
+    io::{self},
     path::Path,
     process::{Command as ProcessCommand, Stdio},
     time::{Duration, Instant},
@@ -15,7 +16,6 @@ use std::{
 
 use clap::Parser;
 use config::{Cli, Command, StandaloneConfig};
-use runinator_models::local_runtime::LocalDashboardSnapshot;
 use state::StateTracker;
 
 type DynError = Box<dyn std::error::Error + Send + Sync>;
@@ -60,7 +60,7 @@ fn main() -> Result<(), DynError> {
                 start_daemon(&config)
             }
         }
-        Command::Status { watch } => show_status(&config, watch),
+        Command::Status { watch, json } => status::show(&config, watch, json),
         Command::Logs {
             component,
             lines,
@@ -165,6 +165,20 @@ async fn serve(config: StandaloneConfig, tui: bool) -> Result<(), DynError> {
     fs::write(&pid_path, format!("{}\n", std::process::id()))?;
     remove_if_exists(&config.state_dir.join("stop"))?;
     let process = runinator_platform::startup::ProcessResources::start("Runinator Standalone")?;
+    tracing::info!(
+        requested_profile = %config.profile,
+        database = %config.database,
+        state_dir = %config.state_dir.display(),
+        api_port = config.api_port,
+        broker_port = config.broker_port,
+        blob_port = config.blob_port,
+        adapter_port = config.adapter_port,
+        workers = config.workers,
+        engines = config.engines,
+        wakers = config.wakers,
+        desktop_agent = config.desktop_agent,
+        "standalone startup configuration"
+    );
     let tracker = StateTracker::new();
     let dashboard = tui.then(|| dashboard::start(&config, process.shutdown().clone()));
     let result = host::run(config.clone(), tracker, process.shutdown().clone()).await;
@@ -205,33 +219,6 @@ fn stop(config: &StandaloneConfig) -> Result<(), DynError> {
     Ok(())
 }
 
-fn show_status(config: &StandaloneConfig, watch: bool) -> Result<(), DynError> {
-    loop {
-        let path = config.state_dir.join("dashboard.json");
-        if !path.exists() {
-            println!("No standalone state is available at {}.", path.display());
-        } else {
-            let snapshot: LocalDashboardSnapshot = serde_json::from_slice(&fs::read(path)?)?;
-            println!(
-                "standalone pid={} updated={}",
-                snapshot.pid, snapshot.updated_at
-            );
-            for component in snapshot.components {
-                println!(
-                    "{:<42} {:<14} {:<10} restarts={}",
-                    component.id, component.kind, component.status, component.restarts
-                );
-            }
-        }
-        if !watch {
-            return Ok(());
-        }
-        std::thread::sleep(Duration::from_secs(1));
-        print!("\x1b[2J\x1b[H");
-        io::stdout().flush()?;
-    }
-}
-
 fn show_logs(
     config: &StandaloneConfig,
     component: Option<&str>,
@@ -240,25 +227,44 @@ fn show_logs(
 ) -> Result<(), DynError> {
     let path = config.state_dir.join("standalone.log");
     let mut shown = 0usize;
+    let mut previous_data = String::new();
     loop {
         let data = fs::read_to_string(&path).unwrap_or_default();
         let matching = data
             .lines()
             .filter(|line| component.is_none_or(|value| line.contains(value)))
             .collect::<Vec<_>>();
-        for line in matching
-            .iter()
-            .skip(shown.max(matching.len().saturating_sub(lines)))
-        {
+        let start = log_follow_start(&previous_data, &data, shown, matching.len(), lines);
+        for line in matching.iter().skip(start) {
             println!("{line}");
         }
         shown = matching.len();
+        previous_data = data;
         if !watch {
             return Ok(());
         }
         std::thread::sleep(Duration::from_millis(500));
     }
 }
+
+fn log_follow_start(
+    previous: &str,
+    current: &str,
+    shown: usize,
+    matching: usize,
+    lines: usize,
+) -> usize {
+    let tail = matching.saturating_sub(lines);
+    if current.starts_with(previous) {
+        shown.max(tail)
+    } else {
+        tail
+    }
+}
+
+#[cfg(test)]
+#[path = "log_follow_tests.rs"]
+mod log_follow_tests;
 
 fn read_pid(path: &Path) -> Result<Option<u32>, DynError> {
     if !path.exists() {

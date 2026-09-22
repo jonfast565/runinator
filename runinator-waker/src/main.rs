@@ -64,6 +64,7 @@ async fn run_process() -> Result<(), SendableError> {
     let notify = shutdown.notifier();
     if tui {
         let dashboard = runinator_tui::install();
+        runinator_tui::identify(None, "Waker");
         runinator_tui::register(
             "waker",
             [

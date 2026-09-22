@@ -31,6 +31,7 @@ fn run_process() -> Result<(), SendableError> {
         let process = ProcessResources::start("Runinator Worker")?;
         if tui {
             let dashboard = runinator_tui::install();
+            runinator_tui::identify(None, "Worker");
             runinator_tui::register(
                 "worker",
                 [
@@ -70,6 +71,28 @@ async fn run(config: Config, shutdown: Shutdown) -> Result<(), SendableError> {
     let shutdown_grace = Duration::from_secs(config.shutdown_grace_seconds + 5);
     let mut runtime_config = config.agent_runtime_config()?;
     runinator_worker::prepare_agent_credentials(&mut runtime_config).await?;
+    if runinator_tui::is_active() {
+        let identity_url = config.api_base_url.clone();
+        let identity_key = config.api_key.clone();
+        tokio::spawn(async move {
+            let client = runinator_api::AsyncApiClient::with_credentials(
+                runinator_api::StaticLocator::new(identity_url),
+                identity_key,
+            );
+            loop {
+                let profile = match &client {
+                    Ok(client) => client
+                        .fetch_system_profile()
+                        .await
+                        .ok()
+                        .map(|value| value.profile),
+                    Err(_) => None,
+                };
+                runinator_tui::identify(profile, "Worker");
+                tokio::time::sleep(Duration::from_secs(30)).await;
+            }
+        });
+    }
     let mut agent = AgentRuntime::start(runtime_config, Arc::new(NoopObserver))?;
 
     tokio::select! {

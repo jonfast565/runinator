@@ -26,6 +26,9 @@ pub enum Command {
     Status {
         #[arg(long)]
         watch: bool,
+        /// Emit a machine-readable snapshot; with --watch, emit one JSON object per line.
+        #[arg(long)]
+        json: bool,
     },
     Logs {
         #[arg(long)]

@@ -24,6 +24,8 @@ pub(super) struct State {
     pub(super) local_snapshot: Option<LocalDashboardSnapshot>,
     pub(super) system_profile: Option<SystemProfileResponse>,
     pub(super) detail: Option<(String, Vec<String>)>,
+    pub(super) detail_json: Option<Vec<String>>,
+    pub(super) detail_raw: bool,
     pub(super) detail_scroll: u16,
 }
 
@@ -57,6 +59,8 @@ impl State {
             local_snapshot: None,
             system_profile,
             detail: None,
+            detail_json: None,
+            detail_raw: false,
             detail_scroll: 0,
         }
     }
@@ -96,7 +100,15 @@ impl State {
     pub(super) async fn handle_input(&mut self, key: KeyEvent) -> Result<bool, Error> {
         if self.detail.is_some() {
             match key.code {
-                KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') => self.detail = None,
+                KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') => {
+                    self.detail = None;
+                    self.detail_json = None;
+                    self.detail_raw = false;
+                }
+                KeyCode::F(2) if self.detail_json.is_some() => {
+                    self.detail_raw = !self.detail_raw;
+                    self.detail_scroll = 0;
+                }
                 KeyCode::Down | KeyCode::Char('j') => {
                     self.detail_scroll = self.detail_scroll.saturating_add(1)
                 }
@@ -203,6 +215,7 @@ impl State {
             KeyCode::Down | KeyCode::Char('j') => self.selected = self.selected.saturating_add(1),
             KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
             KeyCode::Char('/') => self.input = Some(InputMode::Search(self.query.clone())),
+            KeyCode::Char('?') => self.show_help(),
             KeyCode::Char(choice @ ('a' | 'r')) if self.tab == 5 => {
                 self.resolve_approval(choice == 'a').await;
             }
@@ -237,6 +250,9 @@ impl State {
             }
             KeyCode::Enter if self.tab == 3 => self.inspect_run().await,
             KeyCode::Enter if self.tab == 4 => self.inspect_mission().await,
+            KeyCode::Enter if self.tab == 1 => self.inspect_component(),
+            KeyCode::Enter if self.tab == 2 => self.inspect_workflow().await,
+            KeyCode::Enter if self.tab == 5 => self.inspect_approval(),
             KeyCode::Char('n') if self.tab == 4 => {
                 self.input = Some(InputMode::MissionRecipe(String::new()));
             }
@@ -427,7 +443,7 @@ impl State {
     fn supports(&self, capability: RuntimeCapability) -> bool {
         self.system_profile
             .as_ref()
-            .map_or(true, |profile| profile.capabilities.contains(&capability))
+            .is_none_or(|profile| profile.capabilities.contains(&capability))
     }
 
     pub(super) async fn launch_json(&mut self, source: &str) {
@@ -715,12 +731,33 @@ impl State {
             self.client.fetch_orchestration_evidence(mission_id),
             self.client.fetch_orchestration_operations(mission_id),
         );
+        let epoch_count = epochs.as_ref().map_or(0, Vec::len);
+        let evidence_count = evidence.as_ref().map_or(0, Vec::len);
         let mut lines = Vec::new();
         append_json(&mut lines, "mission", mission);
         append_json(&mut lines, "epochs", epochs);
         append_json(&mut lines, "evidence", evidence);
         append_json(&mut lines, "operations", operations);
-        self.detail = Some((format!(" Mission {mission_id} · Esc closes "), lines));
+        self.detail = Some((
+            format!(" Mission {mission_id} · F2 JSON · Esc closes "),
+            vec![
+                format!("Mission: {mission_id}"),
+                format!(
+                    "Status: {}",
+                    self.filtered_missions()
+                        .iter()
+                        .find(|item| item.id == mission_id)
+                        .map(|item| item.status.as_str())
+                        .unwrap_or("unknown")
+                ),
+                format!("Epochs: {epoch_count}"),
+                format!("Evidence entries: {evidence_count}"),
+                String::new(),
+                "Use F2 for complete mission, epoch, evidence, and operations data.".into(),
+            ],
+        ));
+        self.detail_json = Some(lines);
+        self.detail_raw = false;
         self.detail_scroll = 0;
         self.status = "mission detail loaded".into();
     }
@@ -782,6 +819,9 @@ impl State {
             self.client.fetch_workflow_run_transitions(run_id),
             self.client.fetch_runtime_logs(&log_query),
         );
+        let continuation_count = continuations.as_ref().map_or(0, Vec::len);
+        let effect_count = effects.as_ref().map_or(0, Vec::len);
+        let log_count = logs.as_ref().map_or(0, |page| page.records.len());
         let mut lines = Vec::new();
         append_json(&mut lines, "run", run);
         append_json(&mut lines, "continuations", continuations);
@@ -789,9 +829,243 @@ impl State {
         append_json(&mut lines, "journal", journal);
         append_json(&mut lines, "transitions", transitions);
         append_json(&mut lines, "correlated logs", logs.map(|page| page.records));
-        self.detail = Some((format!(" Run {run_id} · Esc closes "), lines));
+        self.detail = Some((
+            format!(" Run {run_id} · F2 JSON · Esc closes "),
+            vec![
+                format!("Run: {run_id}"),
+                format!(
+                    "Status: {}",
+                    self.filtered_runs()
+                        .iter()
+                        .find(|item| item.id == run_id)
+                        .map(|item| item.status.as_str())
+                        .unwrap_or("unknown")
+                ),
+                format!("Continuations: {continuation_count}"),
+                format!("Effects: {effect_count}"),
+                format!("Correlated logs: {log_count}"),
+                String::new(),
+                "Use F2 for complete run, journal, transition, and log data.".into(),
+            ],
+        ));
+        self.detail_json = Some(lines);
+        self.detail_raw = false;
         self.detail_scroll = 0;
         self.status = "run detail loaded".into();
+    }
+
+    fn show_help(&mut self) {
+        self.detail = Some((
+            " Keyboard help ".into(),
+            vec![
+                "Tab / Shift-Tab or ← / →: switch views".into(),
+                "j / k or ↑ / ↓: select an item".into(),
+                "Enter: inspect the selected item; F2: toggle complete JSON when available".into(),
+                "/: search; r: refresh; q / Esc: close".into(),
+                "Workflows: n guided launch, F2 advanced JSON launch".into(),
+                "Components: + / - scale a manageable group".into(),
+                "Runs: p pause, u resume, x cancel, y replay, e replay from step".into(),
+                "Missions: n launch, s steer, x cancel".into(),
+                "Attention: a approve, r reject".into(),
+                "Logs: 1-5 level, Space pause, f follow".into(),
+            ],
+        ));
+        self.detail_json = None;
+        self.detail_raw = false;
+        self.detail_scroll = 0;
+    }
+
+    fn set_inspection<T: serde::Serialize>(
+        &mut self,
+        title: String,
+        lines: Vec<String>,
+        value: &T,
+    ) {
+        self.detail = Some((format!(" {title} · F2 JSON · Esc closes "), lines));
+        self.detail_json = Some(
+            serde_json::to_string_pretty(value)
+                .unwrap_or_else(|error| format!("Unable to format detail: {error}"))
+                .lines()
+                .map(str::to_string)
+                .collect(),
+        );
+        self.detail_raw = false;
+        self.detail_scroll = 0;
+    }
+
+    fn inspect_component(&mut self) {
+        let local = self
+            .local_snapshot
+            .as_ref()
+            .map_or(&[][..], |snapshot| snapshot.components.as_slice());
+        if let Some(component) = local.get(self.selected).cloned() {
+            let lines = vec![
+                format!("Name: {}", component.id),
+                format!("Kind: {}", component.kind),
+                format!("State: {}", component.status),
+                format!(
+                    "Uptime: {} seconds",
+                    component.uptime_seconds.unwrap_or_default()
+                ),
+                format!("Restarts: {}", component.restarts),
+                format!(
+                    "Last error: {}",
+                    component.last_error.as_deref().unwrap_or("none")
+                ),
+            ];
+            self.set_inspection(
+                format!("Local component {}", component.id),
+                lines,
+                &component,
+            );
+            return;
+        }
+        let group_index = self.selected.saturating_sub(local.len());
+        let groups = self.filtered_groups();
+        if let Some(group) = groups.get(group_index).copied().cloned() {
+            let lines = vec![
+                format!("Group: {}", group.name),
+                format!("Kind: {}", group.kind.as_str()),
+                format!("Backend: {}", group.backend.as_str()),
+                format!(
+                    "Available / desired: {} / {}",
+                    group.available, group.desired
+                ),
+                format!("Minimum desired: {}", group.min_desired),
+                format!(
+                    "Scaling: {}",
+                    if group.manageable {
+                        "available"
+                    } else {
+                        "read-only"
+                    }
+                ),
+            ];
+            self.set_inspection(format!("Group {}", group.name), lines, &group);
+            return;
+        }
+        let replica_index = group_index.saturating_sub(groups.len());
+        let Some(replica) = self
+            .replicas
+            .as_ref()
+            .and_then(|replicas| replicas.replicas.get(replica_index))
+            .cloned()
+        else {
+            return;
+        };
+        let running = self
+            .replicas
+            .as_ref()
+            .and_then(|replicas| replicas.running_tasks.get(&replica.replica_id))
+            .copied()
+            .unwrap_or_default();
+        let lines = vec![
+            format!(
+                "Replica: {}",
+                replica
+                    .display_name
+                    .as_deref()
+                    .unwrap_or(&replica.instance_id)
+            ),
+            format!("ID: {}", replica.replica_id),
+            format!(
+                "Kind: {} · status: {:?}",
+                replica.replica_type.as_str(),
+                replica.status
+            ),
+            format!("Host: {}", replica.host.as_deref().unwrap_or("unknown")),
+            format!(
+                "Version: {}",
+                replica.version.as_deref().unwrap_or("unknown")
+            ),
+            format!("Running tasks: {running}"),
+            format!("Last heartbeat: {}", replica.last_heartbeat_at),
+            format!("Last seen: {}", replica.last_seen_at),
+        ];
+        self.set_inspection(format!("Replica {}", replica.instance_id), lines, &replica);
+    }
+
+    async fn inspect_workflow(&mut self) {
+        let Some(workflow) = self
+            .filtered_workflows()
+            .get(self.selected)
+            .copied()
+            .cloned()
+        else {
+            return;
+        };
+        let workflow = if let Some(id) = workflow.id {
+            self.client.fetch_workflow(id).await.unwrap_or(workflow)
+        } else {
+            workflow
+        };
+        let lines = vec![
+            format!("Workflow: {}", workflow.name),
+            format!(
+                "ID: {}",
+                workflow
+                    .id
+                    .map_or_else(|| "not persisted".into(), |id| id.to_string())
+            ),
+            format!("Key: {}", workflow.key.as_deref().unwrap_or("unknown")),
+            format!(
+                "Namespace: {}",
+                workflow.namespace.as_deref().unwrap_or("none")
+            ),
+            format!(
+                "Version: {} · {}",
+                workflow.version,
+                if workflow.enabled {
+                    "enabled"
+                } else {
+                    "disabled"
+                }
+            ),
+            format!(
+                "Created: {}",
+                workflow
+                    .created_at
+                    .map_or_else(|| "unknown".into(), |time| time.to_string())
+            ),
+            format!(
+                "Updated: {}",
+                workflow
+                    .updated_at
+                    .map_or_else(|| "unknown".into(), |time| time.to_string())
+            ),
+            "Use F2 for the full graph and input/output contract.".into(),
+        ];
+        self.set_inspection(format!("Workflow {}", workflow.name), lines, &workflow);
+    }
+
+    fn inspect_approval(&mut self) {
+        let Some(approval) = self
+            .filtered_approvals()
+            .get(self.selected)
+            .copied()
+            .cloned()
+        else {
+            return;
+        };
+        let lines = vec![
+            format!(
+                "Effect: {}",
+                approval
+                    .get("effect_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("unknown")
+            ),
+            format!(
+                "Request: {}",
+                approval
+                    .get("prompt")
+                    .or_else(|| approval.get("message"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("approval requested")
+            ),
+            "Use a to approve or r to reject after closing this view.".into(),
+        ];
+        self.set_inspection("Approval".into(), lines, &approval);
     }
 
     pub(super) fn filtered_workflows(&self) -> Vec<&WorkflowDefinition> {
@@ -872,6 +1146,7 @@ impl State {
             4 => self.filtered_missions().len(),
             5 => self.filtered_approvals().len(),
             6 => self.logs.len().max(1),
+            7 => self.system_lines().len(),
             _ => 1,
         }
     }
@@ -882,15 +1157,18 @@ impl State {
 
     pub(super) fn draw(&self, frame: &mut ratatui::Frame) {
         let [header, body, status, footer] = Layout::vertical([
-            Constraint::Length(3),
+            Constraint::Length(4),
             Constraint::Min(4),
             Constraint::Length(3),
             Constraint::Length(1),
         ])
         .areas(frame.area());
+        let tab_start = self.tab.saturating_sub(1).min(TABS.len().saturating_sub(3));
         let tabs = TABS
             .iter()
             .enumerate()
+            .skip(tab_start)
+            .take(3)
             .flat_map(|(index, tab)| {
                 let style = if index == self.tab {
                     Style::default()
@@ -899,7 +1177,10 @@ impl State {
                 } else {
                     Style::default().fg(Color::DarkGray)
                 };
-                [Span::styled(format!(" {tab} "), style), Span::raw(" ")]
+                [
+                    Span::styled(format!(" {}:{tab} ", index + 1), style),
+                    Span::raw(" "),
+                ]
             })
             .collect::<Vec<_>>();
         let freshness = self.refreshed_at.map_or("connecting", |at| {
@@ -910,14 +1191,22 @@ impl State {
             }
         });
         frame.render_widget(
-            Paragraph::new(Line::from(tabs)).block(Block::default().borders(Borders::ALL).title(
-                format!(
-                    " Runinator · {} · {} · {} ",
+            Paragraph::new(vec![
+                Line::from(tabs),
+                Line::raw(format!(
+                    "{} · {} · {}",
                     self.server,
                     self.organization_label(),
                     freshness
-                ),
-            )),
+                )),
+            ])
+            .block(Block::default().borders(Borders::ALL).title(format!(
+                " {} ",
+                crate::identity::title(
+                    self.system_profile.as_ref().map(|profile| profile.profile),
+                    "Operations"
+                )
+            ))),
             header,
         );
         self.draw_body(frame, body);
@@ -938,7 +1227,7 @@ impl State {
             None if self.tab == 4 => "n start recipe · j/k select · Enter inspect · s steer · x cancel · / search · r refresh · q quit".into(),
             None if self.tab == 5 => "j/k select · a approve · r reject · / search · q quit".into(),
             None if self.tab == 6 => "j/k scroll · / text search · 1 all · 2 error · 3 warn · 4 info · 5 debug · Space pause · f follow · q quit".into(),
-            None => "Tab/←/→ views · j/k select · / search · r refresh · q quit · n guided launch · F2 JSON · +/- scale · p/u/x run · y replay · e replay step".into(),
+            None => "Tab/←/→ views · j/k select · Enter inspect · ? help · / search · r refresh · q quit".into(),
         };
         frame.render_widget(
             Paragraph::new(prompt).style(Style::default().fg(Color::DarkGray)),
@@ -948,6 +1237,11 @@ impl State {
 
     pub(super) fn draw_body(&self, frame: &mut ratatui::Frame, area: ratatui::layout::Rect) {
         if let Some((title, lines)) = &self.detail {
+            let lines = if self.detail_raw {
+                self.detail_json.as_ref().unwrap_or(lines)
+            } else {
+                lines
+            };
             frame.render_widget(
                 Paragraph::new(lines.join("\n"))
                     .scroll((self.detail_scroll, 0))
@@ -963,7 +1257,8 @@ impl State {
             3 => self.run_lines(),
             4 => self.mission_lines(),
             5 => self.approval_lines(),
-            _ => self.log_lines(),
+            6 => self.log_lines(),
+            _ => self.system_lines(),
         };
         let visible = usize::from(area.height.saturating_sub(2)).max(1);
         let start = self.selected.saturating_sub(visible.saturating_sub(1));
@@ -1052,6 +1347,88 @@ impl State {
         .into_iter()
         .map(Line::raw)
         .collect()
+    }
+
+    pub(super) fn system_lines(&self) -> Vec<Line<'static>> {
+        let mut lines = vec![format!("Server: {}", self.server)];
+        if let Some(profile) = &self.system_profile {
+            lines.extend([
+                format!("Edition: {}", profile.profile),
+                format!("Topology: {:?}", profile.topology),
+                format!(
+                    "Access: {:?} · network: {:?}",
+                    profile.access_mode, profile.network_exposure
+                ),
+                format!("License: {:?}", profile.license_state),
+                format!(
+                    "Admissions: {}",
+                    if profile.admissions_paused {
+                        "paused"
+                    } else {
+                        "open"
+                    }
+                ),
+            ]);
+            if let Some(expires) = profile.license_expires_at {
+                lines.push(format!("License expires: {expires}"));
+            }
+            if let Some(grace) = profile.license_grace_ends_at {
+                lines.push(format!("License grace ends: {grace}"));
+            }
+            if let Some(transition) = &profile.transition {
+                lines.push(format!(
+                    "Transition: {} → {} · {:?} · {} blockers",
+                    transition.source,
+                    transition.target,
+                    transition.state,
+                    transition.blocker_count
+                ));
+                if let Some(message) = &transition.message {
+                    lines.push(format!("Transition detail: {message}"));
+                }
+            }
+            lines.push(format!(
+                "Capabilities: {}",
+                profile
+                    .capabilities
+                    .iter()
+                    .map(|capability| capability.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ));
+            lines.extend(profile.capability_availability.iter().map(|item| {
+                format!(
+                    "  {}: {:?}{}",
+                    item.capability.as_str(),
+                    item.state,
+                    item.reason
+                        .as_ref()
+                        .map(|reason| format!(" · {reason}"))
+                        .unwrap_or_default()
+                )
+            }));
+        } else {
+            lines.push("Edition: Unknown · system profile unavailable".into());
+        }
+        if let Some(local) = &self.local_snapshot {
+            lines.extend([
+                String::new(),
+                format!(
+                    "Local host: {} · {:?} · PID {}",
+                    local.host_id, local.host_kind, local.pid
+                ),
+                format!(
+                    "Started: {} · updated: {}",
+                    local.started_at, local.updated_at
+                ),
+                format!(
+                    "Components: {} · log: {}",
+                    local.components.len(),
+                    local.log_location
+                ),
+            ]);
+        }
+        lines.into_iter().map(Line::raw).collect()
     }
 
     fn profile_summary(&self) -> String {
@@ -1269,3 +1646,7 @@ impl State {
             .collect()
     }
 }
+
+#[cfg(test)]
+#[path = "state_tests.rs"]
+mod tests;

@@ -69,7 +69,7 @@ pub fn show_logs(
 }
 
 pub fn render_snapshot(snapshot: &StateSnapshot) {
-    println!("Runinator Supervisor");
+    println!("{}", runinator_tui::identity::title(None, "Supervisor"));
     println!("PID: {}", snapshot.supervisor_pid);
     println!("Config: {}", snapshot.config_path);
     println!(
@@ -112,7 +112,10 @@ pub fn render_snapshot(snapshot: &StateSnapshot) {
 }
 
 fn render_log_tails(snapshot: &StateSnapshot, process_filter: Option<&str>, lines: usize) {
-    println!("Runinator Supervisor Logs");
+    println!(
+        "{} · Logs",
+        runinator_tui::identity::title(None, "Supervisor")
+    );
     println!("Config: {}", snapshot.config_path);
     println!(
         "Updated: {}",

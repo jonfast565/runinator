@@ -69,14 +69,23 @@ pub(crate) fn draw(frame: &mut Frame, view: &PromptView) -> Bands {
 
 // the session on the left, what the console is doing on the right, the service in between.
 fn status_bar<'a>(view: &'a PromptView<'a>) -> Paragraph<'a> {
+    let state = if view.state == "ready" {
+        if view.connection_verified {
+            "connected"
+        } else {
+            "unverified"
+        }
+    } else {
+        view.state
+    };
     let line = Line::from(vec![
-        Span::styled(" runinator ", Style::new().bold().reversed()),
+        Span::styled(format!(" {} ", view.title), Style::new().bold().reversed()),
         Span::raw(" "),
         Span::styled(view.session, Style::new().cyan().bold()),
         Span::styled(" · ", Style::new().dark_gray()),
         Span::styled(view.api_base_url, Style::new().dark_gray()),
         Span::styled(" · ", Style::new().dark_gray()),
-        Span::styled(view.state, Style::new().magenta()),
+        Span::styled(state, Style::new().magenta()),
     ]);
     Paragraph::new(line)
 }

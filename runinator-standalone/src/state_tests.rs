@@ -31,7 +31,8 @@ fn atomic_dashboard_snapshot_can_replace_an_existing_file() {
 
     let dashboard: LocalDashboardSnapshot =
         serde_json::from_slice(&std::fs::read(directory.join("dashboard.json")).unwrap()).unwrap();
-    assert_eq!(dashboard.version, 1);
+    assert_eq!(dashboard.version, 2);
+    assert_eq!(dashboard.active_profile, None);
     assert_eq!(dashboard.components[0].status, "failed");
     assert_eq!(
         dashboard.components[0].last_error.as_deref(),

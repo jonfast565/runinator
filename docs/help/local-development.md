@@ -377,11 +377,13 @@ cargo run -p runinator-supervisor -- logs --watch --lines 40
 ### Per-runtime debugging dashboard
 
 The standalone host, web service, standalone engine worker, worker, waker, and desktop agent each
-accept `--tui` for a small full-screen local dashboard. It shows current work and its age/deadline,
-process and host CPU/RAM, network and disk throughput, the component's existing low-cardinality
-work/transport metrics, and the three most recent log lines at the bottom. The standalone dashboard
-aggregates its embedded runtimes by role; the web-service dashboard includes the embedded engine
-whenever `--run-engine` is enabled (the default).
+accept `--tui` for a full-screen local dashboard titled `Runinator (Edition) - Product`. The title
+uses the active server profile, or `Unknown` when no trusted profile is available. Tab or the
+left/right arrows switch between Overview, Components, Resources, and Logs. Overview shows current
+work and recent events; Components expands configuration, activity, metrics, and errors; Resources
+shows one minute of CPU, RAM, network, and disk samples; Logs retains 200 lines with scrolling and
+`f` to follow. The desktop agent also has an execution Profiles page with approval controls. The
+standalone dashboard aggregates its embedded runtimes by role and lists instance states and errors.
 
 ```bash
 # Direct local transports
@@ -401,18 +403,28 @@ The dashboard needs an interactive terminal; a piped or supervisor-daemon invoca
 normal logs. On the standalone host, `start --tui` and `restart --tui` imply `--foreground`, even
 when terminal detection falls back to normal logs. While a dashboard is open, stdout logging is
 kept in the normal log file so it cannot corrupt the display. Press `q`, `Esc`, or `Ctrl-C` to
-request the process's usual graceful shutdown. `runinator-standalone status --watch` remains a
-plain refreshing status table rather than the full metrics dashboard.
+request the process's usual graceful shutdown. `runinator-standalone status` reports the stored
+edition, host, PID, snapshot freshness, component states, restarts, errors, and local endpoints.
+Use `status --json` for one machine-readable snapshot or `status --watch --json` for one JSON object
+per line without terminal control codes. `logs --watch` resumes after the log is truncated or
+replaced. The supervisor monitor shows the selected process's start time, restart and exit history,
+command, working directory, log path, and last error.
 
 ### Operations console
 
 The shared `runinator-tui` library also owns the full-screen console, supervisor display, desktop
 controls, runtime dashboards, ANSI log rendering, and terminal capture. Its operations console has
-Overview, Components, Workflows, Runs, and Logs tabs. It can scale supported groups, launch a
+Overview, Components, Workflows, Runs, Missions, Attention, Logs, and System tabs. It can scale supported groups, launch a
 workflow through guided type-aware fields (with JSON as the advanced input), inspect and control
-runs, review whole-run or selected-step replay plans, and filter retained process logs. Local
+runs, review whole-run or selected-step replay plans, and filter retained process logs. Enter opens
+readable details for components, replicas, workflows, runs, missions, and approvals; F2 toggles the
+complete JSON. `?` shows keyboard help. System shows the active edition, topology, license,
+capabilities, transition, and local host. Local
 standalone attachment supplements API data from an atomic, versioned `dashboard.json`; remote
 views reconnect and retain the last successful display while stale.
+
+The command console uses the same edition-aware title in its status line, alongside the session,
+server, and a `connected` or `unverified` connection indicator.
 
 ## Cross-platform Local Run (xtask)
 

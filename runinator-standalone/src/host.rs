@@ -108,6 +108,10 @@ async fn run_with_database<T>(
 where
     T: BackgroundEngineStore + DatabaseImpl + 'static,
 {
+    let initial_profile = runinator_engine::settings::load_operating_profile_state(db.as_ref())
+        .await?
+        .map(|state| state.current);
+    tracker.set_profile(initial_profile);
     let shutdown_notify = shutdown.notifier();
     let broker_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.broker_port)).await?;
     let blob_listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.blob_port)).await?;
@@ -194,6 +198,7 @@ where
     tracker.starting("web-service", "webservice");
     let web_shutdown = shutdown_notify.clone();
     let web_config = config.clone();
+    let profile_db = db.clone();
     services.push((
         "web-service".into(),
         tokio::spawn(async move {
@@ -238,10 +243,19 @@ where
     let snapshot_shutdown = shutdown.clone();
     let snapshot_task = tokio::spawn(async move {
         let mut interval = tokio::time::interval(Duration::from_millis(500));
+        let mut profile_interval = tokio::time::interval(Duration::from_secs(2));
         loop {
             tokio::select! {
                 _ = snapshot_shutdown.cancelled() => return,
                 _ = interval.tick() => { let _ = snapshot_tracker.write(&snapshot_dir); }
+                _ = profile_interval.tick() => {
+                    let profile = runinator_engine::settings::load_operating_profile_state(profile_db.as_ref())
+                        .await
+                        .ok()
+                        .flatten()
+                        .map(|state| state.current);
+                    snapshot_tracker.set_profile(profile);
+                }
             }
         }
     });

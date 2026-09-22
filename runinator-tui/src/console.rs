@@ -64,6 +64,8 @@ pub struct Prompt {
     /// the input pane's scroll position while it is being scrolled by hand.
     input_scroll: Option<u16>,
     session: String,
+    title: String,
+    connection_verified: bool,
     api_base_url: String,
     note: Option<String>,
     raw: bool,
@@ -83,6 +85,8 @@ impl Prompt {
             bands: None,
             input_scroll: None,
             session,
+            title: crate::identity::title(None, "Console"),
+            connection_verified: false,
             api_base_url,
             note: None,
             raw: false,
@@ -96,6 +100,14 @@ impl Prompt {
     /// the session shown in the status line, which `:use` and `:new` change.
     pub fn set_session(&mut self, session: String) {
         self.session = session;
+    }
+
+    pub fn set_profile(
+        &mut self,
+        profile: Option<runinator_models::operating_profile::OperatingProfile>,
+    ) {
+        self.title = crate::identity::title(profile, "Console");
+        self.connection_verified = profile.is_some();
     }
 
     /// the message shown under the input until the next line is typed.
@@ -279,6 +291,8 @@ impl Prompt {
         transcript.clamp(height);
         let window = transcript.view(height);
         let view = PromptView {
+            title: &self.title,
+            connection_verified: self.connection_verified,
             session: &self.session,
             api_base_url: &self.api_base_url,
             state,

@@ -2,6 +2,8 @@
 use super::*;
 
 pub(crate) struct PromptView<'a> {
+    pub title: &'a str,
+    pub connection_verified: bool,
     pub session: &'a str,
     pub api_base_url: &'a str,
     /// what the console is doing, shown at the right of the status line.

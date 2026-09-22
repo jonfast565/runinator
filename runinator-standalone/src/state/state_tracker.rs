@@ -4,6 +4,7 @@ use super::*;
 #[derive(Clone)]
 pub struct StateTracker {
     pub(super) started_at: String,
+    pub(super) active_profile: Arc<RwLock<Option<OperatingProfile>>>,
     pub(super) components: Arc<Mutex<BTreeMap<String, Component>>>,
     pub(super) resources: Arc<runinator_observability::resource_telemetry::TelemetryCollector>,
 }
@@ -12,11 +13,20 @@ impl StateTracker {
     pub fn new() -> Self {
         Self {
             started_at: Utc::now().to_rfc3339(),
+            active_profile: Arc::new(RwLock::new(None)),
             components: Arc::new(Mutex::new(BTreeMap::new())),
             resources: Arc::new(
                 runinator_observability::resource_telemetry::TelemetryCollector::new(),
             ),
         }
+    }
+
+    pub fn set_profile(&self, profile: Option<OperatingProfile>) {
+        *self
+            .active_profile
+            .write()
+            .unwrap_or_else(|p| p.into_inner()) = profile;
+        runinator_tui::identify(profile, "Standalone");
     }
 
     pub fn starting(&self, id: &str, kind: &str) {
@@ -125,11 +135,15 @@ impl StateTracker {
         let snapshot = self.snapshot();
         let resource = self.resources.sample();
         let dashboard = LocalDashboardSnapshot {
-            version: 1,
+            version: 2,
             host_id: runinator_observability::resource_telemetry::host_metadata()
                 .host_name
                 .unwrap_or_else(|| format!("standalone-{}", std::process::id())),
             host_kind: snapshot.host_kind,
+            active_profile: *self
+                .active_profile
+                .read()
+                .unwrap_or_else(|p| p.into_inner()),
             pid: snapshot.pid,
             started_at: snapshot.started_at,
             updated_at: snapshot.updated_at,

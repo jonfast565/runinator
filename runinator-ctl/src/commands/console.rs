@@ -57,7 +57,14 @@ pub(super) async fn console(client: &Client, request: ConsoleRequest<'_>) -> Res
     // A pipe provides neither, so use the plain prompt instead.
     if !plain && std::io::stdout().is_terminal() {
         match tui::Prompt::new(session.name.clone(), api_base_url.to_string()) {
-            Ok(prompt) => {
+            Ok(mut prompt) => {
+                prompt.set_profile(
+                    client
+                        .fetch_system_profile()
+                        .await
+                        .ok()
+                        .map(|value| value.profile),
+                );
                 // Print after the UI starts, so the greeting is the first line in its output pane.
                 greet(&session, true);
                 return tui_console(
@@ -222,6 +229,13 @@ async fn tui_console(
         };
 
         prompt.set_session(session.name.clone());
+        prompt.set_profile(
+            client
+                .fetch_system_profile()
+                .await
+                .ok()
+                .map(|value| value.profile),
+        );
         prompt.set_note(note);
     }
 

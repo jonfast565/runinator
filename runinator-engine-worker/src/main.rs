@@ -129,6 +129,7 @@ async fn run_process() -> Result<(), SendableError> {
     let shutdown = resources.process().shutdown().clone();
     if tui {
         let dashboard = runinator_tui::install();
+        runinator_tui::identify(None, "Engine Worker");
         runinator_tui::register(
             "engine",
             [
@@ -163,6 +164,12 @@ async fn run_process() -> Result<(), SendableError> {
     });
     info!("Starting Runinator engine worker with {database_backend} database as {instance}");
     dispatch_server_database!(database, |db| {
+        if tui {
+            let profile = runinator_engine::settings::load_operating_profile_state(db.as_ref())
+                .await?
+                .map(|state| state.current);
+            runinator_tui::identify(profile, "Engine Worker");
+        }
         run_engine_with_replica(
             db,
             broker.clone(),

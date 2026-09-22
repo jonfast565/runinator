@@ -1,7 +1,7 @@
 use std::{
     collections::BTreeMap,
     path::Path,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, RwLock},
     time::Instant,
 };
 
@@ -10,6 +10,7 @@ use runinator_models::local_runtime::{
     LocalDashboardSnapshot, LocalResourceSample, LocalRuntimeComponentSnapshot,
     LocalRuntimeHostKind, LocalRuntimeSnapshot,
 };
+use runinator_models::operating_profile::OperatingProfile;
 
 #[cfg(not(windows))]
 fn replace_file(source: &Path, destination: &Path) -> std::io::Result<()> {

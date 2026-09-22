@@ -25,6 +25,7 @@ struct RoleSummary {
 
 pub fn start(config: &StandaloneConfig, shutdown: Shutdown) -> JoinHandle<()> {
     let dashboard = runinator_tui::install();
+    runinator_tui::identify(None, "Standalone");
     register_components(config);
     runinator_tui::activity(STANDALONE, "starting local runtime", None);
     let dashboard_shutdown = shutdown.clone();
@@ -45,6 +46,27 @@ pub fn publish_transition(kind: &str, id: &str, status: &str) {
 }
 
 pub fn publish_snapshot(snapshot: &LocalRuntimeSnapshot) {
+    if !runinator_tui::is_active() {
+        return;
+    }
+    runinator_tui::register(
+        "runtime instances",
+        snapshot.components.iter().map(|component| {
+            format!(
+                "{} · {} · {} · up {}s · restarts {}{}",
+                component.id,
+                component.kind,
+                component.status,
+                component.uptime_seconds.unwrap_or_default(),
+                component.restarts,
+                component
+                    .last_error
+                    .as_ref()
+                    .map(|error| format!(" · error {error}"))
+                    .unwrap_or_default()
+            )
+        }),
+    );
     for (component, summary) in summarize(snapshot) {
         runinator_tui::gauge(component, "configured", summary.configured);
         runinator_tui::gauge(component, "running", summary.running);
