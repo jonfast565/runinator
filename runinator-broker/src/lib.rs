@@ -26,9 +26,12 @@ pub use factory::{
     BrokerClientConfig, BrokerConsumerProfile,
 };
 
+#[cfg(feature = "ws")]
+use runinator_broker_core::ConnectionState;
+#[cfg(any(feature = "kafka", feature = "rabbitmq"))]
+use runinator_broker_core::EffectExecutor;
 use runinator_broker_core::{
-    AgentCommand, AgentDelivery, Broker, BrokerError, ConnectionState, ConsumerProfile,
-    ControlCommand, ControlDelivery, EffectDelivery, EffectMessage, EffectResultDelivery,
-    EffectResultMessage, EventDelivery, EventMessage, IngressDelivery, IngressMessage,
-    WakeDelivery, WakeMessage,
+    AgentCommand, AgentDelivery, Broker, BrokerError, ConsumerProfile, ControlCommand,
+    ControlDelivery, EffectDelivery, EffectMessage, EffectResultDelivery, EffectResultMessage,
+    EventDelivery, EventMessage, IngressDelivery, IngressMessage, WakeDelivery, WakeMessage,
 };

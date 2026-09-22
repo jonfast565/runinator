@@ -103,6 +103,9 @@ if [[ "$skip_build" -eq 0 ]]; then
     -p runinator-ws \
     -p runinator-waker \
     -p runinator-worker \
+    -p runinator-archiver \
+    -p runinator-bootstrap \
+    -p runinator-engine-worker \
     -p runinator-adapter-host \
     -p runinator-desktop-agent \
     -p runinator-ctl \
@@ -136,6 +139,10 @@ apps=(
   "runinator-ws|Runinator Web Service|dev.runinator.web-service|Runinator HTTP API service."
   "runinator-waker|Runinator Waker|dev.runinator.waker|Runinator waker service."
   "runinator-worker|Runinator Worker|dev.runinator.worker|Runinator worker service."
+  "runinator-archiver|Runinator Archiver|dev.runinator.archiver|Runinator archive service."
+  "runinator-bootstrap|Runinator Bootstrap|dev.runinator.bootstrap|Runinator database bootstrap tool."
+  "runinator-engine-worker|Runinator Engine Worker|dev.runinator.engine-worker|Runinator durable orchestration engine service."
+  "runinator-adapter-host|Runinator Adapter Host|dev.runinator.adapter-host|Runinator inbound adapter host."
   "runinator-desktop-agent|Runinator Desktop Agent|dev.runinator.desktop-agent|Runinator exclusive desktop worker and tray application."
   "runinatorctl|Runinator Control|dev.runinator.ctl|Runinator control and pack-import CLI."
   "runinator-standalone|Runinator Standalone|dev.runinator.standalone|Runinator single-process local cluster."

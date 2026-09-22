@@ -17,6 +17,10 @@ Personal is the default for `runinator-standalone`. It is the smallest useful ag
 - mission-first Command Center navigation and a TUI cockpit for starting typed mission recipes,
   inspecting and steering missions, cancelling work, and resolving approvals.
 
+All application-owned durable data defaults beneath `~/.runinator`: the SQLite database (including
+settings and secrets), blobs, logs, workspaces, credentials, caches, and standalone process state.
+Set `RUNINATOR_HOME` only when intentionally relocating that complete local data root.
+
 Start it with `runinator-standalone start --tui`, or use `--foreground` without the TUI. Workflow
 actions run from their ordinary configuration and local environment. A Personal server rejects
 workflow bindings and packs that require named execution profiles instead of silently ignoring them.
@@ -27,6 +31,10 @@ Team is a commercially licensed, shared, authenticated instance on one host. It 
 collaboration boundary: identity, organizations, execution profiles, remote agents, replica
 observation, and replica scaling. It supports SQLite for a small installation or PostgreSQL when the
 database needs independent operations and backup.
+
+The default SQLite installation uses the same `~/.runinator` data root as Personal, which preserves
+data when switching profiles. An explicitly configured PostgreSQL server remains externally
+managed.
 
 Install a signed Team or Enterprise license, then switch through
 `POST /system/profile/transitions`. On the first activation, provide `admin_username` and

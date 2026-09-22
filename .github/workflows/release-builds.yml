@@ -81,6 +81,15 @@ jobs:
       - name: Build backend services
         run: cargo build --workspace --exclude runinator-command-center --release
 
+      - name: Build Team runtime features
+        run: cargo build --release -p runinator-standalone --features postgres
+
+      - name: Build Distributed runtime features
+        run: >-
+          cargo build --release -p runinator-ws -p runinator-engine-worker -p runinator-worker
+          -p runinator-waker -p runinator-archiver -p runinator-bootstrap -p runinator-broker
+          --features runinator-ws/postgres,runinator-ws/rabbitmq,runinator-ws/kubernetes,runinator-engine-worker/postgres,runinator-engine-worker/rabbitmq,runinator-worker/rabbitmq,runinator-waker/rabbitmq,runinator-archiver/postgres,runinator-archiver/rabbitmq,runinator-bootstrap/postgres,runinator-broker/rabbitmq
+
       - name: Build Command Center
         working-directory: runinator-command-center
         env:
@@ -95,137 +104,23 @@ jobs:
         if: runner.os == 'macOS'
         run: scripts/package-macos-backend-apps.sh --release --skip-build --out-dir target/backend-apps
 
-      - name: Package artifacts
+      - name: Package edition artifacts
         shell: pwsh
         run: |
-          $distRoot = Join-Path $PWD "dist"
-          $bundleName = "Runinator-$env:RUNINATOR_VERSION-${{ matrix.asset_suffix }}"
-          $bundleDir = Join-Path $distRoot $bundleName
-          $releaseDir = Join-Path $PWD "target/release"
-
-          New-Item -ItemType Directory -Path $bundleDir -Force | Out-Null
-
-          $rustBins = @(
-            "runinator-waker",
-            "runinator-worker",
-            "runinatorctl",
-            "runinator-ws",
-            "runinator-broker",
-            "runinator-standalone",
-            "runinator-supervisor"
-          )
-
-          # macOS users launch the desktop agent from its .app bundle, whose Info.plist supplies
-          # the user-facing dock name. other platforms keep the standalone executable.
-          if ($env:RUNNER_OS -ne "macOS") {
-            $rustBins += "runinator-desktop-agent"
+          $arguments = @{
+            Version = $env:RUNINATOR_VERSION
+            AssetSuffix = "${{ matrix.asset_suffix }}"
           }
-
-          foreach ($bin in $rustBins) {
-            $fileName = if ($env:RUNNER_OS -eq "Windows") { "$bin.exe" } else { $bin }
-            $source = Join-Path $releaseDir $fileName
-            if (Test-Path $source) {
-              Copy-Item -Path $source -Destination (Join-Path $bundleDir $fileName) -Force
-            } else {
-              throw "Missing release binary: $source"
-            }
-          }
-
           if ($env:RUNNER_OS -eq "macOS") {
-            $backendAppsDir = Join-Path $PWD "target/backend-apps"
-            if (Test-Path $backendAppsDir) {
-              $desktopAgentApp = Get-ChildItem -Path $backendAppsDir -Filter "Runinator Desktop Agent.app" -Directory -Recurse | Select-Object -First 1
-              if (-not $desktopAgentApp) {
-                throw "Runinator Desktop Agent app bundle was not found under $backendAppsDir"
-              }
-
-              Copy-Item -Path $desktopAgentApp.FullName -Destination (Join-Path $bundleDir $desktopAgentApp.Name) -Recurse -Force
-
-              $backendBundleDir = Join-Path $bundleDir "backend-apps"
-              New-Item -ItemType Directory -Path $backendBundleDir -Force | Out-Null
-
-              Get-ChildItem -Path $backendAppsDir -Filter "*.app" -Directory -Recurse | ForEach-Object {
-                if ($_.FullName -ne $desktopAgentApp.FullName) {
-                  Copy-Item -Path $_.FullName -Destination (Join-Path $backendBundleDir $_.Name) -Recurse -Force
-                }
-              }
-            } else {
-              Write-Warning "Backend app bundle directory was not found at $backendAppsDir"
-            }
+            $arguments.BackendAppsDir = Join-Path $PWD "target/backend-apps"
           }
-
-          $pluginName = switch ($env:RUNNER_OS) {
-            "Windows" { "runinator_plugin_console.dll" }
-            "macOS" { "libruninator_plugin_console.dylib" }
-            default { "libruninator_plugin_console.so" }
-          }
-          $pluginPath = Join-Path $releaseDir $pluginName
-          if (Test-Path $pluginPath) {
-            Copy-Item -Path $pluginPath -Destination (Join-Path $bundleDir $pluginName) -Force
-          } else {
-            Write-Warning "Plugin not found at $pluginPath"
-          }
-
-          $configSource = Join-Path $PWD "runinator-supervisor.json"
-          if (Test-Path $configSource) {
-            Copy-Item -Path $configSource -Destination (Join-Path $bundleDir "runinator-supervisor.json") -Force
-          }
-
-          $readmeSource = Join-Path $PWD "README.md"
-          if (Test-Path $readmeSource) {
-            Copy-Item -Path $readmeSource -Destination (Join-Path $bundleDir "README.md") -Force
-          }
-
-          $tauriBundleCandidates = @(
-            (Join-Path $PWD "runinator-command-center/src-tauri/target/release/bundle"),
-            (Join-Path $PWD "target/release/bundle")
-          )
-          $tauriBundleDir = $tauriBundleCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $tauriBundleDir) {
-            throw "Tauri bundle directory was not found. Checked: $($tauriBundleCandidates -join ', ')"
-          }
-
-          $commandCenterDir = Join-Path $bundleDir "runinator-command-center"
-          New-Item -ItemType Directory -Path $commandCenterDir -Force | Out-Null
-
-          Get-ChildItem -Path $tauriBundleDir | ForEach-Object {
-            Copy-Item -Path $_.FullName -Destination (Join-Path $commandCenterDir $_.Name) -Recurse -Force
-          }
-
-          $copiedCommandCenterItems = Get-ChildItem -Path $commandCenterDir -Recurse
-          if (-not $copiedCommandCenterItems) {
-            throw "No Runinator Command Center artifacts were copied from $tauriBundleDir"
-          }
-
-          if ($env:RUNNER_OS -eq "Windows") {
-            $desktopArtifacts = $copiedCommandCenterItems | Where-Object {
-              -not $_.PSIsContainer -and $_.Extension -in @(".exe", ".msi")
-            }
-          } elseif ($env:RUNNER_OS -eq "macOS") {
-            $desktopArtifacts = $copiedCommandCenterItems | Where-Object {
-              ($_.PSIsContainer -and $_.Name.EndsWith(".app")) -or (-not $_.PSIsContainer -and $_.Extension -eq ".dmg")
-            }
-          } else {
-            $desktopArtifacts = $copiedCommandCenterItems | Where-Object {
-              -not $_.PSIsContainer -and $_.Extension -in @(".AppImage", ".deb", ".rpm")
-            }
-          }
-
-          if (-not $desktopArtifacts) {
-            throw "No platform desktop artifacts were found in $commandCenterDir"
-          }
-
-          $archivePath = Join-Path $distRoot "$bundleName.zip"
-          if (Test-Path $archivePath) {
-            Remove-Item -Path $archivePath -Force
-          }
-          Compress-Archive -Path (Join-Path $bundleDir "*") -DestinationPath $archivePath -Force
+          scripts/package-release-editions.ps1 @arguments
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: Runinator-${{ steps.workspace-version.outputs.version }}-${{ matrix.asset_suffix }}
-          path: dist/Runinator-${{ steps.workspace-version.outputs.version }}-${{ matrix.asset_suffix }}.zip
+          name: Runinator-Editions-${{ steps.workspace-version.outputs.version }}-${{ matrix.asset_suffix }}
+          path: dist/Runinator-*-${{ steps.workspace-version.outputs.version }}-${{ matrix.asset_suffix }}.zip
 
   release:
     name: Publish Release Assets

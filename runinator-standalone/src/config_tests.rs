@@ -73,6 +73,27 @@ fn team_enables_auth_and_accepts_sqlite() {
 }
 
 #[test]
+fn personal_and_team_defaults_keep_filesystem_data_under_runinator_home() {
+    let data_root = runinator_platform::app_data::app_data_dir().unwrap();
+
+    for profile in ["personal", "team"] {
+        let cli = Cli::try_parse_from([
+            "runinator-standalone",
+            "--profile",
+            profile,
+            "--no-default-pack",
+            "serve",
+        ])
+        .unwrap();
+        let config = cli.resolved_config().unwrap();
+
+        assert!(config.state_dir.starts_with(&data_root));
+        assert!(config.sqlite_path.starts_with(&data_root));
+        assert!(config.state_dir.join("blobs").starts_with(&data_root));
+    }
+}
+
+#[test]
 fn standalone_refuses_distributed_profile() {
     let distributed = Cli::try_parse_from([
         "runinator-standalone",

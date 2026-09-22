@@ -1,0 +1,56 @@
+{
+  "personal": {
+    "displayName": "Personal",
+    "description": "Single-user embedded Runinator for one workstation.",
+    "dataRoot": "~/.runinator",
+    "binaries": [
+      "runinator-standalone",
+      "runinatorctl"
+    ],
+    "desktopAgent": true,
+    "commandCenter": true,
+    "consolePlugin": true,
+    "starterPacks": true,
+    "kubernetes": false,
+    "supervisorConfig": false
+  },
+  "team": {
+    "displayName": "Team",
+    "description": "Authenticated single-host Runinator for a shared team.",
+    "dataRoot": "~/.runinator",
+    "binaries": [
+      "runinator-standalone",
+      "runinatorctl"
+    ],
+    "desktopAgent": true,
+    "commandCenter": true,
+    "consolePlugin": true,
+    "starterPacks": true,
+    "kubernetes": false,
+    "supervisorConfig": false
+  },
+  "distributed": {
+    "displayName": "Distributed",
+    "description": "Split-service Runinator for Kubernetes deployments.",
+    "dataRoot": "Kubernetes shared storage",
+    "binaries": [
+      "runinator-ws",
+      "runinator-engine-worker",
+      "runinator-worker",
+      "runinator-waker",
+      "runinator-archiver",
+      "runinator-blob",
+      "runinator-broker",
+      "runinator-bootstrap",
+      "runinator-adapter-host",
+      "runinator-supervisor",
+      "runinatorctl"
+    ],
+    "desktopAgent": true,
+    "commandCenter": true,
+    "consolePlugin": true,
+    "starterPacks": true,
+    "kubernetes": true,
+    "supervisorConfig": true
+  }
+}

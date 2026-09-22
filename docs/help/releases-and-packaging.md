@@ -1,6 +1,7 @@
-# Releases and macOS packaging
+# Releases and packaging
 
-Use this guide to synchronize workspace versioning and package the macOS runtime applications.
+Use this guide to synchronize workspace versioning and package edition-specific releases and the
+macOS runtime applications.
 
 ## Versioning
 
@@ -46,3 +47,31 @@ images include the CLI for both stored-token and profile-backed polling.
 For macOS development, `cargo run -p runinator-desktop-agent` builds and stages
 that same helper with the desktop-agent binary, so the profile command works
 from a clean checkout without a separate `xtask` build.
+
+## Edition archives
+
+Release CI publishes three archives per operating system. Each archive contains only the software
+products that belong to that edition, plus an `edition.json` machine-readable manifest:
+
+| Edition | Runtime products | Durable data |
+| --- | --- | --- |
+| Personal | standalone host, control CLI, desktop agent, Command Center | `~/.runinator` |
+| Team | standalone host, control CLI, desktop agent, Command Center | `~/.runinator` |
+| Distributed | split web, engine, worker, waker, archive, blob, broker, bootstrap, adapter, and supervisor services; control CLI, desktop agent, Command Center | Kubernetes shared storage |
+
+Personal and Team use the same standalone executable because those profiles are deliberately
+runtime-switchable. Its SQLite database contains settings, secrets, and durable engine state;
+blobs, logs, workspaces, credentials, caches, and process state also default beneath
+`~/.runinator`. `RUNINATOR_HOME` changes that root explicitly. Workspace source directories and
+operator-supplied external PostgreSQL databases are not copied into the application data root.
+
+To exercise the publish layout locally after building the release binaries and Command Center,
+run:
+
+```powershell
+pwsh scripts/package-release-editions.ps1 -Version <version> -AssetSuffix macos-x64 -BackendAppsDir target/backend-apps
+```
+
+The edition/product mapping is maintained in `scripts/release-editions.json`. Distributed also
+contains the Kubernetes manifests; cluster persistence continues to use the configured database,
+object-store, and persistent-volume shares.

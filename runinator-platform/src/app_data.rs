@@ -45,3 +45,7 @@ pub fn default_supervisor_config_path() -> Result<PathBuf, SendableError> {
 pub fn default_secret_bundle_path() -> Result<PathBuf, SendableError> {
     app_data_path("secrets.json")
 }
+
+#[cfg(test)]
+#[path = "app_data_tests.rs"]
+mod tests;
