@@ -1,5 +1,6 @@
 //! Shared local and remote operations console.
 
+use futures_util::{StreamExt, stream};
 use std::{
     io,
     path::{Path, PathBuf},
@@ -21,22 +22,29 @@ use ratatui::{
 };
 use runinator_api::{AsyncApiClient, OrchestrationListQuery, StaticLocator};
 use runinator_models::{
+    adapter_control::{AdapterDeliveryRecord, AdapterPollAttempt},
     diagnostics::{RuntimeLogQuery, RuntimeLogRecord},
+    ingress_control::ExternalIngressGateMode,
     local_runtime::LocalDashboardSnapshot,
     operating_profile::{RuntimeCapability, SystemProfileResponse},
+    orchestration::AdapterDefinition,
     orchestration::OrchestrationBinding,
-    pipelines::{Pipeline, PipelineRun},
+    pipelines::{Pipeline, PipelineRun, PipelineTrigger},
     provisioning::{NodeSpec, ProvisionedGroup, ScaleNodesRequest},
     replay::{ReplayOptions, ReplayVerdict},
     replicas::{ReplicaListResponse, ReplicaStatus},
+    runs::{RunPage, RunPageRequest},
+    schedules::TriggerFiringRecord,
     value::Value,
-    workflows::{WorkflowDefinition, WorkflowRun},
+    workflows::{WorkflowDefinition, WorkflowRun, WorkflowTrigger, WorkflowTriggerKind},
 };
 
 mod form;
 use form::{LaunchForm, MissionLaunchForm, PipelineLaunchForm};
 mod tab;
 use tab::Tab;
+mod schedule_entry;
+use schedule_entry::ScheduleEntry;
 mod progress_kind;
 use progress_kind::ProgressKind;
 mod progress_mode;

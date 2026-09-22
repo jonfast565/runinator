@@ -6,6 +6,19 @@ use uuid::Uuid;
 mod run_status;
 pub use self::run_status::RunStatus;
 
+mod run_search;
+pub use run_search::RunSearch;
+
+mod run_page;
+pub use run_page::RunPage;
+
+mod run_page_request;
+pub use run_page_request::RunPageRequest;
+
+#[cfg(test)]
+#[path = "runs_tests.rs"]
+mod tests;
+
 mod provider_execution_event;
 pub use self::provider_execution_event::ProviderExecutionEvent;
 

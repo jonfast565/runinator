@@ -415,12 +415,16 @@ command, working directory, log path, and last error.
 The shared `runinator-tui` library also owns the full-screen console, supervisor display, desktop
 controls, runtime dashboards, ANSI log rendering, and terminal capture. Its operations console has
 Overview, Components, Workflows, Pipelines, Workflow Runs, Pipeline Runs, Missions, Attention,
-Logs, and System tabs. Tab and Shift-Tab move between views, including on narrow terminals. The
+Schedules, Ingress, Diagnostics, Logs, and System tabs. Tab and Shift-Tab move between views,
+including on narrow terminals. `:` opens a command palette, `/` searches the current view,
+and each view retains its selection when switching tabs. The
 definition views support Enter for readable details (F2 there opens full JSON), `n` for guided
 launch, and `e` to enable or confirm disabling. Ordinary pipelines use their default parameters as a guided
 starting point; mission recipes open the mission ingress form. Advanced JSON launch is available
 for ordinary workflows and pipelines. The run views show non-terminal runs by default, including
-paused and waiting work; `h` toggles completed history independently in each view. Enter opens a
+paused and waiting work; `h` toggles server-paginated history independently in each view. In history,
+`f` filters by `status=failed`, `from=YYYY-MM-DD`, `to=YYYY-MM-DD`, and `order=asc|desc`;
+`n` and `b` move between pages. Enter opens a
 live progress graph, `t` switches to a proportional Gantt chart, `g` returns to the graph, `s`
 shows a readable summary, F2 shows JSON, and Esc returns to the list. The graph includes the
 frozen full topology with pending nodes, labeled links, visit counts, and retry rows. When a frozen
@@ -429,11 +433,23 @@ unknown. Pipeline attempt bars split persisted waiting and active times; histori
 effect claim/start times are not retained, so settled effect bars show their recorded interval
 without an invented split. Pure workflow nodes appear as ticks. On narrow terminals, Gantt becomes
 a scrolling duration list. A failed detail refresh freezes live bars and labels the view stale
-while retaining the last successful data. `p` pauses,
+while retaining the last successful data. Enter on a graph node or effect opens its journal,
+output, errors, and artifacts. Select an artifact with `1` through `9`, then `d` to download it;
+the console prompts for a destination and confirms overwrites. Pipeline member rows open their
+workflow run progress. `p` pauses,
 `u` resumes, and `x` confirms cancellation for ordinary active runs. Pipeline-member workflow
 runs and mission-managed pipeline epochs remain inspectable but are controlled through their
 parent Pipeline Run or Missions view; terminal runs have no direct pause/resume/cancel controls.
-Workflow replay remains available for standalone workflow runs. Components can scale supported
+Workflow replay remains available for standalone workflow runs. Schedules shows cron triggers,
+next execution, and durable recent decisions including skipped ranges. `n` creates a cron trigger,
+`e` edits its expression, Space enables or confirms disabling, and Enter opens firing history;
+`n` loads older firing decisions and `o` opens the linked run for the selected decision.
+Workflow and pipeline definition details include
+manual and chained triggers. Ingress shows adapter health, poll attempts, deliveries, and held
+delivery decisions; approve, retry, and drop are offered only for permitted delivery states.
+Diagnostics links connection freshness, component health, failed runs, adapter failures, and
+overdue schedules back to their owning views. An overdue pending trigger is shown as overdue;
+only a recorded skipped slot or range is counted as skipped. Components can scale supported
 groups, and Logs can filter retained process logs. Enter also opens readable details for
 components, replicas, missions, and approvals. `?` shows keyboard help. System shows the active
 edition, topology, license, capabilities, transition, and local host. Local standalone attachment

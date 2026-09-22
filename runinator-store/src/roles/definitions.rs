@@ -12,12 +12,17 @@ use runinator_models::{
     errors::SendableError,
     pipelines::{Pipeline, PipelineRun},
     revisions::{PipelineRevision, WorkflowRevision},
+    runs::RunSearch,
     workflows::WorkflowDefinition,
 };
 
 /// Core persistence operations for Runinator.
 /// The authored artefacts a run executes: workflow and pipeline definitions, their org ownership, and the provider catalog.
 pub trait DefinitionStore: Send + Sync + 'static {
+    fn search_pipeline_runs(
+        &self,
+        query: RunSearch,
+    ) -> impl Future<Output = Result<Vec<PipelineRun>, SendableError>> + Send;
     /// Publish a head, immutable revision, and optional audit in one transaction.
     /// Refuses a stale comparison instead of racing another publisher.
     fn publish_workflow(

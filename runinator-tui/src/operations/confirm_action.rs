@@ -15,6 +15,12 @@ pub(super) enum ConfirmAction {
         summary: String,
     },
     CancelMission(uuid::Uuid),
+    DeliveryDecision {
+        adapter_id: uuid::Uuid,
+        delivery_id: uuid::Uuid,
+        decision: String,
+    },
+    DisableSchedule(ScheduleEntry),
 }
 
 impl ConfirmAction {
@@ -29,6 +35,17 @@ impl ConfirmAction {
             }
             Self::Replay { summary, .. } => format!("acknowledge replay review: {summary}? y/N"),
             Self::CancelMission(id) => format!("cancel mission {id}? y/N"),
+            Self::DeliveryDecision {
+                delivery_id,
+                decision,
+                ..
+            } => format!("{decision} delivery {delivery_id}? y/N"),
+            Self::DisableSchedule(entry) => format!(
+                "disable schedule {}? y/N",
+                entry
+                    .id()
+                    .map_or_else(|| "unknown".into(), |id| id.to_string())
+            ),
         }
     }
 }

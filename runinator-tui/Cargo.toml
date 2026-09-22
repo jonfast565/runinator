@@ -4,6 +4,9 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+futures-util = "0.3"
+chrono = "0.4"
+runinator-scheduling = { path = "../runinator-scheduling" }
 ratatui = "0.30"
 runinator-api = { path = "../runinator-api" }
 runinator-ctl-core = { path = "../runinator-ctl-core" }

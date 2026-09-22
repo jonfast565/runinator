@@ -42,6 +42,69 @@ fn help_overlay_has_keyboard_and_inspection_guidance() {
     assert!(lines.iter().any(|line| line.contains("Gantt")));
 }
 
+#[tokio::test]
+async fn command_palette_and_view_selection_survive_navigation() {
+    let mut state = state();
+    state.tab = Tab::System;
+    state.selected = 1;
+    state.query = "runtime".into();
+    state.run_palette_command("Workflows").await;
+    assert_eq!(state.tab, Tab::Workflows);
+    state.switch_tab(Tab::System);
+    assert_eq!(state.selected, 1);
+    assert_eq!(state.query, "runtime");
+    state.run_palette_command("unknown command").await;
+    assert!(state.status.contains("unknown command"));
+}
+
+#[tokio::test]
+async fn invalid_run_filter_keeps_prompt_open() {
+    let mut state = state();
+    state.apply_run_filter(false, "status=not-a-status").await;
+    assert!(matches!(state.input, Some(InputMode::RunFilter { .. })));
+    assert!(state.status.contains("unknown run status"));
+}
+
+#[tokio::test]
+async fn failed_schedule_refresh_retains_last_successful_data() {
+    let mut state = state();
+    let workflow_id = uuid::Uuid::now_v7();
+    state.workflows.push(WorkflowDefinition {
+        output_type: Default::default(),
+        id: Some(workflow_id),
+        name: "scheduled".into(),
+        key: Some("scheduled".into()),
+        namespace: Some("tests".into()),
+        org_id: None,
+        version: runinator_models::semver::SemVer::new(1, 0, 0),
+        enabled: true,
+        input_type: runinator_models::types::RuninatorType::Any,
+        definition: runinator_models::workflows::WorkflowGraph::from_value(
+            runinator_models::json!({"nodes": []}),
+        )
+        .unwrap(),
+        created_at: None,
+        updated_at: None,
+    });
+    state.workflow_triggers.push(WorkflowTrigger {
+        id: Some(uuid::Uuid::now_v7()),
+        workflow_id,
+        kind: WorkflowTriggerKind::Cron,
+        enabled: true,
+        configuration: serde_json::json!({"cron":"* * * * *"}).into(),
+        next_execution: None,
+        blackout_start: None,
+        blackout_end: None,
+        metadata: serde_json::json!({}).into(),
+        created_at: None,
+        updated_at: None,
+    });
+    state.tab = Tab::Schedules;
+    state.refresh_auxiliary().await;
+    assert_eq!(state.workflow_triggers.len(), 1);
+    assert!(state.status.contains("last successful"));
+}
+
 fn workflow_run(status: &str, member: bool) -> WorkflowRun {
     let mut value = serde_json::json!({
         "id": uuid::Uuid::now_v7(), "workflow_id": uuid::Uuid::now_v7(),
@@ -168,6 +231,8 @@ async fn progress_modes_and_short_terminal_render() {
         mode: ProgressMode::Graph,
         rows: vec![ProgressRow {
             name: "first".into(),
+            effect_id: None,
+            member_run_id: None,
             status: "running".into(),
             links: "next → second".into(),
             visits: 1,
@@ -180,6 +245,14 @@ async fn progress_modes_and_short_terminal_render() {
         }],
         summary: vec!["summary".into()],
         json: vec!["{}".into()],
+        effects: vec![],
+        journal: vec![],
+        inspection: None,
+        inspection_scroll: 0,
+        artifacts: vec![],
+        artifact_selected: 0,
+        download_path: None,
+        pending_overwrite: None,
         selected: 0,
         stale: false,
         updated_at: Instant::now(),
@@ -202,6 +275,12 @@ async fn progress_modes_and_short_terminal_render() {
             .expect("progress renders");
     }
     assert_eq!(state.progress.as_ref().unwrap().mode, ProgressMode::Graph);
+    state.progress.as_mut().unwrap().pending_overwrite = Some("/tmp/do-not-overwrite".into());
+    state
+        .handle_input(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE))
+        .await
+        .unwrap();
+    assert!(state.progress.as_ref().unwrap().pending_overwrite.is_none());
     state
         .handle_input(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
         .await

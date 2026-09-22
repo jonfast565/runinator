@@ -2,6 +2,19 @@
 use super::*;
 
 pub(super) trait ScheduleSqlExt: SqlBackend {
+    async fn record_skipped_range(
+        &self,
+        conn: &mut <Self::Db as Database>::Connection,
+        pipeline: bool,
+        trigger_id: Uuid,
+        first: DateTime<Utc>,
+        last: DateTime<Utc>,
+        count: i64,
+        reason: &str,
+        scheduler_id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), SendableError>;
+
     /// how many of a workflow's runs have not reached a terminal state.
     async fn active_run_count(
         &self,
@@ -64,6 +77,47 @@ where
     for<'c> &'c mut <B::Db as Database>::Connection: Executor<'c, Database = B::Db>,
     <B::Db as Database>::QueryResult: RowsAffected,
 {
+    async fn record_skipped_range(
+        &self,
+        conn: &mut <Self::Db as Database>::Connection,
+        pipeline: bool,
+        trigger_id: Uuid,
+        first: DateTime<Utc>,
+        last: DateTime<Utc>,
+        count: i64,
+        reason: &str,
+        scheduler_id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), SendableError> {
+        let table = if pipeline {
+            "pipeline_trigger_firings"
+        } else {
+            "workflow_trigger_firings"
+        };
+        let sql = self.render(&self.dialect().insert_ignore(
+            table,
+            "id, trigger_id, fire_key, scheduler_id, outcome, created_at, first_slot, last_slot, slot_count, reason",
+            "?, ?, ?, ?, ?, ?, ?, ?, ?, ?",
+            "trigger_id, fire_key",
+            None,
+        ));
+        let fire_key = format!("range:{}:{}", first.timestamp(), last.timestamp());
+        sqlx::query(&sql)
+            .bind(Uuid::now_v7())
+            .bind(trigger_id)
+            .bind(fire_key)
+            .bind(scheduler_id)
+            .bind(FiringOutcome::CatchupSkipped.as_str())
+            .bind(now.timestamp())
+            .bind(first.timestamp().to_string())
+            .bind(last.timestamp().to_string())
+            .bind(count)
+            .bind(reason)
+            .execute(conn)
+            .await?;
+        Ok(())
+    }
+
     async fn active_run_count(
         &self,
         conn: &mut <Self::Db as Database>::Connection,

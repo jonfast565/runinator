@@ -152,6 +152,37 @@ where
         Ok(())
     }
 
+    async fn search_workflow_runs(
+        &self,
+        query: RunSearch,
+    ) -> Result<Vec<WorkflowRun>, SendableError> {
+        let order = if query.descending { "DESC" } else { "ASC" };
+        let op = if query.descending { "<" } else { ">" };
+        let (cursor_time, cursor_id) = query.before.unwrap_or_else(|| {
+            if query.descending {
+                (i64::MAX, Uuid::from_u128(u128::MAX))
+            } else {
+                (i64::MIN, Uuid::nil())
+            }
+        });
+        let status = query.status.unwrap_or_default();
+        let sql = self.render(&format!(
+            "SELECT {WORKFLOW_RUN_COLUMNS} FROM workflow_runs WHERE (? = '' OR status = ?) AND created_at >= ? AND created_at <= ? AND (created_at {op} ? OR (created_at = ? AND id {op} ?)) ORDER BY created_at {order}, id {order} LIMIT ?"
+        ));
+        let rows = sqlx::query(&sql)
+            .bind(&status)
+            .bind(&status)
+            .bind(query.created_from)
+            .bind(query.created_to)
+            .bind(cursor_time)
+            .bind(cursor_time)
+            .bind(cursor_id)
+            .bind(query.limit.clamp(1, 101))
+            .fetch_all(self.pool())
+            .await?;
+        Ok(rows.iter().map(mappers::row_to_workflow_run).collect())
+    }
+
     async fn fetch_recent_workflow_runs(
         &self,
         limit: i64,

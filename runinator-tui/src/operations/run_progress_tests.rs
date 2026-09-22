@@ -89,6 +89,14 @@ fn gantt_uses_ticks_for_pure_nodes_and_freezes_stale_clock() {
         rows,
         summary: vec![],
         json: vec![],
+        effects: vec![],
+        journal: vec![],
+        inspection: None,
+        inspection_scroll: 0,
+        artifacts: vec![],
+        artifact_selected: 0,
+        download_path: None,
+        pending_overwrite: None,
         selected: 0,
         stale: true,
         updated_at: Instant::now(),
@@ -141,6 +149,8 @@ fn workflow_retry_backoff_is_separate_from_current_effect() {
 fn proportional_gantt_splits_persisted_waiting_and_active_segments() {
     let row = ProgressRow {
         name: "member".into(),
+        effect_id: None,
+        member_run_id: None,
         status: "succeeded".into(),
         links: String::new(),
         visits: 1,
@@ -158,6 +168,14 @@ fn proportional_gantt_splits_persisted_waiting_and_active_segments() {
         rows: vec![row],
         summary: vec![],
         json: vec![],
+        effects: vec![],
+        journal: vec![],
+        inspection: None,
+        inspection_scroll: 0,
+        artifacts: vec![],
+        artifact_selected: 0,
+        download_path: None,
+        pending_overwrite: None,
         selected: 0,
         stale: true,
         updated_at: Instant::now(),
@@ -167,4 +185,76 @@ fn proportional_gantt_splits_persisted_waiting_and_active_segments() {
     assert!(bar.contains('░'));
     assert!(bar.contains('█'));
     assert!(bar.matches('█').count() > bar.matches('░').count());
+}
+
+#[tokio::test]
+async fn artifact_download_requires_overwrite_confirmation() {
+    let path = std::env::temp_dir().join(format!("runinator-artifact-{}", uuid::Uuid::new_v4()));
+    std::fs::write(&path, b"original").unwrap();
+    let server = "http://127.0.0.1:8080".to_string();
+    let client = Client::with_credentials(StaticLocator::new(server), None).unwrap();
+    let mut progress = RunProgress {
+        id: uuid::Uuid::nil(),
+        kind: ProgressKind::Workflow,
+        mode: ProgressMode::Graph,
+        rows: vec![],
+        summary: vec![],
+        json: vec![],
+        effects: vec![],
+        journal: vec![],
+        inspection: Some(vec![]),
+        inspection_scroll: 0,
+        artifacts: vec![(uuid::Uuid::nil(), uuid::Uuid::nil())],
+        artifact_selected: 0,
+        download_path: None,
+        pending_overwrite: None,
+        selected: 0,
+        stale: false,
+        updated_at: Instant::now(),
+        updated_ms: 0,
+    };
+    progress
+        .save_artifact(&client, path.to_str().unwrap(), false)
+        .await;
+    assert_eq!(progress.pending_overwrite.as_deref(), path.to_str());
+    assert_eq!(std::fs::read(&path).unwrap(), b"original");
+    std::fs::remove_file(path).unwrap();
+}
+
+#[tokio::test]
+async fn failed_artifact_fetch_creates_no_destination() {
+    let path = std::env::temp_dir().join(format!("runinator-artifact-{}", uuid::Uuid::new_v4()));
+    let client = Client::with_credentials(StaticLocator::new("http://127.0.0.1:1"), None).unwrap();
+    let mut progress = RunProgress {
+        id: uuid::Uuid::nil(),
+        kind: ProgressKind::Workflow,
+        mode: ProgressMode::Graph,
+        rows: vec![],
+        summary: vec![],
+        json: vec![],
+        effects: vec![],
+        journal: vec![],
+        inspection: Some(vec![]),
+        inspection_scroll: 0,
+        artifacts: vec![(uuid::Uuid::nil(), uuid::Uuid::nil())],
+        artifact_selected: 0,
+        download_path: None,
+        pending_overwrite: None,
+        selected: 0,
+        stale: false,
+        updated_at: Instant::now(),
+        updated_ms: 0,
+    };
+    progress
+        .save_artifact(&client, path.to_str().unwrap(), false)
+        .await;
+    assert!(!path.exists());
+    assert!(
+        progress
+            .inspection
+            .as_ref()
+            .unwrap()
+            .iter()
+            .any(|line| line.contains("Artifact download failed"))
+    );
 }

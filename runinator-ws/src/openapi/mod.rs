@@ -349,6 +349,16 @@ pub(crate) const MINIMAL_ENDPOINTS: &[(&str, &str, docs::EndpointPolicy)] = &[
     ("get", "/pipeline_runs", docs::EndpointPolicy::Authenticated),
     (
         "get",
+        "/pipeline_runs/page",
+        docs::EndpointPolicy::Authenticated,
+    ),
+    (
+        "get",
+        "/pipeline_triggers/{id}/firings",
+        docs::EndpointPolicy::Authenticated,
+    ),
+    (
+        "get",
         "/pipeline_runs/{id}",
         docs::EndpointPolicy::Authenticated,
     ),

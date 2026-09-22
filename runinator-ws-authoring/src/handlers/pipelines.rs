@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -9,6 +10,8 @@ use axum::{
 use runinator_models::{
     auth::{AuthContext, Permission},
     pipelines::{Pipeline, PipelineTrigger},
+    runs::RunPage,
+    schedules::TriggerFiringPage,
 };
 use runinator_store::{
     EngineStore,
@@ -27,7 +30,7 @@ use runinator_ws_core::ValidatedJson;
 use runinator_ws_core::models::{
     ApiError, ApiResponse, IngressEventRequest, IngressResponse, ManagedRunOverrideRequest,
     PipelineMemberRetryRequest, PipelineRunInquiryDecision, PipelineRunRequest,
-    PipelineRunResolutionRequest,
+    PipelineRunResolutionRequest, RunPageQuery,
 };
 use runinator_ws_core::responses::{api_error, bad_request, not_found};
 use runinator_ws_middleware::authz::{AuthorizationStore, AuthzChecker};
@@ -367,6 +370,39 @@ pub async fn update_pipeline_trigger<
     }
 }
 
+pub async fn get_pipeline_trigger_firings<
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
+>(
+    Extension(db): Extension<Arc<T>>,
+    Extension(service): Extension<Arc<PipelineOperations<T>>>,
+    Extension(ctx): Extension<AuthContext>,
+    Path(trigger_id): Path<Uuid>,
+    Query(query): Query<HashMap<String, String>>,
+) -> (StatusCode, Json<ApiResponse>) {
+    if let Err(reply) = AuthzChecker::new(db.as_ref(), &ctx)
+        .require_pipeline_trigger(trigger_id, Permission::View)
+        .await
+    {
+        return reply;
+    }
+    let limit = query
+        .get("limit")
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(50)
+        .clamp(1, 200);
+    let before = match query.get("cursor") {
+        Some(value) => match TriggerFiringPage::parse_cursor(value) {
+            Some(cursor) => Some(cursor),
+            None => return bad_request("invalid firing cursor"),
+        },
+        None => None,
+    };
+    match service.trigger_firings(trigger_id, before, limit).await {
+        Ok(page) => (StatusCode::OK, Json(ApiResponse::TriggerFiringPage(page))),
+        Err(err) => api_error(err.to_string()),
+    }
+}
+
 pub async fn delete_pipeline_trigger<
     T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
 >(
@@ -567,6 +603,39 @@ pub async fn get_pipeline_runs<
             (StatusCode::OK, Json(ApiResponse::PipelineRunList(runs)))
         }
         Err(err) => api_error(err.to_string()),
+    }
+}
+
+pub async fn get_pipeline_runs_page<
+    T: AuthorizationStore + DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore,
+>(
+    Extension(db): Extension<Arc<T>>,
+    Extension(service): Extension<Arc<PipelineOperations<T>>>,
+    Extension(ctx): Extension<AuthContext>,
+    Query(query): Query<RunPageQuery>,
+) -> (StatusCode, Json<ApiResponse>) {
+    let search = match query.search::<runinator_models::pipelines::PipelineRun>() {
+        Ok(search) => search,
+        Err(error) => return bad_request(error),
+    };
+    let visible = match AuthzChecker::new(db.as_ref(), &ctx)
+        .visible_pipeline_ids()
+        .await
+    {
+        Ok(visible) => visible,
+        Err(reply) => return reply,
+    };
+    match service.search_runs(search.clone()).await {
+        Ok(rows) => {
+            let mut page = RunPage::from_rows(rows, (search.limit - 1) as usize, |run| {
+                format!("{}:{}", run.created_at.timestamp(), run.id)
+            });
+            if let Some(ids) = visible {
+                page.items.retain(|run| ids.contains(&run.pipeline_id));
+            }
+            (StatusCode::OK, Json(ApiResponse::PipelineRunPage(page)))
+        }
+        Err(error) => api_error(error.to_string()),
     }
 }
 
@@ -986,6 +1055,10 @@ pub fn routes<
                 .layer(Extension(pool.clone())),
         )
         .route(
+            "/pipeline_triggers/{id}/firings",
+            get(get_pipeline_trigger_firings::<T>).layer(Extension(pool.clone())),
+        )
+        .route(
             "/pipeline_triggers/{id}/runs",
             post(create_pipeline_trigger_run::<T>).layer(Extension(pool.clone())),
         )
@@ -1000,6 +1073,10 @@ pub fn routes<
         .route(
             "/pipeline_runs",
             get(get_pipeline_runs::<T>).layer(Extension(pool.clone())),
+        )
+        .route(
+            "/pipeline_runs/page",
+            get(get_pipeline_runs_page::<T>).layer(Extension(pool.clone())),
         )
         .route(
             "/pipeline_runs/{id}",

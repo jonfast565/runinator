@@ -68,3 +68,32 @@ fn only_a_capped_non_allow_policy_is_enforced() {
         .is_enforced()
     );
 }
+
+#[test]
+fn firing_page_cursor_only_exists_when_more_rows_remain() {
+    let make = |seconds: i64| TriggerFiringRecord {
+        id: Uuid::now_v7(),
+        trigger_id: Uuid::nil(),
+        first_slot: seconds.to_string(),
+        last_slot: seconds.to_string(),
+        slot_count: 1,
+        run_id: None,
+        scheduler_id: "test".into(),
+        outcome: "catchup_skipped".into(),
+        reason: "catchup_policy_skip".into(),
+        created_at: DateTime::from_timestamp(seconds, 0).unwrap(),
+    };
+    let rows = vec![make(3), make(2), make(1)];
+    let page = TriggerFiringPage::from_rows(rows.clone(), 2);
+    assert_eq!(page.items.len(), 2);
+    assert_eq!(
+        TriggerFiringPage::parse_cursor(page.next_cursor.as_deref().unwrap()),
+        Some((2, rows[1].id))
+    );
+    assert!(
+        TriggerFiringPage::from_rows(rows[..2].to_vec(), 2)
+            .next_cursor
+            .is_none()
+    );
+    assert_eq!(TriggerFiringPage::parse_cursor("invalid"), None);
+}

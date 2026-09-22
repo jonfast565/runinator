@@ -6,7 +6,7 @@
 // bring the engine up with runinator-database/tests/docker-compose.yml.
 
 use super::*;
-use crate::dialect_parity::assert_dialect_parity;
+use crate::dialect_parity::{assert_dialect_parity, assert_skipped_firing_history};
 use runinator_store::DatabaseImpl;
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
 use uuid::Uuid;
@@ -71,6 +71,15 @@ async fn postgres_full_lifecycle() {
 
     assert_dialect_parity(&db).await;
 
+    drop_db(db, &maintenance_url, &dbname).await;
+}
+
+#[tokio::test]
+async fn postgres_skipped_firing_ranges() {
+    let Some((db, maintenance_url, dbname)) = fresh_db().await else {
+        return;
+    };
+    assert_skipped_firing_history(&db).await;
     drop_db(db, &maintenance_url, &dbname).await;
 }
 

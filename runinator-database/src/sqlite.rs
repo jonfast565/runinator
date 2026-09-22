@@ -87,7 +87,7 @@ impl SqliteBackend {
         .bind(crate::V047_BASELINE_VERSION)
         .fetch_one(&self.pool)
         .await?;
-        if migration_count == 1 && baseline_count == 1 {
+        if migration_count >= 1 && baseline_count == 1 {
             return Ok(());
         }
         Err(crate::errors::PRE_047_DATABASE_UNSUPPORTED

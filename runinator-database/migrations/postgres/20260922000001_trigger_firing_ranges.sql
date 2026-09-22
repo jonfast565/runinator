@@ -1,0 +1,14 @@
+ALTER TABLE workflow_trigger_firings ADD COLUMN first_slot text;
+ALTER TABLE workflow_trigger_firings ADD COLUMN last_slot text;
+ALTER TABLE workflow_trigger_firings ADD COLUMN slot_count bigint NOT NULL DEFAULT 1;
+ALTER TABLE workflow_trigger_firings ADD COLUMN reason text;
+ALTER TABLE pipeline_trigger_firings ADD COLUMN first_slot text;
+ALTER TABLE pipeline_trigger_firings ADD COLUMN last_slot text;
+ALTER TABLE pipeline_trigger_firings ADD COLUMN slot_count bigint NOT NULL DEFAULT 1;
+ALTER TABLE pipeline_trigger_firings ADD COLUMN reason text;
+CREATE INDEX idx_workflow_trigger_firings_page ON workflow_trigger_firings(trigger_id, created_at DESC, id DESC);
+CREATE INDEX idx_pipeline_trigger_firings_page ON pipeline_trigger_firings(trigger_id, created_at DESC, id DESC);
+CREATE INDEX idx_workflow_runs_page ON workflow_runs(created_at DESC, id DESC);
+CREATE INDEX idx_workflow_runs_status_page ON workflow_runs(status, created_at DESC, id DESC);
+CREATE INDEX idx_pipeline_runs_page ON pipeline_runs(created_at DESC, id DESC);
+CREATE INDEX idx_pipeline_runs_status_page ON pipeline_runs(status, created_at DESC, id DESC);

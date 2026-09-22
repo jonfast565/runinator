@@ -2,6 +2,18 @@ use super::*;
 
 pub(super) enum InputMode {
     Search(String),
+    Command(String),
+    ScheduleTarget(String),
+    RunFilter {
+        pipeline: bool,
+        buffer: String,
+    },
+    ScheduleCron {
+        pipeline: bool,
+        owner_id: uuid::Uuid,
+        original: Option<ScheduleEntry>,
+        buffer: String,
+    },
     LaunchJson(String),
     LaunchForm(LaunchForm),
     PipelineLaunchJson(String),

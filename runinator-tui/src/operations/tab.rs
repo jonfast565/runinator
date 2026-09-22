@@ -8,12 +8,15 @@ pub(super) enum Tab {
     PipelineRuns,
     Missions,
     Attention,
+    Schedules,
+    Ingress,
+    Diagnostics,
     Logs,
     System,
 }
 
 impl Tab {
-    pub(super) const ALL: [Self; 10] = [
+    pub(super) const ALL: [Self; 13] = [
         Self::Overview,
         Self::Components,
         Self::Workflows,
@@ -22,6 +25,9 @@ impl Tab {
         Self::PipelineRuns,
         Self::Missions,
         Self::Attention,
+        Self::Schedules,
+        Self::Ingress,
+        Self::Diagnostics,
         Self::Logs,
         Self::System,
     ];
@@ -36,6 +42,9 @@ impl Tab {
             Self::PipelineRuns => "Pipeline Runs",
             Self::Missions => "Missions",
             Self::Attention => "Attention",
+            Self::Schedules => "Schedules",
+            Self::Ingress => "Ingress",
+            Self::Diagnostics => "Diagnostics",
             Self::Logs => "Logs",
             Self::System => "System",
         }

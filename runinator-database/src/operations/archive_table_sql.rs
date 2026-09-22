@@ -393,6 +393,8 @@ impl ArchiveTableSql for ArchiveTable {
                 "id" => Uuid, "trigger_id" => Uuid, "fire_key" => Text,
                 "workflow_run_id" => OptionalUuid, "scheduler_id" => Text,
                 "created_at" => Integer, "outcome" => Text,
+                "first_slot" => OptionalText, "last_slot" => OptionalText,
+                "slot_count" => Integer, "reason" => OptionalText,
             ],
             ArchiveTable::PipelineRuns => archive_columns![
                 "id" => Uuid, "pipeline_id" => Uuid, "pipeline_snapshot" => OptionalText,
@@ -416,6 +418,8 @@ impl ArchiveTableSql for ArchiveTable {
                 "id" => Uuid, "trigger_id" => Uuid, "fire_key" => Text,
                 "pipeline_run_id" => OptionalUuid, "scheduler_id" => Text,
                 "created_at" => Integer, "outcome" => Text,
+                "first_slot" => OptionalText, "last_slot" => OptionalText,
+                "slot_count" => Integer, "reason" => OptionalText,
             ],
             ArchiveTable::PipelineRevisions => archive_columns![
                 "id" => Uuid, "pipeline_id" => Uuid, "revision" => Integer, "digest" => Text,
@@ -746,13 +750,13 @@ impl ArchiveTableSql for ArchiveTable {
             "SELECT id, version, workflow_run_id, sequence, continuation_id, effect_id, entry_json, created_at FROM workflow_journal_entries WHERE id = ?".to_string()
         }
         ArchiveTable::WorkflowTriggerFirings => {
-            "SELECT id, trigger_id, fire_key, workflow_run_id, scheduler_id, created_at, outcome FROM workflow_trigger_firings WHERE id = ?".to_string()
+            "SELECT id, trigger_id, fire_key, workflow_run_id, scheduler_id, created_at, outcome, first_slot, last_slot, slot_count, reason FROM workflow_trigger_firings WHERE id = ?".to_string()
         }
         ArchiveTable::PipelineRuns => {
             "SELECT id, pipeline_id, pipeline_snapshot, status, parameters, state, created_at, started_at, finished_at, message, trigger_source_kind, trigger_actor_type, trigger_actor_replica_id, trigger_actor_display_name, trigger_metadata FROM pipeline_runs WHERE id = ?".to_string()
         }
         ArchiveTable::PipelineTriggerFirings => {
-            "SELECT id, trigger_id, fire_key, pipeline_run_id, scheduler_id, created_at, outcome FROM pipeline_trigger_firings WHERE id = ?".to_string()
+            "SELECT id, trigger_id, fire_key, pipeline_run_id, scheduler_id, created_at, outcome, first_slot, last_slot, slot_count, reason FROM pipeline_trigger_firings WHERE id = ?".to_string()
         }
         ArchiveTable::Notifications => {
             "SELECT id, workflow_run_id, workflow_node_id, channel, severity, title, body, target, metadata, read_at, created_at FROM notifications WHERE id = ?".to_string()
@@ -916,6 +920,10 @@ impl ArchiveTableSql for ArchiveTable {
                 "workflow_run_id": row.get::<Option<Uuid>, _>("workflow_run_id").map(|id| id.to_string()),
                 "scheduler_id": row.get::<String, _>("scheduler_id"), "created_at": row.get::<i64, _>("created_at"),
                 "outcome": row.get::<String, _>("outcome"),
+                "first_slot": row.get::<Option<String>, _>("first_slot"),
+                "last_slot": row.get::<Option<String>, _>("last_slot"),
+                "slot_count": row.get::<i64, _>("slot_count"),
+                "reason": row.get::<Option<String>, _>("reason"),
             }),
             ArchiveTable::PipelineRuns => runinator_models::json!({
                 "id": row.get::<Uuid, _>("id").to_string(), "pipeline_id": row.get::<Uuid, _>("pipeline_id").to_string(),
@@ -935,6 +943,10 @@ impl ArchiveTableSql for ArchiveTable {
                 "pipeline_run_id": row.get::<Option<Uuid>, _>("pipeline_run_id").map(|id| id.to_string()),
                 "scheduler_id": row.get::<String, _>("scheduler_id"), "created_at": row.get::<i64, _>("created_at"),
                 "outcome": row.get::<String, _>("outcome"),
+                "first_slot": row.get::<Option<String>, _>("first_slot"),
+                "last_slot": row.get::<Option<String>, _>("last_slot"),
+                "slot_count": row.get::<i64, _>("slot_count"),
+                "reason": row.get::<Option<String>, _>("reason"),
             }),
             ArchiveTable::Notifications => runinator_models::json!({
                 "id": row.get::<Uuid, _>("id").to_string(),

@@ -1,22 +1,28 @@
 use std::sync::Arc;
 use uuid::Uuid;
 
-use axum::{Extension, Json, extract::Path, http::StatusCode};
+use axum::{
+    Extension, Json,
+    extract::{Path, Query},
+    http::StatusCode,
+};
 use runinator_models::{
     auth::{AuthContext, Permission},
+    schedules::TriggerFiringPage,
     workflows::WorkflowTrigger,
 };
 use runinator_store::{
     EngineStore,
     roles::{DefinitionStore, ScheduleStore},
 };
+use std::collections::HashMap;
 
 use runinator_engine::services::SchedulingOperations;
 use runinator_ws_core::openapi::docs::{
     EndpointDoc, EndpointPolicy, Example, WORKFLOW_TRIGGER_FILTERS, endpoint, endpoint_with_policy,
     json_body,
 };
-use runinator_ws_core::responses::{api_error, not_found};
+use runinator_ws_core::responses::{api_error, bad_request, not_found};
 use runinator_ws_core::{ValidatedJson, models::ApiResponse};
 use runinator_ws_middleware::authz::{AuthContextExt, IntoReply};
 use runinator_ws_middleware::authz::{AuthorizationStore, AuthzChecker};
@@ -82,6 +88,39 @@ pub async fn get_workflow_trigger<
     match scheduling.fetch_workflow_trigger(trigger_id).await {
         Ok(Some(trigger)) => (StatusCode::OK, Json(ApiResponse::WorkflowTrigger(trigger))),
         Ok(None) => not_found(format!("Workflow trigger {trigger_id} not found")),
+        Err(err) => api_error(err.to_string()),
+    }
+}
+
+pub async fn get_workflow_trigger_firings<
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
+>(
+    Extension(db): Extension<Arc<T>>,
+    Extension(scheduling): Extension<Arc<SchedulingOperations<T>>>,
+    Extension(ctx): Extension<AuthContext>,
+    Path(trigger_id): Path<Uuid>,
+    Query(query): Query<HashMap<String, String>>,
+) -> (StatusCode, Json<ApiResponse>) {
+    if let Err(reply) = AuthzChecker::new(db.as_ref(), &ctx)
+        .require_trigger_workflow(trigger_id, Permission::View)
+        .await
+    {
+        return reply.into_reply();
+    }
+    let limit = query
+        .get("limit")
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(50)
+        .clamp(1, 200);
+    let before = match query.get("cursor") {
+        Some(value) => match TriggerFiringPage::parse_cursor(value) {
+            Some(cursor) => Some(cursor),
+            None => return bad_request("invalid firing cursor"),
+        },
+        None => None,
+    };
+    match scheduling.workflow_firings(trigger_id, before, limit).await {
+        Ok(page) => (StatusCode::OK, Json(ApiResponse::TriggerFiringPage(page))),
         Err(err) => api_error(err.to_string()),
     }
 }
@@ -178,6 +217,10 @@ pub fn routes<T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleSt
                 .delete(delete_workflow_trigger::<T>)
                 .layer(Extension(pool.clone())),
         )
+        .route(
+            "/workflow_triggers/{id}/firings",
+            get(get_workflow_trigger_firings::<T>).layer(Extension(pool.clone())),
+        )
 }
 
 /// the openapi entries for the routes above.
@@ -236,6 +279,19 @@ pub const DOCS: &[EndpointDoc] = &[
         200,
         "workflow trigger",
         Example::Trigger,
+    ),
+    endpoint!(
+        "get",
+        "/workflow_triggers/{id}/firings",
+        "Workflows",
+        "List durable trigger firings",
+        "Returns newest firing decisions and a cursor for older history.",
+        false,
+        None,
+        &[],
+        200,
+        "trigger firings",
+        Example::None,
     ),
     endpoint!(
         "patch",

@@ -6,7 +6,7 @@
 // bring the engine up with runinator-database/tests/docker-compose.yml.
 
 use super::*;
-use crate::dialect_parity::assert_dialect_parity;
+use crate::dialect_parity::{assert_dialect_parity, assert_skipped_firing_history};
 use runinator_store::DatabaseImpl;
 use sqlx::{AssertSqlSafe, Connection, MySqlConnection};
 use uuid::Uuid;
@@ -62,6 +62,15 @@ async fn mariadb_full_lifecycle() {
 
     assert_dialect_parity(&db).await;
 
+    drop_db(db, &server, &dbname).await;
+}
+
+#[tokio::test]
+async fn mariadb_skipped_firing_ranges() {
+    let Some((db, server, dbname)) = fresh_db("RUNINATOR_TEST_MARIADB_URL").await else {
+        return;
+    };
+    assert_skipped_firing_history(&db).await;
     drop_db(db, &server, &dbname).await;
 }
 

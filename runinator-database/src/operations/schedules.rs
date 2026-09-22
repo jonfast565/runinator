@@ -37,6 +37,68 @@ where
     for<'c> &'c mut <B::Db as Database>::Connection: Executor<'c, Database = B::Db>,
     <B::Db as Database>::QueryResult: RowsAffected,
 {
+    async fn list_workflow_trigger_firings(
+        &self,
+        trigger_id: Uuid,
+        before: Option<(i64, Uuid)>,
+        limit: i64,
+    ) -> Result<Vec<TriggerFiringRecord>, SendableError> {
+        let (time, id) = before.unwrap_or((i64::MAX, Uuid::from_u128(u128::MAX)));
+        let rows = sqlx::query(&self.render(
+            "SELECT id, trigger_id, COALESCE(first_slot, fire_key) AS first_slot, COALESCE(last_slot, fire_key) AS last_slot, slot_count, workflow_run_id AS run_id, scheduler_id, outcome, COALESCE(reason, outcome) AS reason, created_at
+             FROM workflow_trigger_firings WHERE trigger_id = ? AND (created_at < ? OR (created_at = ? AND id < ?))
+             ORDER BY created_at DESC, id DESC LIMIT ?",
+        ))
+        .bind(trigger_id).bind(time).bind(time).bind(id).bind(limit.clamp(1, 201))
+        .fetch_all(self.pool()).await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| TriggerFiringRecord {
+                id: row.get("id"),
+                trigger_id: row.get("trigger_id"),
+                first_slot: row.get("first_slot"),
+                last_slot: row.get("last_slot"),
+                slot_count: row.get("slot_count"),
+                run_id: row.get("run_id"),
+                scheduler_id: row.get("scheduler_id"),
+                outcome: row.get("outcome"),
+                reason: row.get("reason"),
+                created_at: DateTime::from_timestamp(row.get("created_at"), 0).unwrap_or_default(),
+            })
+            .collect())
+    }
+
+    async fn list_pipeline_trigger_firings(
+        &self,
+        trigger_id: Uuid,
+        before: Option<(i64, Uuid)>,
+        limit: i64,
+    ) -> Result<Vec<TriggerFiringRecord>, SendableError> {
+        let (time, id) = before.unwrap_or((i64::MAX, Uuid::from_u128(u128::MAX)));
+        let rows = sqlx::query(&self.render(
+            "SELECT id, trigger_id, COALESCE(first_slot, fire_key) AS first_slot, COALESCE(last_slot, fire_key) AS last_slot, slot_count, pipeline_run_id AS run_id, scheduler_id, outcome, COALESCE(reason, outcome) AS reason, created_at
+             FROM pipeline_trigger_firings WHERE trigger_id = ? AND (created_at < ? OR (created_at = ? AND id < ?))
+             ORDER BY created_at DESC, id DESC LIMIT ?",
+        ))
+        .bind(trigger_id).bind(time).bind(time).bind(id).bind(limit.clamp(1, 201))
+        .fetch_all(self.pool()).await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| TriggerFiringRecord {
+                id: row.get("id"),
+                trigger_id: row.get("trigger_id"),
+                first_slot: row.get("first_slot"),
+                last_slot: row.get("last_slot"),
+                slot_count: row.get("slot_count"),
+                run_id: row.get("run_id"),
+                scheduler_id: row.get("scheduler_id"),
+                outcome: row.get("outcome"),
+                reason: row.get("reason"),
+                created_at: DateTime::from_timestamp(row.get("created_at"), 0).unwrap_or_default(),
+            })
+            .collect())
+    }
+
     async fn upsert_workflow_trigger(
         &self,
         trigger: &WorkflowTrigger,
@@ -407,6 +469,20 @@ where
                 .execute(&mut *tx)
                 .await?;
 
+            if let Some((first, last, count)) = skipped_schedule_range(&schedule, due, now)? {
+                self.record_skipped_range(
+                    &mut tx,
+                    true,
+                    trigger_id,
+                    first,
+                    last,
+                    count,
+                    "pipeline_collapse",
+                    &scheduler_id,
+                    now,
+                )
+                .await?;
+            }
             let next_execution = trigger.next_allowed_pipeline_execution(&schedule, now)?;
             sqlx::query(&update_next_sql)
                 .bind(next_execution.timestamp())
@@ -544,19 +620,21 @@ where
             if catchup.policy == CatchupPolicy::Skip
                 && now.timestamp() - due.timestamp() > catchup.grace()
             {
-                if self
-                    .claim_firing_slot(
-                        &mut tx,
-                        trigger_id,
-                        &due.timestamp().to_string(),
-                        &scheduler_id,
-                        FiringOutcome::CatchupSkipped,
-                        now,
-                    )
-                    .await?
-                {
-                    batch.catchup_skipped += 1;
-                }
+                let (last, count) = skipped_schedule_range(&schedule, due, now)?
+                    .map_or((due, 1), |(_, last, count)| (last, count.saturating_add(1)));
+                self.record_skipped_range(
+                    &mut tx,
+                    false,
+                    trigger_id,
+                    due,
+                    last,
+                    count,
+                    "catchup_policy_skip",
+                    &scheduler_id,
+                    now,
+                )
+                .await?;
+                batch.catchup_skipped = batch.catchup_skipped.saturating_add(count as u64);
                 sqlx::query(&update_next_sql)
                     .bind(trigger.next_allowed_execution(&schedule, now)?.timestamp())
                     .bind(now.timestamp())
@@ -695,6 +773,23 @@ where
             // created to sit parked.
             if deferred {
                 continue;
+            }
+            if catchup.policy == CatchupPolicy::FireOnce
+                && let Some((first, last, count)) = skipped_schedule_range(&schedule, due, now)?
+            {
+                self.record_skipped_range(
+                    &mut tx,
+                    false,
+                    trigger_id,
+                    first,
+                    last,
+                    count,
+                    "catchup_policy_fire_once",
+                    &scheduler_id,
+                    now,
+                )
+                .await?;
+                batch.catchup_skipped = batch.catchup_skipped.saturating_add(count as u64);
             }
             // a still-past `next_execution` here is deliberate and only happens under `fire_all`:
             // it is the first slot the per-pass cap did not reach, so the next tick keeps draining.

@@ -52,11 +52,12 @@ use runinator_models::{
         ReplicaStatus, WorkflowRunProvenance,
     },
     revisions::{PipelineRevision, WorkflowRevision},
+    runs::RunSearch,
     schedules::{
         BackfillRequest, BackfillResponse, CalendarSubscription, CatchupPolicy, ConcurrencyPolicy,
         DEFAULT_BACKFILL_LIMIT, FiringOutcome, FreezeWindow, MAX_BACKFILL_LIMIT,
         NewCalendarSubscriptionRecord, NewFreezeWindow, TriggerCatchup, TriggerFiringBatch,
-        WorkflowConcurrency,
+        TriggerFiringRecord, WorkflowConcurrency,
     },
     settings::{SettingKind, SettingRecord},
     telemetry::ReplicaSample,
@@ -71,7 +72,8 @@ use crate::{
     backend::{RowsAffected, SqlBackend, SqlStore, retry_delete},
     common::{
         PipelineTriggerExt, WorkflowTriggerExt, json_metadata, json_opt_i64, json_opt_str,
-        json_opt_uuid, json_str, schedule_from_configuration, schedule_slots_between, status_list,
+        json_opt_uuid, json_str, schedule_from_configuration, schedule_slots_between,
+        skipped_schedule_range, status_list,
     },
     mappers,
     queries::SqlDialect,

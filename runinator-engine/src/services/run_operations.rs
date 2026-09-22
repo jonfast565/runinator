@@ -14,6 +14,7 @@ use runinator_models::{
     files::{FileScope, referenced_file_ids},
     interrupt::InterruptSource,
     replicas::WorkflowRunProvenance,
+    runs::RunSearch,
     value::Value,
     web::TaskResponse,
     workflows::{WorkflowRun, WorkflowStatus},

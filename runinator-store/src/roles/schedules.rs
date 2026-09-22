@@ -13,7 +13,7 @@ use runinator_models::{
     pipelines::{PipelineRun, PipelineTrigger},
     schedules::{
         BackfillRequest, BackfillResponse, CalendarSubscription, FreezeWindow,
-        NewCalendarSubscriptionRecord, NewFreezeWindow, TriggerFiringBatch,
+        NewCalendarSubscriptionRecord, NewFreezeWindow, TriggerFiringBatch, TriggerFiringRecord,
     },
     workflow_vm::WorkflowModule,
     workflows::{WorkflowDefinition, WorkflowRun, WorkflowTrigger},

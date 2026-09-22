@@ -1,6 +1,7 @@
 use super::support;
 use super::*;
 use runinator_models::interrupt::InterruptSource;
+use runinator_models::runs::RunSearch;
 use runinator_models::{auth::ResourceType, settings::SettingBinding};
 use uuid::Uuid;
 
@@ -27,6 +28,13 @@ pub async fn delete_workflow_run<T: RunStore>(
         success: true,
         message: "Workflow run deleted".into(),
     })
+}
+
+pub async fn search_workflow_runs<T: RunStore>(
+    db: &T,
+    query: RunSearch,
+) -> Result<Vec<WorkflowRun>, SendableError> {
+    db.search_workflow_runs(query).await
 }
 
 pub async fn create_workflow_run<T: EngineStore + WorkflowVmStore>(

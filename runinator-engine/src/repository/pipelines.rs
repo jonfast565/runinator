@@ -8,6 +8,7 @@ use runinator_models::pipelines::{
 };
 use runinator_models::replicas::{TriggerActorType, TriggerSourceKind, WorkflowRunProvenance};
 use runinator_models::revisions::{PipelineRevision, RevisionAuthor, RevisionSource};
+use runinator_models::runs::RunSearch;
 use runinator_models::settings::{SettingBinding, SettingKind};
 use uuid::Uuid;
 
@@ -1069,6 +1070,13 @@ pub async fn fetch_recent_pipeline_runs<T: DefinitionStore>(
     limit: i64,
 ) -> Result<Vec<PipelineRun>, SendableError> {
     db.fetch_recent_pipeline_runs(limit).await
+}
+
+pub async fn search_pipeline_runs<T: DefinitionStore>(
+    db: &T,
+    query: RunSearch,
+) -> Result<Vec<PipelineRun>, SendableError> {
+    db.search_pipeline_runs(query).await
 }
 
 /// fetch a pipeline run together with the member workflow runs it started.

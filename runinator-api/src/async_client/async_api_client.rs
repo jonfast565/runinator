@@ -9,6 +9,24 @@ pub struct AsyncApiClient<L> {
     pub(super) locator: L,
 }
 
+fn run_page_query(url: &mut url::Url, request: &runinator_models::runs::RunPageRequest) {
+    let mut pairs = url.query_pairs_mut();
+    pairs.append_pair("limit", &request.limit.max(1).to_string());
+    pairs.append_pair("order", if request.descending { "desc" } else { "asc" });
+    if let Some(status) = &request.status {
+        pairs.append_pair("status", status);
+    }
+    if let Some(from) = request.created_from {
+        pairs.append_pair("from", &from.to_string());
+    }
+    if let Some(to) = request.created_to {
+        pairs.append_pair("to", &to.to_string());
+    }
+    if let Some(cursor) = &request.cursor {
+        pairs.append_pair("cursor", cursor);
+    }
+}
+
 impl<L> AsyncApiClient<L>
 where
     L: ServiceLocator,
@@ -739,6 +757,24 @@ where
             .await
     }
 
+    pub async fn fetch_pipeline_trigger_firings(
+        &self,
+        trigger_id: Uuid,
+        cursor: Option<&str>,
+        limit: usize,
+    ) -> Result<runinator_models::schedules::TriggerFiringPage> {
+        let mut url = self
+            .build_url(&format!("/pipeline_triggers/{trigger_id}/firings"))
+            .await?;
+        url.query_pairs_mut()
+            .append_pair("limit", &limit.to_string());
+        if let Some(cursor) = cursor {
+            url.query_pairs_mut().append_pair("cursor", cursor);
+        }
+        let response = self.send(self.http_get(url.clone())).await?;
+        Ok(Self::handle_response(url, response).await?.json().await?)
+    }
+
     pub async fn apply_pipeline_trigger(
         &self,
         pipeline_id: Uuid,
@@ -859,6 +895,16 @@ where
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
         Ok(response.json::<Vec<PipelineRun>>().await?)
+    }
+
+    pub async fn fetch_pipeline_runs_page(
+        &self,
+        request: &runinator_models::runs::RunPageRequest,
+    ) -> Result<runinator_models::runs::RunPage<PipelineRun>> {
+        let mut url = self.build_url("/pipeline_runs/page").await?;
+        run_page_query(&mut url, request);
+        let response = self.send(self.http_get(url.clone())).await?;
+        Ok(Self::handle_response(url, response).await?.json().await?)
     }
 
     pub async fn cancel_pipeline_run(&self, run_id: Uuid) -> Result<TaskResponse> {
@@ -2524,6 +2570,24 @@ where
         Ok(response.json::<Vec<WorkflowTrigger>>().await?)
     }
 
+    pub async fn fetch_workflow_trigger_firings(
+        &self,
+        trigger_id: Uuid,
+        cursor: Option<&str>,
+        limit: usize,
+    ) -> Result<runinator_models::schedules::TriggerFiringPage> {
+        let mut url = self
+            .build_url(&format!("/workflow_triggers/{trigger_id}/firings"))
+            .await?;
+        url.query_pairs_mut()
+            .append_pair("limit", &limit.to_string());
+        if let Some(cursor) = cursor {
+            url.query_pairs_mut().append_pair("cursor", cursor);
+        }
+        let response = self.send(self.http_get(url.clone())).await?;
+        Ok(Self::handle_response(url, response).await?.json().await?)
+    }
+
     pub async fn fetch_due_workflow_triggers(&self) -> Result<Vec<WorkflowTrigger>> {
         let url = self.build_url(API_WORKFLOW_TRIGGERS_DUE).await?;
         let response = self.send(self.http_get(url.clone())).await?;
@@ -2849,6 +2913,16 @@ where
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
         Ok(response.json::<Vec<WorkflowRun>>().await?)
+    }
+
+    pub async fn fetch_workflow_runs_page(
+        &self,
+        request: &runinator_models::runs::RunPageRequest,
+    ) -> Result<runinator_models::runs::RunPage<WorkflowRun>> {
+        let mut url = self.build_url("/workflow_runs/page").await?;
+        run_page_query(&mut url, request);
+        let response = self.send(self.http_get(url.clone())).await?;
+        Ok(Self::handle_response(url, response).await?.json().await?)
     }
 
     pub async fn fetch_workflow_runs_by_name(

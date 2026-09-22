@@ -264,6 +264,36 @@ async fn pipeline_round_trip_create_update_delete() {
         )
         .await
         .unwrap();
+    let second_run = db
+        .create_pipeline_run(
+            id,
+            moved_again.clone(),
+            runinator_models::json!({}),
+            runinator_models::json!({}),
+            Default::default(),
+            Default::default(),
+        )
+        .await
+        .unwrap();
+    let search = runinator_models::runs::RunSearch {
+        status: Some("queued".into()),
+        created_from: pipeline_run.created_at.timestamp(),
+        created_to: second_run.created_at.timestamp(),
+        descending: true,
+        before: None,
+        limit: 1,
+    };
+    let first = db.search_pipeline_runs(search.clone()).await.unwrap();
+    assert_eq!(first.len(), 1);
+    let second = db
+        .search_pipeline_runs(runinator_models::runs::RunSearch {
+            before: Some((first[0].created_at.timestamp(), first[0].id)),
+            ..search
+        })
+        .await
+        .unwrap();
+    assert_eq!(second.len(), 1);
+    assert_ne!(first[0].id, second[0].id);
     let member_attempt = db
         .create_pipeline_member_attempt(
             pipeline_run.id,

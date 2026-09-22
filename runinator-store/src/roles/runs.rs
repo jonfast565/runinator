@@ -10,11 +10,16 @@ use uuid::Uuid;
 
 use runinator_models::{
     errors::SendableError,
+    runs::RunSearch,
     workflows::{WorkflowRun, WorkflowStatus},
 };
 
 /// core workflow-run persistence operations.
 pub trait RunStore: Send + Sync + 'static {
+    fn search_workflow_runs(
+        &self,
+        query: RunSearch,
+    ) -> impl Future<Output = Result<Vec<WorkflowRun>, SendableError>> + Send;
     /// Fetch workflow runs filtered by status.
     fn fetch_workflow_runs_by_status(
         &self,

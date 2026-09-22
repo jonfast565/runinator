@@ -16,6 +16,8 @@ use runinator_models::{
         Pipeline, PipelineExecutionContext, PipelineMemberAttempt, PipelineRun, PipelineRunDetail,
         PipelineTrigger,
     },
+    runs::RunSearch,
+    schedules::TriggerFiringPage,
     value::Value,
     web::TaskResponse,
 };
@@ -87,6 +89,19 @@ impl<T> PipelineOperations<T> {
 }
 
 impl<T: DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore> PipelineOperations<T> {
+    pub async fn trigger_firings(
+        &self,
+        trigger_id: Uuid,
+        before: Option<(i64, Uuid)>,
+        limit: usize,
+    ) -> Result<TriggerFiringPage, SendableError> {
+        let rows = self
+            .store
+            .list_pipeline_trigger_firings(trigger_id, before, (limit + 1) as i64)
+            .await?;
+        Ok(TriggerFiringPage::from_rows(rows, limit))
+    }
+
     pub async fn list(&self) -> Result<Vec<Pipeline>, SendableError> {
         repository::fetch_pipelines(self.store.as_ref()).await
     }
@@ -328,6 +343,10 @@ impl<T: DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore> Pipelin
 
     pub async fn list_recent_runs(&self, limit: i64) -> Result<Vec<PipelineRun>, SendableError> {
         repository::fetch_recent_pipeline_runs(self.store.as_ref(), limit).await
+    }
+
+    pub async fn search_runs(&self, query: RunSearch) -> Result<Vec<PipelineRun>, SendableError> {
+        repository::search_pipeline_runs(self.store.as_ref(), query).await
     }
 
     pub async fn fetch_run_detail(

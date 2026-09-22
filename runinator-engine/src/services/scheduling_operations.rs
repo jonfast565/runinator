@@ -13,7 +13,7 @@ use runinator_models::{
     rbac::RoleAssignment,
     schedules::{
         BackfillRequest, BackfillResponse, CalendarSubscription, FreezeWindow,
-        NewCalendarSubscriptionRecord, NewFreezeWindow, TriggerFiringBatch,
+        NewCalendarSubscriptionRecord, NewFreezeWindow, TriggerFiringBatch, TriggerFiringPage,
     },
     web::TaskResponse,
     workflows::{WorkflowDefinition, WorkflowRun, WorkflowTrigger},
@@ -62,6 +62,19 @@ impl<T> SchedulingOperations<T> {
 }
 
 impl<T: EngineStore + DefinitionStore + ScheduleStore> SchedulingOperations<T> {
+    pub async fn workflow_firings(
+        &self,
+        trigger_id: Uuid,
+        before: Option<(i64, Uuid)>,
+        limit: usize,
+    ) -> Result<TriggerFiringPage, SendableError> {
+        let rows = self
+            .store
+            .list_workflow_trigger_firings(trigger_id, before, (limit + 1) as i64)
+            .await?;
+        Ok(TriggerFiringPage::from_rows(rows, limit))
+    }
+
     pub async fn workflows(&self) -> Result<Vec<WorkflowDefinition>, SendableError> {
         repository::fetch_calendar_workflows(self.store.as_ref()).await
     }

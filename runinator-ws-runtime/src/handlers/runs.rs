@@ -9,6 +9,7 @@ use axum::{
 use runinator_models::{
     orchestration::IngressTargetKind,
     replicas::{TriggerActorType, TriggerSourceKind, WorkflowRunProvenance},
+    runs::RunPage,
 };
 use runinator_store::{
     EngineStore,
@@ -25,9 +26,10 @@ use runinator_engine::services::{
 use runinator_ws_core::ValidatedJson;
 use runinator_ws_core::models::{
     self, ApiError, ApiResponse, IngressAdmissionQuery, IngressEventRequest, IngressResponse,
-    ManagedRunOverrideRequest, SchedulerRunClaimReleaseRequest, SchedulerRunClaimRenewRequest,
-    SchedulerRunClaimRequest, TaskResponseSchema, WorkflowRunRequest, WorkflowRunStatusQuery,
-    WorkflowRunStatusRequest, WorkflowTriggerRunRequest,
+    ManagedRunOverrideRequest, RunPageQuery, SchedulerRunClaimReleaseRequest,
+    SchedulerRunClaimRenewRequest, SchedulerRunClaimRequest, TaskResponseSchema,
+    WorkflowRunRequest, WorkflowRunStatusQuery, WorkflowRunStatusRequest,
+    WorkflowTriggerRunRequest,
 };
 use runinator_ws_core::openapi::docs::{
     EndpointDoc, EndpointPolicy, Example, ParamDoc, WORKFLOW_RUN_FILTERS, endpoint,
@@ -974,6 +976,35 @@ pub async fn get_workflow_runs<T: RunOperationsStore>(
     }
 }
 
+pub async fn get_workflow_runs_page<T: RunOperationsStore>(
+    Extension(db): Extension<Arc<T>>,
+    Extension(operations): Extension<Arc<RunOperations<T>>>,
+    Extension(ctx): Extension<runinator_models::auth::AuthContext>,
+    Query(query): Query<RunPageQuery>,
+) -> (StatusCode, Json<ApiResponse>) {
+    let search = match query.search::<runinator_models::workflows::WorkflowRun>() {
+        Ok(search) => search,
+        Err(error) => return bad_request(error),
+    };
+    let visible = match AuthzChecker::new(db.as_ref(), &ctx)
+        .visible_workflow_ids()
+        .await
+    {
+        Ok(visible) => visible,
+        Err(reply) => return reply.into_reply(),
+    };
+    match operations.search_workflow(search.clone()).await {
+        Ok(rows) => {
+            let mut page = RunPage::from_rows(rows, (search.limit - 1) as usize, |run| {
+                format!("{}:{}", run.created_at.timestamp(), run.id)
+            });
+            page.items = filter_runs(page.items, &visible);
+            (StatusCode::OK, Json(ApiResponse::WorkflowRunPage(page)))
+        }
+        Err(error) => api_error(error.to_string()),
+    }
+}
+
 /// default cap on the unfiltered recent-runs list, so a long-lived deployment's history doesn't grow
 /// the dashboard's poll payload without bound. clients can request more via `?limit=` up to the max.
 const DEFAULT_RECENT_RUN_LIMIT: i64 = 200;
@@ -1080,6 +1111,10 @@ pub fn routes<T: RunOperationsStore>(pool: std::sync::Arc<T>) -> axum::Router {
         .route(
             runinator_models::api_routes::API_WORKFLOW_RUNS,
             get(get_workflow_runs::<T>).layer(Extension(pool.clone())),
+        )
+        .route(
+            "/workflow_runs/page",
+            get(get_workflow_runs_page::<T>).layer(Extension(pool.clone())),
         )
         .route(
             runinator_models::api_routes::API_SCHEDULER_WORKFLOW_RUNS_CLAIM,
@@ -1245,6 +1280,19 @@ pub const DOCS: &[EndpointDoc] = &[
         200,
         "workflow runs",
         Example::WorkflowRunList,
+    ),
+    endpoint!(
+        "get",
+        "/workflow_runs/page",
+        "Workflow Runs",
+        "Search workflow runs",
+        "Returns a cursor page filtered by status and creation time, sorted by creation time.",
+        false,
+        None,
+        &[],
+        200,
+        "workflow run page",
+        Example::None,
     ),
     endpoint_with_policy!(
         "post",

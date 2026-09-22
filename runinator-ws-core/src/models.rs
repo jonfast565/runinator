@@ -47,6 +47,9 @@ use runinator_models::validation::{
 mod api_response;
 pub use self::api_response::ApiResponse;
 
+mod run_page_query;
+pub use run_page_query::RunPageQuery;
+
 mod pipeline_run_inquiry_decision;
 pub use self::pipeline_run_inquiry_decision::PipelineRunInquiryDecision;
 

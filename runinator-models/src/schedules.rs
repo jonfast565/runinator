@@ -43,6 +43,12 @@ fn default_enabled() -> bool {
 mod firing_outcome;
 pub use self::firing_outcome::FiringOutcome;
 
+mod trigger_firing_record;
+pub use trigger_firing_record::TriggerFiringRecord;
+
+mod trigger_firing_page;
+pub use trigger_firing_page::TriggerFiringPage;
+
 // hand-written so an empty batch does not require the run type to be `Default`.
 
 /// per-request cap on backfilled slots. a year of a minutely cron is half a million runs, so the

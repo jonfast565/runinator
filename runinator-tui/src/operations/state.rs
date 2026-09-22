@@ -14,9 +14,29 @@ pub(super) struct State {
     pub(super) pipeline_runs: Vec<PipelineRun>,
     pub(super) workflow_history: bool,
     pub(super) pipeline_history: bool,
+    pub(super) workflow_page: Option<RunPage<WorkflowRun>>,
+    pub(super) pipeline_page: Option<RunPage<PipelineRun>>,
+    pub(super) workflow_page_request: RunPageRequest,
+    pub(super) pipeline_page_request: RunPageRequest,
+    pub(super) workflow_previous: Vec<Option<String>>,
+    pub(super) pipeline_previous: Vec<Option<String>>,
     pub(super) missions: Vec<OrchestrationBinding>,
     pub(super) mission_recipes: Vec<Pipeline>,
     pub(super) approvals: Vec<Value>,
+    pub(super) workflow_triggers: Vec<WorkflowTrigger>,
+    pub(super) pipeline_triggers: Vec<PipelineTrigger>,
+    pub(super) adapters: Vec<AdapterDefinition>,
+    pub(super) adapter_health: Value,
+    pub(super) active_adapter: Option<uuid::Uuid>,
+    pub(super) adapter_deliveries: Vec<AdapterDeliveryRecord>,
+    pub(super) adapter_attempts: Vec<AdapterPollAttempt>,
+    pub(super) schedule_detail: Option<ScheduleEntry>,
+    pub(super) schedule_next_cursor: Option<String>,
+    pub(super) schedule_firings: Vec<TriggerFiringRecord>,
+    pub(super) skipped_schedules: Vec<(uuid::Uuid, i64)>,
+    pub(super) auxiliary_refreshed_at: Option<Instant>,
+    pub(super) selections: [usize; Tab::ALL.len()],
+    pub(super) filters: [String; Tab::ALL.len()],
     pub(super) groups: Vec<ProvisionedGroup>,
     pub(super) replicas: Option<ReplicaListResponse>,
     pub(super) logs: Vec<RuntimeLogRecord>,
@@ -54,9 +74,37 @@ impl State {
             pipeline_runs: Vec::new(),
             workflow_history: false,
             pipeline_history: false,
+            workflow_page: None,
+            pipeline_page: None,
+            workflow_page_request: RunPageRequest {
+                descending: true,
+                limit: 50,
+                ..Default::default()
+            },
+            pipeline_page_request: RunPageRequest {
+                descending: true,
+                limit: 50,
+                ..Default::default()
+            },
+            workflow_previous: Vec::new(),
+            pipeline_previous: Vec::new(),
             missions: Vec::new(),
             mission_recipes: Vec::new(),
             approvals: Vec::new(),
+            workflow_triggers: Vec::new(),
+            pipeline_triggers: Vec::new(),
+            adapters: Vec::new(),
+            adapter_health: Value::Null,
+            active_adapter: None,
+            adapter_deliveries: Vec::new(),
+            adapter_attempts: Vec::new(),
+            schedule_detail: None,
+            schedule_next_cursor: None,
+            schedule_firings: Vec::new(),
+            skipped_schedules: Vec::new(),
+            auxiliary_refreshed_at: None,
+            selections: [0; Tab::ALL.len()],
+            filters: std::array::from_fn(|_| String::new()),
             groups: Vec::new(),
             replicas: None,
             logs: Vec::new(),
@@ -95,6 +143,13 @@ impl State {
                 }
                 next_refresh = Instant::now() + REFRESH;
             }
+            if matches!(self.tab, Tab::Schedules | Tab::Ingress | Tab::Diagnostics)
+                && self
+                    .auxiliary_refreshed_at
+                    .is_none_or(|at| at.elapsed() > Duration::from_secs(15))
+            {
+                self.refresh_auxiliary().await;
+            }
             if !event::poll(Duration::from_millis(100))? {
                 continue;
             }
@@ -112,7 +167,73 @@ impl State {
     }
 
     pub(super) async fn handle_input(&mut self, key: KeyEvent) -> Result<bool, Error> {
+        if key.code == KeyCode::Enter
+            && let Some(progress) = &self.progress
+            && progress.inspection.is_none()
+            && let Some(run_id) = progress
+                .rows
+                .get(progress.selected)
+                .and_then(|row| row.member_run_id)
+        {
+            match RunProgress::load(&self.client, run_id, ProgressKind::Workflow).await {
+                Ok(next) => self.progress = Some(next),
+                Err(error) => self.status = format!("member run unavailable: {error}"),
+            }
+            return Ok(false);
+        }
         if let Some(progress) = &mut self.progress {
+            if let Some(path) = &mut progress.download_path {
+                match key.code {
+                    KeyCode::Esc => progress.download_path = None,
+                    KeyCode::Backspace => {
+                        path.pop();
+                    }
+                    KeyCode::Enter => {
+                        let destination = progress.download_path.take().unwrap_or_default();
+                        progress
+                            .save_artifact(&self.client, &destination, false)
+                            .await;
+                    }
+                    KeyCode::Char(character) if !key.modifiers.contains(KeyModifiers::CONTROL) => {
+                        path.push(character)
+                    }
+                    _ => {}
+                }
+                return Ok(false);
+            }
+            if let Some(path) = progress.pending_overwrite.take() {
+                if matches!(key.code, KeyCode::Char('y') | KeyCode::Char('Y')) {
+                    progress.save_artifact(&self.client, &path, true).await;
+                } else if !matches!(
+                    key.code,
+                    KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc
+                ) {
+                    progress.pending_overwrite = Some(path);
+                }
+                return Ok(false);
+            }
+            if progress.inspection.is_some() {
+                match key.code {
+                    KeyCode::Esc | KeyCode::Char('q') => progress.inspection = None,
+                    KeyCode::Down | KeyCode::Char('j') => {
+                        progress.inspection_scroll = progress.inspection_scroll.saturating_add(1)
+                    }
+                    KeyCode::Up | KeyCode::Char('k') => {
+                        progress.inspection_scroll = progress.inspection_scroll.saturating_sub(1)
+                    }
+                    KeyCode::Char(number @ '1'..='9') => {
+                        let index = number as usize - '1' as usize;
+                        if index < progress.artifacts.len() {
+                            progress.artifact_selected = index;
+                        }
+                    }
+                    KeyCode::Char('d') if !progress.artifacts.is_empty() => {
+                        progress.download_path = Some(String::new())
+                    }
+                    _ => {}
+                }
+                return Ok(false);
+            }
             match key.code {
                 KeyCode::Esc if progress.mode == ProgressMode::Help => {
                     progress.mode = ProgressMode::Graph
@@ -153,6 +274,11 @@ impl State {
                     progress.selected = progress.selected.saturating_sub(1)
                 }
                 KeyCode::Char('r') => progress.refresh(&self.client).await,
+                KeyCode::Enter
+                    if matches!(progress.mode, ProgressMode::Graph | ProgressMode::Gantt) =>
+                {
+                    progress.inspect_selected(&self.client).await
+                }
                 _ => {}
             }
             return Ok(false);
@@ -163,16 +289,147 @@ impl State {
                     self.detail = None;
                     self.detail_json = None;
                     self.detail_raw = false;
+                    self.schedule_detail = None;
+                    self.schedule_next_cursor = None;
+                    self.schedule_firings.clear();
+                }
+                KeyCode::Char('n') if self.schedule_next_cursor.is_some() => {
+                    self.load_more_schedule_history().await;
+                }
+                KeyCode::Char('o') if self.schedule_detail.is_some() => {
+                    if let (Some(entry), Some(run_id)) = (
+                        self.schedule_detail.as_ref(),
+                        self.schedule_firings
+                            .get(self.detail_scroll as usize)
+                            .and_then(|item| item.run_id),
+                    ) {
+                        let kind = match entry {
+                            ScheduleEntry::Workflow(_) => ProgressKind::Workflow,
+                            ScheduleEntry::Pipeline(_) => ProgressKind::Pipeline,
+                        };
+                        match RunProgress::load(&self.client, run_id, kind).await {
+                            Ok(progress) => {
+                                self.progress = Some(progress);
+                                self.detail = None;
+                                self.detail_json = None;
+                                self.schedule_detail = None;
+                            }
+                            Err(error) => self.status = format!("linked run unavailable: {error}"),
+                        }
+                    } else {
+                        self.status = "selected firing has no linked run".into();
+                    }
                 }
                 KeyCode::F(2) if self.detail_json.is_some() => {
                     self.detail_raw = !self.detail_raw;
                     self.detail_scroll = 0;
                 }
                 KeyCode::Down | KeyCode::Char('j') => {
-                    self.detail_scroll = self.detail_scroll.saturating_add(1)
+                    self.detail_scroll = self.detail_scroll.saturating_add(1);
+                    if self.schedule_detail.is_some() {
+                        self.detail_scroll = self
+                            .detail_scroll
+                            .min(self.schedule_firings.len().saturating_sub(1) as u16);
+                    }
                 }
                 KeyCode::Up | KeyCode::Char('k') => {
                     self.detail_scroll = self.detail_scroll.saturating_sub(1)
+                }
+                _ => {}
+            }
+            return Ok(false);
+        }
+        if !matches!(self.input.as_ref(), Some(InputMode::Confirm(_)))
+            && let Some(adapter_id) = self.active_adapter
+        {
+            match key.code {
+                KeyCode::Esc | KeyCode::Char('q') => {
+                    self.active_adapter = None;
+                    self.selected = self.selections[Tab::Ingress.index()];
+                }
+                KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
+                KeyCode::Down | KeyCode::Char('j') => {
+                    self.selected = self
+                        .selected
+                        .saturating_add(1)
+                        .min(self.adapter_deliveries.len().saturating_sub(1))
+                }
+                KeyCode::Char('r') => self.load_adapter(adapter_id).await,
+                KeyCode::Char('p') => {
+                    match self
+                        .client
+                        .fetch_orchestration_adapter_poll_status(adapter_id)
+                        .await
+                    {
+                        Ok(poll) => self.set_inspection(
+                            "Adapter poll status".into(),
+                            vec![
+                                format!("Adapter: {adapter_id}"),
+                                serde_json::to_string_pretty(&poll).unwrap_or_default(),
+                            ],
+                            &poll,
+                        ),
+                        Err(error) => self.status = format!("poll status unavailable: {error}"),
+                    }
+                }
+                KeyCode::Char('o') => {
+                    let attempts = self.adapter_attempts.clone();
+                    let lines = attempts
+                        .iter()
+                        .map(|attempt| {
+                            format!(
+                                "{} · {} · {} · {}",
+                                attempt.created_at,
+                                attempt.state,
+                                attempt.id,
+                                attempt.error.as_deref().unwrap_or("no error"),
+                            )
+                        })
+                        .collect();
+                    self.set_inspection("Adapter poll attempts".into(), lines, &attempts);
+                }
+                KeyCode::Enter => {
+                    if let Some(delivery) = self.adapter_deliveries.get(self.selected).cloned() {
+                        self.set_inspection(
+                            format!("Delivery {}", delivery.id),
+                            vec![
+                                format!(
+                                    "State: {} · approved: {}",
+                                    delivery.state, delivery.approved
+                                ),
+                                format!(
+                                    "Received: {} · updated: {}",
+                                    delivery.received_at, delivery.updated_at
+                                ),
+                                format!("Error: {}", delivery.error.as_deref().unwrap_or("none")),
+                            ],
+                            &delivery,
+                        );
+                    }
+                }
+                KeyCode::Char(choice @ ('a' | 't' | 'd')) => {
+                    if let Some(delivery) = self.adapter_deliveries.get(self.selected) {
+                        let decidable =
+                            matches!(delivery.state.as_str(), "held" | "failed" | "rejected")
+                                && !(delivery.state == "held"
+                                    && delivery.hold_mode == Some(ExternalIngressGateMode::Paused));
+                        if decidable && (choice == 'd' || delivery.event.is_some()) {
+                            let decision = match choice {
+                                'a' => "approve",
+                                't' => "retry",
+                                _ => "drop",
+                            };
+                            self.input =
+                                Some(InputMode::Confirm(ConfirmAction::DeliveryDecision {
+                                    adapter_id,
+                                    delivery_id: delivery.id,
+                                    decision: decision.into(),
+                                }));
+                        } else {
+                            self.status =
+                                "decision unavailable for this delivery state or event".into();
+                        }
+                    }
                 }
                 _ => {}
             }
@@ -191,6 +448,8 @@ impl State {
         if let Some(mut input) = self.input.take() {
             let buffer = match &mut input {
                 InputMode::Search(buffer)
+                | InputMode::Command(buffer)
+                | InputMode::ScheduleTarget(buffer)
                 | InputMode::LaunchJson(buffer)
                 | InputMode::PipelineLaunchJson(buffer)
                 | InputMode::MissionRecipe(buffer) => buffer,
@@ -199,6 +458,8 @@ impl State {
                 InputMode::MissionLaunchForm(form) => &mut form.buffer,
                 InputMode::ReplayStep { buffer, .. } => buffer,
                 InputMode::MissionSteer { buffer, .. } => buffer,
+                InputMode::ScheduleCron { buffer, .. } => buffer,
+                InputMode::RunFilter { buffer, .. } => buffer,
                 InputMode::Confirm(_) => unreachable!("confirmations are handled above"),
             };
             match key.code {
@@ -210,7 +471,22 @@ impl State {
                     match input {
                         InputMode::Search(value) => {
                             self.query = value;
+                            self.filters[self.tab.index()] = self.query.clone();
                             self.selected = 0;
+                        }
+                        InputMode::Command(value) => self.run_palette_command(&value).await,
+                        InputMode::ScheduleTarget(value) => self.choose_schedule_target(&value),
+                        InputMode::ScheduleCron {
+                            pipeline,
+                            owner_id,
+                            original,
+                            buffer,
+                        } => {
+                            self.save_schedule(pipeline, owner_id, original, &buffer)
+                                .await;
+                        }
+                        InputMode::RunFilter { pipeline, buffer } => {
+                            self.apply_run_filter(pipeline, &buffer).await
                         }
                         InputMode::LaunchJson(value) => self.launch_json(&value).await,
                         InputMode::PipelineLaunchJson(value) => {
@@ -277,36 +553,69 @@ impl State {
             KeyCode::Char('q') | KeyCode::Esc => return Ok(true),
             KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => return Ok(true),
             KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
-                self.tab = self.tab.next();
-                self.selected = 0;
+                self.switch_tab(self.tab.next());
             }
             KeyCode::BackTab | KeyCode::Left => {
-                self.tab = self.tab.previous();
-                self.selected = 0;
+                self.switch_tab(self.tab.previous());
             }
             KeyCode::Char('h') if self.tab == Tab::WorkflowRuns => {
                 self.workflow_history = !self.workflow_history;
                 self.selected = 0;
-                self.status = if self.workflow_history {
-                    "showing workflow run history"
+                if self.workflow_history {
+                    self.workflow_page_request.cursor = None;
+                    self.workflow_previous.clear();
+                    self.load_run_page(false).await;
                 } else {
-                    "showing non-terminal workflow runs"
+                    self.status = "showing non-terminal workflow runs".into();
                 }
-                .into();
             }
             KeyCode::Char('h') if self.tab == Tab::PipelineRuns => {
                 self.pipeline_history = !self.pipeline_history;
                 self.selected = 0;
-                self.status = if self.pipeline_history {
-                    "showing pipeline run history"
+                if self.pipeline_history {
+                    self.pipeline_page_request.cursor = None;
+                    self.pipeline_previous.clear();
+                    self.load_run_page(true).await;
                 } else {
-                    "showing non-terminal pipeline runs"
+                    self.status = "showing non-terminal pipeline runs".into();
                 }
-                .into();
             }
             KeyCode::Down | KeyCode::Char('j') => self.selected = self.selected.saturating_add(1),
             KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
             KeyCode::Char('/') => self.input = Some(InputMode::Search(self.query.clone())),
+            KeyCode::Char('f' | 'F')
+                if matches!(self.tab, Tab::WorkflowRuns | Tab::PipelineRuns) =>
+            {
+                self.input = Some(InputMode::RunFilter {
+                    pipeline: self.tab == Tab::PipelineRuns,
+                    buffer: String::new(),
+                });
+            }
+            KeyCode::Char('o') if matches!(self.tab, Tab::WorkflowRuns | Tab::PipelineRuns) => {
+                let pipeline = self.tab == Tab::PipelineRuns;
+                let request = if pipeline {
+                    &mut self.pipeline_page_request
+                } else {
+                    &mut self.workflow_page_request
+                };
+                request.descending = !request.descending;
+                request.cursor = None;
+                if pipeline {
+                    self.pipeline_previous.clear();
+                    self.pipeline_history = true;
+                } else {
+                    self.workflow_previous.clear();
+                    self.workflow_history = true;
+                }
+                self.load_run_page(pipeline).await;
+            }
+            KeyCode::Char('n') if matches!(self.tab, Tab::WorkflowRuns | Tab::PipelineRuns) => {
+                self.next_run_page(self.tab == Tab::PipelineRuns).await;
+            }
+            KeyCode::Char('b') if matches!(self.tab, Tab::WorkflowRuns | Tab::PipelineRuns) => {
+                self.previous_run_page(self.tab == Tab::PipelineRuns).await;
+            }
+            KeyCode::Char(':') => self.input = Some(InputMode::Command(String::new())),
             KeyCode::Char('?') => self.show_help(),
             KeyCode::Char(choice @ ('a' | 'r')) if self.tab == Tab::Attention => {
                 self.resolve_approval(choice == 'a').await;
@@ -384,6 +693,49 @@ impl State {
                 }
             }
             KeyCode::Char('y') if self.tab == Tab::WorkflowRuns => self.replay().await,
+            KeyCode::Char('g') if self.tab == Tab::WorkflowRuns => {
+                if let Some(parent) = self
+                    .filtered_runs()
+                    .get(self.selected)
+                    .and_then(|run| run.pipeline_run_id)
+                {
+                    self.jump_to_pipeline_run(parent).await;
+                }
+            }
+            KeyCode::Char('g') if self.tab == Tab::PipelineRuns => {
+                if let Some(mission_id) = self
+                    .filtered_pipeline_runs()
+                    .get(self.selected)
+                    .and_then(|run| run.orchestration_binding_id)
+                {
+                    self.switch_tab(Tab::Missions);
+                    self.selected = self
+                        .filtered_missions()
+                        .iter()
+                        .position(|mission| mission.id == mission_id)
+                        .unwrap_or(0);
+                }
+            }
+            KeyCode::Char('g') if self.tab == Tab::Missions => {
+                if let Some(mission_id) = self
+                    .filtered_missions()
+                    .get(self.selected)
+                    .map(|mission| mission.id)
+                {
+                    match self.client.fetch_orchestration_epochs(mission_id).await {
+                        Ok(epochs) => {
+                            if let Some(run_id) =
+                                epochs.iter().rev().find_map(|epoch| epoch.pipeline_run_id)
+                            {
+                                self.jump_to_pipeline_run(run_id).await;
+                            } else {
+                                self.status = "mission has no pipeline epoch yet".into();
+                            }
+                        }
+                        Err(error) => self.status = format!("mission epochs unavailable: {error}"),
+                    }
+                }
+            }
             KeyCode::Char('e') if self.tab == Tab::WorkflowRuns => {
                 if let Some(run) = self.filtered_runs().get(self.selected) {
                     if let Some(parent) = run.pipeline_run_id {
@@ -407,6 +759,51 @@ impl State {
                 self.open_progress(ProgressKind::Pipeline).await
             }
             KeyCode::Enter if self.tab == Tab::Attention => self.inspect_approval(),
+            KeyCode::Enter if self.tab == Tab::Schedules => self.inspect_schedule().await,
+            KeyCode::Char('n') if self.tab == Tab::Schedules => {
+                self.input = Some(InputMode::ScheduleTarget(String::new()));
+            }
+            KeyCode::Char('e') if self.tab == Tab::Schedules => {
+                if let Some(entry) = self.schedule_entries().get(self.selected).cloned() {
+                    let (pipeline, configuration) = match &entry {
+                        ScheduleEntry::Workflow(trigger) => (false, &trigger.configuration),
+                        ScheduleEntry::Pipeline(trigger) => (true, &trigger.configuration),
+                    };
+                    let cron = configuration
+                        .get("cron")
+                        .and_then(Value::as_str)
+                        .or_else(|| {
+                            configuration
+                                .get("schedule")
+                                .and_then(|schedule| schedule.get("recurrence"))
+                                .and_then(|recurrence| recurrence.get("expression"))
+                                .and_then(Value::as_str)
+                        })
+                        .unwrap_or("");
+                    self.input = Some(InputMode::ScheduleCron {
+                        pipeline,
+                        owner_id: entry.owner_id(),
+                        original: Some(entry.clone()),
+                        buffer: cron.into(),
+                    });
+                }
+            }
+            KeyCode::Char(' ') if self.tab == Tab::Schedules => {
+                if let Some(entry) = self.schedule_entries().get(self.selected).cloned() {
+                    if entry.enabled() {
+                        self.input =
+                            Some(InputMode::Confirm(ConfirmAction::DisableSchedule(entry)));
+                    } else {
+                        self.set_schedule_enabled(entry, true).await;
+                    }
+                }
+            }
+            KeyCode::Enter if self.tab == Tab::Ingress => {
+                if let Some(adapter) = self.adapters.get(self.selected) {
+                    self.load_adapter(adapter.id).await;
+                }
+            }
+            KeyCode::Enter if self.tab == Tab::Diagnostics => self.jump_diagnostic(),
             KeyCode::Char('n') if self.tab == Tab::Missions => {
                 self.input = Some(InputMode::MissionRecipe(String::new()));
             }
@@ -449,7 +846,643 @@ impl State {
             _ => {}
         }
         self.clamp_selection();
+        self.selections[self.tab.index()] = self.selected;
         Ok(false)
+    }
+
+    fn switch_tab(&mut self, tab: Tab) {
+        self.selections[self.tab.index()] = self.selected;
+        self.filters[self.tab.index()] = self.query.clone();
+        self.tab = tab;
+        self.selected = self.selections[tab.index()];
+        self.query = self.filters[tab.index()].clone();
+        self.clamp_selection();
+    }
+
+    async fn run_palette_command(&mut self, command: &str) {
+        let command = command.trim().to_ascii_lowercase();
+        if command == "refresh" || command == "r" {
+            self.refresh().await;
+            self.auxiliary_refreshed_at = None;
+            return;
+        }
+        if command == "help" || command == "?" {
+            self.show_help();
+            return;
+        }
+        if let Some(tab) = Tab::ALL.iter().copied().find(|tab| {
+            tab.name().to_ascii_lowercase().starts_with(&command) && !command.is_empty()
+        }) {
+            self.switch_tab(tab);
+            return;
+        }
+        self.status = format!("unknown command: {command}");
+    }
+
+    async fn refresh_auxiliary(&mut self) {
+        self.auxiliary_refreshed_at = Some(Instant::now());
+        match self.tab {
+            Tab::Schedules | Tab::Diagnostics => {
+                let workflow_ids = self
+                    .workflows
+                    .iter()
+                    .filter_map(|workflow| workflow.id)
+                    .collect::<Vec<_>>();
+                let pipeline_ids = self
+                    .pipelines
+                    .iter()
+                    .filter_map(|pipeline| pipeline.id)
+                    .collect::<Vec<_>>();
+                let workflows = stream::iter(workflow_ids)
+                    .map(|id| self.client.fetch_workflow_triggers(id))
+                    .buffer_unordered(8)
+                    .collect::<Vec<_>>()
+                    .await;
+                let pipelines = stream::iter(pipeline_ids)
+                    .map(|id| self.client.fetch_pipeline_triggers(id))
+                    .buffer_unordered(8)
+                    .collect::<Vec<_>>()
+                    .await;
+                if workflows.iter().all(Result::is_ok) {
+                    self.workflow_triggers = workflows
+                        .into_iter()
+                        .filter_map(Result::ok)
+                        .flatten()
+                        .filter(|trigger| trigger.kind == WorkflowTriggerKind::Cron)
+                        .collect();
+                } else {
+                    self.status =
+                        "schedule refresh failed · showing last successful workflow triggers"
+                            .into();
+                }
+                let pipeline_values = pipelines
+                    .into_iter()
+                    .map(|result| {
+                        result.ok().and_then(|value| {
+                            serde_json::from_value::<Vec<PipelineTrigger>>(value.into()).ok()
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                if pipeline_values.iter().all(Option::is_some) {
+                    self.pipeline_triggers = pipeline_values
+                        .into_iter()
+                        .flatten()
+                        .flatten()
+                        .filter(|trigger| trigger.kind == WorkflowTriggerKind::Cron)
+                        .collect();
+                } else {
+                    self.status =
+                        "schedule refresh failed · showing last successful pipeline triggers"
+                            .into();
+                }
+                if self.tab == Tab::Diagnostics {
+                    let workflow_ids = self
+                        .workflow_triggers
+                        .iter()
+                        .filter_map(|trigger| trigger.id)
+                        .collect::<Vec<_>>();
+                    let pipeline_ids = self
+                        .pipeline_triggers
+                        .iter()
+                        .filter_map(|trigger| trigger.id)
+                        .collect::<Vec<_>>();
+                    let client = &self.client;
+                    let workflow_pages =
+                        stream::iter(workflow_ids.into_iter().map(|id| async move {
+                            (
+                                id,
+                                client.fetch_workflow_trigger_firings(id, None, 20).await,
+                            )
+                        }))
+                        .buffer_unordered(8)
+                        .collect::<Vec<_>>()
+                        .await;
+                    let pipeline_pages =
+                        stream::iter(pipeline_ids.into_iter().map(|id| async move {
+                            (
+                                id,
+                                client.fetch_pipeline_trigger_firings(id, None, 20).await,
+                            )
+                        }))
+                        .buffer_unordered(8)
+                        .collect::<Vec<_>>()
+                        .await;
+                    self.skipped_schedules = workflow_pages
+                        .into_iter()
+                        .chain(pipeline_pages)
+                        .filter_map(|(id, result)| result.ok().map(|page| (id, page.items)))
+                        .filter_map(|(id, items)| {
+                            let count = items
+                                .iter()
+                                .filter(|item| {
+                                    item.outcome.contains("skipped")
+                                        || item.outcome == "schedule_excluded"
+                                })
+                                .map(|item| item.slot_count)
+                                .sum::<i64>();
+                            (count > 0).then_some((id, count))
+                        })
+                        .collect();
+                }
+            }
+            _ => {}
+        }
+        if matches!(self.tab, Tab::Ingress | Tab::Diagnostics) {
+            if let Ok(adapters) = self.client.fetch_orchestration_adapters().await {
+                self.adapters = adapters;
+            }
+            if let Ok(health) = self.client.fetch_orchestration_adapter_summaries().await {
+                self.adapter_health = health;
+            }
+        }
+        self.clamp_selection();
+    }
+
+    async fn inspect_schedule(&mut self) {
+        let Some(entry) = self.schedule_entries().get(self.selected).cloned() else {
+            return;
+        };
+        let Some(id) = entry.id() else { return };
+        let result = match entry {
+            ScheduleEntry::Workflow(_) => {
+                self.client
+                    .fetch_workflow_trigger_firings(id, None, 50)
+                    .await
+            }
+            ScheduleEntry::Pipeline(_) => {
+                self.client
+                    .fetch_pipeline_trigger_firings(id, None, 50)
+                    .await
+            }
+        };
+        match result {
+            Ok(page) => {
+                self.schedule_next_cursor = page.next_cursor.clone();
+                self.schedule_firings = page.items.clone();
+                self.schedule_detail = Some(entry);
+                let mut lines = vec![format!(
+                    "Trigger {id} · j/k scroll · o open top firing's run"
+                )];
+                lines.extend(page.items.iter().map(Self::firing_line));
+                if page.next_cursor.is_some() {
+                    lines.push("n: older decisions".into());
+                }
+                self.set_inspection("Schedule history".into(), lines, &page);
+            }
+            Err(error) => self.status = format!("schedule history unavailable: {error}"),
+        }
+    }
+
+    fn firing_line(record: &TriggerFiringRecord) -> String {
+        let slot_time = |slot: &str| {
+            slot.parse::<i64>()
+                .ok()
+                .and_then(|seconds| chrono::DateTime::<chrono::Utc>::from_timestamp(seconds, 0))
+                .map_or_else(|| slot.to_string(), |time| time.to_rfc3339())
+        };
+        format!(
+            "{} · {} ({}) · {} slot(s) {}..{} · run {}",
+            record.created_at,
+            record.outcome,
+            record.reason,
+            record.slot_count,
+            slot_time(&record.first_slot),
+            slot_time(&record.last_slot),
+            record
+                .run_id
+                .map_or_else(|| "none".into(), |id| id.to_string())
+        )
+    }
+
+    async fn load_more_schedule_history(&mut self) {
+        let (Some(entry), Some(cursor)) = (
+            self.schedule_detail.clone(),
+            self.schedule_next_cursor.clone(),
+        ) else {
+            return;
+        };
+        let Some(id) = entry.id() else { return };
+        let result = match entry {
+            ScheduleEntry::Workflow(_) => {
+                self.client
+                    .fetch_workflow_trigger_firings(id, Some(&cursor), 50)
+                    .await
+            }
+            ScheduleEntry::Pipeline(_) => {
+                self.client
+                    .fetch_pipeline_trigger_firings(id, Some(&cursor), 50)
+                    .await
+            }
+        };
+        match result {
+            Ok(page) => {
+                self.schedule_next_cursor = page.next_cursor.clone();
+                self.schedule_firings.extend(page.items.iter().cloned());
+                if let Some((_, lines)) = &mut self.detail {
+                    lines.retain(|line| line != "n: older decisions");
+                    lines.extend(page.items.iter().map(Self::firing_line));
+                    if page.next_cursor.is_some() {
+                        lines.push("n: older decisions".into());
+                    }
+                }
+            }
+            Err(error) => self.status = format!("older schedule history unavailable: {error}"),
+        }
+    }
+
+    async fn load_adapter(&mut self, id: uuid::Uuid) {
+        let (deliveries, attempts) = tokio::join!(
+            self.client.fetch_orchestration_adapter_deliveries(id),
+            self.client.fetch_orchestration_adapter_attempts(id),
+        );
+        match deliveries {
+            Ok(deliveries) => {
+                self.adapter_deliveries = deliveries;
+                self.adapter_attempts = attempts.unwrap_or_default();
+                self.active_adapter = Some(id);
+                self.selected = 0;
+            }
+            Err(error) => self.status = format!("adapter deliveries unavailable: {error}"),
+        }
+    }
+
+    fn choose_schedule_target(&mut self, query: &str) {
+        let query = query.trim();
+        let workflows = self
+            .workflows
+            .iter()
+            .filter(|workflow| {
+                workflow.id.is_some()
+                    && (workflow.name.eq_ignore_ascii_case(query)
+                        || workflow.id.is_some_and(|id| id.to_string() == query))
+            })
+            .filter_map(|workflow| workflow.id.map(|id| (false, id)));
+        let pipelines = self
+            .pipelines
+            .iter()
+            .filter(|pipeline| {
+                pipeline.id.is_some()
+                    && (pipeline.name.eq_ignore_ascii_case(query)
+                        || pipeline.id.is_some_and(|id| id.to_string() == query))
+            })
+            .filter_map(|pipeline| pipeline.id.map(|id| (true, id)));
+        let matches = workflows.chain(pipelines).collect::<Vec<_>>();
+        if matches.len() == 1 {
+            let (pipeline, owner_id) = matches[0];
+            self.input = Some(InputMode::ScheduleCron {
+                pipeline,
+                owner_id,
+                original: None,
+                buffer: String::new(),
+            });
+        } else {
+            self.status = if matches.is_empty() {
+                "no matching workflow or pipeline".into()
+            } else {
+                "ambiguous owner; enter its UUID".into()
+            };
+            self.input = Some(InputMode::ScheduleTarget(query.into()));
+        }
+    }
+
+    async fn save_schedule(
+        &mut self,
+        pipeline: bool,
+        owner_id: uuid::Uuid,
+        original: Option<ScheduleEntry>,
+        expression: &str,
+    ) {
+        let expression = expression.trim();
+        let schedule = runinator_models::schedules::ScheduleSpec {
+            recurrence: runinator_models::schedules::ScheduleRecurrence::Cron {
+                expression: expression.into(),
+            },
+            timezone: "UTC".into(),
+            duration_seconds: 0,
+        };
+        if let Err(error) = runinator_scheduling::validate(&schedule) {
+            self.status = format!("invalid cron expression: {error}");
+            self.input = Some(InputMode::ScheduleCron {
+                pipeline,
+                owner_id,
+                original,
+                buffer: expression.into(),
+            });
+            return;
+        }
+        let mut config = original
+            .as_ref()
+            .map(|entry| match entry {
+                ScheduleEntry::Workflow(trigger) => {
+                    serde_json::to_value(&trigger.configuration).unwrap_or_default()
+                }
+                ScheduleEntry::Pipeline(trigger) => {
+                    serde_json::to_value(&trigger.configuration).unwrap_or_default()
+                }
+            })
+            .unwrap_or_else(|| serde_json::json!({}));
+        if config.get("schedule").is_some() {
+            config["schedule"]["recurrence"]["expression"] = serde_json::json!(expression);
+        } else {
+            config["cron"] = serde_json::json!(expression);
+        }
+        let configuration: Value = match serde_json::from_value(config) {
+            Ok(value) => value,
+            Err(error) => {
+                self.status = format!("schedule configuration invalid: {error}");
+                return;
+            }
+        };
+        if pipeline {
+            let mut trigger = match original {
+                Some(ScheduleEntry::Pipeline(trigger)) => trigger,
+                _ => PipelineTrigger {
+                    id: None,
+                    pipeline_id: owner_id,
+                    kind: WorkflowTriggerKind::Cron,
+                    enabled: true,
+                    configuration: serde_json::json!({}).into(),
+                    next_execution: None,
+                    blackout_start: None,
+                    blackout_end: None,
+                    metadata: serde_json::json!({}).into(),
+                    created_at: None,
+                    updated_at: None,
+                },
+            };
+            trigger.configuration = configuration;
+            trigger.next_execution = None;
+            let value: Value = serde_json::to_value(&trigger).unwrap_or_default().into();
+            self.status = match self
+                .client
+                .apply_pipeline_trigger(owner_id, trigger.id, &value)
+                .await
+            {
+                Ok(_) => "pipeline schedule saved".into(),
+                Err(error) => format!("pipeline schedule save failed: {error}"),
+            };
+        } else {
+            let mut trigger = match original {
+                Some(ScheduleEntry::Workflow(trigger)) => trigger,
+                _ => WorkflowTrigger {
+                    id: None,
+                    workflow_id: owner_id,
+                    kind: WorkflowTriggerKind::Cron,
+                    enabled: true,
+                    configuration: serde_json::json!({}).into(),
+                    next_execution: None,
+                    blackout_start: None,
+                    blackout_end: None,
+                    metadata: serde_json::json!({}).into(),
+                    created_at: None,
+                    updated_at: None,
+                },
+            };
+            trigger.configuration = configuration;
+            trigger.next_execution = None;
+            self.status = match self.client.upsert_workflow_trigger(&trigger).await {
+                Ok(_) => "workflow schedule saved".into(),
+                Err(error) => format!("workflow schedule save failed: {error}"),
+            };
+        }
+        self.auxiliary_refreshed_at = None;
+        self.refresh_auxiliary().await;
+    }
+
+    async fn set_schedule_enabled(&mut self, entry: ScheduleEntry, enabled: bool) {
+        self.status = match entry {
+            ScheduleEntry::Workflow(mut trigger) => {
+                trigger.enabled = enabled;
+                match self.client.upsert_workflow_trigger(&trigger).await {
+                    Ok(_) => format!(
+                        "workflow schedule {}",
+                        if enabled { "enabled" } else { "disabled" }
+                    ),
+                    Err(error) => format!("schedule update failed: {error}"),
+                }
+            }
+            ScheduleEntry::Pipeline(mut trigger) => {
+                trigger.enabled = enabled;
+                let value: Value = serde_json::to_value(&trigger).unwrap_or_default().into();
+                match self
+                    .client
+                    .apply_pipeline_trigger(trigger.pipeline_id, trigger.id, &value)
+                    .await
+                {
+                    Ok(_) => format!(
+                        "pipeline schedule {}",
+                        if enabled { "enabled" } else { "disabled" }
+                    ),
+                    Err(error) => format!("schedule update failed: {error}"),
+                }
+            }
+        };
+        self.auxiliary_refreshed_at = None;
+        self.refresh_auxiliary().await;
+    }
+
+    async fn apply_run_filter(&mut self, pipeline: bool, source: &str) {
+        let mut request = if pipeline {
+            self.pipeline_page_request.clone()
+        } else {
+            self.workflow_page_request.clone()
+        };
+        request.status = None;
+        request.created_from = None;
+        request.created_to = None;
+        request.cursor = None;
+        for part in source.split_whitespace() {
+            let Some((key, value)) = part.split_once('=') else {
+                self.status = format!("invalid filter term: {part}");
+                self.input = Some(InputMode::RunFilter {
+                    pipeline,
+                    buffer: source.into(),
+                });
+                return;
+            };
+            match key {
+                "status" => {
+                    if value != "all"
+                        && runinator_models::workflows::WorkflowStatus::try_from(value).is_err()
+                    {
+                        self.status = format!("unknown run status: {value}");
+                        self.input = Some(InputMode::RunFilter {
+                            pipeline,
+                            buffer: source.into(),
+                        });
+                        return;
+                    }
+                    request.status = (value != "all").then(|| value.to_string());
+                }
+                "from" | "to" => {
+                    let Some(date) = chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").ok()
+                    else {
+                        self.status = format!("invalid date: {value}; use YYYY-MM-DD");
+                        self.input = Some(InputMode::RunFilter {
+                            pipeline,
+                            buffer: source.into(),
+                        });
+                        return;
+                    };
+                    let time = if key == "to" {
+                        date.and_hms_opt(23, 59, 59)
+                    } else {
+                        date.and_hms_opt(0, 0, 0)
+                    };
+                    let Some(time) = time else {
+                        self.status = format!("invalid date: {value}");
+                        self.input = Some(InputMode::RunFilter {
+                            pipeline,
+                            buffer: source.into(),
+                        });
+                        return;
+                    };
+                    let timestamp = time.and_utc().timestamp();
+                    if key == "to" {
+                        request.created_to = Some(timestamp);
+                    } else {
+                        request.created_from = Some(timestamp);
+                    }
+                }
+                "order" if value == "asc" || value == "desc" => {
+                    request.descending = value == "desc"
+                }
+                _ => {
+                    self.status = format!("unknown filter: {key}");
+                    self.input = Some(InputMode::RunFilter {
+                        pipeline,
+                        buffer: source.into(),
+                    });
+                    return;
+                }
+            }
+        }
+        if request
+            .created_from
+            .zip(request.created_to)
+            .is_some_and(|(from, to)| from > to)
+        {
+            self.status = "from date must be at or before to date".into();
+            self.input = Some(InputMode::RunFilter {
+                pipeline,
+                buffer: source.into(),
+            });
+            return;
+        }
+        if pipeline {
+            self.pipeline_page_request = request;
+            self.pipeline_previous.clear();
+            self.pipeline_history = true;
+        } else {
+            self.workflow_page_request = request;
+            self.workflow_previous.clear();
+            self.workflow_history = true;
+        }
+        self.load_run_page(pipeline).await;
+    }
+
+    async fn load_run_page(&mut self, pipeline: bool) {
+        if pipeline {
+            let mut request = self.pipeline_page_request.clone();
+            for _ in 0..10 {
+                match self.client.fetch_pipeline_runs_page(&request).await {
+                    Ok(page) if page.items.is_empty() && page.next_cursor.is_some() => {
+                        request.cursor = page.next_cursor
+                    }
+                    Ok(page) => {
+                        self.pipeline_page_request.cursor = request.cursor;
+                        self.pipeline_page = Some(page);
+                        self.selected = 0;
+                        self.status = "pipeline run page loaded".into();
+                        return;
+                    }
+                    Err(error) => {
+                        self.status = format!("pipeline run search failed: {error}");
+                        return;
+                    }
+                }
+            }
+        } else {
+            let mut request = self.workflow_page_request.clone();
+            for _ in 0..10 {
+                match self.client.fetch_workflow_runs_page(&request).await {
+                    Ok(page) if page.items.is_empty() && page.next_cursor.is_some() => {
+                        request.cursor = page.next_cursor
+                    }
+                    Ok(page) => {
+                        self.workflow_page_request.cursor = request.cursor;
+                        self.workflow_page = Some(page);
+                        self.selected = 0;
+                        self.status = "workflow run page loaded".into();
+                        return;
+                    }
+                    Err(error) => {
+                        self.status = format!("workflow run search failed: {error}");
+                        return;
+                    }
+                }
+            }
+        }
+        self.status = "no visible runs in the next ten pages; narrow the filter".into();
+    }
+
+    async fn next_run_page(&mut self, pipeline: bool) {
+        let next = if pipeline {
+            self.pipeline_page
+                .as_ref()
+                .and_then(|page| page.next_cursor.clone())
+        } else {
+            self.workflow_page
+                .as_ref()
+                .and_then(|page| page.next_cursor.clone())
+        };
+        let Some(next) = next else {
+            self.status = "no more run pages".into();
+            return;
+        };
+        if pipeline {
+            self.pipeline_previous
+                .push(self.pipeline_page_request.cursor.clone());
+            self.pipeline_page_request.cursor = Some(next);
+        } else {
+            self.workflow_previous
+                .push(self.workflow_page_request.cursor.clone());
+            self.workflow_page_request.cursor = Some(next);
+        }
+        self.load_run_page(pipeline).await;
+    }
+
+    async fn previous_run_page(&mut self, pipeline: bool) {
+        let previous = if pipeline {
+            self.pipeline_previous.pop()
+        } else {
+            self.workflow_previous.pop()
+        };
+        let Some(previous) = previous else {
+            self.status = "already at first run page".into();
+            return;
+        };
+        if pipeline {
+            self.pipeline_page_request.cursor = previous;
+        } else {
+            self.workflow_page_request.cursor = previous;
+        }
+        self.load_run_page(pipeline).await;
+    }
+
+    async fn jump_to_pipeline_run(&mut self, id: uuid::Uuid) {
+        match self.client.fetch_pipeline_run(id).await {
+            Ok(detail) => {
+                self.pipeline_history = true;
+                self.pipeline_page = Some(RunPage {
+                    items: vec![detail.run],
+                    next_cursor: None,
+                });
+                self.switch_tab(Tab::PipelineRuns);
+                self.selected = 0;
+            }
+            Err(error) => self.status = format!("pipeline run unavailable: {error}"),
+        }
     }
 
     pub(super) async fn refresh(&mut self) {
@@ -1066,6 +2099,22 @@ impl State {
                     Err(error) => format!("mission cancel failed: {error}"),
                 };
             }
+            ConfirmAction::DeliveryDecision {
+                adapter_id,
+                delivery_id,
+                decision,
+            } => {
+                self.status = match self
+                    .client
+                    .decide_orchestration_adapter_delivery(adapter_id, delivery_id, &decision)
+                    .await
+                {
+                    Ok(_) => format!("{decision} accepted for delivery {delivery_id}"),
+                    Err(error) => format!("delivery decision failed: {error}"),
+                };
+                self.load_adapter(adapter_id).await;
+            }
+            ConfirmAction::DisableSchedule(entry) => self.set_schedule_enabled(entry, false).await,
         }
         self.refresh().await;
     }
@@ -1186,17 +2235,23 @@ impl State {
             vec![
                 "Tab / Shift-Tab or ← / →: switch named views (also works on narrow terminals)".into(),
                 "j / k or ↑ / ↓: select an item".into(),
+                ": command palette; view title shows selection and total items".into(),
                 "Enter: inspect the selected item; F2: toggle complete JSON when available".into(),
                 "/: search; r: refresh; q / Esc: close".into(),
                 "Workflows: n guided launch, F2 advanced JSON launch, e enable/disable".into(),
                 "Pipelines: n guided launch (mission recipes use ingress), F2 advanced JSON, e enable/disable".into(),
                 "Components: + / - scale a manageable group".into(),
-                "Workflow/Pipeline Runs: h completed history; Enter live progress; p pause, u resume, x cancel".into(),
+                "Workflow/Pipeline Runs: h paginated history; f status/date/sort filter; n/b pages; Enter progress".into(),
+                "Workflow/Pipeline Runs: p pause, u resume, x cancel".into(),
                 "Workflow Runs: y replay, e replay from step; member runs use their parent pipeline".into(),
-                "Progress: g graph, t Gantt, s summary, F2 JSON, j/k rows, Esc list".into(),
+                "Progress: g graph, t Gantt, s summary, F2 JSON, Enter investigate node/effect".into(),
+                "Investigation: 1-9 choose artifact, d destination and overwrite prompt, Esc graph".into(),
                 "Mission-managed pipeline epochs use Missions for controls".into(),
                 "Missions: n launch, s steer, x cancel".into(),
                 "Attention: a approve, r reject".into(),
+                "Schedules: n new cron, e edit cron, Space enable/disable, Enter history, o linked run".into(),
+                "Ingress: Enter deliveries, o poll attempts, p poll status, a/t/d available decisions".into(),
+                "Diagnostics: Enter jumps to the source of an issue".into(),
                 "Logs: 1-5 level, Space pause, f follow".into(),
             ],
         ));
@@ -1329,7 +2384,7 @@ impl State {
         } else {
             workflow
         };
-        let lines = vec![
+        let mut lines = vec![
             format!("Workflow: {}", workflow.name),
             format!(
                 "ID: {}",
@@ -1365,6 +2420,25 @@ impl State {
             ),
             "Use F2 for the full graph and input/output contract.".into(),
         ];
+        if let Some(id) = workflow.id
+            && let Ok(triggers) = self.client.fetch_workflow_triggers(id).await
+        {
+            lines.push("Triggers:".into());
+            lines.extend(triggers.into_iter().map(|trigger| {
+                format!(
+                    "  {} · {} · {}",
+                    trigger.kind.as_str(),
+                    if trigger.enabled {
+                        "enabled"
+                    } else {
+                        "disabled"
+                    },
+                    trigger
+                        .id
+                        .map_or_else(|| "unsaved".into(), |id| id.to_string()),
+                )
+            }));
+        }
         self.set_inspection(format!("Workflow {}", workflow.name), lines, &workflow);
     }
 
@@ -1436,6 +2510,26 @@ impl State {
                 if link.enabled { "" } else { " (disabled)" }
             )
         }));
+        if let Some(id) = pipeline.id
+            && let Ok(value) = self.client.fetch_pipeline_triggers(id).await
+            && let Ok(triggers) = serde_json::from_value::<Vec<PipelineTrigger>>(value.into())
+        {
+            lines.push("Triggers:".into());
+            lines.extend(triggers.into_iter().map(|trigger| {
+                format!(
+                    "  {} · {} · {}",
+                    trigger.kind.as_str(),
+                    if trigger.enabled {
+                        "enabled"
+                    } else {
+                        "disabled"
+                    },
+                    trigger
+                        .id
+                        .map_or_else(|| "unsaved".into(), |id| id.to_string()),
+                )
+            }));
+        }
         self.set_inspection(format!("Pipeline {}", pipeline.name), lines, &pipeline);
     }
 
@@ -1489,7 +2583,15 @@ impl State {
     }
 
     pub(super) fn filtered_pipeline_runs(&self) -> Vec<&PipelineRun> {
-        self.pipeline_runs
+        let source = if self.pipeline_history {
+            self.pipeline_page
+                .as_ref()
+                .map(|page| page.items.as_slice())
+                .unwrap_or(&self.pipeline_runs)
+        } else {
+            &self.pipeline_runs
+        };
+        source
             .iter()
             .filter(|item| {
                 (self.pipeline_history || !item.status.is_terminal())
@@ -1502,7 +2604,15 @@ impl State {
     }
 
     pub(super) fn filtered_runs(&self) -> Vec<&WorkflowRun> {
-        self.runs
+        let source = if self.workflow_history {
+            self.workflow_page
+                .as_ref()
+                .map(|page| page.items.as_slice())
+                .unwrap_or(&self.runs)
+        } else {
+            &self.runs
+        };
+        source
             .iter()
             .filter(|item| {
                 (self.workflow_history || !item.status.is_terminal())
@@ -1574,6 +2684,9 @@ impl State {
             Tab::PipelineRuns => self.filtered_pipeline_runs().len(),
             Tab::Missions => self.filtered_missions().len(),
             Tab::Attention => self.filtered_approvals().len(),
+            Tab::Schedules => self.schedule_entries().len(),
+            Tab::Ingress => self.adapters.len(),
+            Tab::Diagnostics => self.diagnostic_lines().len(),
             Tab::Logs => self.logs.len().max(1),
             Tab::System => self.system_lines().len(),
             _ => 1,
@@ -1672,6 +2785,10 @@ impl State {
         );
         let prompt = match &self.input {
             Some(InputMode::Search(value)) => format!("search: {value}_  · Enter apply · Esc cancel"),
+            Some(InputMode::Command(value)) => format!("command: {value}_ · Enter select · Esc cancel"),
+            Some(InputMode::ScheduleTarget(value)) => format!("schedule owner (workflow or pipeline name/ID): {value}_ · Enter next"),
+            Some(InputMode::ScheduleCron { buffer, .. }) => format!("cron expression: {buffer}_ · Enter save · Esc cancel"),
+            Some(InputMode::RunFilter { buffer, .. }) => format!("filter (status=failed from=YYYY-MM-DD to=YYYY-MM-DD): {buffer}_"),
             Some(InputMode::LaunchJson(value)) => format!("advanced workflow input JSON: {value}_  · Enter launch · Esc cancel"),
             Some(InputMode::PipelineLaunchJson(value)) => format!("advanced pipeline input JSON: {value}_  · Enter launch · Esc cancel"),
             Some(InputMode::LaunchForm(form)) => format!("{}  · Enter next · Esc cancel", form.prompt()),
@@ -1681,13 +2798,21 @@ impl State {
             Some(InputMode::ReplayStep { buffer, .. }) => format!("replay from step id: {buffer}_ · Enter review · Esc cancel"),
             Some(InputMode::MissionSteer { buffer, .. }) => format!("steer mission: {buffer}_ · Enter send · Esc cancel"),
             Some(InputMode::Confirm(confirm)) => confirm.prompt(),
-            None if self.progress.is_some() => "g graph · t Gantt · s summary · F2 JSON · ? help · j/k select/scroll · r refresh · Esc list".into(),
+            None if let Some(progress) = &self.progress => {
+                if let Some(path) = &progress.download_path { format!("artifact destination: {path}_ · Enter save · Esc cancel") }
+                else if progress.pending_overwrite.is_some() { "overwrite existing destination? y/N".into() }
+                else if progress.inspection.is_some() { "1-9 choose artifact · d download · j/k scroll · Esc graph".into() }
+                else { "Enter investigate/member · g graph · t Gantt · s summary · F2 JSON · Esc list".into() }
+            },
             None if self.tab == Tab::Workflows => "n guided launch · F2 advanced input · e enable/disable · Enter inspect · Tab views · ? help".into(),
             None if self.tab == Tab::Pipelines => "n guided launch/mission ingress · F2 advanced input · e enable/disable · Enter inspect · Tab views".into(),
-            None if self.tab == Tab::WorkflowRuns => "h history · Enter progress · p pause · u resume · x cancel · y replay · e replay step · Tab views".into(),
-            None if self.tab == Tab::PipelineRuns => "h history · Enter progress · p pause · u resume · x cancel · Tab views".into(),
+            None if self.tab == Tab::WorkflowRuns => "h history · f filter · n/b pages · o sort · Enter progress · p/u/x controls · y/e replay".into(),
+            None if self.tab == Tab::PipelineRuns => "h history · f filter · n/b pages · o sort · Enter progress · p/u/x controls".into(),
             None if self.tab == Tab::Missions => "n start recipe · j/k select · Enter inspect · s steer · x cancel · / search · r refresh · q quit".into(),
             None if self.tab == Tab::Attention => "j/k select · a approve · r reject · / search · q quit".into(),
+            None if self.tab == Tab::Schedules => "n new cron · e edit · Space enable/disable · Enter history · : commands".into(),
+            None if self.tab == Tab::Ingress => "Enter deliveries · j/k select · r refresh · : commands".into(),
+            None if self.tab == Tab::Diagnostics => "Enter source · j/k select · r refresh · : commands".into(),
             None if self.tab == Tab::Logs => "j/k scroll · / text search · 1 all · 2 error · 3 warn · 4 info · 5 debug · Space pause · f follow · q quit".into(),
             None => "Tab/←/→ views · j/k select · Enter inspect · ? help · / search · r refresh · q quit".into(),
         };
@@ -1698,11 +2823,63 @@ impl State {
     }
 
     pub(super) fn draw_body(&self, frame: &mut ratatui::Frame, area: ratatui::layout::Rect) {
+        if let Some(InputMode::Command(query)) = &self.input {
+            let mut choices = Tab::ALL
+                .iter()
+                .map(|tab| tab.name().to_string())
+                .collect::<Vec<_>>();
+            choices.extend(["Refresh".into(), "Help".into()]);
+            let choices = choices
+                .into_iter()
+                .filter(|choice| matches_query(choice, query))
+                .take(usize::from(area.height.saturating_sub(2)))
+                .map(ListItem::new)
+                .collect::<Vec<_>>();
+            frame.render_widget(
+                List::new(choices)
+                    .block(Block::default().borders(Borders::ALL).title(" Commands ")),
+                area,
+            );
+            return;
+        }
         if let Some(progress) = &self.progress {
             progress.draw(frame, area);
             return;
         }
         if let Some((title, lines)) = &self.detail {
+            if self.schedule_detail.is_some() && !self.detail_raw {
+                let visible = usize::from(area.height.saturating_sub(2)).max(1);
+                let selected = self.detail_scroll as usize;
+                let start = selected.saturating_sub(visible.saturating_sub(1));
+                let rows = self
+                    .schedule_firings
+                    .iter()
+                    .enumerate()
+                    .skip(start)
+                    .take(visible)
+                    .map(|(index, firing)| {
+                        ListItem::new(Self::firing_line(firing)).style(if index == selected {
+                            Style::default().bg(Color::DarkGray)
+                        } else {
+                            Style::default()
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                let rows = if rows.is_empty() {
+                    vec![ListItem::new("No recorded firings")]
+                } else {
+                    rows
+                };
+                frame.render_widget(
+                    List::new(rows).block(
+                        Block::default().borders(Borders::ALL).title(
+                            " Schedule history · j/k select · o open run · n older · F2 JSON ",
+                        ),
+                    ),
+                    area,
+                );
+                return;
+            }
             let lines = if self.detail_raw {
                 self.detail_json.as_ref().unwrap_or(lines)
             } else {
@@ -1716,6 +2893,45 @@ impl State {
             );
             return;
         }
+        if self.active_adapter.is_some() {
+            let lines = self
+                .adapter_deliveries
+                .iter()
+                .map(|delivery| {
+                    Line::raw(format!(
+                        "{}  {:<16}  {}",
+                        delivery.id,
+                        delivery.state,
+                        delivery.error.as_deref().unwrap_or(""),
+                    ))
+                })
+                .collect::<Vec<_>>();
+            let visible = usize::from(area.height.saturating_sub(2)).max(1);
+            let start = self.selected.saturating_sub(visible.saturating_sub(1));
+            frame.render_widget(
+                List::new(
+                    lines
+                        .into_iter()
+                        .enumerate()
+                        .skip(start)
+                        .take(visible)
+                        .map(|(index, line)| {
+                            ListItem::new(line).style(if index == self.selected {
+                                Style::default().bg(Color::DarkGray)
+                            } else {
+                                Style::default()
+                            })
+                        })
+                        .collect::<Vec<_>>(),
+                )
+                .block(Block::default().borders(Borders::ALL).title(format!(
+                    " Deliveries · {} poll attempts · o attempts · p status · a/t/d decision ",
+                    self.adapter_attempts.len()
+                ))),
+                area,
+            );
+            return;
+        }
         let lines = match self.tab {
             Tab::Overview => self.overview_lines(),
             Tab::Components => self.component_lines(),
@@ -1725,6 +2941,9 @@ impl State {
             Tab::PipelineRuns => self.pipeline_run_lines(),
             Tab::Missions => self.mission_lines(),
             Tab::Attention => self.approval_lines(),
+            Tab::Schedules => self.schedule_lines(),
+            Tab::Ingress => self.ingress_lines(),
+            Tab::Diagnostics => self.diagnostic_lines(),
             Tab::Logs => self.log_lines(),
             Tab::System => self.system_lines(),
         };
@@ -1765,7 +2984,12 @@ impl State {
                                 "non-terminal"
                             }
                         ),
-                        _ => format!(" {} ", self.tab.name()),
+                        _ => format!(
+                            " {} · {}/{} ",
+                            self.tab.name(),
+                            self.selected.saturating_add(1).min(self.item_count()),
+                            self.item_count()
+                        ),
                     }),
             ),
             area,
@@ -2136,6 +3360,353 @@ impl State {
             })
             .map(Line::raw)
             .collect()
+    }
+
+    fn schedule_entries(&self) -> Vec<ScheduleEntry> {
+        self.workflow_triggers
+            .iter()
+            .cloned()
+            .map(ScheduleEntry::Workflow)
+            .chain(
+                self.pipeline_triggers
+                    .iter()
+                    .cloned()
+                    .map(ScheduleEntry::Pipeline),
+            )
+            .filter(|entry| {
+                let name = match entry {
+                    ScheduleEntry::Workflow(trigger) => self
+                        .workflows
+                        .iter()
+                        .find(|workflow| workflow.id == Some(trigger.workflow_id))
+                        .map_or("workflow", |workflow| workflow.name.as_str()),
+                    ScheduleEntry::Pipeline(trigger) => self
+                        .pipelines
+                        .iter()
+                        .find(|pipeline| pipeline.id == Some(trigger.pipeline_id))
+                        .map_or("pipeline", |pipeline| pipeline.name.as_str()),
+                };
+                matches_query(&format!("{} {}", name, entry.owner_id()), &self.query)
+            })
+            .collect()
+    }
+
+    fn schedule_lines(&self) -> Vec<Line<'static>> {
+        let entries = self.schedule_entries();
+        if entries.is_empty() {
+            return vec![Line::raw("No matching cron triggers.")];
+        }
+        entries
+            .into_iter()
+            .map(|entry| {
+                let (kind, name) = match &entry {
+                    ScheduleEntry::Workflow(trigger) => (
+                        "workflow",
+                        self.workflows
+                            .iter()
+                            .find(|workflow| workflow.id == Some(trigger.workflow_id))
+                            .map_or("unknown", |workflow| workflow.name.as_str()),
+                    ),
+                    ScheduleEntry::Pipeline(trigger) => (
+                        "pipeline",
+                        self.pipelines
+                            .iter()
+                            .find(|pipeline| pipeline.id == Some(trigger.pipeline_id))
+                            .map_or("unknown", |pipeline| pipeline.name.as_str()),
+                    ),
+                };
+                let next = entry
+                    .next_execution()
+                    .map_or_else(|| "unanchored".into(), |at| at.to_rfc3339());
+                let state = if !entry.enabled() {
+                    "disabled"
+                } else if entry
+                    .next_execution()
+                    .is_some_and(|at| at < chrono::Utc::now())
+                {
+                    "overdue"
+                } else {
+                    "scheduled"
+                };
+                Line::raw(format!("{kind:<8} {name:<28} {state:<10} next {next}"))
+            })
+            .collect()
+    }
+
+    fn ingress_lines(&self) -> Vec<Line<'static>> {
+        if self.adapters.is_empty() {
+            return vec![Line::raw("No ingress adapters available.")];
+        }
+        self.adapters
+            .iter()
+            .map(|adapter| {
+                let summary =
+                    self.adapter_health
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .find(|summary| {
+                            summary
+                                .get("adapter")
+                                .and_then(|value| value.get("id"))
+                                .and_then(Value::as_str)
+                                .is_some_and(|id| id == adapter.id.to_string())
+                        });
+                let state = summary
+                    .and_then(|summary| summary.get("state"))
+                    .and_then(Value::as_str)
+                    .unwrap_or(if adapter.enabled {
+                        "unknown"
+                    } else {
+                        "disabled"
+                    });
+                let last = summary
+                    .and_then(|summary| summary.get("last_attempt_at"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("never");
+                Line::raw(format!(
+                    "{:<24} {:<13} {:<11} last poll {} · {}",
+                    adapter.name, adapter.kind, state, last, adapter.id
+                ))
+            })
+            .collect()
+    }
+
+    fn diagnostic_lines(&self) -> Vec<Line<'static>> {
+        let mut lines = vec![Line::raw(format!("Connection: {}", self.status))];
+        if self
+            .refreshed_at
+            .is_none_or(|at| at.elapsed() > Duration::from_secs(6))
+        {
+            lines.push(Line::raw("Connection data is stale · r refresh"));
+        }
+        for group in self
+            .groups
+            .iter()
+            .filter(|group| group.available < group.desired)
+            .take(10)
+        {
+            lines.push(Line::raw(format!(
+                "Component group {} · {}/{} available",
+                group.name, group.available, group.desired
+            )));
+        }
+        for run in self
+            .runs
+            .iter()
+            .filter(|run| run.status.as_str() == "failed")
+            .take(10)
+        {
+            lines.push(Line::raw(format!(
+                "Failed workflow run {} · {}",
+                run.id,
+                run.message.as_deref().unwrap_or("no message")
+            )));
+        }
+        for run in self
+            .pipeline_runs
+            .iter()
+            .filter(|run| run.status.as_str() == "failed")
+            .take(10)
+        {
+            lines.push(Line::raw(format!(
+                "Failed pipeline run {} · {}",
+                run.id,
+                run.message.as_deref().unwrap_or("no message")
+            )));
+        }
+        for summary in self
+            .adapter_health
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|summary| {
+                summary
+                    .get("state")
+                    .and_then(Value::as_str)
+                    .is_some_and(|state| matches!(state, "failing" | "unavailable"))
+            })
+            .take(10)
+        {
+            let name = summary
+                .get("adapter")
+                .and_then(|adapter| adapter.get("name"))
+                .and_then(Value::as_str)
+                .unwrap_or("adapter");
+            let state = summary
+                .get("state")
+                .and_then(Value::as_str)
+                .unwrap_or("unknown");
+            let error = summary
+                .get("latest_error")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            lines.push(Line::raw(format!("Adapter {name} · {state} · {error}")));
+        }
+        for (id, count) in self.skipped_schedules.iter().take(10) {
+            lines.push(Line::raw(format!(
+                "Skipped schedule {id} · {count} recent slot(s)"
+            )));
+        }
+        for entry in self
+            .schedule_entries()
+            .into_iter()
+            .filter(|entry| {
+                entry.enabled()
+                    && entry
+                        .next_execution()
+                        .is_some_and(|at| at < chrono::Utc::now())
+            })
+            .take(10)
+        {
+            lines.push(Line::raw(format!(
+                "Overdue schedule · {}",
+                entry.owner_id()
+            )));
+        }
+        lines
+    }
+
+    fn jump_diagnostic(&mut self) {
+        let mut index = self.selected;
+        if index == 0 {
+            self.switch_tab(Tab::System);
+            return;
+        }
+        index -= 1;
+        if self
+            .refreshed_at
+            .is_none_or(|at| at.elapsed() > Duration::from_secs(6))
+        {
+            if index == 0 {
+                self.switch_tab(Tab::System);
+                return;
+            }
+            index -= 1;
+        }
+        let unhealthy_groups = self
+            .groups
+            .iter()
+            .filter(|group| group.available < group.desired)
+            .take(10)
+            .collect::<Vec<_>>();
+        if index < unhealthy_groups.len() {
+            let name = unhealthy_groups[index].name.clone();
+            self.switch_tab(Tab::Components);
+            self.selected = self
+                .filtered_groups()
+                .iter()
+                .position(|group| group.name == name)
+                .map_or(0, |position| {
+                    position
+                        + self
+                            .local_snapshot
+                            .as_ref()
+                            .map_or(0, |snapshot| snapshot.components.len())
+                });
+            return;
+        }
+        index -= unhealthy_groups.len();
+        let failed_runs = self
+            .runs
+            .iter()
+            .filter(|run| run.status.as_str() == "failed")
+            .take(10)
+            .map(|run| run.id)
+            .collect::<Vec<_>>();
+        if index < failed_runs.len() {
+            let id = failed_runs[index];
+            self.workflow_history = true;
+            self.switch_tab(Tab::WorkflowRuns);
+            self.selected = self
+                .filtered_runs()
+                .iter()
+                .position(|run| run.id == id)
+                .unwrap_or(0);
+            return;
+        }
+        index -= failed_runs.len();
+        let failed_pipelines = self
+            .pipeline_runs
+            .iter()
+            .filter(|run| run.status.as_str() == "failed")
+            .take(10)
+            .map(|run| run.id)
+            .collect::<Vec<_>>();
+        if index < failed_pipelines.len() {
+            let id = failed_pipelines[index];
+            self.pipeline_history = true;
+            self.switch_tab(Tab::PipelineRuns);
+            self.selected = self
+                .filtered_pipeline_runs()
+                .iter()
+                .position(|run| run.id == id)
+                .unwrap_or(0);
+            return;
+        }
+        index -= failed_pipelines.len();
+        let failing_adapters = self
+            .adapter_health
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|summary| {
+                summary
+                    .get("state")
+                    .and_then(Value::as_str)
+                    .is_some_and(|state| matches!(state, "failing" | "unavailable"))
+            })
+            .take(10)
+            .filter_map(|summary| {
+                summary
+                    .get("adapter")
+                    .and_then(|adapter| adapter.get("id"))
+                    .and_then(Value::as_str)
+                    .and_then(|id| uuid::Uuid::parse_str(id).ok())
+            })
+            .collect::<Vec<_>>();
+        if index < failing_adapters.len() {
+            let id = failing_adapters[index];
+            self.switch_tab(Tab::Ingress);
+            self.selected = self
+                .adapters
+                .iter()
+                .position(|adapter| adapter.id == id)
+                .unwrap_or(0);
+            return;
+        }
+        index -= failing_adapters.len();
+        if index < self.skipped_schedules.len().min(10) {
+            let id = self.skipped_schedules[index].0;
+            self.switch_tab(Tab::Schedules);
+            self.selected = self
+                .schedule_entries()
+                .iter()
+                .position(|entry| entry.id() == Some(id))
+                .unwrap_or(0);
+            return;
+        }
+        index = index.saturating_sub(self.skipped_schedules.len().min(10));
+        let overdue = self
+            .schedule_entries()
+            .into_iter()
+            .filter(|entry| {
+                entry.enabled()
+                    && entry
+                        .next_execution()
+                        .is_some_and(|at| at < chrono::Utc::now())
+            })
+            .take(10)
+            .collect::<Vec<_>>();
+        if let Some(entry) = overdue.get(index) {
+            let id = entry.id();
+            self.switch_tab(Tab::Schedules);
+            self.selected = self
+                .schedule_entries()
+                .iter()
+                .position(|candidate| candidate.id() == id)
+                .unwrap_or(0);
+        }
     }
 
     pub(super) fn log_lines(&self) -> Vec<Line<'static>> {

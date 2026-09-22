@@ -35,6 +35,7 @@ use runinator_models::{
     },
     pipelines::{Pipeline, PipelineGraph, PipelineMember, PipelineMemberFailureMode},
     revisions::{RevisionSource, WorkflowRevision},
+    runs::RunSearch,
     settings::SettingKind,
     telemetry::ReplicaSample,
     types::RuninatorType,
@@ -1888,6 +1889,203 @@ async fn assert_trigger_upsert<T: DatabaseImpl>(db: &T, workflow_id: Uuid) {
     let retrigged = db.upsert_workflow_trigger(&retrig).await.unwrap();
     assert_eq!(retrigged.id, Some(trigger_id));
     assert!(!retrigged.enabled);
+}
+
+pub(crate) async fn assert_skipped_firing_history<T: DatabaseImpl>(db: &T) {
+    let now = Utc::now();
+    let workflow_id = db
+        .upsert_workflow(&sample_workflow(&format!(
+            "firing-parity-{}",
+            Uuid::new_v4()
+        )))
+        .await
+        .unwrap()
+        .id
+        .unwrap();
+    let workflow = db.fetch_workflow(workflow_id).await.unwrap().unwrap();
+    let module = WorkflowModule::new(vec![WorkflowInstruction::Return]);
+    let mut trigger = sample_trigger(workflow_id);
+    trigger.configuration =
+        json!({"cron": "* * * * *", "catchup": {"policy": "skip", "grace_seconds": 1}});
+    trigger.next_execution = Some(now - Duration::minutes(5));
+    let saved = db.upsert_workflow_trigger(&trigger).await.unwrap();
+    let id = saved.id.unwrap();
+    let claimed = db
+        .claim_due_workflow_trigger_firings(
+            "parity-skip".into(),
+            now,
+            10,
+            std::collections::HashMap::from([(
+                workflow_id,
+                runinator_store::roles::ScheduledWorkflowVm {
+                    snapshot: workflow.clone(),
+                    module: module.clone(),
+                },
+            )]),
+        )
+        .await
+        .unwrap();
+    assert!(claimed.runs.is_empty());
+    let rows = db.list_workflow_trigger_firings(id, None, 2).await.unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].reason, "catchup_policy_skip");
+    assert!(rows[0].slot_count >= 5);
+    assert!(rows[0].first_slot != rows[0].last_slot);
+    assert!(
+        db.claim_due_workflow_trigger_firings(
+            "parity-duplicate".into(),
+            now,
+            10,
+            std::collections::HashMap::from([(
+                workflow_id,
+                runinator_store::roles::ScheduledWorkflowVm {
+                    snapshot: workflow.clone(),
+                    module: module.clone(),
+                }
+            )]),
+        )
+        .await
+        .unwrap()
+        .runs
+        .is_empty()
+    );
+    assert_eq!(
+        db.list_workflow_trigger_firings(id, None, 2)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let mut fire_once = sample_trigger(workflow_id);
+    fire_once.configuration = json!({"cron": "* * * * *", "catchup": {"policy": "fire_once"}});
+    fire_once.next_execution = Some(now - Duration::minutes(5));
+    let saved = db.upsert_workflow_trigger(&fire_once).await.unwrap();
+    let id = saved.id.unwrap();
+    let claimed = db
+        .claim_due_workflow_trigger_firings(
+            "parity-fire-once".into(),
+            now,
+            10,
+            std::collections::HashMap::from([(
+                workflow_id,
+                runinator_store::roles::ScheduledWorkflowVm {
+                    snapshot: workflow.clone(),
+                    module: module.clone(),
+                },
+            )]),
+        )
+        .await
+        .unwrap();
+    assert_eq!(claimed.runs.len(), 1);
+    let rows = db.list_workflow_trigger_firings(id, None, 3).await.unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(
+        rows.iter()
+            .any(|row| row.reason == "catchup_policy_fire_once" && row.slot_count >= 4)
+    );
+    let first = &rows[0];
+    let cursor = (first.created_at.timestamp(), first.id);
+    assert_eq!(
+        db.list_workflow_trigger_firings(id, Some(cursor), 3)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let mut fire_all = sample_trigger(workflow_id);
+    fire_all.configuration =
+        json!({"cron": "* * * * *", "catchup": {"policy": "fire_all", "max_slots": 2}});
+    fire_all.next_execution = Some(now - Duration::minutes(5));
+    let fire_all_id = db
+        .upsert_workflow_trigger(&fire_all)
+        .await
+        .unwrap()
+        .id
+        .unwrap();
+    let claimed = db
+        .claim_due_workflow_trigger_firings(
+            "parity-fire-all".into(),
+            now,
+            10,
+            std::collections::HashMap::from([(
+                workflow_id,
+                runinator_store::roles::ScheduledWorkflowVm {
+                    snapshot: workflow,
+                    module,
+                },
+            )]),
+        )
+        .await
+        .unwrap();
+    assert_eq!(claimed.runs.len(), 2);
+    let rows = db
+        .list_workflow_trigger_firings(fire_all_id, None, 10)
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(
+        rows.iter()
+            .all(|row| row.outcome == "fired" && row.slot_count == 1)
+    );
+    assert!(
+        db.fetch_workflow_trigger(fire_all_id)
+            .await
+            .unwrap()
+            .unwrap()
+            .next_execution
+            .unwrap()
+            <= now,
+        "unreplayed backlog remains due and has no skipped ledger row"
+    );
+
+    let search = RunSearch {
+        status: Some("queued".into()),
+        created_from: now.timestamp() - 1,
+        created_to: now.timestamp() + 1,
+        descending: true,
+        before: None,
+        limit: 2,
+    };
+    let first_page = db.search_workflow_runs(search.clone()).await.unwrap();
+    assert_eq!(first_page.len(), 2);
+    assert!(
+        first_page
+            .iter()
+            .all(|run| run.status == WorkflowStatus::Queued)
+    );
+    assert!(first_page[0].id > first_page[1].id);
+    let next = db
+        .search_workflow_runs(RunSearch {
+            before: Some((first_page[1].created_at.timestamp(), first_page[1].id)),
+            ..search
+        })
+        .await
+        .unwrap();
+    assert!(next.iter().all(|run| run.id < first_page[1].id));
+
+    let mut excluded = sample_trigger(workflow_id);
+    excluded.configuration = json!({"cron": "* * * * *"});
+    excluded.next_execution = Some(now - Duration::minutes(2));
+    excluded.blackout_start = Some(now - Duration::minutes(3));
+    excluded.blackout_end = Some(now + Duration::minutes(1));
+    let excluded_id = db
+        .upsert_workflow_trigger(&excluded)
+        .await
+        .unwrap()
+        .id
+        .unwrap();
+    db.claim_due_workflow_trigger_firings("parity-blackout".into(), now, 10, Default::default())
+        .await
+        .unwrap();
+    let rows = db
+        .list_workflow_trigger_firings(excluded_id, None, 10)
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].outcome, "schedule_excluded");
+    assert_eq!(rows[0].slot_count, 1);
 }
 
 async fn assert_contract_publication<T: DatabaseImpl>(db: &T, old: &WorkflowDefinition) {

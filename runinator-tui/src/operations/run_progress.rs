@@ -1,7 +1,8 @@
 use super::*;
 use runinator_models::pipelines::PipelineRunDetail;
 use runinator_models::workflow_vm::{
-    WorkflowEffect, WorkflowJournalEntry, WorkflowJournalRecord, WorkflowVmCursor,
+    WorkflowEffect, WorkflowEffectOutput, WorkflowJournalEntry, WorkflowJournalRecord,
+    WorkflowVmCursor,
 };
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -13,6 +14,14 @@ pub(super) struct RunProgress {
     pub(super) rows: Vec<ProgressRow>,
     pub(super) summary: Vec<String>,
     pub(super) json: Vec<String>,
+    pub(super) effects: Vec<WorkflowEffect>,
+    pub(super) journal: Vec<WorkflowJournalRecord>,
+    pub(super) inspection: Option<Vec<String>>,
+    pub(super) inspection_scroll: u16,
+    pub(super) artifacts: Vec<(uuid::Uuid, uuid::Uuid)>,
+    pub(super) artifact_selected: usize,
+    pub(super) download_path: Option<String>,
+    pub(super) pending_overwrite: Option<String>,
     pub(super) selected: usize,
     pub(super) stale: bool,
     pub(super) updated_at: Instant,
@@ -25,7 +34,7 @@ impl RunProgress {
         id: uuid::Uuid,
         kind: ProgressKind,
     ) -> Result<Self, runinator_api::ApiError> {
-        let (rows, summary, json) = match kind {
+        let (rows, summary, json, effects, journal) = match kind {
             ProgressKind::Workflow => {
                 let (run, journal, effects, cursors) = tokio::try_join!(
                     client.fetch_workflow_run(id),
@@ -76,7 +85,7 @@ impl RunProgress {
                         .unwrap_or_default(),
                 ];
                 let json = serde_json::to_string_pretty(&serde_json::json!({"run": run, "journal": journal, "effects": effects, "cursors": cursors})).unwrap_or_default();
-                (rows, summary, json)
+                (rows, summary, json, effects, journal)
             }
             ProgressKind::Pipeline => {
                 let detail = client.fetch_pipeline_run(id).await?;
@@ -133,7 +142,7 @@ impl RunProgress {
                         .unwrap_or_default(),
                 ];
                 let json = serde_json::to_string_pretty(&detail).unwrap_or_default();
-                (rows, summary, json)
+                (rows, summary, json, Vec::new(), Vec::new())
             }
         };
         Ok(Self {
@@ -143,6 +152,14 @@ impl RunProgress {
             rows,
             summary,
             json: json.lines().map(str::to_owned).collect(),
+            effects,
+            journal,
+            inspection: None,
+            inspection_scroll: 0,
+            artifacts: Vec::new(),
+            artifact_selected: 0,
+            download_path: None,
+            pending_overwrite: None,
             selected: 0,
             stale: false,
             updated_at: Instant::now(),
@@ -166,9 +183,121 @@ impl RunProgress {
                     ProgressMode::Help => PROGRESS_HELP.len(),
                 };
                 current.selected = self.selected.min(count.saturating_sub(1));
+                current.inspection = self.inspection.take();
+                current.inspection_scroll = self.inspection_scroll;
+                current.artifacts = std::mem::take(&mut self.artifacts);
+                current.artifact_selected = self.artifact_selected;
+                current.download_path = self.download_path.take();
+                current.pending_overwrite = self.pending_overwrite.take();
                 *self = current;
             }
             _ => self.stale = true,
+        }
+    }
+
+    pub(super) async fn inspect_selected(&mut self, client: &Client) {
+        let Some(row) = self.rows.get(self.selected) else {
+            return;
+        };
+        let mut lines = vec![row.detail(self.current_ms())];
+        self.artifacts.clear();
+        self.artifact_selected = 0;
+        let journal_key = row.effect_id.map_or_else(
+            || row.name.split([' ', '[']).next().unwrap_or("").to_string(),
+            |id| id.to_string(),
+        );
+        for record in &self.journal {
+            let description = format!("{:?}", record.entry);
+            if !journal_key.is_empty() && description.contains(&journal_key) {
+                lines.push(format!("{} · {description}", record.created_at));
+            }
+        }
+        if let Some(effect_id) = row.effect_id {
+            if let Some(effect) = self.effects.iter().find(|effect| effect.id == effect_id) {
+                lines.push(format!("Effect {} · attempt {}", effect.id, effect.attempt));
+                lines.push(format!(
+                    "Request: {}",
+                    serde_json::to_string(&effect.request).unwrap_or_default()
+                ));
+                lines.push(format!(
+                    "Result: {}",
+                    serde_json::to_string(&effect.result).unwrap_or_default()
+                ));
+            }
+            match client.fetch_workflow_effect_output(effect_id).await {
+                Ok(events) => {
+                    for event in events {
+                        match event.output {
+                            WorkflowEffectOutput::Chunk { stream, content } => {
+                                lines.push(format!("{stream}: {:?}", content))
+                            }
+                            WorkflowEffectOutput::Artifact { artifact } => {
+                                self.artifacts.push((effect_id, event.event_id));
+                                lines.push(format!(
+                                    "Artifact {}: {}",
+                                    self.artifacts.len(),
+                                    artifact
+                                ));
+                            }
+                            WorkflowEffectOutput::Progress { kind, payload } => {
+                                lines.push(format!("Progress {kind}: {payload}"))
+                            }
+                            WorkflowEffectOutput::TerminalInteraction { interaction } => {
+                                lines.push(format!("Interaction: {:?}", interaction))
+                            }
+                        }
+                    }
+                }
+                Err(error) => lines.push(format!("Output unavailable: {error}")),
+            }
+        }
+        if !self.artifacts.is_empty() {
+            lines.push("Select artifact 1-9, then d to download".into());
+        }
+        self.inspection = Some(lines);
+        self.inspection_scroll = 0;
+    }
+
+    pub(super) async fn save_artifact(&mut self, client: &Client, path: &str, overwrite: bool) {
+        let Some((effect, event)) = self.artifacts.get(self.artifact_selected).copied() else {
+            return;
+        };
+        if path.trim().is_empty() {
+            self.inspection
+                .get_or_insert_with(Vec::new)
+                .push("A destination path is required".into());
+            return;
+        }
+        let target = std::path::Path::new(path);
+        if target.exists() && !overwrite {
+            self.pending_overwrite = Some(path.to_string());
+            return;
+        }
+        match client
+            .download_workflow_effect_artifact(effect, event)
+            .await
+        {
+            Ok(bytes) => {
+                let result = if overwrite {
+                    std::fs::write(target, &bytes)
+                } else {
+                    std::fs::OpenOptions::new()
+                        .write(true)
+                        .create_new(true)
+                        .open(target)
+                        .and_then(|mut file| std::io::Write::write_all(&mut file, &bytes))
+                };
+                self.inspection
+                    .get_or_insert_with(Vec::new)
+                    .push(match result {
+                        Ok(()) => format!("Saved artifact to {}", target.display()),
+                        Err(error) => format!("Artifact save failed: {error}"),
+                    });
+            }
+            Err(error) => self
+                .inspection
+                .get_or_insert_with(Vec::new)
+                .push(format!("Artifact download failed: {error}")),
         }
     }
 
@@ -199,6 +328,8 @@ impl RunProgress {
                 }
                 indexes.insert(node.id.clone(), rows.len());
                 rows.push(ProgressRow {
+                    effect_id: None,
+                    member_run_id: None,
                     name: format!("{} [{:?}]", node.id, node.kind),
                     status: "pending".into(),
                     links: links.join(" · "),
@@ -220,6 +351,8 @@ impl RunProgress {
             let index = *indexes.entry(node_id.clone()).or_insert_with(|| {
                 let index = rows.len();
                 rows.push(ProgressRow {
+                    effect_id: None,
+                    member_run_id: None,
                     name: node_id.clone(),
                     status: "visited".into(),
                     links: String::new(),
@@ -258,6 +391,8 @@ impl RunProgress {
             let index = *indexes.entry(node_id.to_string()).or_insert_with(|| {
                 let index = rows.len();
                 rows.push(ProgressRow {
+                    effect_id: None,
+                    member_run_id: None,
                     name: node_id.to_string(),
                     status: "visited".into(),
                     links: String::new(),
@@ -276,6 +411,8 @@ impl RunProgress {
             row.attempt = Some(effect.attempt);
             row.error = effect.message.clone();
             rows.push(ProgressRow {
+                effect_id: Some(effect.id),
+                member_run_id: None,
                 name: format!("  ↳ {} effect #{}", node_id, effect.attempt),
                 status: format!("{:?}", effect.status).to_lowercase(),
                 links: String::new(),
@@ -305,6 +442,8 @@ impl RunProgress {
             let fallback = format!("effect {} (unmapped)", effect.id);
             let node_id = effect.node_id.as_deref().unwrap_or(&fallback);
             rows.push(ProgressRow {
+                effect_id: None,
+                member_run_id: None,
                 name: format!("  ↳ {} retry #{} backoff", node_id, attempt),
                 status: "waiting".into(),
                 links: String::new(),
@@ -324,6 +463,8 @@ impl RunProgress {
             let index = *indexes.entry(node_id.to_string()).or_insert_with(|| {
                 let index = rows.len();
                 rows.push(ProgressRow {
+                    effect_id: None,
+                    member_run_id: None,
                     name: node_id.to_string(),
                     status: "visited".into(),
                     links: String::new(),
@@ -353,6 +494,8 @@ impl RunProgress {
             let index = *indexes.entry(node_id.clone()).or_insert_with(|| {
                 let index = rows.len();
                 rows.push(ProgressRow {
+                    effect_id: None,
+                    member_run_id: None,
                     name: node_id.clone(),
                     status: "failed".into(),
                     links: String::new(),
@@ -394,6 +537,8 @@ impl RunProgress {
                     .join(" · ");
                 indexes.insert(member.key.clone(), rows.len());
                 rows.push(ProgressRow {
+                    effect_id: None,
+                    member_run_id: None,
                     name: member.key.clone(),
                     status: "pending".into(),
                     links,
@@ -413,6 +558,8 @@ impl RunProgress {
                 .or_insert_with(|| {
                     let index = rows.len();
                     rows.push(ProgressRow {
+                        effect_id: None,
+                        member_run_id: None,
                         name: attempt.member_key.clone(),
                         status: "pending".into(),
                         links: String::new(),
@@ -437,6 +584,8 @@ impl RunProgress {
                 row.error = attempt.message.clone();
             }
             rows.push(ProgressRow {
+                effect_id: None,
+                member_run_id: attempt.workflow_run_id,
                 name: format!("  ↳ {} attempt #{}", attempt.member_key, attempt.attempt),
                 status: attempt.status.as_str().into(),
                 links: String::new(),
@@ -461,6 +610,19 @@ impl RunProgress {
     }
 
     pub(super) fn draw(&self, frame: &mut ratatui::Frame, area: ratatui::layout::Rect) {
+        if let Some(lines) = &self.inspection {
+            frame.render_widget(
+                Paragraph::new(lines.join("\n"))
+                    .scroll((self.inspection_scroll, 0))
+                    .block(
+                        Block::default()
+                            .borders(Borders::ALL)
+                            .title(" Investigation · 1-9 artifact · d download · Esc graph "),
+                    ),
+                area,
+            );
+            return;
+        }
         let freshness = if self.stale {
             "STALE · last successful data"
         } else if self.updated_at.elapsed() > Duration::from_secs(6) {

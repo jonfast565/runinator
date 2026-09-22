@@ -465,6 +465,13 @@ impl<
         repository::fetch_recent_workflow_runs(self.store.as_ref(), limit).await
     }
 
+    pub async fn search_workflow(
+        &self,
+        query: RunSearch,
+    ) -> Result<Vec<WorkflowRun>, SendableError> {
+        repository::search_workflow_runs(self.store.as_ref(), query).await
+    }
+
     pub(super) async fn publish_run_changed(&self, workflow_run_id: Uuid) {
         let org_id =
             repository::org_id_for_workflow_run(self.store.as_ref(), workflow_run_id).await;

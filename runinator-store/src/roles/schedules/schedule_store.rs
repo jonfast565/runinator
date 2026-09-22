@@ -2,6 +2,21 @@
 use super::*;
 
 pub trait ScheduleStore: Send + Sync + 'static {
+    /// Newest durable decisions for one trigger, with one extra row for pagination.
+    fn list_workflow_trigger_firings(
+        &self,
+        trigger_id: Uuid,
+        before: Option<(i64, Uuid)>,
+        limit: i64,
+    ) -> impl Future<Output = Result<Vec<TriggerFiringRecord>, SendableError>> + Send;
+
+    fn list_pipeline_trigger_firings(
+        &self,
+        trigger_id: Uuid,
+        before: Option<(i64, Uuid)>,
+        limit: i64,
+    ) -> impl Future<Output = Result<Vec<TriggerFiringRecord>, SendableError>> + Send;
+
     /// Create or update a workflow trigger.
     fn upsert_workflow_trigger(
         &self,
