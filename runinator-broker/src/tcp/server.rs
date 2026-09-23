@@ -3,6 +3,7 @@ use std::{net::SocketAddr, sync::Arc};
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     net::{TcpListener, TcpStream},
+    time::{sleep, Duration},
 };
 
 pub async fn run_server<B>(addr: SocketAddr, broker: B) -> Result<(), std::io::Error>
@@ -20,7 +21,23 @@ where
     let broker = Arc::new(broker);
 
     loop {
-        let (stream, _) = listener.accept().await?;
+        let (stream, _) = match listener.accept().await {
+            Ok(connection) => connection,
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::ConnectionAborted
+                        | std::io::ErrorKind::Interrupted
+                        | std::io::ErrorKind::TimedOut
+                        | std::io::ErrorKind::WouldBlock
+                ) =>
+            {
+                eprintln!("broker tcp accept failed; retrying: {error}");
+                sleep(Duration::from_millis(100)).await;
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
         let broker = Arc::clone(&broker);
         tokio::spawn(async move {
             let Err(err) = handle_connection(stream, broker).await else {

@@ -297,9 +297,18 @@ where
             shutdown.trigger();
             break Ok(());
         }
-        if let Some((name, _task)) = services.iter().find(|(_, task)| task.is_finished()) {
+        if let Some(index) = services.iter().position(|(_, task)| task.is_finished()) {
+            let (name, task) = services.swap_remove(index);
+            let detail = match task.await {
+                Ok(Ok(())) => "returned without an error".to_string(),
+                Ok(Err(error)) => error,
+                Err(error) => error.to_string(),
+            };
+            tracker.failed(&name, detail.clone());
             shutdown.trigger();
-            break Err(format!("standalone singleton '{name}' exited unexpectedly").into());
+            break Err(
+                format!("standalone singleton '{name}' exited unexpectedly: {detail}").into(),
+            );
         }
         tokio::select! {
             _ = shutdown.cancelled() => break Ok(()),
