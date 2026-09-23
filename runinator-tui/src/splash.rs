@@ -11,11 +11,11 @@ use ratatui::{
 const DISPLAY_TIME: Duration = Duration::from_secs(2);
 const FRAME_TIME: Duration = Duration::from_millis(90);
 const BAR_WIDTH: usize = 24;
-const BANNER: &str = r#" ____  _   _ _   _ ___ _   _    _  _____ ___  ____
-|  _ \| | | | \ | |_ _| \ | |  / \|_   _/ _ \|  _ \
-| |_) | | | |  \| || ||  \| | / _ \ | || | | | |_) |
-|  _ <| |_| | |\  || || |\  |/ ___ \| || |_| |  _ <
-|_| \_\\___/|_| \_|___|_| \_/_/   \_\_| \___/|_| \_\
+const BANNER: &str = r#" ____  _   _ _   _ _   _ ___ _   _   _  _____ ___  ____
+|  _ \| | | | \ | | \ | |_ _| \ | | / \|_   _/ _ \|  _ \
+| |_) | | | |  \| |  \| || ||  \| |/ _ \ | || | | | |_) |
+|  _ <| |_| | |\  | |\  || || |\  / ___ \| || |_| |  _ <
+|_| \_\\___/|_| \_|_| \_|___|_| \_/_/   \_\_| \___/|_| \_\
 "#;
 
 pub(crate) fn show<B: Backend>(terminal: &mut Terminal<B>) -> Result<(), B::Error> {
@@ -27,7 +27,7 @@ pub(crate) fn show<B: Backend>(terminal: &mut Terminal<B>) -> Result<(), B::Erro
         terminal.draw(|frame| {
             let area = frame.area();
             frame.render_widget(
-                Block::default().style(Style::default().bg(Color::Cyan)),
+                Block::default().style(Style::default().bg(Color::Blue)),
                 area,
             );
             let [_, banner_area, status_area, _] = Layout::vertical([
@@ -37,9 +37,12 @@ pub(crate) fn show<B: Backend>(terminal: &mut Terminal<B>) -> Result<(), B::Erro
                 Constraint::Min(0),
             ])
             .areas(area);
-            let banner = Paragraph::new(BANNER)
-                .alignment(Alignment::Center)
-                .style(Style::default().fg(Color::White).bg(Color::Cyan));
+            let banner = Paragraph::new(BANNER).alignment(Alignment::Center).style(
+                Style::default()
+                    .fg(Color::White)
+                    .bg(Color::Blue)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            );
             frame.render_widget(banner, banner_area);
 
             let bar = format!(
@@ -49,7 +52,7 @@ pub(crate) fn show<B: Backend>(terminal: &mut Terminal<B>) -> Result<(), B::Erro
             );
             let status = Paragraph::new(bar)
                 .alignment(Alignment::Center)
-                .style(Style::default().fg(Color::White).bg(Color::Cyan));
+                .style(Style::default().fg(Color::White).bg(Color::Blue));
             frame.render_widget(status, status_area);
         })?;
         std::thread::sleep(FRAME_TIME);
