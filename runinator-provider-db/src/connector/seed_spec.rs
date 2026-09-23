@@ -2,6 +2,10 @@
 use super::*;
 
 #[derive(Clone, Debug, Deserialize)]
+#[cfg_attr(
+    not(any(feature = "postgres", feature = "mariadb", feature = "sqlite")),
+    allow(dead_code)
+)]
 pub struct SeedSpec {
     /// the SQL table to insert into.
     pub table: String,
