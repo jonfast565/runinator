@@ -74,6 +74,7 @@ Useful local commands:
 
 ```bash
 bash scripts/run-local.sh start
+bash scripts/run-local.sh start --tui
 bash scripts/run-local.sh foreground
 bash scripts/run-local.sh status
 bash scripts/run-local.sh watch

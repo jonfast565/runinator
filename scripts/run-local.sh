@@ -16,6 +16,7 @@ LOCAL_SERVICE_API_KEY_DEFAULT="${RUNINATOR_LOCAL_SERVICE_API_KEY:-localdev.runin
 OBSERVABILITY_COMPOSE_FILE="${RUNINATOR_OBSERVABILITY_COMPOSE_FILE:-$ROOT_DIR/deploy/local-observability/compose.yaml}"
 LOCAL_OTLP_ENDPOINT="${RUNINATOR_LOCAL_OTLP_ENDPOINT:-http://127.0.0.1:4318}"
 DEV_ARGS=()
+TUI_MODE=false
 
 if [[ $# -gt 0 ]]; then
   shift
@@ -23,6 +24,10 @@ fi
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --tui)
+      TUI_MODE=true
+      shift
+      ;;
     --workflows-file)
       WORKFLOWS_FILE="${2:?--workflows-file requires a value}"
       shift 2
@@ -131,6 +136,10 @@ start_observability() {
 start_local_stack() {
   ensure_workflow_dir
   cargo build --workspace
+  if [[ "$TUI_MODE" == true ]]; then
+    cargo run "${runtime_args[@]}" start --tui
+    return
+  fi
   cargo run "${runtime_args[@]}" start
   cargo run "${runtime_args[@]}" status
 }
@@ -227,6 +236,9 @@ Useful commands:
   bash scripts/run-local.sh smoke-sync
   bash scripts/run-local.sh ui
   bash scripts/run-local.sh stop
+
+  Add --tui to start for the full-screen terminal dashboard:
+  bash scripts/run-local.sh start --tui
 
 Command-center:
   Run the Tauri UI with bash scripts/run-local.sh ui.
