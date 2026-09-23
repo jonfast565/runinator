@@ -7,6 +7,7 @@ an explicit process-isolation topology.
 ## Prerequisites
 
 - Rust toolchain with Cargo.
+- Python 3 for resolving Cargo's build directory in `scripts/run-local.sh`.
 - Docker with Compose if using the local observability helper.
 - kubectl if deploying to Kubernetes or launching the UI against a K8s stack.
 - pnpm if you want to build or run the Tauri `runinator-command-center` app.
@@ -42,8 +43,10 @@ bash scripts/run-local.sh start
 Use `RUNINATOR_DATABASE=postgres` with a `postgres://` or `postgresql://` URL to
 point the same loop at Postgres instead.
 
-That script runs `cargo build --workspace`, starts `runinator-standalone` in daemon mode, and prints
-logical component status. The web API listens at:
+For Rust-backed commands, the script runs `cargo build --workspace` once and launches the built
+binary. A prior `cargo build` in the workspace is reused, including for `tui`; Cargo does not
+recompile dependencies under the CLI's narrower feature set. `start` launches
+`runinator-standalone` in daemon mode and prints logical component status. The web API listens at:
 
 ```text
 http://127.0.0.1:8080/
@@ -90,6 +93,7 @@ bash scripts/run-local.sh observability-stop
 bash scripts/run-local.sh sync
 bash scripts/run-local.sh dev
 bash scripts/run-local.sh smoke-sync
+bash scripts/run-local.sh tui
 bash scripts/run-local.sh ui
 bash scripts/run-local.sh stop
 bash scripts/run-local.sh restart

@@ -2,8 +2,6 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SUPERVISOR_ARGS=(-p runinator-supervisor --)
-STANDALONE_ARGS=(-p runinator-standalone --)
 TOPOLOGY="${RUNINATOR_LOCAL_TOPOLOGY:-standalone}"
 COMMAND="${1:-start}"
 WORKFLOWS_FILE="${RUNINATOR_WORKFLOWS_FILE:-$ROOT_DIR/packs/hello-world}"
@@ -72,10 +70,30 @@ if [[ "$TOPOLOGY" != "standalone" && "$TOPOLOGY" != "supervisor" ]]; then
   exit 2
 fi
 
-runtime_args=("${STANDALONE_ARGS[@]}")
-if [[ "$TOPOLOGY" == "supervisor" ]]; then
-  runtime_args=("${SUPERVISOR_ARGS[@]}")
-fi
+workspace_built=false
+target_debug_dir=""
+
+build_workspace_once() {
+  if [[ "$workspace_built" == true ]]; then
+    return
+  fi
+
+  cargo build --workspace
+  local target_dir
+  target_dir="$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
+  target_debug_dir="$target_dir/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}debug"
+  workspace_built=true
+}
+
+run_runtime() {
+  build_workspace_once
+  "$target_debug_dir/runinator-$TOPOLOGY" "$@"
+}
+
+run_ctl() {
+  build_workspace_once
+  "$target_debug_dir/runinatorctl" "$@"
+}
 
 compose_command=()
 
@@ -135,19 +153,17 @@ start_observability() {
 
 start_local_stack() {
   ensure_workflow_dir
-  cargo build --workspace
   if [[ "$TUI_MODE" == true ]]; then
-    cargo run "${runtime_args[@]}" start --tui
+    run_runtime start --tui
     return
   fi
-  cargo run "${runtime_args[@]}" start
-  cargo run "${runtime_args[@]}" status
+  run_runtime start
+  run_runtime status
 }
 
 start_local_foreground() {
   ensure_workflow_dir
-  cargo build --workspace
-  cargo run "${runtime_args[@]}" start --foreground
+  run_runtime start --foreground
 }
 
 ensure_workflow_dir() {
@@ -160,12 +176,13 @@ sync_import() {
   if [[ -z "$ctl_api_key" && "$API_BASE_URL" == "http://127.0.0.1:8080/" ]]; then
     ctl_api_key="$LOCAL_SERVICE_API_KEY_DEFAULT"
   fi
-  RUNINATOR_API_KEY="$ctl_api_key" cargo run -p runinator-ctl -- \
+  RUNINATOR_API_KEY="$ctl_api_key" run_ctl \
     --api-base-url "$API_BASE_URL" \
     workflows apply "$WORKFLOWS_FILE"
 }
 
 smoke_sync() {
+  build_workspace_once
   WORKFLOWS_FILE="$SMOKE_WORKFLOWS_FILE"
   sync_import
 
@@ -175,7 +192,7 @@ smoke_sync() {
     ctl_api_key="$LOCAL_SERVICE_API_KEY_DEFAULT"
   fi
 
-  output="$(RUNINATOR_API_KEY="$ctl_api_key" cargo run -p runinator-ctl -- \
+  output="$(RUNINATOR_API_KEY="$ctl_api_key" run_ctl \
     --api-base-url "$API_BASE_URL" \
     workflows run "$SMOKE_WORKFLOW" \
     --name "hello-world-smoke")"
@@ -188,13 +205,13 @@ smoke_sync() {
     exit 1
   fi
 
-  RUNINATOR_API_KEY="$ctl_api_key" cargo run -p runinator-ctl -- \
+  RUNINATOR_API_KEY="$ctl_api_key" run_ctl \
     --api-base-url "$API_BASE_URL" \
     runs watch "$run_id" \
     --interval-seconds 1
 
   local summary
-  summary="$(RUNINATOR_API_KEY="$ctl_api_key" cargo run -p runinator-ctl -- \
+  summary="$(RUNINATOR_API_KEY="$ctl_api_key" run_ctl \
     --api-base-url "$API_BASE_URL" \
     runs show "$run_id")"
   printf '%s\n' "$summary"
@@ -213,7 +230,7 @@ show_logs() {
   if [[ "$watch_flag" == "watch" ]]; then
     args+=(--watch)
   fi
-  cargo run "${runtime_args[@]}" "${args[@]}"
+  run_runtime "${args[@]}"
 }
 
 case "$COMMAND" in
@@ -277,10 +294,10 @@ MSG
     observability_compose logs --tail "$LOG_LINES"
     ;;
   status)
-    cargo run "${runtime_args[@]}" status
+    run_runtime status
     ;;
   watch)
-    cargo run "${runtime_args[@]}" status --watch
+    run_runtime status --watch
     ;;
   logs)
     show_logs
@@ -293,7 +310,7 @@ MSG
     if [[ -z "$ctl_api_key" && "$API_BASE_URL" == "http://127.0.0.1:8080/" ]]; then
       ctl_api_key="$LOCAL_SERVICE_API_KEY_DEFAULT"
     fi
-    RUNINATOR_API_KEY="$ctl_api_key" cargo run -p runinator-ctl -- \
+    RUNINATOR_API_KEY="$ctl_api_key" run_ctl \
       --api-base-url "$API_BASE_URL" tui
     ;;
   sync)
@@ -305,7 +322,7 @@ MSG
     if [[ -z "$ctl_api_key" && "$API_BASE_URL" == "http://127.0.0.1:8080/" ]]; then
       ctl_api_key="$LOCAL_SERVICE_API_KEY_DEFAULT"
     fi
-    RUNINATOR_API_KEY="$ctl_api_key" cargo run -p runinator-ctl -- \
+    RUNINATOR_API_KEY="$ctl_api_key" run_ctl \
       --api-base-url "$API_BASE_URL" \
       workflows dev "$WORKFLOWS_FILE" \
       "${DEV_ARGS[@]}"
@@ -317,13 +334,12 @@ MSG
     pnpm --dir runinator-command-center tauri dev
     ;;
   stop)
-    cargo run "${runtime_args[@]}" stop
+    run_runtime stop
     ;;
   restart)
     ensure_workflow_dir
-    cargo build --workspace
-    cargo run "${runtime_args[@]}" restart
-    cargo run "${runtime_args[@]}" status
+    run_runtime restart
+    run_runtime status
     ;;
   *)
     echo "usage: bash scripts/run-local.sh [COMMAND] [--topology standalone|supervisor] [--workflows-file PATH] [--component NAME] [--lines N]" >&2
