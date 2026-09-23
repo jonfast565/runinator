@@ -101,10 +101,7 @@ async fn run_inner(
     local_path: Option<PathBuf>,
 ) -> Result<(), Error> {
     let mut screen = OperationsScreen::enter()?;
-    let system_profile = client.fetch_system_profile().await.ok();
-    let mut state = State::new(client, server, local_path, system_profile);
-    state.refresh().await;
-    crate::splash::show(&mut screen.terminal)?;
+    let mut state = State::new(client, server, local_path, None);
     let result = state.event_loop(&mut screen.terminal).await;
     screen.leave()?;
     result
@@ -145,5 +142,16 @@ fn read_local_snapshot(path: &Path) -> io::Result<LocalDashboardSnapshot> {
 mod operations_screen;
 use operations_screen::OperationsScreen;
 
+mod action;
+mod event_loop;
+mod interaction;
+mod interface;
+mod operation_job;
+mod refresh_result;
+use crate::screen_layout;
 mod state;
+use crate::theme;
 use state::State;
+
+#[cfg(test)]
+mod operations_test_server;

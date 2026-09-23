@@ -1,3 +1,4 @@
+#[derive(Clone)]
 pub(super) struct ProgressRow {
     pub(super) effect_id: Option<uuid::Uuid>,
     pub(super) member_run_id: Option<uuid::Uuid>,

@@ -17,18 +17,24 @@ impl OperationsScreen {
             let _ = disable_raw_mode();
             return Err(error);
         }
-        Ok(Self {
+        let mut screen = Self {
             terminal,
             raw: true,
             alternate: true,
             _claim: claim,
-        })
+        };
+        execute!(screen.terminal.backend_mut(), event::EnableMouseCapture)?;
+        Ok(screen)
     }
 
     pub(super) fn leave(&mut self) -> io::Result<()> {
         let mut result = Ok(());
         if self.alternate {
-            result = execute!(self.terminal.backend_mut(), LeaveAlternateScreen);
+            result = execute!(
+                self.terminal.backend_mut(),
+                event::DisableMouseCapture,
+                LeaveAlternateScreen
+            );
             self.alternate = false;
         }
         if self.raw {

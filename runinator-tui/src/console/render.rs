@@ -1,13 +1,12 @@
 //! Drawing the console.
 //!
-//! the frame is five bands: a status line, the scrollable output pane, the input, the completion
-//! menu, and a key legend. the layout is a pure function of the area, the buffer, and how many rows
-//! the menu wants, so `bands` is what both drawing and mouse hit-testing read — a second copy of
-//! the arithmetic would put the wheel a row off from what it looks like it is over.
+//! Uses the common terminal shell. The content region contains the scrollable transcript,
+//! input and completion menu. Drawing and hit testing use the same band geometry.
 
+use crate::{shell, theme};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
 
@@ -33,20 +32,21 @@ pub(crate) enum Pane {
 
 /// where the bands fall for an area, an input buffer, and a menu of `candidates` entries.
 pub(crate) fn bands(area: Rect, buffer: &str, candidates: usize, footer: bool) -> Bands {
-    let [status, output, input, menu, legend] = Layout::vertical([
-        Constraint::Length(1),
+    let layout = shell::layout(area, false);
+    let [output, input, menu] = Layout::vertical([
         Constraint::Min(1),
         Constraint::Length(input_rows(buffer)),
         Constraint::Length(menu_rows(candidates, footer)),
-        Constraint::Length(1),
     ])
-    .areas(area);
+    .areas(layout.content);
     Bands {
-        status,
+        header: layout.header,
+        sidebar: layout.sidebar,
+        status: layout.status,
         output,
         input,
         menu,
-        legend,
+        legend: layout.footer,
     }
 }
 
@@ -58,12 +58,36 @@ pub(crate) fn draw(frame: &mut Frame, view: &PromptView) -> Bands {
         view.note.is_some() || view.hint.is_some(),
     );
 
+    shell::background(frame);
+    shell::header(
+        frame,
+        bands.header,
+        &view.title.to_uppercase(),
+        &format!("{} · {}", view.session, view.api_base_url),
+    );
+    shell::navigation(
+        frame,
+        bands.sidebar,
+        &[
+            ("SESSION", false, true),
+            ("Command", view.page == 0, false),
+            ("Transcript", view.page == 1, false),
+            ("Help", view.page == 2, false),
+        ],
+        view.page != 0,
+    );
     frame.render_widget(status_bar(view), bands.status);
-    frame.render_widget(output_pane(view), bands.output);
+    if view.page == 2 {
+        frame.render_widget(Paragraph::new("CONSOLE COMMANDS\n\nEnter      Run command / expression\nTab        Complete\nUp/Down    Input history\nPgUp/PgDn  Scroll transcript\nShift+End  Follow output\nF4         Next pane\nF1 / Esc   Help / return\nCtrl+D     Exit when input is empty\nCtrl+C     Cancel running command\n\nUse :help for available session commands.").style(theme::base()), bands.output);
+    } else {
+        frame.render_widget(output_pane(view), bands.output);
+    }
     frame.render_widget(input_box(view, bands.input.height), bands.input);
     frame.render_widget(menu_list(view), bands.menu);
-    frame.render_widget(legend_line(), bands.legend);
-    place_caret(frame, view, bands.input);
+    shell::commands(frame, bands.legend, &commands(view.state, view.page));
+    if view.page == 0 && view.state == "ready" && bands.input.height > 1 {
+        place_caret(frame, view, bands.input);
+    }
     bands
 }
 
@@ -78,16 +102,11 @@ fn status_bar<'a>(view: &'a PromptView<'a>) -> Paragraph<'a> {
     } else {
         view.state
     };
-    let line = Line::from(vec![
-        Span::styled(format!(" {} ", view.title), Style::new().bold().reversed()),
-        Span::raw(" "),
-        Span::styled(view.session, Style::new().cyan().bold()),
-        Span::styled(" · ", Style::new().dark_gray()),
-        Span::styled(view.api_base_url, Style::new().dark_gray()),
-        Span::styled(" · ", Style::new().dark_gray()),
-        Span::styled(state, Style::new().magenta()),
-    ]);
-    Paragraph::new(line)
+    Paragraph::new(format!(
+        " {state} · {} · PgUp/PgDn scroll · F4 switch pane",
+        view.session
+    ))
+    .style(theme::heading())
 }
 
 // the retained command output. it does not wrap: the console prints tables, and a wrapped table is
@@ -100,7 +119,7 @@ fn output_pane<'a>(view: &'a PromptView<'a>) -> Paragraph<'a> {
         .block(
             Block::new()
                 .borders(Borders::TOP)
-                .border_style(Style::new().dark_gray())
+                .border_style(theme::base().fg(theme::MUTED))
                 .title(position_title(window)),
         )
 }
@@ -109,23 +128,23 @@ fn output_pane<'a>(view: &'a PromptView<'a>) -> Paragraph<'a> {
 // stale pane that looks live is the one way this can mislead.
 fn position_title<'a>(window: &Window<'a>) -> Line<'a> {
     if window.total == 0 {
-        return Line::styled(" output ", Style::new().dark_gray());
+        return Line::styled(" output ", theme::base().fg(theme::MUTED));
     }
     let last = window.first + window.lines.len().saturating_sub(1);
     let mut spans = vec![Span::styled(
         format!(" output {}-{}/{} ", window.first, last, window.total),
-        Style::new().dark_gray(),
+        theme::base().fg(theme::MUTED),
     )];
     if window.dropped > 0 {
         spans.push(Span::styled(
             format!("({} dropped) ", window.dropped),
-            Style::new().dark_gray(),
+            theme::base().fg(theme::MUTED),
         ));
     }
     if !window.following {
         spans.push(Span::styled(
             "↑ scrolled · Shift+End follows ",
-            Style::new().yellow(),
+            theme::heading(),
         ));
     }
     Line::from(spans)
@@ -146,7 +165,7 @@ fn input_box<'a>(view: &'a PromptView<'a>, rows: u16) -> Paragraph<'a> {
                 Span::styled(
                     format!("{marker} "),
                     if command {
-                        Style::new().yellow()
+                        theme::heading()
                     } else {
                         Style::new().green()
                     },
@@ -163,7 +182,7 @@ fn input_box<'a>(view: &'a PromptView<'a>, rows: u16) -> Paragraph<'a> {
         .block(
             Block::new()
                 .borders(Borders::TOP)
-                .border_style(Style::new().dark_gray()),
+                .border_style(theme::base().fg(theme::MUTED)),
         )
 }
 
@@ -174,7 +193,7 @@ fn menu_list<'a>(view: &'a PromptView<'a>) -> Paragraph<'a> {
     if view.menu.is_empty() {
         return Paragraph::new(match (view.note, view.hint) {
             (Some(note), _) => Line::styled(note, Style::new().red()),
-            (None, Some(hint)) => Line::styled(hint, Style::new().dark_gray()),
+            (None, Some(hint)) => Line::styled(hint, theme::base().fg(theme::MUTED)),
             (None, None) => Line::raw(""),
         });
     }
@@ -185,7 +204,7 @@ fn menu_list<'a>(view: &'a PromptView<'a>) -> Paragraph<'a> {
         .map(|row| {
             Line::from(
                 row.iter()
-                    .map(|option| Span::styled(format!("{option:<18}"), Style::new().cyan()))
+                    .map(|option| Span::styled(format!("{option:<18}"), theme::heading()))
                     .collect::<Vec<_>>(),
             )
         })
@@ -193,13 +212,26 @@ fn menu_list<'a>(view: &'a PromptView<'a>) -> Paragraph<'a> {
     Paragraph::new(lines)
 }
 
-fn legend_line<'a>() -> Paragraph<'a> {
-    Paragraph::new(Line::styled(
-        // kept under eighty columns so it is not truncated on a narrow terminal; the rest of the
-        // bindings are in `:help`.
-        "Enter run · Tab complete · ↑↓ history · PgUp/PgDn scroll · Ctrl+D exit",
-        Style::new().dark_gray().add_modifier(Modifier::DIM),
-    ))
+pub(crate) fn commands(state: &str, page: usize) -> Vec<crate::command::Command> {
+    use crate::command::Command;
+    use ratatui::crossterm::event::KeyCode;
+    let mut actions = Vec::new();
+    if state == "ready" && page == 0 {
+        actions.extend([
+            Command::key("run", "Enter", KeyCode::Enter),
+            Command::key("complete", "Tab", KeyCode::Tab),
+            Command::key("exit", "Ctrl+D", KeyCode::Char('d')).control(),
+        ]);
+    } else if state != "ready" {
+        actions.push(Command::key("cancel", "Ctrl+C", KeyCode::Char('c')).control());
+    } else {
+        actions.push(Command::key("command", "Esc", KeyCode::Esc));
+    }
+    actions.extend([
+        Command::key("pane", "F4", KeyCode::F(4)),
+        Command::key("help", "F1", KeyCode::F(1)),
+    ]);
+    actions
 }
 
 // the terminal's own caret sits where the buffer's does, so the block cursor lands on the character

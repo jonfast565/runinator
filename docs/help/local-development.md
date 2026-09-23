@@ -413,14 +413,30 @@ command, working directory, log path, and last error.
 
 ### Operations console
 
-The shared `runinator-tui` library also owns the full-screen console, supervisor display, desktop
-controls, runtime dashboards, ANSI log rendering, and terminal capture. Its operations console has
-Overview, Components, Workflows, Pipelines, Workflow Runs, Pipeline Runs, Missions, Attention,
-Schedules, Ingress, Diagnostics, Logs, and System tabs. Tab and Shift-Tab move between views,
-including on narrow terminals. `:` opens a command palette, `/` searches the current view,
-and each view retains its selection when switching tabs. The
-definition views support Enter for readable details (F2 there opens full JSON), `n` for guided
-launch, and `e` to enable or confirm disabling. Ordinary pipelines use their default parameters as a guided
+The shared `runinator-tui` library owns the full-screen console, supervisor display, desktop
+controls, runtime dashboards, ANSI log rendering, and terminal capture. The startup splash, operations console, runtime resource dashboard, supervisor display, and interactive command console share
+black panels, amber headings and selections, and color-coded status labels. It starts on Workflows.
+The sidebar groups all views into Launch (Workflows, Pipelines, Missions), Track (Workflow Runs,
+Pipeline Runs, Attention), and Operate (Overview, Components, Schedules, Ingress, Diagnostics, Logs,
+System).
+
+At 80×24 the sidebar and table are visible; at 120 columns a selected-item preview appears. Smaller
+terminals use one content pane and the command menu. Tab/Shift-Tab changes focus, Ctrl-Left/Right
+changes views, and arrows or j/k select items. Each view remembers its selection and search. Click
+sidebar destinations, table rows, fields, or footer actions, and use the mouse wheel to scroll the
+pane under the pointer. Esc returns from a form or detail; q exits when not editing text.
+
+F4 or `:` opens the searchable command menu: type to filter, select with arrows, then press Enter.
+F1 or `?` opens contextual help, `/` searches, and Ctrl-R refreshes without conflicting with the
+Attention view's reject shortcut. The footer lists the most relevant actions; the menu contains
+additional actions. Refresh requests run independently of input and rendering, retain successful
+data on failure, and show stale/error status. Repeated submissions are blocked while an action is
+pending. The animated startup splash runs during initial loading for at least two seconds.
+
+The definition views support Enter for readable details (F2 there opens full JSON), `n` for guided
+launch, and `e` to enable or confirm disabling. Successful launches open live progress for the created
+workflow or pipeline run; mission launches select the resulting mission. Launch forms show field
+hints, validation errors, and Submit/Cancel buttons, retaining values after a failed submission. Ordinary pipelines use their default parameters as a guided
 starting point; mission recipes open the mission ingress form. Advanced JSON launch is available
 for ordinary workflows and pipelines. Launch and mission inputs open a full-screen field form:
 Tab or Down moves forward, Shift-Tab or Up moves back, Enter advances to the submit row,
@@ -511,3 +527,19 @@ System prompts such as macOS Keychain access are separate from Runinator's saved
 Execution-profile approval, collection, publication, and failure changes update Command Center
 through its scoped WebSocket event stream. Background refreshes reload both definitions and
 collection status; the page retains polling as a fallback if an event is missed.
+
+### Shared terminal shell
+
+All full-screen TUIs use the same black/amber shell: a two-row identity header, left function
+navigation, main content, status line, and command strip. Navigation collapses below 80 columns
+or 24 rows; operations and supervisor views add a detail preview when space permits.
+The command strip and mouse targets use the same command definitions, with commands enabled
+for the active view. Operations additionally exposes these commands through its F4 palette.
+Runtime and supervisor views share navigation commands while retaining their respective
+stop-process and detach behavior.
+
+In the interactive command console, F4 cycles Command, Transcript, and Help; F1 opens help
+and Esc returns to input. Clicking a sidebar entry or pane focuses it. Completion (Tab), input
+history, independent transcript/input scrolling and captured output work as before. While a
+command runs, the command strip offers cancellation and navigation; submission and completion
+return when the command finishes. Plain and headless output bypass the shell and splash.

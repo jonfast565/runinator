@@ -2,6 +2,8 @@
 use super::*;
 
 pub struct SupervisorTui {
+    pub(super) page: usize,
+    pub(super) nav_focus: bool,
     pub(super) terminal: Terminal<CrosstermBackend<io::Stdout>>,
     pub(super) mode: DashboardMode,
     pub(super) selected: usize,
@@ -44,7 +46,9 @@ impl SupervisorTui {
             return Err(error.into());
         }
 
-        Ok(Some(Self {
+        let mut screen = Self {
+            page: 0,
+            nav_focus: false,
             terminal,
             mode,
             selected: 0,
@@ -53,7 +57,9 @@ impl SupervisorTui {
             history: MetricHistory::default(),
             active: true,
             _claim: claim,
-        }))
+        };
+        execute!(screen.terminal.backend_mut(), event::EnableMouseCapture)?;
+        Ok(Some(screen))
     }
 
     /// Run a read-only dashboard for a daemon that is already running.
@@ -105,19 +111,35 @@ impl SupervisorTui {
         warning: Option<&str>,
     ) -> Result<(), DynError> {
         let selected = self.selected;
+        let page = self.page;
+        let nav_focus = self.nav_focus;
         let mode = self.mode;
         let history = &self.history;
         let mut process_page_rows = self.process_page_rows;
         self.terminal.draw(|frame| {
-            process_page_rows = visible_process_rows(frame.area().height);
+            process_page_rows = if page == 0 {
+                visible_process_rows(frame.area().height)
+            } else {
+                usize::from(
+                    frame
+                        .area()
+                        .height
+                        .saturating_sub(4 + PROCESS_TABLE_CHROME_ROWS),
+                )
+                .max(1)
+            };
             render(
                 frame,
                 snapshot,
                 warning,
-                selected,
                 history,
-                mode,
-                process_page_rows,
+                SupervisorView {
+                    selected,
+                    mode,
+                    process_page_rows,
+                    page,
+                    nav_focus,
+                },
             )
         })?;
         self.process_page_rows = process_page_rows;
@@ -129,14 +151,109 @@ impl SupervisorTui {
             return Ok(DashboardAction::Continue);
         }
 
-        let Event::Key(key) = event::read()? else {
-            return Ok(DashboardAction::Continue);
+        let key = match event::read()? {
+            Event::Key(key) => key,
+            Event::Mouse(mouse) => {
+                use event::{KeyEvent, MouseButton, MouseEventKind};
+                let size = self.terminal.size()?;
+                let area = Rect::new(0, 0, size.width, size.height);
+                let layout = shell::layout(area, self.page != 2);
+                let point = ratatui::layout::Position::new(mouse.column, mouse.row);
+                let navigation = if self.nav_focus && layout.sidebar.width == 0 {
+                    layout.content
+                } else {
+                    layout.sidebar
+                };
+                if mouse.kind == MouseEventKind::Down(MouseButton::Left)
+                    && navigation.contains(point)
+                {
+                    if let Some(index) = mouse.row.checked_sub(navigation.y + 2)
+                        && (index as usize) < PAGES.len()
+                    {
+                        self.page = index as usize;
+                        self.nav_focus = true;
+                    }
+                    return Ok(DashboardAction::Continue);
+                }
+                if mouse.kind == MouseEventKind::Down(MouseButton::Left) {
+                    match shell::command_at(
+                        layout.footer,
+                        &crate::command::monitor_commands(
+                            self.mode == DashboardMode::ForegroundSupervisor,
+                        ),
+                        point,
+                    ) {
+                        Some(key) => key,
+                        _ => {
+                            self.nav_focus = false;
+                            if layout.content.contains(point) && self.page <= 1 {
+                                let top = layout.content.y + if self.page == 0 { 8 } else { 0 };
+                                if let Some(row) = mouse.row.checked_sub(top + 3) {
+                                    let start = self
+                                        .selected
+                                        .saturating_sub(self.process_page_rows.saturating_sub(1));
+                                    self.selected = (start + row as usize)
+                                        .min(self.process_count.saturating_sub(1));
+                                }
+                            }
+                            return Ok(DashboardAction::Continue);
+                        }
+                    }
+                } else if matches!(
+                    mouse.kind,
+                    MouseEventKind::ScrollDown | MouseEventKind::ScrollUp
+                ) {
+                    self.nav_focus = navigation.contains(point);
+                    KeyEvent::new(
+                        if mouse.kind == MouseEventKind::ScrollDown {
+                            KeyCode::Down
+                        } else {
+                            KeyCode::Up
+                        },
+                        KeyModifiers::NONE,
+                    )
+                } else {
+                    return Ok(DashboardAction::Continue);
+                }
+            }
+            _ => return Ok(DashboardAction::Continue),
         };
         if key.kind == KeyEventKind::Release {
             return Ok(DashboardAction::Continue);
         }
 
+        if matches!(key.code, KeyCode::Tab | KeyCode::BackTab | KeyCode::F(4)) {
+            self.nav_focus = !self.nav_focus;
+            return Ok(DashboardAction::Continue);
+        }
+        if key.modifiers.contains(KeyModifiers::CONTROL)
+            && matches!(key.code, KeyCode::Left | KeyCode::Right)
+        {
+            self.page = if key.code == KeyCode::Right {
+                (self.page + 1) % PAGES.len()
+            } else {
+                (self.page + PAGES.len() - 1) % PAGES.len()
+            };
+            return Ok(DashboardAction::Continue);
+        }
+        if self.nav_focus {
+            match key.code {
+                KeyCode::Down | KeyCode::Char('j') => self.page = (self.page + 1) % PAGES.len(),
+                KeyCode::Up | KeyCode::Char('k') => {
+                    self.page = (self.page + PAGES.len() - 1) % PAGES.len()
+                }
+                KeyCode::Enter | KeyCode::Esc => self.nav_focus = false,
+                _ => return self.handle_content_key(key),
+            }
+            return Ok(DashboardAction::Continue);
+        }
+        self.handle_content_key(key)
+    }
+
+    fn handle_content_key(&mut self, key: event::KeyEvent) -> Result<DashboardAction, DynError> {
         match key.code {
+            KeyCode::Enter => self.page = 2,
+            KeyCode::Esc if self.page == 2 => self.page = 0,
             KeyCode::Up | KeyCode::Char('k') => {
                 self.selected = self.selected.saturating_sub(1);
             }
@@ -175,7 +292,11 @@ impl SupervisorTui {
         }
         self.active = false;
 
-        let mut result = execute!(self.terminal.backend_mut(), LeaveAlternateScreen);
+        let mut result = execute!(
+            self.terminal.backend_mut(),
+            event::DisableMouseCapture,
+            LeaveAlternateScreen
+        );
         if let Err(error) = disable_raw_mode()
             && result.is_ok()
         {

@@ -43,6 +43,7 @@ fn log(lines: &[&str]) -> Transcript {
 
 fn view<'a>(buffer: &'a str, output: &'a Window<'a>, menu: &'a [String]) -> PromptView<'a> {
     PromptView {
+        page: 0,
         title: "Runinator (Unknown) - Console",
         connection_verified: false,
         session: "scratch",
@@ -63,10 +64,10 @@ fn the_status_line_names_the_session_and_the_service() {
     let empty = Transcript::default();
     let lines = rendered(&view("", &empty.view(4), &[]));
 
-    assert!(lines[0].contains("Runinator (Unknown) - Console"));
-    assert!(lines[0].contains("scratch"));
-    assert!(lines[0].contains("http://127.0.0.1:8080/"));
-    assert!(lines[0].contains("unverified"));
+    assert!(lines[0].contains("RUNINATOR (UNKNOWN) - CONSOLE"));
+    assert!(lines[1].contains("scratch"));
+    assert!(lines[1].contains("http://127.0.0.1:8080/"));
+    assert!(lines[ROWS as usize - 2].contains("unverified"));
 }
 
 #[test]
@@ -187,7 +188,7 @@ fn the_menu_band_takes_no_rows_when_there_is_nothing_to_put_in_it() {
 
     assert_eq!(bands.menu.height, 0);
     // status, input band, and legend are fixed, so everything else belongs to the output.
-    assert_eq!(bands.output.height, ROWS - 1 - bands.input.height - 1);
+    assert_eq!(bands.output.height, ROWS - 2 - 1 - bands.input.height - 1);
 }
 
 #[test]
@@ -198,7 +199,7 @@ fn the_legend_names_the_keys_including_the_scroll_ones() {
 
     assert!(legend.contains("Enter run"));
     assert!(legend.contains("Tab complete"));
-    assert!(legend.contains("PgUp/PgDn scroll"));
+    assert!(lines.iter().any(|line| line.contains("PgUp/PgDn scroll")));
     assert!(legend.contains("Ctrl+D exit"));
 }
 
@@ -209,4 +210,51 @@ fn the_frame_still_draws_when_there_is_barely_room_for_it() {
     let lines = rendered_in(&view("", &empty.view(1), &[]), 4);
 
     assert_eq!(lines.len(), 4);
+}
+
+#[test]
+fn commands_are_enabled_for_the_active_pane_and_execution_state() {
+    use ratatui::crossterm::event::KeyCode;
+    let ready = commands("ready", 0);
+    assert!(ready.iter().any(|c| c.key.code == KeyCode::Enter));
+    for page in 1..=2 {
+        assert!(
+            !commands("ready", page)
+                .iter()
+                .any(|c| c.key.code == KeyCode::Enter)
+        );
+    }
+    let running = commands("running", 0);
+    assert!(!running.iter().any(|c| c.key.code == KeyCode::Enter));
+    assert!(running.iter().any(|c| c.label == "cancel"));
+    let area = Rect::new(0, 20, 120, 1);
+    for (rect, command) in shell::command_areas(area, &ready).iter().zip(&ready) {
+        assert_eq!(
+            shell::command_at(area, &ready, Position::new(rect.x, rect.y)),
+            Some(command.key)
+        );
+    }
+}
+
+#[test]
+fn console_uses_the_common_frame_and_collapses_navigation_on_small_terminals() {
+    for (width, height) in [(120, 35), (80, 24), (50, 16), (12, 5), (1, 1)] {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        let empty = Transcript::default();
+        let window = empty.view(1);
+        for page in 0..3 {
+            let mut view = view("", &window, &[]);
+            view.page = page;
+            terminal
+                .draw(|frame| {
+                    let expected = shell::layout(frame.area(), false);
+                    let bands = draw(frame, &view);
+                    assert_eq!(bands.header, expected.header);
+                    assert_eq!(bands.sidebar, expected.sidebar);
+                    assert_eq!(bands.status, expected.status);
+                    assert_eq!(bands.legend, expected.footer);
+                })
+                .unwrap();
+        }
+    }
 }

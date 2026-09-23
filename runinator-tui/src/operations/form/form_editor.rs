@@ -5,7 +5,7 @@ use crate::operations::ScheduleEntry;
 use ratatui::{
     Frame,
     layout::Rect,
-    style::{Color, Modifier, Style},
+    style::Color,
     widgets::{Block, Borders, List, ListItem},
 };
 use runinator_models::{
@@ -14,11 +14,13 @@ use runinator_models::{
     value::Value,
 };
 
+#[derive(Clone)]
 pub(crate) struct FormEditor {
     title: String,
     fields: Vec<EditorField>,
     pub(super) selected: usize,
     action: FormAction,
+    error: Option<String>,
 }
 
 impl FormEditor {
@@ -59,6 +61,7 @@ impl FormEditor {
             title: format!("Launch workflow · {}", form.workflow_name),
             fields,
             selected: 0,
+            error: None,
             action: FormAction::Workflow(form),
         }
     }
@@ -89,6 +92,7 @@ impl FormEditor {
             title: format!("Launch pipeline · {}", form.name),
             fields,
             selected: 0,
+            error: None,
             action: FormAction::Pipeline(form),
         }
     }
@@ -137,6 +141,7 @@ impl FormEditor {
             title: format!("Start mission · {}", form.pipeline_name),
             fields,
             selected: 0,
+            error: None,
             action: FormAction::Mission(form),
         }
     }
@@ -200,6 +205,7 @@ impl FormEditor {
             },
             fields,
             selected: 0,
+            error: None,
             action: FormAction::Schedule {
                 pipeline,
                 owner_id,
@@ -209,17 +215,19 @@ impl FormEditor {
     }
 
     pub(crate) fn move_next(&mut self) {
-        self.selected = (self.selected + 1).min(self.fields.len());
+        self.selected = (self.selected + 1).min(self.fields.len() + 1);
     }
     pub(crate) fn move_previous(&mut self) {
         self.selected = self.selected.saturating_sub(1);
     }
     pub(crate) fn insert(&mut self, character: char) {
+        self.error = None;
         if let Some(field) = self.fields.get_mut(self.selected) {
             field.value.push(character);
         }
     }
     pub(crate) fn backspace(&mut self) {
+        self.error = None;
         if let Some(field) = self.fields.get_mut(self.selected) {
             field.value.pop();
         }
@@ -241,7 +249,17 @@ impl FormEditor {
         self.selected == self.fields.len()
     }
 
+    pub(crate) fn at_cancel(&self) -> bool {
+        self.selected == self.fields.len() + 1
+    }
+
     pub(crate) fn submit(&mut self) -> Result<FormSubmission, String> {
+        let result = self.validate_submission();
+        self.error = result.as_ref().err().cloned();
+        result
+    }
+
+    fn validate_submission(&mut self) -> Result<FormSubmission, String> {
         match self.action.clone() {
             FormAction::Workflow(mut form) => {
                 for (index, field) in self.fields.iter().enumerate() {
@@ -321,15 +339,73 @@ impl FormEditor {
         }
     }
 
+    fn field_window(&self, area: Rect) -> (usize, usize) {
+        let visible = usize::from(area.height.saturating_sub(4) / 2).max(1);
+        let start = self
+            .selected
+            .min(self.fields.len().saturating_sub(1))
+            .saturating_sub(visible.saturating_sub(1));
+        (start, visible)
+    }
+
+    pub(crate) fn click(
+        &mut self,
+        point: ratatui::layout::Position,
+        area: Rect,
+    ) -> Option<ratatui::crossterm::event::KeyEvent> {
+        use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+        if !area.contains(point) {
+            return None;
+        }
+        if point.y == area.bottom().saturating_sub(2) {
+            if point.x < area.x + 14 {
+                self.selected = self.fields.len();
+                return Some(KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL));
+            }
+            if point.x < area.x + 28 {
+                return Some(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+            }
+        }
+        let (start, visible) = self.field_window(area);
+        if point.y > area.y && point.y < area.bottom().saturating_sub(3) {
+            let index = start + usize::from(point.y - area.y - 1) / 2;
+            if index < self.fields.len() && index < start + visible {
+                self.selected = index;
+            }
+        }
+        None
+    }
+
     pub(crate) fn draw(&self, frame: &mut Frame, area: Rect) {
-        let visible = usize::from(area.height.saturating_sub(2)).max(1);
-        let start = self.selected.saturating_sub(visible.saturating_sub(1));
+        use crate::operations::theme;
+        use ratatui::{
+            text::{Line, Span},
+            widgets::Paragraph,
+        };
+        let block = Block::default()
+            .borders(Borders::ALL)
+            .border_style(theme::border(true))
+            .title(format!(" {} ", self.title));
+        frame.render_widget(block, area);
+        let (start, visible) = self.field_window(area);
         let rows = self
             .fields
             .iter()
             .enumerate()
+            .skip(start)
+            .take(visible)
             .map(|(index, field)| {
-                let value = if field.value.is_empty() {
+                let value = if field.boolean {
+                    format!(
+                        "[{}] {}",
+                        if field.value == "true" { "x" } else { " " },
+                        if field.value.is_empty() {
+                            field.placeholder.as_str()
+                        } else {
+                            field.value.as_str()
+                        }
+                    )
+                } else if field.value.is_empty() {
                     if field.placeholder.is_empty() {
                         "[empty]".into()
                     } else {
@@ -338,48 +414,82 @@ impl FormEditor {
                 } else {
                     field.value.clone()
                 };
-                let marker = if self.selected == index { "› " } else { "  " };
-                let text = format!(
-                    "{marker}{} ({})  {}{}",
-                    field.label,
-                    field.hint,
-                    value,
-                    if self.selected == index { "_" } else { "" }
-                );
-                ListItem::new(text).style(if self.selected == index {
-                    Style::default()
-                        .fg(Color::Cyan)
-                        .add_modifier(Modifier::BOLD)
+                let value = if self.selected == index {
+                    format!("{value}_")
                 } else {
-                    Style::default()
-                })
+                    value
+                };
+                ListItem::new(vec![
+                    Line::from(vec![
+                        Span::styled(format!("{}  ", field.label), theme::heading()),
+                        Span::styled(&field.hint, theme::base().fg(theme::MUTED)),
+                    ]),
+                    Line::styled(
+                        value,
+                        if self.selected == index {
+                            theme::selected()
+                        } else {
+                            theme::base().bg(theme::PANEL)
+                        },
+                    ),
+                ])
             })
-            .chain(std::iter::once(
-                ListItem::new(if self.at_submit() {
-                    "› [ Submit ]"
-                } else {
-                    "  [ Submit ]"
-                })
-                .style(if self.at_submit() {
-                    Style::default()
-                        .fg(Color::Green)
-                        .add_modifier(Modifier::BOLD)
-                } else {
-                    Style::default()
-                }),
-            ))
-            .skip(start)
-            .take(visible)
             .collect::<Vec<_>>();
         frame.render_widget(
-            List::new(rows).block(Block::default().borders(Borders::ALL).title(format!(
-                " {} · {}/{} ",
-                self.title,
-                self.selected.min(self.fields.len()) + 1,
-                self.fields.len() + 1
-            ))),
-            area,
+            List::new(rows),
+            Rect::new(
+                area.x + 1,
+                area.y + 1,
+                area.width.saturating_sub(2),
+                area.height.saturating_sub(4),
+            ),
         );
+        if area.height >= 4 {
+            frame.render_widget(
+                Paragraph::new(
+                    self.error
+                        .as_deref()
+                        .unwrap_or("Tab / arrows: fields · Space: boolean · Ctrl-S: submit"),
+                )
+                .style(theme::base().fg(if self.error.is_some() {
+                    Color::LightRed
+                } else {
+                    theme::MUTED
+                })),
+                Rect::new(
+                    area.x + 1,
+                    area.bottom() - 3,
+                    area.width.saturating_sub(2),
+                    1,
+                ),
+            );
+            frame.render_widget(
+                Paragraph::new(Line::from(vec![
+                    Span::styled(
+                        " [ Submit ]  ",
+                        if self.at_submit() {
+                            theme::selected()
+                        } else {
+                            theme::heading()
+                        },
+                    ),
+                    Span::styled(
+                        " [ Cancel ] ",
+                        if self.at_cancel() {
+                            theme::selected()
+                        } else {
+                            theme::heading()
+                        },
+                    ),
+                ])),
+                Rect::new(
+                    area.x + 1,
+                    area.bottom() - 2,
+                    area.width.saturating_sub(2),
+                    1,
+                ),
+            );
+        }
     }
 }
 

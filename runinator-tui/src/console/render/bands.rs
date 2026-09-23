@@ -4,6 +4,8 @@ use super::*;
 /// where each band of the frame sits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Bands {
+    pub header: Rect,
+    pub sidebar: Rect,
     pub status: Rect,
     /// the output band, top border included.
     pub output: Rect,

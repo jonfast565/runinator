@@ -1,7 +1,14 @@
 #[allow(unused_imports)]
 use super::*;
 
+#[derive(Clone)]
 pub(super) struct State {
+    pub(super) focus: usize,
+    pub(super) palette_selected: usize,
+    pub(super) preview_scroll: u16,
+    pub(super) busy: bool,
+    pub(super) source_errors: std::collections::BTreeMap<String, String>,
+    pub(super) source_updated: std::collections::BTreeMap<String, Instant>,
     pub(super) client: Client,
     pub(super) server: String,
     pub(super) tab: Tab,
@@ -64,7 +71,13 @@ impl State {
         Self {
             client,
             server,
-            tab: Tab::Overview,
+            tab: Tab::Workflows,
+            focus: 1,
+            palette_selected: 0,
+            preview_scroll: 0,
+            busy: false,
+            source_errors: Default::default(),
+            source_updated: Default::default(),
             selected: 0,
             query: String::new(),
             input: None,
@@ -121,49 +134,6 @@ impl State {
             detail_scroll: 0,
             progress: None,
         }
-    }
-
-    pub(super) async fn event_loop(
-        &mut self,
-        terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
-    ) -> Result<(), Error> {
-        let mut next_refresh = Instant::now() + REFRESH;
-        let mut next_local_refresh = Instant::now();
-        loop {
-            if Instant::now() >= next_local_refresh {
-                self.refresh_local();
-                next_local_refresh = Instant::now() + LOCAL_REFRESH;
-            }
-            terminal.draw(|frame| self.draw(frame))?;
-            if Instant::now() >= next_refresh {
-                if let Some(progress) = &mut self.progress {
-                    progress.refresh(&self.client).await;
-                } else {
-                    self.refresh().await;
-                }
-                next_refresh = Instant::now() + REFRESH;
-            }
-            if matches!(self.tab, Tab::Schedules | Tab::Ingress | Tab::Diagnostics)
-                && self
-                    .auxiliary_refreshed_at
-                    .is_none_or(|at| at.elapsed() > Duration::from_secs(15))
-            {
-                self.refresh_auxiliary().await;
-            }
-            if !event::poll(Duration::from_millis(100))? {
-                continue;
-            }
-            let Event::Key(key) = event::read()? else {
-                continue;
-            };
-            if key.kind != KeyEventKind::Press {
-                continue;
-            }
-            if self.handle_input(key).await? {
-                break;
-            }
-        }
-        Ok(())
     }
 
     pub(super) async fn handle_input(&mut self, key: KeyEvent) -> Result<bool, Error> {
@@ -462,6 +432,7 @@ impl State {
                     form.move_previous();
                     false
                 }
+                KeyCode::Enter if form.at_cancel() => return Ok(false),
                 KeyCode::Enter if form.at_submit() => true,
                 KeyCode::Enter => {
                     form.move_next();
@@ -565,12 +536,6 @@ impl State {
         match key.code {
             KeyCode::Char('q') | KeyCode::Esc => return Ok(true),
             KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => return Ok(true),
-            KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
-                self.switch_tab(self.tab.next());
-            }
-            KeyCode::BackTab | KeyCode::Left => {
-                self.switch_tab(self.tab.previous());
-            }
             KeyCode::Char('h') if self.tab == Tab::WorkflowRuns => {
                 self.workflow_history = !self.workflow_history;
                 self.selected = 0;
@@ -847,10 +812,19 @@ impl State {
         Ok(false)
     }
 
-    fn switch_tab(&mut self, tab: Tab) {
+    pub(super) fn switch_tab(&mut self, tab: Tab) {
         self.selections[self.tab.index()] = self.selected;
         self.filters[self.tab.index()] = self.query.clone();
         self.tab = tab;
+        self.preview_scroll = 0;
+        self.detail = None;
+        self.detail_json = None;
+        self.detail_raw = false;
+        self.progress = None;
+        self.active_adapter = None;
+        self.schedule_detail = None;
+        self.schedule_next_cursor = None;
+        self.schedule_firings.clear();
         self.selected = self.selections[tab.index()];
         self.query = self.filters[tab.index()].clone();
         self.clamp_selection();
@@ -876,7 +850,7 @@ impl State {
         self.status = format!("unknown command: {command}");
     }
 
-    async fn refresh_auxiliary(&mut self) {
+    pub(super) async fn refresh_auxiliary(&mut self) {
         self.auxiliary_refreshed_at = Some(Instant::now());
         match self.tab {
             Tab::Schedules | Tab::Diagnostics => {
@@ -1104,6 +1078,7 @@ impl State {
     }
 
     async fn submit_form(&mut self, submission: FormSubmission, editor: FormEditor) {
+        let retry_editor = editor.clone();
         match submission {
             FormSubmission::Workflow(form) => self.launch_form(form).await,
             FormSubmission::Pipeline(form) => self.launch_pipeline_form(form).await,
@@ -1132,6 +1107,9 @@ impl State {
                     }
                 }
             }
+        }
+        if self.status.contains("launch failed") && self.input.is_none() {
+            self.input = Some(InputMode::Form(retry_editor));
         }
     }
 
@@ -1501,153 +1479,10 @@ impl State {
     }
 
     pub(super) async fn refresh(&mut self) {
-        let log_query = RuntimeLogQuery {
-            text: (!self.query.is_empty()).then(|| self.query.clone()),
-            level: self.log_level_filter.clone(),
-            limit: Some(500),
-            ..Default::default()
-        };
-        let refreshed = tokio::time::timeout(Duration::from_secs(4), async {
-            tokio::join!(
-                self.client.fetch_workflows(),
-                self.client.fetch_workflow_runs(None, None),
-                self.client.fetch_nodes(),
-                self.client.fetch_replicas(None, None),
-                self.client.fetch_runtime_logs(&log_query),
-                self.client
-                    .fetch_orchestrations_filtered(OrchestrationListQuery {
-                        scope_prefix: Some("mission."),
-                        limit: Some(200),
-                        ..Default::default()
-                    }),
-                self.client.fetch_approvals(None),
-                self.client.fetch_pipelines(),
-                self.client.fetch_pipeline_runs(None),
-                self.client.fetch_system_profile(),
-            )
-        })
-        .await;
-        let Ok((
-            workflows,
-            runs,
-            groups,
-            replicas,
-            logs,
-            missions,
-            approvals,
-            pipelines,
-            pipeline_runs,
-            profile,
-        )) = refreshed
-        else {
-            self.status =
-                "connection timed out · showing last successful data · reconnecting".into();
-            return;
-        };
-        let mut failures = Vec::new();
-        let mut successes = 0;
-        match workflows {
-            Ok(value) => {
-                self.workflows = value;
-                successes += 1;
-            }
-            Err(error) => failures.push(error.to_string()),
+        let mut requests = super::refresh_result::requests(self);
+        while let Some(result) = requests.next().await {
+            result.apply(self);
         }
-        match runs {
-            Ok(value) => {
-                self.runs = value;
-                successes += 1;
-            }
-            Err(error) => failures.push(error.to_string()),
-        }
-        match groups {
-            Ok(value) => {
-                self.groups = value;
-                successes += 1;
-            }
-            Err(error) => {
-                if self.supports(RuntimeCapability::ReplicaScaling) {
-                    failures.push(error.to_string());
-                }
-            }
-        }
-        match replicas {
-            Ok(value) => {
-                self.replicas = Some(value);
-                successes += 1;
-            }
-            Err(error) => {
-                if self.supports(RuntimeCapability::ReplicaObservation) {
-                    failures.push(error.to_string());
-                }
-            }
-        }
-        match logs {
-            Ok(value) => {
-                if !self.logs_paused {
-                    self.logs = value.records;
-                }
-                successes += 1;
-            }
-            Err(error) => failures.push(error.to_string()),
-        }
-        match missions {
-            Ok(value) => {
-                self.missions = value;
-                successes += 1;
-            }
-            Err(error) => failures.push(error.to_string()),
-        }
-        match approvals {
-            Ok(value) => {
-                self.approvals = value;
-                successes += 1;
-            }
-            Err(error) => failures.push(error.to_string()),
-        }
-        match pipelines {
-            Ok(value) => {
-                self.mission_recipes = value
-                    .iter()
-                    .filter(|pipeline| {
-                        pipeline.metadata.get("mission_authoring").is_some()
-                            && pipeline
-                                .metadata
-                                .get("ingress")
-                                .and_then(|value| value.get("scope"))
-                                .and_then(Value::as_str)
-                                .is_some_and(|scope| scope.starts_with("mission."))
-                    })
-                    .cloned()
-                    .collect();
-                self.pipelines = value;
-                successes += 1;
-            }
-            Err(error) => failures.push(error.to_string()),
-        }
-        match pipeline_runs {
-            Ok(value) => {
-                self.pipeline_runs = value;
-                successes += 1;
-            }
-            Err(error) => failures.push(error.to_string()),
-        }
-        match profile {
-            Ok(value) => {
-                self.system_profile = Some(value);
-                successes += 1;
-            }
-            Err(error) => failures.push(error.to_string()),
-        }
-        if successes > 0 {
-            self.refreshed_at = Some(Instant::now());
-        }
-        self.status = if failures.is_empty() {
-            "connected".into()
-        } else {
-            format!("{} refresh error(s): {}", failures.len(), failures[0])
-        };
-        self.clamp_selection();
     }
 
     pub(super) fn refresh_local(&mut self) {
@@ -1662,7 +1497,7 @@ impl State {
         }
     }
 
-    fn supports(&self, capability: RuntimeCapability) -> bool {
+    pub(super) fn supports(&self, capability: RuntimeCapability) -> bool {
         self.system_profile
             .as_ref()
             .is_none_or(|profile| profile.capabilities.contains(&capability))
@@ -1685,9 +1520,14 @@ impl State {
         };
         match self.client.create_workflow_run(id, parameters).await {
             Ok(run) => {
-                self.status = format!("started run {}", run.id);
-                self.tab = Tab::WorkflowRuns;
-                self.refresh().await;
+                let id = run.id;
+                self.runs.insert(0, run);
+                self.workflow_history = false;
+                self.switch_tab(Tab::WorkflowRuns);
+                self.query.clear();
+                self.selected = 0;
+                self.open_progress(ProgressKind::Workflow).await;
+                self.status = format!("started run {id} · {}", self.status);
             }
             Err(error) => self.status = format!("launch failed: {error}"),
         }
@@ -1715,9 +1555,14 @@ impl State {
         };
         match result {
             Ok(run) => {
-                self.status = format!("started run {}", run.id);
-                self.tab = Tab::WorkflowRuns;
-                self.refresh().await;
+                let id = run.id;
+                self.runs.insert(0, run);
+                self.workflow_history = false;
+                self.switch_tab(Tab::WorkflowRuns);
+                self.query.clear();
+                self.selected = 0;
+                self.open_progress(ProgressKind::Workflow).await;
+                self.status = format!("started run {id} · {}", self.status);
             }
             Err(error) => self.status = format!("launch failed: {error}"),
         }
@@ -1767,9 +1612,14 @@ impl State {
     async fn start_pipeline(&mut self, id: uuid::Uuid, parameters: Value) {
         match self.client.create_pipeline_run(id, parameters).await {
             Ok(run) => {
-                self.status = format!("started pipeline run {}", run.id);
-                self.tab = Tab::PipelineRuns;
-                self.refresh().await;
+                let id = run.id;
+                self.pipeline_runs.insert(0, run);
+                self.pipeline_history = false;
+                self.switch_tab(Tab::PipelineRuns);
+                self.query.clear();
+                self.selected = 0;
+                self.open_progress(ProgressKind::Pipeline).await;
+                self.status = format!("started pipeline run {id} · {}", self.status);
             }
             Err(error) => self.status = format!("pipeline launch failed: {error}"),
         }
@@ -1911,11 +1761,22 @@ impl State {
         };
         match self.client.ingress_pipeline(pipeline_id, &request).await {
             Ok(response) => {
-                self.status = response.orchestration_binding_id.map_or_else(
-                    || "mission admitted".into(),
-                    |id| format!("started mission {id}"),
-                );
+                self.switch_tab(Tab::Missions);
+                self.query.clear();
                 self.refresh().await;
+                if let Some(id) = response.orchestration_binding_id {
+                    if let Some(index) = self
+                        .filtered_missions()
+                        .iter()
+                        .position(|mission| mission.id.to_string() == id)
+                    {
+                        self.selected = index;
+                        self.inspect_mission().await;
+                    }
+                    self.status = format!("started mission {id}");
+                } else {
+                    self.status = "mission admitted · waiting for its binding".into();
+                }
             }
             Err(error) => self.status = format!("mission launch failed: {error}"),
         }
@@ -2244,15 +2105,15 @@ impl State {
         }
     }
 
-    fn show_help(&mut self) {
+    pub(super) fn show_help(&mut self) {
         self.detail = Some((
             " Keyboard help ".into(),
             vec![
-                "Tab / Shift-Tab or ← / →: switch named views (also works on narrow terminals)".into(),
+                "Tab / Shift-Tab: focus panes; Ctrl-Left / Ctrl-Right: switch views".into(),
                 "j / k or ↑ / ↓: select an item".into(),
-                ": command palette; view title shows selection and total items".into(),
+                "F4 / : command menu: type to filter, arrows select, Enter runs".into(),
                 "Enter: inspect the selected item; F2: toggle complete JSON when available".into(),
-                "/: search; r: refresh; q / Esc: close".into(),
+                "/: search; Ctrl-R: refresh; mouse: select and scroll; q / Esc: close".into(),
                 "Workflows: n guided launch, F2 advanced JSON launch, e enable/disable".into(),
                 "Pipelines: n guided launch (mission recipes use ingress), F2 advanced JSON, e enable/disable".into(),
                 "Forms: Tab/Shift-Tab or arrows select fields; Enter advances; Ctrl-S submits; Space toggles booleans".into(),
@@ -2713,127 +2574,6 @@ impl State {
         self.selected = self.selected.min(self.item_count().saturating_sub(1));
     }
 
-    pub(super) fn draw(&self, frame: &mut ratatui::Frame) {
-        let [header, body, status, footer] = Layout::vertical([
-            Constraint::Length(4),
-            Constraint::Min(4),
-            Constraint::Length(3),
-            Constraint::Length(1),
-        ])
-        .areas(frame.area());
-        let tabs = if header.width < 72 {
-            vec![Span::styled(
-                format!(
-                    " ← {}/{} {} → ",
-                    self.tab.index() + 1,
-                    Tab::ALL.len(),
-                    self.tab.name()
-                ),
-                Style::default()
-                    .fg(Color::Cyan)
-                    .add_modifier(Modifier::BOLD),
-            )]
-        } else {
-            let tab_start = self
-                .tab
-                .index()
-                .saturating_sub(1)
-                .min(Tab::ALL.len().saturating_sub(3));
-            Tab::ALL
-                .iter()
-                .enumerate()
-                .skip(tab_start)
-                .take(3)
-                .flat_map(|(index, tab)| {
-                    let style = if *tab == self.tab {
-                        Style::default()
-                            .fg(Color::Cyan)
-                            .add_modifier(Modifier::BOLD)
-                    } else {
-                        Style::default().fg(Color::DarkGray)
-                    };
-                    [
-                        Span::styled(format!(" {}:{} ", index + 1, tab.name()), style),
-                        Span::raw(" "),
-                    ]
-                })
-                .collect::<Vec<_>>()
-        };
-        let freshness = if let Some(progress) = &self.progress {
-            if progress.stale || progress.updated_at.elapsed() > Duration::from_secs(6) {
-                "stale"
-            } else {
-                "connected"
-            }
-        } else {
-            self.refreshed_at.map_or("connecting", |at| {
-                if at.elapsed() > Duration::from_secs(6) {
-                    "stale"
-                } else {
-                    "connected"
-                }
-            })
-        };
-        frame.render_widget(
-            Paragraph::new(vec![
-                Line::from(tabs),
-                Line::raw(format!(
-                    "{} · {} · {}",
-                    self.server,
-                    self.organization_label(),
-                    freshness
-                )),
-            ])
-            .block(Block::default().borders(Borders::ALL).title(format!(
-                " {} ",
-                crate::identity::title(
-                    self.system_profile.as_ref().map(|profile| profile.profile),
-                    "Operations"
-                )
-            ))),
-            header,
-        );
-        self.draw_body(frame, body);
-        frame.render_widget(
-            Paragraph::new(self.status.clone())
-                .block(Block::default().borders(Borders::ALL).title(" Status ")),
-            status,
-        );
-        let prompt = match &self.input {
-            Some(InputMode::Search(value)) => format!("search: {value}_  · Enter apply · Esc cancel"),
-            Some(InputMode::Command(value)) => format!("command: {value}_ · Enter select · Esc cancel"),
-            Some(InputMode::Form(_)) => "↑/↓ or Tab/Shift-Tab fields · Enter next/submit · Ctrl-S submit · Space toggle boolean · Esc cancel".into(),
-            Some(InputMode::RunFilter { buffer, .. }) => format!("filter (status=failed from=YYYY-MM-DD to=YYYY-MM-DD): {buffer}_"),
-            Some(InputMode::LaunchJson(value)) => format!("advanced workflow input JSON: {value}_  · Enter launch · Esc cancel"),
-            Some(InputMode::PipelineLaunchJson(value)) => format!("advanced pipeline input JSON: {value}_  · Enter launch · Esc cancel"),
-            Some(InputMode::MissionRecipe(value)) => format!("mission recipe name or key: {value}_ · Enter select · Esc cancel"),
-            Some(InputMode::ReplayStep { buffer, .. }) => format!("replay from step id: {buffer}_ · Enter review · Esc cancel"),
-            Some(InputMode::MissionSteer { buffer, .. }) => format!("steer mission: {buffer}_ · Enter send · Esc cancel"),
-            Some(InputMode::Confirm(confirm)) => confirm.prompt(),
-            None if let Some(progress) = &self.progress => {
-                if let Some(path) = &progress.download_path { format!("artifact destination: {path}_ · Enter save · Esc cancel") }
-                else if progress.pending_overwrite.is_some() { "overwrite existing destination? y/N".into() }
-                else if progress.inspection.is_some() { "1-9 choose artifact · d download · j/k scroll · Esc graph".into() }
-                else { "Enter investigate/member · g graph · t Gantt · s summary · F2 JSON · Esc list".into() }
-            },
-            None if self.tab == Tab::Workflows => "n guided launch · F2 advanced input · e enable/disable · Enter inspect · Tab views · ? help".into(),
-            None if self.tab == Tab::Pipelines => "n guided launch/mission ingress · F2 advanced input · e enable/disable · Enter inspect · Tab views".into(),
-            None if self.tab == Tab::WorkflowRuns => "h history · f filter · n/b pages · o sort · Enter progress · p/u/x controls · y/e replay".into(),
-            None if self.tab == Tab::PipelineRuns => "h history · f filter · n/b pages · o sort · Enter progress · p/u/x controls".into(),
-            None if self.tab == Tab::Missions => "n start recipe · j/k select · Enter inspect · s steer · x cancel · / search · r refresh · q quit".into(),
-            None if self.tab == Tab::Attention => "j/k select · a approve · r reject · / search · q quit".into(),
-            None if self.tab == Tab::Schedules => "n new cron · e edit · Space enable/disable · Enter history · : commands".into(),
-            None if self.tab == Tab::Ingress => "Enter deliveries · j/k select · r refresh · : commands".into(),
-            None if self.tab == Tab::Diagnostics => "Enter source · j/k select · r refresh · : commands".into(),
-            None if self.tab == Tab::Logs => "j/k scroll · / text search · 1 all · 2 error · 3 warn · 4 info · 5 debug · Space pause · f follow · q quit".into(),
-            None => "Tab/←/→ views · j/k select · Enter inspect · ? help · / search · r refresh · q quit".into(),
-        };
-        frame.render_widget(
-            Paragraph::new(prompt).style(Style::default().fg(Color::DarkGray)),
-            footer,
-        );
-    }
-
     pub(super) fn draw_body(&self, frame: &mut ratatui::Frame, area: ratatui::layout::Rect) {
         if let Some(InputMode::Form(form)) = &self.input {
             form.draw(frame, area);
@@ -2852,8 +2592,12 @@ impl State {
                 .map(ListItem::new)
                 .collect::<Vec<_>>();
             frame.render_widget(
-                List::new(choices)
-                    .block(Block::default().borders(Borders::ALL).title(" Commands ")),
+                List::new(choices).block(
+                    Block::default()
+                        .borders(Borders::ALL)
+                        .border_style(super::theme::border(self.focus == 1))
+                        .title(" Commands "),
+                ),
                 area,
             );
             return;
@@ -2875,7 +2619,7 @@ impl State {
                     .take(visible)
                     .map(|(index, firing)| {
                         ListItem::new(Self::firing_line(firing)).style(if index == selected {
-                            Style::default().bg(Color::DarkGray)
+                            super::theme::selected()
                         } else {
                             Style::default()
                         })
@@ -2888,9 +2632,12 @@ impl State {
                 };
                 frame.render_widget(
                     List::new(rows).block(
-                        Block::default().borders(Borders::ALL).title(
-                            " Schedule history · j/k select · o open run · n older · F2 JSON ",
-                        ),
+                        Block::default()
+                            .borders(Borders::ALL)
+                            .border_style(super::theme::border(self.focus == 1))
+                            .title(
+                                " Schedule history · j/k select · o open run · n older · F2 JSON ",
+                            ),
                     ),
                     area,
                 );
@@ -2904,7 +2651,12 @@ impl State {
             frame.render_widget(
                 Paragraph::new(lines.join("\n"))
                     .scroll((self.detail_scroll, 0))
-                    .block(Block::default().borders(Borders::ALL).title(title.as_str())),
+                    .block(
+                        Block::default()
+                            .borders(Borders::ALL)
+                            .border_style(super::theme::border(self.focus == 1))
+                            .title(title.as_str()),
+                    ),
                 area,
             );
             return;
@@ -2933,14 +2685,14 @@ impl State {
                         .take(visible)
                         .map(|(index, line)| {
                             ListItem::new(line).style(if index == self.selected {
-                                Style::default().bg(Color::DarkGray)
+                                super::theme::selected()
                             } else {
                                 Style::default()
                             })
                         })
                         .collect::<Vec<_>>(),
                 )
-                .block(Block::default().borders(Borders::ALL).title(format!(
+                .block(Block::default().borders(Borders::ALL).border_style(super::theme::border(self.focus == 1)).title(format!(
                     " Deliveries · {} poll attempts · o attempts · p status · a/t/d decision ",
                     self.adapter_attempts.len()
                 ))),
@@ -2972,7 +2724,7 @@ impl State {
             .take(visible)
             .map(|(index, line)| {
                 let style = if index == self.selected && self.tab != Tab::Overview {
-                    Style::default().bg(Color::DarkGray)
+                    super::theme::selected()
                 } else {
                     Style::default()
                 };
@@ -3378,7 +3130,7 @@ impl State {
             .collect()
     }
 
-    fn schedule_entries(&self) -> Vec<ScheduleEntry> {
+    pub(super) fn schedule_entries(&self) -> Vec<ScheduleEntry> {
         self.workflow_triggers
             .iter()
             .cloned()

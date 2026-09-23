@@ -7,6 +7,7 @@ use runinator_models::workflow_vm::{
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[derive(Clone)]
 pub(super) struct RunProgress {
     pub(super) id: uuid::Uuid,
     pub(super) kind: ProgressKind,
@@ -643,7 +644,10 @@ impl RunProgress {
                 self.mode.name()
             )
         };
-        let block = Block::default().borders(Borders::ALL).title(title);
+        let block = Block::default()
+            .borders(Borders::ALL)
+            .border_style(super::theme::border(true))
+            .title(title);
         let inner = block.inner(area);
         frame.render_widget(block, area);
         if inner.height == 0 || inner.width == 0 {
@@ -735,7 +739,7 @@ impl RunProgress {
                     )
                 };
                 ListItem::new(text).style(if index == self.selected {
-                    Style::default().bg(Color::DarkGray)
+                    super::theme::selected()
                 } else {
                     Style::default()
                 })

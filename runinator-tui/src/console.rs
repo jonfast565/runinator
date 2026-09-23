@@ -61,6 +61,7 @@ pub struct Prompt {
     capture: Option<Capture>,
     /// the last frame's layout, for deciding which pane the pointer is over.
     bands: Option<Bands>,
+    page: usize,
     /// the input pane's scroll position while it is being scrolled by hand.
     input_scroll: Option<u16>,
     session: String,
@@ -83,6 +84,7 @@ impl Prompt {
             transcript,
             capture: Some(capture),
             bands: None,
+            page: 0,
             input_scroll: None,
             session,
             title: crate::identity::title(None, "Console"),
@@ -124,9 +126,12 @@ impl Prompt {
             if !event::poll(TICK)? {
                 continue;
             }
-            match event::read()? {
+            match self.command_event(event::read()?, "ready") {
                 Event::Key(key) => {
                     if self.scrolled(key) {
+                        continue;
+                    }
+                    if self.page != 0 {
                         continue;
                     }
                     // typing puts the input pane back under the caret; only the wheel moves it away.
@@ -205,7 +210,22 @@ impl Prompt {
         if key.kind == KeyEventKind::Release {
             return false;
         }
-        let shift = key.modifiers == KeyModifiers::SHIFT;
+        match key.code {
+            KeyCode::F(4) => {
+                self.page = (self.page + 1) % 3;
+                return true;
+            }
+            KeyCode::F(1) => {
+                self.page = if self.page == 2 { 0 } else { 2 };
+                return true;
+            }
+            KeyCode::Esc if self.page != 0 => {
+                self.page = 0;
+                return true;
+            }
+            _ => {}
+        }
+        let shift = key.modifiers == KeyModifiers::SHIFT || self.page == 1;
         let height = self.pane_height();
         let mut log = self.log();
         match key.code {
@@ -224,11 +244,39 @@ impl Prompt {
 
     // the wheel scrolls whichever pane the pointer is over, which is the only reading of it that
     // needs no explaining.
+    fn command_event(&self, event: Event, state: &str) -> Event {
+        if let Event::Mouse(mouse) = event
+            && mouse.kind == MouseEventKind::Down(event::MouseButton::Left)
+            && let Some(bands) = self.bands
+            && let Some(key) = crate::shell::command_at(
+                bands.legend,
+                &render::commands(state, self.page),
+                Position::new(mouse.column, mouse.row),
+            )
+        {
+            return Event::Key(key);
+        }
+        event
+    }
+
     fn wheeled(&mut self, mouse: MouseEvent) {
         let Some(bands) = self.bands else {
             return;
         };
-        let pane = bands.pane_at(Position::new(mouse.column, mouse.row));
+        let position = Position::new(mouse.column, mouse.row);
+        if matches!(mouse.kind, MouseEventKind::Down(_)) {
+            if bands.sidebar.contains(position) {
+                let row = mouse.row.saturating_sub(bands.sidebar.y + 2) as usize;
+                if row < 3 {
+                    self.page = row;
+                }
+            } else if bands.input.contains(position) {
+                self.page = 0;
+            } else if bands.output.contains(position) {
+                self.page = 1;
+            }
+        }
+        let pane = bands.pane_at(position);
         let height = self.pane_height();
         match (mouse.kind, pane) {
             (MouseEventKind::ScrollUp, Some(Pane::Input)) => self.scroll_input(-1),
@@ -258,7 +306,7 @@ impl Prompt {
     // that is not being edited yet.
     fn interrupted(&mut self) -> Result<bool> {
         while event::poll(Duration::ZERO)? {
-            match event::read()? {
+            match self.command_event(event::read()?, "running") {
                 Event::Key(key)
                     if key.modifiers.contains(KeyModifiers::CONTROL)
                         && key.code == KeyCode::Char('c')
@@ -291,6 +339,7 @@ impl Prompt {
         transcript.clamp(height);
         let window = transcript.view(height);
         let view = PromptView {
+            page: self.page,
             title: &self.title,
             connection_verified: self.connection_verified,
             session: &self.session,

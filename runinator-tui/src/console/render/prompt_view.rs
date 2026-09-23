@@ -2,6 +2,7 @@
 use super::*;
 
 pub(crate) struct PromptView<'a> {
+    pub page: usize,
     pub title: &'a str,
     pub connection_verified: bool,
     pub session: &'a str,

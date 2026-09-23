@@ -86,3 +86,28 @@ fn schedule_edit_preserves_cron_and_timezone_and_validates_both() {
     assert_eq!(expression, "0 * * * *");
     assert_eq!(timezone, "UTC");
 }
+
+#[test]
+fn form_mouse_selection_and_cancel_use_the_drawn_field_window() {
+    use ratatui::{
+        crossterm::event::KeyCode,
+        layout::{Position, Rect},
+    };
+    let mut form = FormEditor::schedule(None);
+    let area = Rect::new(18, 2, 62, 20);
+    form.click(Position::new(20, 5), area);
+    assert_eq!(form.selected, 1);
+    assert!(form.submit().is_err());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal.draw(|frame| form.draw(frame, area)).unwrap();
+    let text = terminal
+        .backend()
+        .buffer()
+        .content()
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect::<String>();
+    assert!(text.contains("choose a workflow"));
+    let cancel = form.click(Position::new(34, 20), area).unwrap();
+    assert_eq!(cancel.code, KeyCode::Esc);
+}

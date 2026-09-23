@@ -1,5 +1,6 @@
 use super::*;
 
+#[derive(Clone)]
 pub(super) enum ConfirmAction {
     Cancel(uuid::Uuid),
     CancelPipeline(uuid::Uuid),

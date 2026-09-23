@@ -21,13 +21,16 @@ use ratatui::{
         terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
     },
     layout::{Constraint, Layout, Rect},
-    style::{Color, Modifier, Style},
+    style::{Color, Style},
     text::{Line, Span},
     widgets::{Block, Borders, Cell, Paragraph, Row, Sparkline, Table, TableState},
 };
 
+use crate::{shell, theme};
+mod supervisor_view;
 use runinator_platform::time::format_uptime;
 use serde::{Deserialize, Serialize};
+use supervisor_view::SupervisorView;
 
 pub type DynError = Box<dyn std::error::Error + Send + Sync>;
 
@@ -38,7 +41,7 @@ fn read_snapshot(path: &Path) -> Result<StateSnapshot, DynError> {
 /// State is sampled twice per second, so 120 samples makes the graph a one-minute window.
 const HISTORY_CAPACITY: usize = 120;
 const REFRESH_INTERVAL: Duration = Duration::from_millis(500);
-const FIXED_DASHBOARD_ROWS: u16 = 3 + 8 + 8 + 1;
+const FIXED_DASHBOARD_ROWS: u16 = 4 + 8;
 const PROCESS_TABLE_CHROME_ROWS: u16 = 4;
 
 mod dashboard_mode;
@@ -82,102 +85,86 @@ fn summarize(processes: &[ProcessSnapshot]) -> Summary {
     summary
 }
 
+const PAGES: [&str; 4] = ["Overview", "Processes", "Details", "Health"];
+
 fn render(
     frame: &mut ratatui::Frame,
     snapshot: Option<&StateSnapshot>,
     warning: Option<&str>,
-    selected: usize,
     history: &MetricHistory,
-    mode: DashboardMode,
-    process_page_rows: usize,
+    view: SupervisorView,
 ) {
-    let [header, metrics, processes, detail, footer] = Layout::vertical([
-        Constraint::Length(3),
-        Constraint::Length(8),
-        Constraint::Min(8),
-        Constraint::Length(8),
-        Constraint::Length(1),
-    ])
-    .areas(frame.area());
-
-    render_header(frame, header, snapshot, warning);
-    render_metrics(frame, metrics, snapshot, history);
-    render_processes(frame, processes, snapshot, selected, process_page_rows);
-    render_detail(frame, detail, snapshot, selected);
-    render_footer(
-        frame,
-        footer,
-        mode,
-        selected,
-        snapshot.map_or(0, |state| state.processes.len()),
-        process_page_rows,
+    shell::background(frame);
+    let layout = shell::layout(frame.area(), view.page != 2);
+    let summary = snapshot.map(|snapshot| summarize(&snapshot.processes));
+    let subtitle = summary.map_or_else(
+        || "Waiting for supervisor state".into(),
+        |summary| {
+            format!(
+                "LOCAL SUPERVISOR | {} healthy | {} attention | {} failed | {} inactive",
+                summary.healthy, summary.attention, summary.bad, summary.inactive
+            )
+        },
     );
-}
-
-fn render_header(
-    frame: &mut ratatui::Frame,
-    area: Rect,
-    snapshot: Option<&StateSnapshot>,
-    warning: Option<&str>,
-) {
-    let content = match snapshot {
-        Some(snapshot) => {
-            let summary = summarize(&snapshot.processes);
-            let overall = if summary.bad > 0 {
-                Color::Red
-            } else if summary.attention > 0 {
-                Color::Yellow
-            } else if summary.healthy > 0 {
-                Color::Green
-            } else {
-                Color::DarkGray
-            };
-            Line::from(vec![
-                Span::styled(
-                    format!(" {} healthy", summary.healthy),
-                    Style::new().fg(Color::Green).bold(),
-                ),
-                Span::styled(
-                    format!("  {} attention", summary.attention),
-                    Style::new().fg(Color::Yellow),
-                ),
-                Span::styled(
-                    format!("  {} failed", summary.bad),
-                    Style::new().fg(Color::Red).bold(),
-                ),
-                Span::styled(
-                    format!("  {} inactive", summary.inactive),
-                    Style::new().fg(Color::DarkGray),
-                ),
-                Span::styled(
-                    format!("   · supervisor PID {}", snapshot.supervisor_pid),
-                    Style::new().fg(overall),
-                ),
-                Span::styled(
-                    format!("   · updated {}", snapshot.updated_at),
-                    Style::new().fg(Color::DarkGray),
-                ),
-            ])
-        }
-        None => Line::styled(
-            " Waiting for a supervisor state snapshot…",
-            Style::new().fg(Color::Yellow),
+    shell::header(
+        frame,
+        layout.header,
+        &format!(
+            "RUNINATOR / SUPERVISOR / {}",
+            PAGES[view.page].to_uppercase()
         ),
-    };
-
-    let mut lines = vec![content];
-    if let Some(warning) = warning {
-        lines.push(Line::styled(
-            format!(" {warning}"),
-            Style::new().fg(Color::Yellow),
-        ));
+        &subtitle,
+    );
+    let mut navigation = vec![("MONITOR", false, true)];
+    navigation.extend(
+        PAGES
+            .iter()
+            .enumerate()
+            .map(|(index, page)| (*page, index == view.page, false)),
+    );
+    shell::navigation(frame, layout.sidebar, &navigation, view.nav_focus);
+    if view.nav_focus && layout.sidebar.width == 0 {
+        shell::navigation(frame, layout.content, &navigation, true);
+    } else {
+        match view.page {
+            0 => {
+                let [metrics, processes] =
+                    Layout::vertical([Constraint::Length(8), Constraint::Min(1)])
+                        .areas(layout.content);
+                render_metrics(frame, metrics, snapshot, history);
+                render_processes(
+                    frame,
+                    processes,
+                    snapshot,
+                    view.selected,
+                    view.process_page_rows,
+                );
+            }
+            1 => render_processes(
+                frame,
+                layout.content,
+                snapshot,
+                view.selected,
+                view.process_page_rows,
+            ),
+            2 => render_detail(frame, layout.content, snapshot, view.selected),
+            _ => render_metrics(frame, layout.content, snapshot, history),
+        }
+        if layout.preview.width > 0 {
+            render_detail(frame, layout.preview, snapshot, view.selected);
+        }
     }
-    frame.render_widget(
-        Paragraph::new(lines).block(Block::new().borders(Borders::ALL).title(Span::styled(
-            format!(" {} ", crate::identity::title(None, "Supervisor")),
-            Style::new().fg(Color::Cyan).bold(),
-        ))),
-        area,
+    let status = warning.unwrap_or(match view.mode {
+        DashboardMode::Monitor => " Up/Down: select | PgUp/PgDn: page | Enter: details | q: detach",
+        DashboardMode::ForegroundSupervisor => {
+            " Up/Down: select | PgUp/PgDn: page | Enter: details | q: stop supervisor"
+        }
+    });
+    shell::status(frame, layout.status, status);
+    shell::commands(
+        frame,
+        layout.footer,
+        &crate::command::monitor_commands(view.mode == DashboardMode::ForegroundSupervisor),
     );
 }
 
@@ -204,9 +191,15 @@ fn render_metrics(
             .data(&health_values)
             .max(100)
             .style(Style::new().fg(health_color))
-            .block(Block::new().borders(Borders::ALL).title(format!(
-                " Health · {healthy}/{total} running · last minute "
-            ))),
+            .block(
+                Block::new()
+                    .borders(Borders::ALL)
+                    .border_style(theme::border(false))
+                    .title_style(theme::heading())
+                    .title(format!(
+                        " Health · {healthy}/{total} running · last minute "
+                    )),
+            ),
         health_area,
     );
 
@@ -239,44 +232,57 @@ fn render_processes(
 ) {
     let Some(snapshot) = snapshot else {
         frame.render_widget(
-            Paragraph::new("No process data yet.")
-                .block(Block::new().borders(Borders::ALL).title(" Processes ")),
+            Paragraph::new("No process data yet.").block(
+                Block::new()
+                    .borders(Borders::ALL)
+                    .border_style(theme::border(false))
+                    .title_style(theme::heading())
+                    .title(" Processes "),
+            ),
             area,
         );
         return;
     };
 
-    let header = Row::new([
+    let columns = if area.width >= 110 {
+        7
+    } else if area.width >= 64 {
+        5
+    } else {
+        3
+    };
+    let names = [
         "Process", "State", "PID", "Uptime", "Restarts", "Exit", "Command",
-    ])
-    .style(Style::new().fg(Color::Cyan).bold())
-    .bottom_margin(1);
-    let rows = snapshot.processes.iter().map(process_row);
+    ];
+    let header = Row::new(names[..columns].iter().copied())
+        .style(theme::heading())
+        .bottom_margin(1);
+    let rows = snapshot.processes.iter().map(|p| process_row(p, columns));
     let (page, page_count) =
         process_page_position(selected, snapshot.processes.len(), process_page_rows);
-    let table = Table::new(
-        rows,
-        [
-            Constraint::Length(20),
-            Constraint::Length(13),
-            Constraint::Length(8),
-            Constraint::Length(10),
-            Constraint::Length(10),
-            Constraint::Length(7),
-            Constraint::Min(16),
-        ],
-    )
-    .header(header)
-    .block(Block::new().borders(Borders::ALL).title(format!(
-        " Processes · {} managed · page {page}/{page_count} ",
-        snapshot.processes.len(),
-    )))
-    .row_highlight_style(
-        Style::new()
-            .bg(Color::DarkGray)
-            .add_modifier(Modifier::BOLD),
-    )
-    .highlight_symbol("› ");
+    let widths = [
+        Constraint::Min(12),
+        Constraint::Length(12),
+        Constraint::Length(7),
+        Constraint::Length(9),
+        Constraint::Length(8),
+        Constraint::Length(5),
+        Constraint::Min(16),
+    ];
+    let table = Table::new(rows, widths[..columns].iter().copied())
+        .header(header)
+        .block(
+            Block::new()
+                .borders(Borders::ALL)
+                .border_style(theme::border(false))
+                .title_style(theme::heading())
+                .title(format!(
+                    " Processes · {} managed · page {page}/{page_count} ",
+                    snapshot.processes.len(),
+                )),
+        )
+        .row_highlight_style(theme::selected())
+        .highlight_symbol("› ");
 
     let mut state = TableState::default();
     if !snapshot.processes.is_empty() {
@@ -285,7 +291,7 @@ fn render_processes(
     frame.render_stateful_widget(table, area, &mut state);
 }
 
-fn process_row(process: &ProcessSnapshot) -> Row<'_> {
+fn process_row(process: &ProcessSnapshot, columns: usize) -> Row<'_> {
     let tone = status_tone(&process.status);
     let state = Line::from(vec![
         Span::styled(
@@ -297,7 +303,7 @@ fn process_row(process: &ProcessSnapshot) -> Row<'_> {
             Style::new().fg(tone.color()).bold(),
         ),
     ]);
-    Row::new(vec![
+    let mut cells = vec![
         Cell::from(process.name.as_str()),
         Cell::from(state),
         Cell::from(
@@ -320,7 +326,9 @@ fn process_row(process: &ProcessSnapshot) -> Row<'_> {
                 .unwrap_or_else(|| "-".to_string()),
         ),
         Cell::from(process.command.as_str()),
-    ])
+    ];
+    cells.truncate(columns);
+    Row::new(cells)
 }
 
 fn render_detail(
@@ -335,11 +343,11 @@ fn render_detail(
             format!(" {} ", process.name),
             vec![
                 Line::from(vec![
-                    Span::styled("Command: ", Style::new().fg(Color::Cyan)),
+                    Span::styled("Command: ", Style::new().fg(theme::AMBER)),
                     Span::raw(&process.command),
                 ]),
                 Line::from(vec![
-                    Span::styled("Working directory: ", Style::new().fg(Color::Cyan)),
+                    Span::styled("Working directory: ", Style::new().fg(theme::AMBER)),
                     Span::raw(&process.cwd),
                 ]),
                 Line::from(format!(
@@ -371,34 +379,18 @@ fn render_detail(
             " Process details ".to_string(),
             vec![Line::styled(
                 "Use ↑/↓ to inspect a managed process once one is available.",
-                Style::new().fg(Color::DarkGray),
+                theme::base().fg(theme::MUTED),
             )],
         ),
     };
     frame.render_widget(
-        Paragraph::new(lines).block(Block::new().borders(Borders::ALL).title(title)),
-        area,
-    );
-}
-
-fn render_footer(
-    frame: &mut ratatui::Frame,
-    area: Rect,
-    mode: DashboardMode,
-    selected: usize,
-    process_count: usize,
-    process_page_rows: usize,
-) {
-    let close = match mode {
-        DashboardMode::Monitor => "q / Esc close monitor",
-        DashboardMode::ForegroundSupervisor => "q / Esc stop supervisor",
-    };
-    let (page, page_count) = process_page_position(selected, process_count, process_page_rows);
-    frame.render_widget(
-        Paragraph::new(format!(
-            " ↑/↓ or j/k select · ←/→ or PgUp/PgDn page {page}/{page_count} · {close} "
-        ))
-        .style(Style::new().fg(Color::DarkGray)),
+        Paragraph::new(lines).block(
+            Block::new()
+                .borders(Borders::ALL)
+                .border_style(theme::border(false))
+                .title_style(theme::heading())
+                .title(title),
+        ),
         area,
     );
 }
@@ -438,8 +430,8 @@ fn process_page_position(
 #[cfg(test)]
 mod tests {
     use super::{
-        DashboardMode, HISTORY_CAPACITY, MetricHistory, StatusTone, next_process_page,
-        previous_process_page, process_page_position, render, status_tone,
+        DashboardMode, HISTORY_CAPACITY, MetricHistory, StatusTone, SupervisorView,
+        next_process_page, previous_process_page, process_page_position, render, status_tone,
     };
     use super::{ProcessSnapshot, StateSnapshot};
     use ratatui::{Terminal, backend::TestBackend, style::Color};
@@ -532,10 +524,14 @@ mod tests {
                     frame,
                     Some(&state),
                     None,
-                    0,
                     &history,
-                    DashboardMode::Monitor,
-                    10,
+                    SupervisorView {
+                        selected: 0,
+                        mode: DashboardMode::Monitor,
+                        process_page_rows: 10,
+                        page: 0,
+                        nav_focus: false,
+                    },
                 );
             })
             .expect("dashboard renders");
@@ -555,7 +551,7 @@ mod tests {
         assert!(
             lines
                 .iter()
-                .any(|line| line.contains("Runinator (Unknown) - Supervisor"))
+                .any(|line| line.contains("RUNINATOR / SUPERVISOR"))
         );
         assert!(lines.iter().any(|line| line.contains("Started: unknown")));
         assert!(lines.iter().any(|line| line.contains("Restarts: 0")));

@@ -25,7 +25,7 @@ use ratatui::{
         terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
     },
     layout::{Constraint, Direction, Layout},
-    style::{Color, Modifier, Style},
+    style::{Color, Style},
     text::{Line, Span},
     widgets::{Block, Borders, Paragraph, Sparkline, Wrap},
 };
@@ -36,13 +36,17 @@ use runinator_platform::time::format_duration;
 
 mod ansi;
 mod capture;
+mod command;
 pub mod console;
 pub mod identity;
 pub mod operations;
 mod runtime_page;
 mod runtime_view;
+mod screen_layout;
+mod shell;
 mod splash;
 pub mod supervisor;
+mod theme;
 use runtime_page::RuntimePage;
 use runtime_view::RuntimeView;
 
@@ -232,6 +236,7 @@ fn run(
     resource_history.push(&resources);
     let mut component_page = 0;
     let mut page = RuntimePage::Overview;
+    let mut nav_focus = false;
     let mut selected_component = 0;
     let mut log_scroll = 0;
     let mut detail_scroll = 0;
@@ -242,7 +247,11 @@ fn run(
     let result = (|| {
         enable_raw_mode()?;
         raw = true;
-        execute!(terminal.backend_mut(), EnterAlternateScreen)?;
+        execute!(
+            terminal.backend_mut(),
+            EnterAlternateScreen,
+            event::EnableMouseCapture
+        )?;
         alternate_screen = true;
 
         splash::show(&mut terminal)?;
@@ -275,6 +284,7 @@ fn run(
                     &snapshot,
                     &resource_history,
                     RuntimeView {
+                        nav_focus,
                         page,
                         component_page,
                         selected_component,
@@ -286,11 +296,84 @@ fn run(
             if !event::poll(Duration::from_millis(250))? {
                 continue;
             }
-            let Event::Key(key) = event::read()? else {
-                continue;
+            let size = terminal.size()?;
+            let area = ratatui::layout::Rect::new(0, 0, size.width, size.height);
+            let layout = shell::layout(area, false);
+            let key = match event::read()? {
+                Event::Key(key) => key,
+                Event::Mouse(mouse) => {
+                    use event::{KeyEvent, KeyModifiers, MouseButton, MouseEventKind};
+                    let point = ratatui::layout::Position::new(mouse.column, mouse.row);
+                    let navigation = if nav_focus && layout.sidebar.width == 0 {
+                        layout.content
+                    } else {
+                        layout.sidebar
+                    };
+                    if mouse.kind == MouseEventKind::Down(MouseButton::Left)
+                        && navigation.contains(point)
+                    {
+                        if let Some(index) = mouse.row.checked_sub(navigation.y + 2)
+                            && let Some(next) = runtime_pages(&snapshot).get(index as usize)
+                        {
+                            page = *next;
+                            nav_focus = true;
+                        }
+                        continue;
+                    }
+                    if mouse.kind == MouseEventKind::Down(MouseButton::Left) {
+                        match shell::command_at(
+                            layout.footer,
+                            &command::monitor_commands(true),
+                            point,
+                        ) {
+                            Some(key) => key,
+                            None => {
+                                nav_focus = false;
+                                continue;
+                            }
+                        }
+                    } else if matches!(
+                        mouse.kind,
+                        MouseEventKind::ScrollUp | MouseEventKind::ScrollDown
+                    ) {
+                        nav_focus = navigation.contains(point);
+                        KeyEvent::new(
+                            if mouse.kind == MouseEventKind::ScrollUp {
+                                KeyCode::Up
+                            } else {
+                                KeyCode::Down
+                            },
+                            KeyModifiers::NONE,
+                        )
+                    } else {
+                        continue;
+                    }
+                }
+                _ => continue,
             };
             if key.kind != KeyEventKind::Press {
                 continue;
+            }
+            if matches!(key.code, KeyCode::Tab | KeyCode::BackTab | KeyCode::F(4)) {
+                nav_focus = !nav_focus;
+                continue;
+            }
+            if nav_focus {
+                match key.code {
+                    KeyCode::Down | KeyCode::Char('j') => {
+                        page = page.next(has_profiles);
+                        continue;
+                    }
+                    KeyCode::Up | KeyCode::Char('k') => {
+                        page = page.previous(has_profiles);
+                        continue;
+                    }
+                    KeyCode::Enter | KeyCode::Esc => {
+                        nav_focus = false;
+                        continue;
+                    }
+                    _ => {}
+                }
             }
             match key.code {
                 KeyCode::Char('q') | KeyCode::Esc => {
@@ -301,11 +384,11 @@ fn run(
                     (request_shutdown)();
                     break;
                 }
-                KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
+                KeyCode::Right => {
                     page = page.next(has_profiles);
                     detail_scroll = 0;
                 }
-                KeyCode::BackTab | KeyCode::Left | KeyCode::Char('h') => {
+                KeyCode::Left => {
                     page = page.previous(has_profiles);
                     detail_scroll = 0;
                 }
@@ -374,7 +457,11 @@ fn leave(
 ) -> io::Result<()> {
     let mut result = Ok(());
     if alternate_screen {
-        result = execute!(terminal.backend_mut(), LeaveAlternateScreen);
+        result = execute!(
+            terminal.backend_mut(),
+            event::DisableMouseCapture,
+            LeaveAlternateScreen
+        );
     }
     if raw
         && let Err(error) = disable_raw_mode()
@@ -390,35 +477,95 @@ fn leave(
     result
 }
 
+fn runtime_pages(snapshot: &DashboardSnapshot) -> Vec<RuntimePage> {
+    let mut pages = RuntimePage::COMMON.to_vec();
+    if snapshot
+        .components
+        .iter()
+        .any(|component| component.name == "execution profiles")
+    {
+        pages.push(RuntimePage::Profiles);
+    }
+    pages
+}
+
 fn render(
     frame: &mut ratatui::Frame,
     snapshot: &DashboardSnapshot,
-    resource_history: &ResourceHistory,
+    resources: &ResourceHistory,
     view: RuntimeView,
 ) {
-    let RuntimeView {
-        page,
-        component_page,
-        selected_component,
-        log_scroll,
-        detail_scroll,
-    } = view;
-    if page != RuntimePage::Overview {
-        render_detail_page(
-            frame,
-            snapshot,
-            resource_history,
-            page,
-            selected_component,
-            log_scroll,
-            detail_scroll,
-        );
-        return;
+    shell::background(frame);
+    let layout = shell::layout(frame.area(), false);
+    shell::header(
+        frame,
+        layout.header,
+        &format!(
+            "{} / {}",
+            snapshot.title.to_uppercase(),
+            view.page.name().to_uppercase()
+        ),
+        &format!(
+            "LOCAL RUNTIME | up {} | LIVE",
+            format_duration(snapshot.uptime)
+        ),
+    );
+    let pages = runtime_pages(snapshot);
+    let mut navigation = vec![("MONITOR", false, true)];
+    navigation.extend(
+        pages
+            .iter()
+            .map(|page| (page.name(), *page == view.page, false)),
+    );
+    shell::navigation(frame, layout.sidebar, &navigation, view.nav_focus);
+    if view.nav_focus && layout.sidebar.width == 0 {
+        shell::navigation(frame, layout.content, &navigation, true);
+    } else {
+        match view.page {
+            RuntimePage::Overview => render_overview(
+                frame,
+                snapshot,
+                resources,
+                view.component_page,
+                layout.content,
+            ),
+            RuntimePage::Components => render_component_detail(
+                frame,
+                layout.content,
+                snapshot,
+                view.selected_component,
+                view.detail_scroll,
+            ),
+            RuntimePage::Resources => render_resource_detail(frame, layout.content, resources),
+            RuntimePage::Logs => {
+                render_log_detail(frame, layout.content, snapshot, view.log_scroll)
+            }
+            RuntimePage::Profiles => {
+                render_profile_detail(frame, layout.content, snapshot, view.detail_scroll)
+            }
+        }
     }
+    let status = match view.page {
+        RuntimePage::Overview => " Up/Down: component pages | resource samples every second",
+        RuntimePage::Components => " Up/Down: select | PgUp/PgDn: details",
+        RuntimePage::Logs => " Up/Down: scroll | f: follow",
+        RuntimePage::Profiles => " [/]: select | a: approve | A: all | r: revoke | Up/Down: scroll",
+        RuntimePage::Resources => " CPU / memory / network / disk | samples every second",
+    };
+    shell::status(frame, layout.status, status);
+    shell::commands(frame, layout.footer, &command::monitor_commands(true));
+}
+
+fn render_overview(
+    frame: &mut ratatui::Frame,
+    snapshot: &DashboardSnapshot,
+    resource_history: &ResourceHistory,
+    component_page: usize,
+    area: ratatui::layout::Rect,
+) {
     let layout = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Length(3),
             Constraint::Length(4),
             Constraint::Length(4),
             // Let components take whatever remains. The fixed rolling-log pane below stays at the
@@ -426,23 +573,20 @@ fn render(
             // whitespace or a truncated footer.
             Constraint::Min(0),
             Constraint::Length(OVERVIEW_LOG_LINES as u16 + 2),
-            Constraint::Length(1),
         ])
-        .split(frame.area());
-
-    render_header(frame, layout[0], snapshot, page);
+        .split(area);
 
     let top_resource_graphs = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([Constraint::Ratio(1, 3); 3])
-        .split(layout[1]);
+        .split(layout[0]);
     render_sparkline(
         frame,
         top_resource_graphs[0],
         percent_graph_title("Host CPU", &resource_history.host_cpu),
         &resource_history.host_cpu,
         Some(100),
-        Color::Cyan,
+        theme::AMBER,
     );
     render_sparkline(
         frame,
@@ -464,7 +608,7 @@ fn render(
     let bottom_resource_graphs = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([Constraint::Ratio(1, 3); 3])
-        .split(layout[2]);
+        .split(layout[1]);
     render_sparkline(
         frame,
         bottom_resource_graphs[0],
@@ -487,10 +631,10 @@ fn render(
         rate_graph_title("Disk I/O", &resource_history.disk_io),
         &resource_history.disk_io,
         None,
-        Color::Blue,
+        Color::LightBlue,
     );
 
-    let components_per_page = component_page_capacity(layout[3].height);
+    let components_per_page = component_page_capacity(layout[2].height);
     let page_count = component_page_count(snapshot.components.len(), components_per_page);
     let component_page = component_page.min(page_count.saturating_sub(1));
     let first_component = component_page * components_per_page;
@@ -498,9 +642,14 @@ fn render(
     let visible_components = &snapshot.components[first_component..last_component];
     if visible_components.is_empty() {
         frame.render_widget(
-            Paragraph::new("No runtime components have registered yet.")
-                .block(Block::default().borders(Borders::ALL).title(" Components ")),
-            layout[3],
+            Paragraph::new("No runtime components have registered yet.").block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .border_style(theme::border(false))
+                    .title_style(theme::heading())
+                    .title(" Components "),
+            ),
+            layout[2],
         );
     } else {
         let component_constraints = visible_components
@@ -510,7 +659,7 @@ fn render(
         let components = Layout::default()
             .direction(Direction::Vertical)
             .constraints(component_constraints)
-            .split(layout[3]);
+            .split(layout[2]);
         for (index, (area, component)) in components.iter().zip(visible_components).enumerate() {
             let mut lines = Vec::new();
             if !component.details.is_empty() {
@@ -529,7 +678,7 @@ fn render(
                         format_duration(component.activity_age),
                         remaining
                     ),
-                    Style::default().fg(Color::DarkGray),
+                    theme::base().fg(theme::MUTED),
                 ),
             ]));
             if !component.gauges.is_empty() {
@@ -540,14 +689,18 @@ fn render(
             }
             frame.render_widget(
                 Paragraph::new(lines).wrap(Wrap { trim: true }).block(
-                    Block::default().borders(Borders::ALL).title(format!(
-                        " {} · {} of {} · page {}/{} ",
-                        component.name,
-                        first_component + index + 1,
-                        snapshot.components.len(),
-                        component_page + 1,
-                        page_count,
-                    )),
+                    Block::default()
+                        .borders(Borders::ALL)
+                        .border_style(theme::border(false))
+                        .title_style(theme::heading())
+                        .title(format!(
+                            " {} · {} of {} · page {}/{} ",
+                            component.name,
+                            first_component + index + 1,
+                            snapshot.components.len(),
+                            component_page + 1,
+                            page_count,
+                        )),
                 ),
                 *area,
             );
@@ -565,127 +718,14 @@ fn render(
         .map(StyledLine::to_ratatui_line)
         .collect::<Vec<_>>();
     frame.render_widget(
-        Paragraph::new(log_lines)
-            .block(Block::default().borders(Borders::ALL).title("Recent logs")),
-        layout[4],
-    );
-
-    frame.render_widget(
-        Paragraph::new(format!(
-            "Tab/←/→ views · ↑/↓ cards {}/{} · q / Esc / Ctrl-C stop",
-            component_page + 1,
-            page_count,
-        ))
-        .style(Style::default().fg(Color::DarkGray)),
-        layout[5],
-    );
-}
-
-fn render_header(
-    frame: &mut ratatui::Frame,
-    area: ratatui::layout::Rect,
-    snapshot: &DashboardSnapshot,
-    page: RuntimePage,
-) {
-    let has_profiles = snapshot
-        .components
-        .iter()
-        .any(|component| component.name == "execution profiles");
-    let mut pages = RuntimePage::COMMON.to_vec();
-    if has_profiles {
-        pages.push(RuntimePage::Profiles);
-    }
-    let start = if area.width < 85 {
-        (page as usize)
-            .saturating_sub(1)
-            .min(pages.len().saturating_sub(3))
-    } else {
-        0
-    };
-    let shown = if area.width < 85 { 3 } else { pages.len() };
-    let mut tabs = Vec::new();
-    for current in pages.into_iter().skip(start).take(shown) {
-        let style = if current == page {
-            Style::default()
-                .fg(Color::Cyan)
-                .add_modifier(Modifier::BOLD)
-        } else {
-            Style::default().fg(Color::DarkGray)
-        };
-        tabs.push(Span::styled(format!(" {} ", current.name()), style));
-    }
-    tabs.push(Span::raw(format!(
-        "  up {}",
-        format_duration(snapshot.uptime)
-    )));
-    let attention = snapshot.components.iter().any(|component| {
-        component
-            .gauges
-            .get("degraded")
-            .is_some_and(|value| *value > 0)
-            || ["failed", "error", "backoff"]
-                .iter()
-                .any(|word| component.activity.to_ascii_lowercase().contains(word))
-    });
-    tabs.push(Span::styled(
-        if attention { "  ATTENTION" } else { "  OK" },
-        Style::default().fg(if attention {
-            Color::Yellow
-        } else {
-            Color::Green
-        }),
-    ));
-    frame.render_widget(
-        Paragraph::new(Line::from(tabs)).block(
-            Block::default().borders(Borders::ALL).title(Span::styled(
-                format!(" {} ", snapshot.title),
-                Style::default()
-                    .fg(Color::Cyan)
-                    .add_modifier(Modifier::BOLD),
-            )),
+        Paragraph::new(log_lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_style(theme::border(false))
+                .title_style(theme::heading())
+                .title("Recent logs"),
         ),
-        area,
-    );
-}
-
-fn render_detail_page(
-    frame: &mut ratatui::Frame,
-    snapshot: &DashboardSnapshot,
-    resources: &ResourceHistory,
-    page: RuntimePage,
-    selected_component: usize,
-    log_scroll: usize,
-    detail_scroll: u16,
-) {
-    let [header, body, footer] = Layout::vertical([
-        Constraint::Length(3),
-        Constraint::Min(1),
-        Constraint::Length(1),
-    ])
-    .areas(frame.area());
-    render_header(frame, header, snapshot, page);
-    let help = match page {
-        RuntimePage::Components => {
-            render_component_detail(frame, body, snapshot, selected_component, detail_scroll);
-            "Tab/←/→ views · ↑/↓ select · PgUp/PgDn detail · q / Esc stop"
-        }
-        RuntimePage::Resources => {
-            render_resource_detail(frame, body, resources);
-            "Tab/←/→ views · resource samples every second · q / Esc stop"
-        }
-        RuntimePage::Logs => {
-            render_log_detail(frame, body, snapshot, log_scroll);
-            "Tab/←/→ views · ↑/↓ or j/k scroll · f follow · q / Esc stop"
-        }
-        RuntimePage::Profiles => {
-            render_profile_detail(frame, body, snapshot, detail_scroll);
-            "[/] or 1-9 select · a approve · A all · r revoke · ↑/↓ scroll · q stop"
-        }
-        RuntimePage::Overview => unreachable!(),
-    };
-    frame.render_widget(
-        Paragraph::new(help).style(Style::default().fg(Color::DarkGray)),
-        footer,
+        layout[3],
     );
 }
 
@@ -708,7 +748,7 @@ fn render_component_detail(
         .take(visible)
         .map(|(index, component)| {
             let style = if index == selected {
-                Style::default().bg(Color::DarkGray).fg(Color::Cyan)
+                theme::selected()
             } else {
                 Style::default()
             };
@@ -716,13 +756,24 @@ fn render_component_detail(
         })
         .collect::<Vec<_>>();
     frame.render_widget(
-        Paragraph::new(names).block(Block::default().borders(Borders::ALL).title(" Components ")),
+        Paragraph::new(names).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_style(theme::border(false))
+                .title_style(theme::heading())
+                .title(" Components "),
+        ),
         list_area,
     );
     let Some(component) = snapshot.components.get(selected) else {
         frame.render_widget(
-            Paragraph::new("Waiting for components to register.")
-                .block(Block::default().borders(Borders::ALL).title(" Details ")),
+            Paragraph::new("Waiting for components to register.").block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .border_style(theme::border(false))
+                    .title_style(theme::heading())
+                    .title(" Details "),
+            ),
             detail_area,
         );
         return;
@@ -752,7 +803,7 @@ fn render_component_detail(
         lines.push(Line::raw(""));
         lines.push(Line::styled(
             "Live metrics",
-            Style::default().fg(Color::Cyan),
+            Style::default().fg(theme::AMBER),
         ));
         lines.extend(
             component
@@ -763,7 +814,7 @@ fn render_component_detail(
     }
     if !component.counters.is_empty() {
         lines.push(Line::raw(""));
-        lines.push(Line::styled("Totals", Style::default().fg(Color::Cyan)));
+        lines.push(Line::styled("Totals", Style::default().fg(theme::AMBER)));
         lines.extend(
             component
                 .counters
@@ -775,12 +826,18 @@ fn render_component_detail(
         Paragraph::new(lines)
             .scroll((detail_scroll, 0))
             .wrap(Wrap { trim: false })
-            .block(Block::default().borders(Borders::ALL).title(format!(
-                " {} · {} of {} ",
-                component.name,
-                selected + 1,
-                snapshot.components.len()
-            ))),
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .border_style(theme::border(false))
+                    .title_style(theme::heading())
+                    .title(format!(
+                        " {} · {} of {} ",
+                        component.name,
+                        selected + 1,
+                        snapshot.components.len()
+                    )),
+            ),
         detail_area,
     );
 }
@@ -810,7 +867,7 @@ fn render_resource_detail(
         percent_graph_title("Host CPU", &resources.host_cpu),
         &resources.host_cpu,
         Some(100),
-        Color::Cyan,
+        theme::AMBER,
     );
     render_sparkline(
         frame,
@@ -850,7 +907,7 @@ fn render_resource_detail(
         rate_graph_title("Disk I/O", &resources.disk_io),
         &resources.disk_io,
         None,
-        Color::Blue,
+        Color::LightBlue,
     );
 }
 
@@ -874,10 +931,16 @@ fn render_log_detail(
         .collect::<Vec<_>>();
     let position = if scroll == 0 { "following" } else { "scrolled" };
     frame.render_widget(
-        Paragraph::new(lines).block(Block::default().borders(Borders::ALL).title(format!(
-            " Logs · {} retained · {position} ",
-            snapshot.logs.len()
-        ))),
+        Paragraph::new(lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_style(theme::border(false))
+                .title_style(theme::heading())
+                .title(format!(
+                    " Logs · {} retained · {position} ",
+                    snapshot.logs.len()
+                )),
+        ),
         area,
     );
 }
@@ -929,7 +992,13 @@ fn render_sparkline(
 ) {
     let sparkline = Sparkline::default()
         .data(values)
-        .block(Block::default().borders(Borders::ALL).title(title))
+        .block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_style(theme::border(false))
+                .title_style(theme::heading())
+                .title(title),
+        )
         .style(Style::default().fg(color));
     let sparkline = match max {
         Some(max) => sparkline.max(max),
@@ -1095,6 +1164,7 @@ mod tests {
                     &snapshot,
                     &history,
                     RuntimeView {
+                        nav_focus: false,
                         page: RuntimePage::Overview,
                         component_page: 1,
                         selected_component: 0,
@@ -1164,6 +1234,7 @@ mod tests {
                         &snapshot,
                         &history,
                         RuntimeView {
+                            nav_focus: false,
                             page,
                             component_page: 0,
                             selected_component: 0,
@@ -1182,7 +1253,10 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
                 .join("\n");
-            assert!(text.contains(page.name()), "{page:?}: {text}");
+            assert!(
+                text.to_uppercase().contains(&page.name().to_uppercase()),
+                "{page:?}: {text}"
+            );
         }
     }
 
@@ -1257,3 +1331,6 @@ use component_snapshot::ComponentSnapshot;
 
 mod resource_history;
 use resource_history::ResourceHistory;
+
+#[cfg(test)]
+mod theme_tests;

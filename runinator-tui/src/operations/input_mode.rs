@@ -1,5 +1,6 @@
 use super::*;
 
+#[derive(Clone)]
 pub(super) enum InputMode {
     Search(String),
     Command(String),
