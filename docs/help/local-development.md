@@ -7,7 +7,7 @@ an explicit process-isolation topology.
 ## Prerequisites
 
 - Rust toolchain with Cargo.
-- Python 3 for resolving Cargo's build directory in `scripts/run-local.sh`.
+- Python 3 for resolving Cargo's build directory in the local shell launchers.
 - Docker with Compose if using the local observability helper.
 - kubectl if deploying to Kubernetes or launching the UI against a K8s stack.
 - pnpm if you want to build or run the Tauri `runinator-command-center` app.

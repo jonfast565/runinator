@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT_DIR/scripts/lib/workspace-binary.sh"
 TOPOLOGY="${RUNINATOR_LOCAL_TOPOLOGY:-standalone}"
 COMMAND="${1:-start}"
 WORKFLOWS_FILE="${RUNINATOR_WORKFLOWS_FILE:-$ROOT_DIR/packs/hello-world}"
@@ -78,10 +79,8 @@ build_workspace_once() {
     return
   fi
 
-  cargo build --workspace
-  local target_dir
-  target_dir="$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
-  target_debug_dir="$target_dir/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}debug"
+  runinator_build_workspace "$ROOT_DIR"
+  target_debug_dir="$RUNINATOR_BUILD_BIN_DIR"
   workspace_built=true
 }
 

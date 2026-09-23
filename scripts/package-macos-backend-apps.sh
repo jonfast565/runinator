@@ -18,7 +18,6 @@ USAGE
 }
 
 profile="dev"
-target_profile_dir="debug"
 skip_build=0
 out_dir=""
 verbose=0
@@ -27,7 +26,6 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --release)
       profile="release"
-      target_profile_dir="release"
       shift
       ;;
     --profile)
@@ -36,7 +34,6 @@ while [[ $# -gt 0 ]]; do
         exit 2
       fi
       profile="$2"
-      target_profile_dir="$2"
       shift 2
       ;;
     --skip-build)
@@ -79,6 +76,7 @@ fi
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 workspace_dir="$(cd "$script_dir/.." && pwd)"
+source "$workspace_dir/scripts/lib/workspace-binary.sh"
 cd "$workspace_dir"
 
 if [[ -z "$out_dir" ]]; then
@@ -87,7 +85,6 @@ elif [[ "$out_dir" != /* ]]; then
   out_dir="$workspace_dir/$out_dir"
 fi
 
-target_dir="$workspace_dir/target/$target_profile_dir"
 icon_path="$workspace_dir/runinator-command-center/src-tauri/icons/icon.icns"
 
 if [[ ! -f "$icon_path" ]]; then
@@ -96,22 +93,11 @@ if [[ ! -f "$icon_path" ]]; then
 fi
 
 if [[ "$skip_build" -eq 0 ]]; then
-  cargo build \
-    --profile "$profile" \
-    -p runinator-blob \
-    -p runinator-broker \
-    -p runinator-ws \
-    -p runinator-waker \
-    -p runinator-worker \
-    -p runinator-archiver \
-    -p runinator-bootstrap \
-    -p runinator-engine-worker \
-    -p runinator-adapter-host \
-    -p runinator-desktop-agent \
-    -p runinator-ctl \
-    -p runinator-standalone \
-    -p runinator-supervisor
+  runinator_build_workspace "$workspace_dir" "$profile"
+else
+  runinator_resolve_bin_dir "$workspace_dir" "$profile"
 fi
+target_dir="$RUNINATOR_BUILD_BIN_DIR"
 
 # command sources in an approved execution profile run inside the desktop agent's launch
 # environment, which does not inherit a developer shell's PATH. Build the host-only Keychain

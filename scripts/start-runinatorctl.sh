@@ -14,7 +14,7 @@
 #                      stdout, so every message this script prints moves to stderr
 #   --port <n>         local web-service port (default 8081, matching port-forward-ws.sh)
 #   --url <url>        web-service base URL (overrides --port)
-#   --release          run the release build through Cargo instead of a PATH installation
+#   --release          use the release workspace build instead of a PATH installation
 #   --username <name>  login username (default $RUNINATOR_USERNAME, else admin)
 #   --password <pass>  login password (default $RUNINATOR_PASSWORD, else admin)
 #   --no-login         never log in; use whatever session/API key is already present
@@ -27,10 +27,11 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT_DIR/scripts/lib/workspace-binary.sh"
 
 local_port=8081
 base_url=""
-profile="debug"
+profile="dev"
 username="${RUNINATOR_USERNAME:-admin}"
 password="${RUNINATOR_PASSWORD:-admin}"
 do_login=1
@@ -117,13 +118,10 @@ if [[ -n "${RUNINATORCTL_BIN:-}" ]]; then
   exec "$RUNINATORCTL_BIN" "$subcommand" "$@"
 fi
 
-if [[ "$profile" == "debug" ]] && command -v runinatorctl >/dev/null 2>&1; then
+if [[ "$profile" == "dev" ]] && command -v runinatorctl >/dev/null 2>&1; then
   exec runinatorctl "$subcommand" "$@"
 fi
 
+runinator_build_workspace "$ROOT_DIR" "$profile"
 cd "$ROOT_DIR"
-cargo_args=("run" "-q" "-p" "runinator-ctl")
-if [[ "$profile" == "release" ]]; then
-  cargo_args+=("--release")
-fi
-exec cargo "${cargo_args[@]}" -- "$subcommand" "$@"
+exec "$RUNINATOR_BUILD_BIN_DIR/runinatorctl" "$subcommand" "$@"

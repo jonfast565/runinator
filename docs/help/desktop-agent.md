@@ -13,13 +13,13 @@ general-pool workloads. The Tauri command center is a separate API client and
 does not start, stop, embed, or communicate directly with this worker runtime.
 
 ```bash
-cargo run -p runinator-desktop-agent
+bash scripts/start-desktop-agent.sh
 ```
 
 For an unattended machine, run the same binary without a desktop session:
 
 ```bash
-cargo run -p runinator-desktop-agent -- \
+bash scripts/start-desktop-agent.sh \
   --headless \
   --service-url https://runinator.example/ \
   --api-key "$RUNINATOR_API_KEY" \
@@ -27,6 +27,9 @@ cargo run -p runinator-desktop-agent -- \
   --labels runner=desktop,zone=home \
   --liveness-file /tmp/runinator-desktop-agent-liveness
 ```
+
+The launcher checks the workspace build and starts its existing desktop-agent binary. After
+`cargo build`, it does not compile the agent's dependencies under a different feature set.
 
 Command-line values take precedence over environment variables, which take precedence over the
 saved GUI configuration. The corresponding environment variables are `RUNINATOR_SERVICE_URL`,

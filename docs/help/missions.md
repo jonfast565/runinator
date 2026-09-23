@@ -73,9 +73,10 @@ RUNINATOR_API_BASE_URL=http://127.0.0.1:8081/ runinatorctl login
 bash scripts/setup-ai-missions.sh --api-base-url http://127.0.0.1:8081/
 ```
 
-The helper uses `runinatorctl` from `PATH`, then `target/debug/runinatorctl`, and builds the debug
-CLI when neither exists. Authentication can also come from `RUNINATOR_API_KEY`; do not put a
-password or token in the script. Run `bash scripts/setup-ai-missions.sh --help` for overrides.
+The helper uses `runinatorctl` from `PATH`, then builds the workspace and runs its CLI when no
+installed command exists. A previous workspace build is reused. Authentication can also come from
+`RUNINATOR_API_KEY`; do not put a password or token in the script. Run
+`bash scripts/setup-ai-missions.sh --help` for overrides.
 
 ## Make the Claude profile ready
 

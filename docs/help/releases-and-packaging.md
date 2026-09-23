@@ -44,8 +44,8 @@ Runinator helpers. Profile-backed GitHub polling still requires the GitHub CLI i
 installed and authenticated before the profile is collected; Kubernetes adapter-host and worker
 images include the CLI for both stored-token and profile-backed polling.
 
-For macOS development, `cargo run -p runinator-desktop-agent` builds and stages
-that same helper with the desktop-agent binary, so the profile command works
+For macOS development, `bash scripts/start-desktop-agent.sh` builds the workspace and launches
+the desktop-agent binary. Its build stages that same helper, so the profile command works
 from a clean checkout without a separate `xtask` build.
 
 ## Edition archives

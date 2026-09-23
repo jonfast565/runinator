@@ -6,7 +6,7 @@
 #
 # options:
 #   --api-base-url <url>       Runinator API URL (default RUNINATOR_API_BASE_URL or http://127.0.0.1:8080/)
-#   --ctl <path>               runinatorctl executable (default PATH, then cargo run)
+#   --ctl <path>               runinatorctl executable (default PATH, then workspace build)
 #   --skip-tests               skip offline pack validation
 #   --skip-profile-bootstrap   do not install the claude profile when it is absent
 #   -h, --help                 show this help
@@ -14,6 +14,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT_DIR/scripts/lib/workspace-binary.sh"
 api_base_url="${RUNINATOR_API_BASE_URL:-http://127.0.0.1:8080/}"
 ctl_path=""
 skip_tests=0
@@ -60,7 +61,8 @@ else
     echo "runinatorctl is not installed and cargo is not available" >&2
     exit 1
   }
-  ctl=(cargo run -q --manifest-path "${ROOT_DIR}/Cargo.toml" -p runinator-ctl --)
+  runinator_build_workspace "$ROOT_DIR"
+  ctl=("$RUNINATOR_BUILD_BIN_DIR/runinatorctl")
 fi
 
 export RUNINATOR_API_BASE_URL="$api_base_url"
