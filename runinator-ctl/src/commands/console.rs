@@ -56,15 +56,14 @@ pub(super) async fn console(client: &Client, request: ConsoleRequest<'_>) -> Res
     // The terminal UI needs a real terminal and control of stdout so its output pane can scroll.
     // A pipe provides neither, so use the plain prompt instead.
     if !plain && std::io::stdout().is_terminal() {
+        let profile = client
+            .fetch_system_profile()
+            .await
+            .ok()
+            .map(|value| value.profile);
         match tui::Prompt::new(session.name.clone(), api_base_url.to_string()) {
             Ok(mut prompt) => {
-                prompt.set_profile(
-                    client
-                        .fetch_system_profile()
-                        .await
-                        .ok()
-                        .map(|value| value.profile),
-                );
+                prompt.set_profile(profile);
                 // Print after the UI starts, so the greeting is the first line in its output pane.
                 greet(&session, true);
                 return tui_console(

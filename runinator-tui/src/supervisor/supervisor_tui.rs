@@ -38,6 +38,12 @@ impl SupervisorTui {
             return Err(error.into());
         }
 
+        if let Err(error) = crate::splash::show(&mut terminal) {
+            let _ = execute!(terminal.backend_mut(), LeaveAlternateScreen);
+            let _ = disable_raw_mode();
+            return Err(error.into());
+        }
+
         Ok(Some(Self {
             terminal,
             mode,

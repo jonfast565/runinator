@@ -104,6 +104,7 @@ async fn run_inner(
     let system_profile = client.fetch_system_profile().await.ok();
     let mut state = State::new(client, server, local_path, system_profile);
     state.refresh().await;
+    crate::splash::show(&mut screen.terminal)?;
     let result = state.event_loop(&mut screen.terminal).await;
     screen.leave()?;
     result

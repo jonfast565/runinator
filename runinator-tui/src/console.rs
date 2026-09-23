@@ -337,6 +337,7 @@ impl Prompt {
             Clear(ClearType::All)
         )?;
         self.screen = true;
+        crate::splash::show(&mut self.terminal)?;
         Ok(())
     }
 

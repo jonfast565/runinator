@@ -41,6 +41,7 @@ pub mod identity;
 pub mod operations;
 mod runtime_page;
 mod runtime_view;
+mod splash;
 pub mod supervisor;
 use runtime_page::RuntimePage;
 use runtime_view::RuntimeView;
@@ -243,6 +244,8 @@ fn run(
         raw = true;
         execute!(terminal.backend_mut(), EnterAlternateScreen)?;
         alternate_screen = true;
+
+        splash::show(&mut terminal)?;
 
         while !(is_shutdown)() {
             if Instant::now() >= next_resource_sample {
