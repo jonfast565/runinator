@@ -8,8 +8,8 @@ pub(crate) struct ClaudeCodeParams {
     #[serde(default = "default_model")]
     pub model: String,
     /// Reasoning effort for the session
-    /// omission leaves the model on its own default rather than pinning one here
-    #[serde(default)]
+    /// omission uses the harness default, a blank value leaves the model on its own default
+    #[serde(default = "default_effort")]
     pub effort: Option<String>,
     pub prompt: String,
     /// Stable pack-local identity for the prompt text. The provider records it with the digest of

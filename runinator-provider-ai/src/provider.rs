@@ -19,7 +19,7 @@ use crate::copilot::run_copilot;
 use crate::errors::INVALID_PARAMS;
 use crate::params::{
     default_binary, default_codex_binary, default_codex_sandbox, default_copilot_binary,
-    default_model, default_output_format,
+    default_effort, default_model, default_output_format,
 };
 
 #[derive(Clone)]
@@ -70,7 +70,8 @@ impl<R: ProcessRunner + Clone + 'static> Provider for AiCommandProvider<R> {
                         .with_default(json!(false)),
                     ParameterMetadata::optional("model", RuninatorType::String)
                         .with_default(json!(default_model())),
-                    ParameterMetadata::optional("effort", RuninatorType::String),
+                    ParameterMetadata::optional("effort", RuninatorType::String)
+                        .with_default(json!(default_effort())),
                     ParameterMetadata::optional("binary", RuninatorType::String)
                         .with_default(json!(default_binary())),
                     ParameterMetadata::optional("working_dir", RuninatorType::String),

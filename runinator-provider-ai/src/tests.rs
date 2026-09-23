@@ -10,8 +10,9 @@ impl runinator_plugin::provider::ProviderEventSink for CapturedEvents {
 }
 
 #[test]
-fn claude_code_defaults_to_opus_five() {
-    assert_eq!(crate::params::default_model(), "claude-opus-5");
+fn claude_code_defaults_to_opus_five_five_at_medium_effort() {
+    assert_eq!(crate::params::default_model(), "claude-opus-5-5");
+    assert_eq!(crate::params::default_effort().as_deref(), Some("medium"));
 }
 
 #[test]
@@ -342,7 +343,7 @@ fn test_claude_code_json_output_parsed() {
 }
 
 #[test]
-fn an_effort_level_reaches_the_claude_argv_and_omission_leaves_it_out() {
+fn an_effort_level_reaches_the_claude_argv_and_omission_uses_the_default() {
     let argv_for = |parameters: runinator_models::value::Value| {
         let request = ProviderExecutionRequest {
             run_id: Some(uuid::Uuid::now_v7()),
@@ -400,7 +401,7 @@ fn an_effort_level_reaches_the_claude_argv_and_omission_leaves_it_out() {
         "prompt": "hello-world-prompt"
     }));
     assert!(
-        !text.contains("--effort"),
-        "an omitted effort must not reach the cli: {text}"
+        text.contains("--effort medium"),
+        "an omitted effort must use the default level: {text}"
     );
 }

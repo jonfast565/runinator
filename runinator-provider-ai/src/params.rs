@@ -8,7 +8,11 @@ pub(crate) fn default_binary() -> String {
 }
 
 pub(crate) fn default_model() -> String {
-    "claude-opus-5".into()
+    "claude-opus-5-5".into()
+}
+
+pub(crate) fn default_effort() -> Option<String> {
+    Some("medium".into())
 }
 
 pub(crate) fn default_output_format() -> String {
