@@ -64,6 +64,9 @@ runtime-switchable. Its SQLite database contains settings, secrets, and durable 
 blobs, logs, workspaces, credentials, caches, and process state also default beneath
 `~/.runinator`. `RUNINATOR_HOME` changes that root explicitly. Workspace source directories and
 operator-supplied external PostgreSQL databases are not copied into the application data root.
+The Personal Command Center installer also embeds the standalone runtime and control CLI so it can
+start locally without a separate terminal. Team and Distributed Command Center bundles remain
+clients of their configured services.
 
 To exercise the publish layout locally after building the release binaries and Command Center,
 run:

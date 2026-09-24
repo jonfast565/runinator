@@ -21,7 +21,13 @@ All application-owned durable data defaults beneath `~/.runinator`: the SQLite d
 settings and secrets), blobs, logs, workspaces, credentials, caches, and standalone process state.
 Set `RUNINATOR_HOME` only when intentionally relocating that complete local data root.
 
-Start it with `runinator-standalone start --tui`, or use `--foreground` without the TUI. Workflow
+The packaged Personal Command Center starts or reconnects to the bundled runtime automatically.
+It leaves the runtime running when the window closes. Its Tasks page offers three direct starting
+points: investigate a bug, make a small change, and review a repository. A local folder selection
+uses its current committed Git revision in a managed copy; uncommitted changes remain in the
+selected folder. The user reviews the source, agent, and phases before starting work.
+
+For terminal use, start it with `runinator-standalone start --tui`, or use `--foreground` without the TUI. Workflow
 actions run from their ordinary configuration and local environment. A Personal server rejects
 workflow bindings and packs that require named execution profiles instead of silently ignoring them.
 

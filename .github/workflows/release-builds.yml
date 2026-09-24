@@ -96,6 +96,25 @@ jobs:
           CARGO_TARGET_DIR: ${{ github.workspace }}/runinator-command-center/src-tauri/target
         run: pnpm tauri build
 
+      - name: Stage Personal desktop runtime
+        shell: pwsh
+        run: |
+          $bundle = Join-Path $PWD 'runinator-command-center/src-tauri/target/release/bundle'
+          $standard = Join-Path $PWD 'target/command-center-standard-bundle'
+          Copy-Item -LiteralPath $bundle -Destination $standard -Recurse -Force
+          $runtime = Join-Path $PWD 'runinator-command-center/src-tauri/runtime'
+          New-Item -ItemType Directory -Path $runtime -Force | Out-Null
+          $suffix = if ($env:RUNNER_OS -eq 'Windows') { '.exe' } else { '' }
+          foreach ($name in @('runinator-standalone', 'runinatorctl')) {
+            Copy-Item -LiteralPath (Join-Path $PWD "target/release/$name$suffix") -Destination (Join-Path $runtime "$name$suffix") -Force
+          }
+
+      - name: Build Personal Command Center
+        working-directory: runinator-command-center
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/runinator-command-center/src-tauri/target
+        run: pnpm tauri build -c src-tauri/tauri.personal.conf.json
+
       - name: Install cargo-packager (macOS)
         if: runner.os == 'macOS'
         run: cargo install cargo-packager --version 0.11.8 --locked
@@ -110,6 +129,8 @@ jobs:
           $arguments = @{
             Version = $env:RUNINATOR_VERSION
             AssetSuffix = "${{ matrix.asset_suffix }}"
+            TauriBundleDir = Join-Path $PWD 'target/command-center-standard-bundle'
+            PersonalTauriBundleDir = Join-Path $PWD 'runinator-command-center/src-tauri/target/release/bundle'
           }
           if ($env:RUNNER_OS -eq "macOS") {
             $arguments.BackendAppsDir = Join-Path $PWD "target/backend-apps"

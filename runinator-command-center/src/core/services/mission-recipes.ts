@@ -48,6 +48,7 @@ export interface MissionRecipeDraft {
   workspaceLeaseSeconds: number;
   inputs: MissionInputFieldDraft[];
   phases: MissionPhaseDraft[];
+  quickStart?: boolean;
 }
 
 interface PipelineBundle {
@@ -378,6 +379,51 @@ export async function saveMissionRecipe(draft: MissionRecipeDraft): Promise<Pipe
   return saved;
 }
 
+export type QuickTaskKind = "investigate" | "change" | "review";
+
+export function quickTaskRecipe(
+  kind: QuickTaskKind,
+  agent: MissionAgentRuntime,
+  id: string,
+): MissionRecipeDraft {
+  const draft = missionRecipePreset(kind === "change" ? "coding" : "research_report", agent);
+  draft.key = `task_${id}`;
+  draft.name = {
+    investigate: "Investigate a bug",
+    change: "Make a small change",
+    review: "Review this repository",
+  }[kind];
+  draft.namespace = "runinator.personal";
+  draft.description = "Created from a Personal task. Save it as a recipe to reuse it.";
+  draft.quickStart = true;
+
+  for (const phase of draft.phases) {
+    phase.profile = "";
+
+    if (kind !== "change" && phase.provider === "ai-command") {
+      if (phase.action === "codex") {
+        phase.actionParameters.sandbox = "read_only";
+      } else if (phase.action === "claude_code") {
+        phase.actionParameters.permission_mode = "plan";
+      } else if (phase.action === "copilot") {
+        phase.actionParameters.allow_tools = ["read"];
+        phase.actionParameters.available_tools = ["view", "glob", "grep"];
+      }
+    }
+  }
+
+  if (kind === "review") {
+    const investigation = draft.phases.find((phase) => phase.id === "investigate");
+
+    if (investigation) {
+      investigation.prompt =
+        "Review the assigned repository for ${params.request.goal}. Identify concrete issues with file references and evidence; do not edit files.";
+    }
+  }
+
+  return draft;
+}
+
 export function missionPhaseSource(draft: MissionRecipeDraft, phase: MissionPhaseDraft): string {
   const path = phasePath(draft, phase.id);
   const variable = "phase_result";
@@ -542,6 +588,7 @@ function pipelineBundle(draft: MissionRecipeDraft): PipelineBundle {
             defaults: {},
           },
           mission_authoring: structuredClone(draft),
+          ...(draft.quickStart ? { personal_quick_start: true } : {}),
         },
         triggers: [],
       },

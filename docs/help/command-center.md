@@ -10,6 +10,13 @@ Use this guide to run the Tauri command center against a local stack or a Kubern
 bash scripts/run-local.sh ui
 ```
 
+In the packaged Personal edition, open Command Center directly. It starts the included standalone
+runtime if needed and reconnects to one that is already running. Closing Command Center leaves
+the runtime running; use `runinator-standalone stop` when you want to stop it. **Start task** asks
+for a goal, source, and agent. The folder picker resolves a local Git repository to its current
+commit, which means uncommitted files are not included. A review screen appears before work starts.
+After a successful run, **Save as recipe** makes the generated task reusable.
+
 The default local stack advertises and serves the API on `127.0.0.1:8080`.
 For Kubernetes, gossip is disabled and the web service is available through the
 `runinator-ws` Service instead. Use the K8s UI launcher to create the

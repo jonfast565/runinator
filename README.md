@@ -6,7 +6,11 @@ Runinator is proprietary software. Personal mode is licensed for royalty-free in
 Team and Distributed modes require a commercial entitlement. Redistribution and hosted-service
 rights are not included. See [LICENSE](LICENSE).
 
-Start the single-process local stack with:
+For the packaged Personal edition, open **Runinator Command Center**. It starts or reconnects to
+the bundled local runtime. Choose **Start task**, describe the work, select a local Git folder or
+repository URL, and review the task before it runs. Closing the window leaves active work running.
+
+For development, start the single-process local stack with:
 
     bash scripts/run-local.sh start
 

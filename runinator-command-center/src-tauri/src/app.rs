@@ -1,4 +1,4 @@
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 use crate::{discovery::start_discovery_thread, state::CommandCenterState};
 
@@ -10,10 +10,20 @@ pub fn run() {
             let handle = app.handle().clone();
             let state = app.state::<CommandCenterState>().inner().clone();
             start_discovery_thread(handle, state);
+            let runtime_app = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                if let Err(error) = crate::personal_runtime::ensure_local(&runtime_app).await {
+                    eprintln!("Personal runtime startup: {error}");
+                    let _ = runtime_app.emit("personal-startup-error", error);
+                }
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             crate::commands::get_service_status,
+            crate::personal::choose_personal_source,
+            crate::personal::personal_agent_readiness,
+            crate::personal_runtime::retry_personal_runtime,
             crate::commands::list_function_packages,
             crate::commands::list_durable_workspaces,
             crate::commands::workspace_versions,

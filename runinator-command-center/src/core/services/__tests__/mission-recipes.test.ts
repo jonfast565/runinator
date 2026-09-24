@@ -3,11 +3,32 @@ import {
   missionPhaseSource,
   missionRecipeFromPipeline,
   missionRecipePreset,
+  quickTaskRecipe,
   switchMissionAgentRuntime,
   validateMissionRecipe,
 } from "../mission-recipes";
 
 describe("mission recipe authoring", () => {
+  it("makes Personal quick tasks from local-machine capable presets", () => {
+    for (const kind of ["investigate", "change", "review"] as const) {
+      const draft = quickTaskRecipe(kind, "codex", `id_${kind}`);
+      expect(validateMissionRecipe(draft)).toEqual([]);
+      expect(draft.quickStart).toBe(true);
+      expect(draft.phases.every((phase) => !phase.profile)).toBe(true);
+      expect(draft.key).toBe(`task_id_${kind}`);
+    }
+
+    expect(
+      quickTaskRecipe("review", "claude", "review1").phases.find(
+        (phase) => phase.id === "investigate",
+      )?.prompt,
+    ).toContain("do not edit files");
+    expect(
+      quickTaskRecipe("review", "codex", "review2").phases.find(
+        (phase) => phase.id === "investigate",
+      )?.actionParameters.sandbox,
+    ).toBe("read_only");
+  });
   it("treats coding and research as editable preset drafts", () => {
     const coding = missionRecipePreset("coding");
     const research = missionRecipePreset("research_report");

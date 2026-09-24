@@ -9,21 +9,32 @@
           description="Start reliable agent work, follow its progress, and step in only when attention is needed."
         >
           <Button :loading="loading" icon="refresh" @click="refresh">Refresh</Button>
-          <Button icon="plus" @click="openRecipeBuilder()">New recipe</Button>
+          <Button
+            v-if="auth.operatingProfile !== 'personal'"
+            icon="plus"
+            @click="openRecipeBuilder()"
+            >New recipe</Button
+          >
           <Button
             variant="primary"
             icon="runs"
-            :disabled="!missionPipelines.length"
-            @click="startOpen = true"
+            :disabled="auth.operatingProfile !== 'personal' && !missionPipelines.length"
+            @click="
+              auth.operatingProfile === 'personal' ? (personalStartOpen = true) : (startOpen = true)
+            "
           >
             Start task
           </Button>
         </PanelHeader>
+        <details v-if="auth.operatingProfile === 'personal'" class="mt-2 text-sm text-fg-muted">
+          <summary>Advanced recipe editing</summary>
+          <Button class="mt-2" icon="plus" @click="openRecipeBuilder()">New recipe</Button>
+        </details>
         <p v-if="error" class="mission-page-error">{{ error }}</p>
       </div>
 
       <section
-        v-if="!missionPipelines.length"
+        v-if="auth.operatingProfile === 'personal' && !missionPipelines.length"
         class="panel grid gap-3 border border-accent/30 bg-accent-soft p-5"
         aria-labelledby="first-task-heading"
       >
@@ -35,17 +46,17 @@
             Put one recurring job on autopilot
           </h2>
           <p class="mt-2 mb-0 max-w-2xl text-sm text-fg-muted">
-            Start with a tested recipe, choose Codex or Claude Code, describe the repository work,
-            and review the generated phases before anything runs.
+            Describe a change, investigation, or review. Choose your agent and source, then review
+            the task before it runs.
           </p>
         </div>
         <ol class="m-0 grid gap-1 pl-5 text-sm text-fg-muted">
-          <li>Choose a maintenance, implementation, or review preset.</li>
-          <li>Confirm the agent, repository inputs, and approval points.</li>
-          <li>Save the recipe, run it once, then add a schedule when the result looks right.</li>
+          <li>Describe what you want done.</li>
+          <li>Choose a repository and an agent.</li>
+          <li>Review the task, then start it.</li>
         </ol>
-        <Button class="w-fit" variant="primary" icon="plus" @click="openRecipeBuilder()">
-          Create your first task recipe
+        <Button class="w-fit" variant="primary" icon="plus" @click="personalStartOpen = true">
+          Start your first task
         </Button>
       </section>
 
@@ -98,33 +109,44 @@
               :title="selected.correlation_key"
               icon="branch"
               eyebrow="Task detail"
-              :description="missionStatusSummary(selected.status)"
+              :description="selectedNextAction"
             >
-              <Button v-if="selectedRecipe" icon="edit" @click="openRecipeBuilder(selectedRecipe)"
+              <Button
+                v-if="selectedRecipe && selectedQuickStart && selected.status === 'completed'"
+                icon="plus"
+                @click="saveSelectedRecipe"
+                >Save as recipe</Button
+              >
+              <Button
+                v-else-if="selectedRecipe && !selectedQuickStart"
+                icon="edit"
+                @click="openRecipeBuilder(selectedRecipe)"
                 >Edit recipe</Button
+              >
+              <Button
+                v-if="selected.status === 'waiting' || selected.status === 'suspended'"
+                @click="app.activeTab = 'Approvals'"
+                >Open approvals</Button
+              >
+              <Button v-if="selected.status === 'completed'" @click="scrollToEvidence"
+                >Review results</Button
               >
               <span class="status-chip" :class="`is-${selected.status}`">{{
                 selected.status
               }}</span>
             </PanelHeader>
 
-            <p class="mission-detail-description">
+            <details class="mission-detail-description">
+              <summary>Run details</summary>
+              {{ missionStatusSummary(selected.status) }}
               {{ missionRecipeLabel(selected.scope) }} task · frozen workflow revision
               {{ selected.pipeline_revision }} · {{ selected.policy.max_epochs ?? "—" }} epoch limit
-            </p>
+            </details>
 
             <dl class="mission-metrics">
               <div>
                 <dt>Current phase</dt>
                 <dd>{{ phaseLabel(selected.current_phase) }}</dd>
-              </div>
-              <div>
-                <dt>Epoch progress</dt>
-                <dd>{{ epochProgress(selected) }}</dd>
-              </div>
-              <div>
-                <dt>Attempt</dt>
-                <dd>{{ selected.current_attempt || "—" }}</dd>
               </div>
               <div>
                 <dt>Last activity</dt>
@@ -133,6 +155,11 @@
                 </dd>
               </div>
             </dl>
+
+            <details class="mission-detail-description">
+              <summary>Technical progress</summary>
+              Epoch {{ epochProgress(selected) }} · attempt {{ selected.current_attempt || "—" }}
+            </details>
 
             <div class="mission-detail-grid">
               <section class="mission-detail-section">
@@ -166,7 +193,7 @@
                 </ol>
               </section>
 
-              <section class="mission-detail-section">
+              <section id="mission-evidence" class="mission-detail-section">
                 <div class="section-label">
                   <h3>Evidence</h3>
                   <span>{{ evidence.length }} record{{ evidence.length === 1 ? "" : "s" }}</span>
@@ -322,6 +349,16 @@
     @close="startOpen = false"
     @start="submitStart"
   />
+  <PersonalTaskDialog
+    v-if="personalStartOpen"
+    :desktop="isDesktop"
+    :provider-ready="providerReady"
+    :worker-ready="workerReady"
+    :starting="starting"
+    :error="startError"
+    @close="personalStartOpen = false"
+    @start="submitPersonalStart"
+  />
   <MissionRecipeBuilder
     v-if="recipeOpen"
     :providers="providers.providers"
@@ -343,14 +380,24 @@ import type {
   OrchestrationEvidence,
   WorkflowEffectOutputEvent,
 } from "../../core/domain/models";
-import type { MissionRecipeDraft, StartMissionInput } from "../../core/services";
-import { missionRecipeFromPipeline, saveMissionRecipe } from "../../core/services";
+import type {
+  MissionAgentRuntime,
+  MissionRecipeDraft,
+  QuickTaskKind,
+  StartMissionInput,
+} from "../../core/services";
+import { missionRecipeFromPipeline, quickTaskRecipe, saveMissionRecipe } from "../../core/services";
 import { formatRelativeTime } from "../../core/utils/time";
 import { useMissionsStore } from "../adapters/pinia/missions";
 import { useProvidersStore } from "../adapters/pinia/providers";
+import { useAuthStore } from "../adapters/pinia/auth";
+import { useAppStore } from "../adapters/pinia/app";
+import { isTauriRuntime } from "../adapters/tauri/runtime";
+import { fetchSupervisorStatus } from "../../core/api/commandCenterApi";
 import MissionQueuePanel from "../components/missions/MissionQueuePanel.vue";
 import MissionRecipeBuilder from "../components/missions/MissionRecipeBuilder.vue";
 import MissionStartDialog from "../components/missions/MissionStartDialog.vue";
+import PersonalTaskDialog from "../components/missions/PersonalTaskDialog.vue";
 import Button from "../components/shared/Button.vue";
 import EmptyState from "../components/shared/EmptyState.vue";
 import PanelHeader from "../components/shared/PanelHeader.vue";
@@ -371,7 +418,17 @@ const {
   error,
 } = storeToRefs(missionsStore);
 const providers = useProvidersStore();
+const auth = useAuthStore();
+const app = useAppStore();
+const isDesktop = isTauriRuntime();
+const providerReady = computed(() =>
+  providers.loading || providers.error
+    ? null
+    : providers.providers.some((provider) => provider.name === "ai-command"),
+);
+const workerReady = ref<boolean | null>(null);
 const startOpen = ref(false);
+const personalStartOpen = ref(false);
 const recipeOpen = ref(false);
 const recipeSaving = ref(false);
 const recipeError = ref<string | null>(null);
@@ -412,6 +469,37 @@ const selectedRecipe = computed(() => {
   );
   return pipeline ? missionRecipeFromPipeline(pipeline) : null;
 });
+const selectedQuickStart = computed(() => {
+  const pipeline = missionPipelines.value.find(
+    (candidate) => candidate.id === selected.value?.pipeline_id,
+  );
+  return pipeline?.metadata.personal_quick_start === true;
+});
+const selectedNextAction = computed(() => {
+  if (!selected.value) {
+    return "";
+  }
+
+  const latest = epochs.value.at(0);
+
+  if (selected.value.status === "waiting" || selected.value.status === "suspended") {
+    return "Needs your attention: inspect the current phase or approval to continue.";
+  }
+
+  if (selected.value.status === "failed") {
+    return latest?.reason ?? "The task failed. Inspect the latest phase and its output for a fix.";
+  }
+
+  if (selected.value.status === "completed") {
+    return "Done. Review the results and save the recipe if you want to run it again.";
+  }
+
+  if (selected.value.status === "pending") {
+    return "Preparing the task and source repository.";
+  }
+
+  return `Working: ${phaseLabel(selected.value.current_phase)}.`;
+});
 
 watch(selectedId, () => {
   intentName.value = "";
@@ -421,6 +509,20 @@ watch(selectedId, () => {
 
 async function refresh(): Promise<void> {
   await missionsStore.refresh();
+
+  if (auth.operatingProfile === "personal") {
+    try {
+      const status = await fetchSupervisorStatus();
+      workerReady.value =
+        status.components?.some(
+          (component) =>
+            (component.id.includes("worker") || component.kind.includes("worker")) &&
+            component.status === "running",
+        ) ?? null;
+    } catch {
+      workerReady.value = null;
+    }
+  }
 }
 
 function openRecipeBuilder(initial: MissionRecipeDraft | null = null): void {
@@ -429,11 +531,31 @@ function openRecipeBuilder(initial: MissionRecipeDraft | null = null): void {
   recipeOpen.value = true;
 }
 
+function saveSelectedRecipe(): void {
+  if (!selectedRecipe.value) {
+    return;
+  }
+
+  const draft = structuredClone(selectedRecipe.value);
+  draft.quickStart = false;
+  openRecipeBuilder(draft);
+}
+
+function scrollToEvidence(): void {
+  document.getElementById("mission-evidence")?.scrollIntoView({ behavior: "smooth" });
+}
+
 async function submitRecipe(draft: MissionRecipeDraft): Promise<void> {
   recipeSaving.value = true;
   recipeError.value = null;
 
   try {
+    if (auth.operatingProfile === "personal") {
+      for (const phase of draft.phases) {
+        phase.profile = "";
+      }
+    }
+
     await saveMissionRecipe(draft);
     recipeOpen.value = false;
     await refresh();
@@ -474,6 +596,54 @@ async function submitStart(input: StartMissionInput): Promise<void> {
   try {
     const response = await missionsStore.start(input);
     startOpen.value = false;
+
+    if (response.orchestration_binding_id) {
+      selectedId.value = response.orchestration_binding_id;
+    }
+
+    await refresh();
+  } catch (cause) {
+    startError.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    starting.value = false;
+  }
+}
+
+async function submitPersonalStart(input: {
+  kind: QuickTaskKind;
+  agent: MissionAgentRuntime;
+  goal: string;
+  repository: string;
+  revision: string;
+}): Promise<void> {
+  startError.value = null;
+  starting.value = true;
+
+  try {
+    const id = crypto.randomUUID().replaceAll("-", "");
+    const goalSlug =
+      input.goal
+        .toLocaleLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 36) || "task";
+    const recipe = quickTaskRecipe(input.kind, input.agent, id);
+    const pipeline = await saveMissionRecipe(recipe);
+
+    if (!pipeline.id) {
+      throw new Error("The task recipe did not receive an ID.");
+    }
+
+    const response = await missionsStore.start({
+      pipelineId: pipeline.id,
+      correlationKey: `${goalSlug}-${id.slice(0, 8)}`,
+      parameters: {
+        request: { goal: input.goal },
+        mission: { source: { repository: input.repository, revision: input.revision } },
+      },
+    });
+
+    personalStartOpen.value = false;
 
     if (response.orchestration_binding_id) {
       selectedId.value = response.orchestration_binding_id;

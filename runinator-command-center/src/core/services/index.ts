@@ -52,10 +52,12 @@ export type {
   MissionPresetId,
   MissionRecipeDraft,
   MissionRouteMode,
+  QuickTaskKind,
 } from "./mission-recipes";
 export {
   missionRecipeFromPipeline,
   missionRecipePreset,
+  quickTaskRecipe,
   saveMissionRecipe,
   switchMissionAgentRuntime,
   validateMissionRecipe,

@@ -8,6 +8,7 @@ param(
     [string]$Workspace = (Split-Path -Parent $PSScriptRoot),
     [string]$ReleaseDir,
     [string]$TauriBundleDir,
+    [string]$PersonalTauriBundleDir,
     [string]$BackendAppsDir,
     [string]$DistRoot
 )
@@ -102,12 +103,13 @@ foreach ($entry in $editions.GetEnumerator()) {
     }
 
     if ($definition.commandCenter) {
+        $editionTauriBundleDir = if ($edition -eq "personal" -and $PersonalTauriBundleDir) { $PersonalTauriBundleDir } else { $TauriBundleDir }
         if (-not $TauriBundleDir) {
             throw "Tauri bundle directory was not found"
         }
         $commandCenterDir = Join-Path $bundleDir "runinator-command-center"
         New-Item -ItemType Directory -Path $commandCenterDir -Force | Out-Null
-        Get-ChildItem -LiteralPath $TauriBundleDir | ForEach-Object {
+        Get-ChildItem -LiteralPath $editionTauriBundleDir | ForEach-Object {
             Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $commandCenterDir $_.Name) -Recurse -Force
         }
         $commandCenterItems = Get-ChildItem -LiteralPath $commandCenterDir -Recurse
