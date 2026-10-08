@@ -10,6 +10,106 @@ impl<R: ProcessRunner> GitProvider<R> {
     pub fn with_runner(runner: R) -> Self {
         Self { runner }
     }
+
+    fn prepare_checkout(
+        &self,
+        request: &ProviderExecutionRequest,
+        params: &PrepareCheckoutParams,
+        token: &runinator_plugin::cancel::CancellationToken,
+        sink: Option<&Arc<dyn ProviderEventSink>>,
+    ) -> Result<TaskExecutionResult, SendableError> {
+        let timeout = request.timeout_secs;
+        let workspace_path = request.workspace_path.as_deref().ok_or_else(|| {
+            WORKSPACE_SAFETY
+                .error("prepare_checkout requires a current orchestration workspace affinity")
+        })?;
+        let repository = params.repository.trim();
+        let revision = params.revision.trim();
+        if repository.is_empty() || revision.is_empty() {
+            return Err(
+                INVALID_PARAMS.error("prepare_checkout requires non-empty repository and revision")
+            );
+        }
+        let workspace = Path::new(workspace_path);
+        if workspace.join(".git").is_dir() {
+            let actual_repository = run_command(
+                &self.runner,
+                "git",
+                &["-C", workspace_path, "remote", "get-url", "origin"],
+                timeout,
+                token,
+                sink,
+            )?;
+            if actual_repository.trim() != repository {
+                return Err(WORKSPACE_SAFETY.error(format!(
+                    "workspace origin '{}' does not match requested repository '{repository}'",
+                    actual_repository.trim()
+                )));
+            }
+        } else {
+            let mut entries = fs::read_dir(workspace).map_err(|error| {
+                IO_ERROR.error(format!("could not inspect {workspace_path}: {error}"))
+            })?;
+            if entries.next().is_some() {
+                return Err(WORKSPACE_SAFETY.error(format!(
+                    "workspace {workspace_path} is not empty and is not a git checkout"
+                )));
+            }
+            run_command(
+                &self.runner,
+                "git",
+                &["clone", "--", repository, workspace_path],
+                timeout,
+                token,
+                sink,
+            )?;
+        }
+        let resolved = run_command(
+            &self.runner,
+            "git",
+            &[
+                "-C",
+                workspace_path,
+                "rev-parse",
+                &format!("{revision}^{{commit}}"),
+            ],
+            timeout,
+            token,
+            sink,
+        )?;
+        let resolved = resolved.trim().to_string();
+        let head = run_command_output(
+            &self.runner,
+            "git",
+            &["-C", workspace_path, "rev-parse", "HEAD"],
+            timeout,
+            token,
+            sink,
+        )?;
+        if !head.success || head.stdout.trim() != resolved {
+            run_command(
+                &self.runner,
+                "git",
+                &["-C", workspace_path, "checkout", "--detach", &resolved],
+                timeout,
+                token,
+                sink,
+            )?;
+        }
+        Ok(TaskExecutionResult {
+            message: Some("Git checkout is ready".into()),
+            output_json: serde_json::to_value(PreparedCheckoutResult {
+                repository: repository.to_string(),
+                revision: revision.to_string(),
+                sha: resolved,
+                workspace: workspace_path.to_string(),
+            })
+            .ok()
+            .map(Into::into),
+            chunks: Vec::new(),
+            artifacts: Vec::new(),
+        })
+    }
 }
 
 impl<R: ProcessRunner + Clone + 'static> Provider for GitProvider<R> {
@@ -168,17 +268,7 @@ impl<R: ProcessRunner + Clone + 'static> Provider for GitProvider<R> {
                     &token,
                     sink.as_ref(),
                 )?;
-                let result = GitResult {
-                    stdout,
-                    action: function.to_string(),
-                    workspace: Some(params.path),
-                };
-                return Ok(TaskExecutionResult {
-                    message: Some(format!("Git action {function} completed")),
-                    output_json: serde_json::to_value(result).ok().map(Into::into),
-                    chunks: Vec::new(),
-                    artifacts: Vec::new(),
-                });
+                return git_result(function, stdout, Some(params.path));
             }
             "attempt_worktree" => {
                 let params: AttemptWorktreeParams = parse_params(&request)?;
@@ -196,12 +286,7 @@ impl<R: ProcessRunner + Clone + 'static> Provider for GitProvider<R> {
                     let mut entries = fs::read_dir(workspace).map_err(|error| {
                         IO_ERROR.error(format!("could not inspect {path}: {error}"))
                     })?;
-                    if entries.next().is_none() {
-                        fs::remove_dir(workspace).map_err(|error| {
-                            IO_ERROR
-                                .error(format!("could not prepare empty workspace {path}: {error}"))
-                        })?;
-                    } else {
+                    if entries.next().is_some() {
                         let current = run_command_output(
                             &self.runner,
                             "git",
@@ -222,6 +307,9 @@ impl<R: ProcessRunner + Clone + 'static> Provider for GitProvider<R> {
                             Some(path.to_string()),
                         );
                     }
+                    fs::remove_dir(workspace).map_err(|error| {
+                        IO_ERROR.error(format!("could not prepare empty workspace {path}: {error}"))
+                    })?;
                 }
                 let mut args = vec!["-C", repo, "worktree", "add", "-B", &params.branch, path];
                 if let Some(base_ref) = params.base_ref.as_deref() {
@@ -233,112 +321,21 @@ impl<R: ProcessRunner + Clone + 'static> Provider for GitProvider<R> {
             }
             "prepare_checkout" => {
                 let params: PrepareCheckoutParams = parse_params(&request)?;
-                let workspace_path = request.workspace_path.as_deref().ok_or_else(|| {
-                    WORKSPACE_SAFETY.error(
-                        "prepare_checkout requires a current orchestration workspace affinity",
-                    )
-                })?;
-                let repository = params.repository.trim();
-                let revision = params.revision.trim();
-                if repository.is_empty() || revision.is_empty() {
-                    return Err(INVALID_PARAMS
-                        .error("prepare_checkout requires non-empty repository and revision"));
-                }
-                let workspace = Path::new(workspace_path);
-                if workspace.join(".git").is_dir() {
-                    let actual_repository = run_command(
-                        &self.runner,
-                        "git",
-                        &["-C", workspace_path, "remote", "get-url", "origin"],
-                        timeout,
-                        &token,
-                        sink.as_ref(),
-                    )?;
-                    if actual_repository.trim() != repository {
-                        return Err(WORKSPACE_SAFETY.error(format!(
-                            "workspace origin '{}' does not match requested repository '{repository}'",
-                            actual_repository.trim()
-                        )));
-                    }
-                } else {
-                    let mut entries = fs::read_dir(workspace).map_err(|error| {
-                        IO_ERROR.error(format!("could not inspect {workspace_path}: {error}"))
-                    })?;
-                    if entries.next().is_some() {
-                        return Err(WORKSPACE_SAFETY.error(format!(
-                            "workspace {workspace_path} is not empty and is not a git checkout"
-                        )));
-                    }
-                    run_command(
-                        &self.runner,
-                        "git",
-                        &["clone", "--", repository, workspace_path],
-                        timeout,
-                        &token,
-                        sink.as_ref(),
-                    )?;
-                }
-                let resolved = run_command(
-                    &self.runner,
-                    "git",
-                    &[
-                        "-C",
-                        workspace_path,
-                        "rev-parse",
-                        &format!("{revision}^{{commit}}"),
-                    ],
-                    timeout,
-                    &token,
-                    sink.as_ref(),
-                )?;
-                let resolved = resolved.trim().to_string();
-                let head = run_command_output(
-                    &self.runner,
-                    "git",
-                    &["-C", workspace_path, "rev-parse", "HEAD"],
-                    timeout,
-                    &token,
-                    sink.as_ref(),
-                )?;
-                if !head.success || head.stdout.trim() != resolved {
-                    run_command(
-                        &self.runner,
-                        "git",
-                        &["-C", workspace_path, "checkout", "--detach", &resolved],
-                        timeout,
-                        &token,
-                        sink.as_ref(),
-                    )?;
-                }
-                return Ok(TaskExecutionResult {
-                    message: Some("Git checkout is ready".into()),
-                    output_json: serde_json::to_value(PreparedCheckoutResult {
-                        repository: repository.to_string(),
-                        revision: revision.to_string(),
-                        sha: resolved,
-                        workspace: workspace_path.to_string(),
-                    })
-                    .ok()
-                    .map(Into::into),
-                    chunks: Vec::new(),
-                    artifacts: Vec::new(),
-                });
+                return self.prepare_checkout(&request, &params, &token, sink.as_ref());
             }
-            "branch" => {
+            "branch" | "diff" => {
                 let params: WorkspaceParams = parse_params(&request)?;
                 let ws = params
                     .workspace
                     .as_deref()
                     .or(params.repo.as_deref())
                     .unwrap_or(".");
-                run_command(
-                    &self.runner,
-                    "git",
-                    &["-C", ws, "branch", "--show-current"],
-                    timeout,
-                    &token,
-                    sink.as_ref(),
-                )?
+                let args = if function == "branch" {
+                    ["-C", ws, "branch", "--show-current"]
+                } else {
+                    ["-C", ws, "diff", "--stat"]
+                };
+                run_command(&self.runner, "git", &args, timeout, &token, sink.as_ref())?
             }
             "commit" => {
                 let params: CommitParams = parse_params(&request)?;
@@ -364,41 +361,12 @@ impl<R: ProcessRunner + Clone + 'static> Provider for GitProvider<R> {
                 let params: PushParams = parse_params(&request)?;
                 let ws = params.workspace.as_deref().unwrap_or(".");
                 let remote = params.remote.as_deref().unwrap_or("origin");
+                let mut args = vec!["-C", ws, "push"];
                 if params.set_upstream.unwrap_or(true) {
-                    run_command(
-                        &self.runner,
-                        "git",
-                        &["-C", ws, "push", "-u", remote, &params.branch],
-                        timeout,
-                        &token,
-                        sink.as_ref(),
-                    )?
-                } else {
-                    run_command(
-                        &self.runner,
-                        "git",
-                        &["-C", ws, "push", remote, &params.branch],
-                        timeout,
-                        &token,
-                        sink.as_ref(),
-                    )?
+                    args.push("-u");
                 }
-            }
-            "diff" => {
-                let params: WorkspaceParams = parse_params(&request)?;
-                let ws = params
-                    .workspace
-                    .as_deref()
-                    .or(params.repo.as_deref())
-                    .unwrap_or(".");
-                run_command(
-                    &self.runner,
-                    "git",
-                    &["-C", ws, "diff", "--stat"],
-                    timeout,
-                    &token,
-                    sink.as_ref(),
-                )?
+                args.extend([remote, &params.branch]);
+                run_command(&self.runner, "git", &args, timeout, &token, sink.as_ref())?
             }
             "capture_revision" => {
                 let params: WorkspaceParams = parse_params(&request)?;
@@ -506,16 +474,10 @@ impl<R: ProcessRunner + Clone + 'static> Provider for GitProvider<R> {
                 return Err(UNSUPPORTED_ACTION.error(other));
             }
         };
-        let result = GitResult {
-            stdout,
-            action: function.to_string(),
-            workspace: None,
-        };
-        Ok(TaskExecutionResult {
-            message: Some(format!("Git action {function} completed")),
-            output_json: serde_json::to_value(result).ok().map(Into::into),
-            chunks: Vec::new(),
-            artifacts: Vec::new(),
-        })
+        git_result(function, stdout, None)
     }
 }
+
+#[cfg(test)]
+#[path = "git_provider_tests.rs"]
+mod tests;
