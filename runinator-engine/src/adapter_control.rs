@@ -42,71 +42,68 @@ pub async fn run_adapter_control_loop<T: BackgroundEngineStore>(
         }
         for _ in 0..16 {
             let token = Uuid::now_v7();
-            match store
+            let dispatch = match store
                 .claim_adapter_poll_publication(token, Utc::now())
                 .await
             {
-                Ok(Some(dispatch)) => {
-                    let result = broker
-                        .publish_effect(EffectMessage {
-                            dedupe_key: Some(format!("adapter-poll:{}", dispatch.id)),
-                            command: dispatch.command,
-                            enqueued_at: dispatch.created_at,
-                            expires_at: Some(dispatch.deadline_at),
-                        })
-                        .await;
-                    let published = matches!(result, Ok(()) | Err(BrokerError::Duplicate(_)));
-                    if let Err(error) = store
-                        .finish_adapter_poll_publication(dispatch.id, token, published)
-                        .await
-                    {
-                        warn!(%error,"could not finish adapter publication");
-                    }
-                    if !published {
-                        break;
-                    }
-                }
+                Ok(Some(dispatch)) => dispatch,
                 Ok(None) => break,
                 Err(error) => {
                     warn!(%error,"could not claim adapter publication");
                     break;
                 }
+            };
+            let result = broker
+                .publish_effect(EffectMessage {
+                    dedupe_key: Some(format!("adapter-poll:{}", dispatch.id)),
+                    command: dispatch.command,
+                    enqueued_at: dispatch.created_at,
+                    expires_at: Some(dispatch.deadline_at),
+                })
+                .await;
+            let published = matches!(result, Ok(()) | Err(BrokerError::Duplicate(_)));
+            if let Err(error) = store
+                .finish_adapter_poll_publication(dispatch.id, token, published)
+                .await
+            {
+                warn!(%error,"could not finish adapter publication");
+            }
+            if !published {
+                break;
             }
         }
         for _ in 0..16 {
             let token = Uuid::now_v7();
-            match store.claim_adapter_delivery(token, Utc::now()).await {
-                Ok(Some(mut record)) => {
-                    record.error = None;
-                    if let Err(error) =
-                        crate::services::process_delivery(store.clone(), &pipelines, &mut record)
-                            .await
-                    {
-                        record.state = match &error {
-                            AdapterRoutingError::Rejected(_) => "rejected",
-                            AdapterRoutingError::Unavailable(_) => "failed",
-                        }
-                        .into();
-                        record.error = Some(error.to_string());
-                    }
-                    record.updated_at = Utc::now();
-                    let kind = store
-                        .fetch_orchestration_adapter(record.origin.adapter_id)
-                        .await
-                        .ok()
-                        .flatten()
-                        .map(|adapter| adapter.kind)
-                        .unwrap_or_else(|| "unknown".into());
-                    crate::stability::adapter_delivery(&kind, &record.state);
-                    if let Err(error) = store.finish_adapter_delivery(record, token).await {
-                        warn!(%error,"could not finish adapter delivery");
-                    }
-                }
+            let mut record = match store.claim_adapter_delivery(token, Utc::now()).await {
+                Ok(Some(record)) => record,
                 Ok(None) => break,
                 Err(error) => {
                     warn!(%error,"could not claim adapter delivery");
                     break;
                 }
+            };
+            record.error = None;
+            if let Err(error) =
+                crate::services::process_delivery(store.clone(), &pipelines, &mut record).await
+            {
+                record.state = match &error {
+                    AdapterRoutingError::Rejected(_) => "rejected",
+                    AdapterRoutingError::Unavailable(_) => "failed",
+                }
+                .into();
+                record.error = Some(error.to_string());
+            }
+            record.updated_at = Utc::now();
+            let kind = store
+                .fetch_orchestration_adapter(record.origin.adapter_id)
+                .await
+                .ok()
+                .flatten()
+                .map(|adapter| adapter.kind)
+                .unwrap_or_else(|| "unknown".into());
+            crate::stability::adapter_delivery(&kind, &record.state);
+            if let Err(error) = store.finish_adapter_delivery(record, token).await {
+                warn!(%error,"could not finish adapter delivery");
             }
         }
         for _ in 0..16 {

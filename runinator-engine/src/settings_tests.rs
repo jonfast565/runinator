@@ -327,3 +327,52 @@ fn config_reuses_stored_schema_on_value_only_update() {
         .is_err()
     );
 }
+
+#[test]
+fn config_decoding_preserves_legacy_and_envelope_formats() {
+    for (bytes, expected) in [
+        (b"plain text".as_slice(), Value::from("plain text")),
+        (b"\xff".as_slice(), Value::from("\u{fffd}")),
+        (
+            br#"[1,true,null]"#.as_slice(),
+            runinator_models::json!([1, true, null]),
+        ),
+        (
+            br#"{"value":7}"#.as_slice(),
+            runinator_models::json!({"value":7}),
+        ),
+    ] {
+        assert_eq!(decode_config_value(bytes), expected);
+        assert_eq!(decode_config_schema(bytes), None);
+    }
+    let bytes = br#"{"value":7,"schema":{"type":"integer"},"extra":true}"#;
+    assert_eq!(decode_config_value(bytes), Value::from(7));
+    assert_eq!(
+        decode_config_schema(bytes),
+        Some(runinator_models::json!({"type":"integer"}))
+    );
+    assert_eq!(
+        super::stored_config_type(bytes),
+        Some(runinator_models::types::RuninatorType::Integer)
+    );
+}
+
+#[test]
+fn stored_server_settings_keep_invalid_data_errors() {
+    let cipher = super::settings_cipher();
+    for (plaintext, message) in [
+        (
+            br#"{"background_engine":{"max_concurrent_ingress":"invalid"}}"#.as_slice(),
+            "stored server settings are invalid:",
+        ),
+        (
+            br#"{"background_engine":{"max_concurrent_ingress":0}}"#.as_slice(),
+            "max_concurrent_ingress",
+        ),
+    ] {
+        let error = super::decode_server_settings(&cipher.encrypt(plaintext)).unwrap_err();
+        let error = error.downcast_ref::<std::io::Error>().unwrap();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains(message), "{error}");
+    }
+}

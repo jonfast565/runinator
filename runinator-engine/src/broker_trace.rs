@@ -7,6 +7,8 @@
 
 use std::sync::Arc;
 
+use crate::ingress_consumer::command_kind;
+
 use async_trait::async_trait;
 use chrono::Utc;
 use runinator_broker_core::{
@@ -29,17 +31,6 @@ use uuid::Uuid;
 
 fn non_nil(value: Option<Uuid>) -> Option<Uuid> {
     value.filter(|id| !id.is_nil())
-}
-
-fn ingress_kind(command: &WsIngressCommand) -> &'static str {
-    match command {
-        WsIngressCommand::SettleEffect { .. } => "settle_effect",
-        WsIngressCommand::TimerInterrupt { .. } => "timer_interrupt",
-        WsIngressCommand::OrchestrationIntent { .. } => "orchestration_intent",
-        WsIngressCommand::Control { .. } => "control",
-        WsIngressCommand::AgentDirectiveResult { .. } => "agent_directive_result",
-        WsIngressCommand::ReplicaAvailability { .. } => "replica_availability",
-    }
 }
 
 fn ingress_correlation(command: &WsIngressCommand) -> (Option<Uuid>, Option<Uuid>) {

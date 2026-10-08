@@ -41,33 +41,9 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
 use uuid::Uuid;
 
-// the persisted form of a config entry: the json value plus the schema it was validated against,
-// so the schema is pinned per (scope, name) and later value-only updates reuse it.
-
-/// decode a stored config payload back to its json value (back-compat: a bare value or string).
-pub fn decode_config_value(bytes: &[u8]) -> Value {
-    if let Ok(stored) = serde_json::from_slice::<StoredConfig>(bytes) {
-        return stored.value;
-    }
-    serde_json::from_slice::<Value>(bytes)
-        .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(bytes).into_owned()))
-}
-
-/// the schema pinned in a stored config payload, if it carries one.
-pub fn decode_config_schema(bytes: &[u8]) -> Option<Value> {
-    serde_json::from_slice::<StoredConfig>(bytes)
-        .ok()
-        .map(|stored| stored.schema)
-}
-
-/// the pinned type of a stored config slot, decoded from its bytes (back-compat: infer from the
-/// bare value when no schema is stored).
-pub fn stored_config_type(bytes: &[u8]) -> Option<RuninatorType> {
-    match decode_config_schema(bytes) {
-        Some(schema) => Some(RuninatorType::from_json_schema(&schema)),
-        None => Some(RuninatorType::infer_from_value(&decode_config_value(bytes))),
-    }
-}
+pub use runinator_runtime::config::{
+    decode_config_schema, decode_config_value, stored_config_type,
+};
 
 /// validate a value for its kind and produce the bytes to persist. config validates against a
 /// schema (the request's, else `stored_schema` pinned on the first write, else one inferred from
@@ -408,14 +384,32 @@ pub async fn load_server_settings<T: EngineStore>(db: &T) -> Result<ServerSettin
         })?;
         return Ok(settings);
     };
-    let plaintext = settings_cipher()
-        .try_decrypt(&record.value)
-        .ok_or_else(|| {
-            Box::new(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "server settings could not be decrypted with the configured credential key",
-            )) as SendableError
-        })?;
+    decode_server_settings(&record.value)
+}
+
+/// Load the unified policy only when it has been explicitly persisted. Bootstrap-only services
+/// use this to preserve their command-line defaults until an administrator first saves policy.
+pub async fn load_persisted_server_settings<T: SettingStore>(
+    db: &T,
+) -> Result<Option<ServerSettings>, SendableError> {
+    let records = db.list_stored_settings(None).await?;
+    let Some(record) = records.iter().find(|record| {
+        record.kind == SettingKind::Config
+            && record.scope == SERVER_SETTINGS_SCOPE
+            && record.name == SERVER_SETTINGS_NAME
+    }) else {
+        return Ok(None);
+    };
+    decode_server_settings(&record.value).map(Some)
+}
+
+fn decode_server_settings(bytes: &[u8]) -> Result<ServerSettings, SendableError> {
+    let plaintext = settings_cipher().try_decrypt(bytes).ok_or_else(|| {
+        Box::new(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "server settings could not be decrypted with the configured credential key",
+        )) as SendableError
+    })?;
     let decoded = decode_config_value(&plaintext);
     let settings: ServerSettings = serde_json::from_value(decoded.into()).map_err(|error| {
         Box::new(std::io::Error::new(
@@ -432,43 +426,6 @@ pub async fn load_server_settings<T: EngineStore>(db: &T) -> Result<ServerSettin
     Ok(settings)
 }
 
-/// Load the unified policy only when it has been explicitly persisted. Bootstrap-only services
-/// use this to preserve their command-line defaults until an administrator first saves policy.
-pub async fn load_persisted_server_settings<T: SettingStore>(
-    db: &T,
-) -> Result<Option<ServerSettings>, SendableError> {
-    let records = db.list_stored_settings(None).await?;
-    let Some(record) = records.iter().find(|record| {
-        record.kind == SettingKind::Config
-            && record.scope == SERVER_SETTINGS_SCOPE
-            && record.name == SERVER_SETTINGS_NAME
-    }) else {
-        return Ok(None);
-    };
-    let plaintext = settings_cipher()
-        .try_decrypt(&record.value)
-        .ok_or_else(|| {
-            Box::new(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "server settings could not be decrypted with the configured credential key",
-            )) as SendableError
-        })?;
-    let decoded = decode_config_value(&plaintext);
-    let settings: ServerSettings = serde_json::from_value(decoded.into()).map_err(|error| {
-        Box::new(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            format!("stored server settings are invalid: {error}"),
-        )) as SendableError
-    })?;
-    settings.validate().map_err(|message| {
-        Box::new(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            message,
-        )) as SendableError
-    })?;
-    Ok(Some(settings))
-}
-
 /// Validate and persist the complete platform operating policy as one atomic config value.
 pub async fn save_server_settings<T: SettingStore>(
     db: &T,
@@ -483,29 +440,7 @@ pub async fn save_server_settings<T: SettingStore>(
     let value = Value::from(
         serde_json::to_value(settings).map_err(|error| Box::new(error) as SendableError)?,
     );
-    let bytes = validate_and_encode(
-        SettingKind::Config,
-        SERVER_SETTINGS_SCOPE,
-        SERVER_SETTINGS_NAME,
-        &value,
-        None,
-        None,
-    )
-    .map_err(|message| {
-        Box::new(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            message,
-        )) as SendableError
-    })?;
-    db.upsert_setting(
-        None,
-        SettingKind::Config,
-        SERVER_SETTINGS_SCOPE.into(),
-        SERVER_SETTINGS_NAME.into(),
-        settings_cipher().encrypt(&bytes),
-        Utc::now().timestamp(),
-    )
-    .await
+    save_config_value(db, SERVER_SETTINGS_SCOPE, SERVER_SETTINGS_NAME, &value).await
 }
 
 /// Load the database's operating-profile safety marker.
@@ -546,29 +481,7 @@ pub async fn save_operating_profile_state<T: SettingStore>(
     };
     let value =
         Value::from(serde_json::to_value(state).map_err(|error| Box::new(error) as SendableError)?);
-    let bytes = validate_and_encode(
-        SettingKind::Config,
-        OPERATING_PROFILE_SCOPE,
-        OPERATING_PROFILE_NAME,
-        &value,
-        None,
-        None,
-    )
-    .map_err(|message| {
-        Box::new(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            message,
-        )) as SendableError
-    })?;
-    db.upsert_setting(
-        None,
-        SettingKind::Config,
-        OPERATING_PROFILE_SCOPE.into(),
-        OPERATING_PROFILE_NAME.into(),
-        settings_cipher().encrypt(&bytes),
-        Utc::now().timestamp(),
-    )
-    .await?;
+    save_config_value(db, OPERATING_PROFILE_SCOPE, OPERATING_PROFILE_NAME, &value).await?;
     Ok(state)
 }
 
@@ -605,27 +518,11 @@ pub async fn save_profile_transition<T: SettingStore>(
     let value = Value::from(
         serde_json::to_value(transition).map_err(|error| Box::new(error) as SendableError)?,
     );
-    let bytes = validate_and_encode(
-        SettingKind::Config,
+    save_config_value(
+        db,
         OPERATING_PROFILE_SCOPE,
         OPERATING_PROFILE_TRANSITION_NAME,
         &value,
-        None,
-        None,
-    )
-    .map_err(|message| {
-        Box::new(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            message,
-        )) as SendableError
-    })?;
-    db.upsert_setting(
-        None,
-        SettingKind::Config,
-        OPERATING_PROFILE_SCOPE.into(),
-        OPERATING_PROFILE_TRANSITION_NAME.into(),
-        settings_cipher().encrypt(&bytes),
-        Utc::now().timestamp(),
     )
     .await
 }
@@ -693,24 +590,27 @@ async fn save_server_string_setting<T: SettingStore>(
     value: &str,
 ) -> Result<(), SendableError> {
     let value = Value::String(value.to_string());
-    let bytes = validate_and_encode(
-        SettingKind::Config,
-        LICENSE_SETTINGS_SCOPE,
-        name,
-        &value,
-        None,
-        None,
-    )
-    .map_err(|message| {
-        Box::new(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            message,
-        )) as SendableError
-    })?;
+    save_config_value(db, LICENSE_SETTINGS_SCOPE, name, &value).await
+}
+
+async fn save_config_value<T: SettingStore>(
+    db: &T,
+    scope: &str,
+    name: &str,
+    value: &Value,
+) -> Result<(), SendableError> {
+    let bytes = validate_and_encode(SettingKind::Config, scope, name, value, None, None).map_err(
+        |message| {
+            Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                message,
+            )) as SendableError
+        },
+    )?;
     db.upsert_setting(
         None,
         SettingKind::Config,
-        LICENSE_SETTINGS_SCOPE.into(),
+        scope.into(),
         name.into(),
         settings_cipher().encrypt(&bytes),
         Utc::now().timestamp(),
@@ -748,29 +648,7 @@ pub async fn load_rate_card<T: EngineStore>(db: &T) -> Result<RateCard, Sendable
 
 pub async fn save_rate_card<T: SettingStore>(db: &T, card: &RateCard) -> Result<(), SendableError> {
     let value = Value::from(serde_json::to_value(card)?);
-    let bytes = validate_and_encode(
-        SettingKind::Config,
-        AI_RATE_CARD_SCOPE,
-        AI_RATE_CARD_NAME,
-        &value,
-        None,
-        None,
-    )
-    .map_err(|message| {
-        Box::new(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            message,
-        )) as SendableError
-    })?;
-    db.upsert_setting(
-        None,
-        SettingKind::Config,
-        AI_RATE_CARD_SCOPE.into(),
-        AI_RATE_CARD_NAME.into(),
-        settings_cipher().encrypt(&bytes),
-        Utc::now().timestamp(),
-    )
-    .await
+    save_config_value(db, AI_RATE_CARD_SCOPE, AI_RATE_CARD_NAME, &value).await
 }
 
 /// Refresh the shared snapshot so UI changes take effect without restarting server or worker

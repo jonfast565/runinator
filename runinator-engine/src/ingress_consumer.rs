@@ -260,7 +260,7 @@ async fn settle_delivery<
     }
 }
 
-fn command_kind(command: &WsIngressCommand) -> &'static str {
+pub(crate) fn command_kind(command: &WsIngressCommand) -> &'static str {
     match command {
         WsIngressCommand::SettleEffect { .. } => "settle_effect",
         WsIngressCommand::TimerInterrupt { .. } => "timer_interrupt",

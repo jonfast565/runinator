@@ -176,7 +176,7 @@ impl<T: DeliveryStore + OrchestrationStore> TracingBroker<T> {
         self.record(
             "ingress",
             direction,
-            ingress_kind(&message.command),
+            command_kind(&message.command),
             message,
             BrokerTraceCorrelation {
                 workflow_run_id,
@@ -193,7 +193,7 @@ impl<T: DeliveryStore + OrchestrationStore> TracingBroker<T> {
         self.record(
             "ingress",
             BrokerMessageDirection::Received,
-            ingress_kind(&delivery.command),
+            command_kind(&delivery.command),
             delivery,
             BrokerTraceCorrelation {
                 workflow_run_id,
