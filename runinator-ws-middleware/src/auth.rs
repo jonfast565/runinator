@@ -6,7 +6,7 @@ use axum::{
     body::Body,
     extract::{ConnectInfo, State},
     http::{
-        Request, StatusCode,
+        Extensions, HeaderMap, Request, StatusCode,
         header::{AUTHORIZATION, SEC_WEBSOCKET_PROTOCOL},
     },
     middleware::Next,
@@ -181,7 +181,7 @@ pub async fn auth_middleware<T: AuthStore + RbacStore + EngineStore>(
     {
         resolve_header_org(&state, &mut context, org_id).await;
     }
-    touch_session_activity(&state, &context, &req).await;
+    touch_session_activity(&state, &context, req.headers(), req.extensions()).await;
     req.extensions_mut().insert(context);
     next.run(req).await
 }
@@ -189,20 +189,19 @@ pub async fn auth_middleware<T: AuthStore + RbacStore + EngineStore>(
 async fn touch_session_activity<T: AuthStore + RbacStore + EngineStore>(
     state: &AuthState<T>,
     context: &AuthContext,
-    req: &Request<Body>,
+    headers: &HeaderMap,
+    extensions: &Extensions,
 ) {
     let Some(session_id) = context.session_id else {
         return;
     };
     let now = chrono::Utc::now();
     let stale_before = now - chrono::Duration::minutes(5);
-    let user_agent = req
-        .headers()
+    let user_agent = headers
         .get(axum::http::header::USER_AGENT)
         .and_then(|value| value.to_str().ok())
         .map(|value| value.chars().take(512).collect());
-    let ip_address = req
-        .extensions()
+    let ip_address = extensions
         .get::<ConnectInfo<SocketAddr>>()
         .map(|ConnectInfo(addr)| addr.ip().to_string());
     let _ = state
