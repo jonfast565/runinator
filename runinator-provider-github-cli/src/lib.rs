@@ -11,6 +11,7 @@ use std::{
 
 use runinator_models::{
     errors::SendableError,
+    execution_profiles::MaterializedExecutionProfile,
     json,
     orchestration::DeliverySemantics,
     providers::{
@@ -72,13 +73,22 @@ fn apply_workspace_dir(
     Ok(())
 }
 
+fn apply_execution_profile(command: &mut Command, profile: Option<&MaterializedExecutionProfile>) {
+    let Some(profile) = profile else {
+        return;
+    };
+    if let Some(home) = &profile.home {
+        command.env("HOME", home);
+    }
+    command.envs(&profile.environment);
+}
+
 fn sanitize_stderr(stderr: &str) -> String {
     let trimmed = stderr.trim();
     if trimmed.len() <= 4_096 {
-        trimmed.to_string()
-    } else {
-        format!("{}…", trimmed.chars().take(4_095).collect::<String>())
+        return trimmed.to_string();
     }
+    format!("{}…", trimmed.chars().take(4_095).collect::<String>())
 }
 
 /// Resolve a GitHub token from the CLI. With a materialized profile the lookup runs against that
@@ -87,7 +97,7 @@ fn sanitize_stderr(stderr: &str) -> String {
 /// process-local: callers can reuse existing typed HTTP implementations without persisting or
 /// returning the credential.
 pub fn resolve_auth_token(
-    profile: Option<&runinator_models::execution_profiles::MaterializedExecutionProfile>,
+    profile: Option<&MaterializedExecutionProfile>,
     timeout: Duration,
 ) -> Result<String, SendableError> {
     let mut command = Command::new("gh");
@@ -99,12 +109,7 @@ pub fn resolve_auth_token(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    if let Some(profile) = profile {
-        if let Some(home) = &profile.home {
-            command.env("HOME", home);
-        }
-        command.envs(&profile.environment);
-    }
+    apply_execution_profile(&mut command, profile);
     let cancellation = CancellationToken::new();
     let result = NativeProcessRunner
         .run(ProcessRequest {
@@ -139,7 +144,7 @@ fn process_failure(error: ProcessFailure, timeout: Duration) -> SendableError {
 }
 
 #[cfg(test)]
-#[path = "tests.rs"]
+#[path = "lib_tests.rs"]
 mod tests;
 
 #[cfg(test)]
@@ -156,3 +161,5 @@ use graphql_params::GraphqlParams;
 
 mod run_params;
 use run_params::RunParams;
+
+mod action_command;

@@ -72,3 +72,47 @@ fn workspace_affinity_sets_the_github_cli_working_directory() {
     let workspace = std::fs::canonicalize(workspace.path()).expect("canonical workspace");
     assert_eq!(command.get_current_dir(), Some(workspace.as_path()));
 }
+
+#[test]
+fn profile_environment_overrides_home_and_removed_tokens() {
+    let profile: MaterializedExecutionProfile = serde_json::from_value(serde_json::json!({
+        "profile_id": "00000000-0000-0000-0000-000000000001",
+        "revision": 1,
+        "root": "/profile",
+        "home": "/profile/home",
+        "environment": {"HOME": "/environment/home", "GH_TOKEN": "profile-token"}
+    }))
+    .unwrap();
+    let mut command = Command::new("gh");
+    command.env_remove("GH_TOKEN");
+    apply_execution_profile(&mut command, None);
+    assert_eq!(
+        command.get_envs().collect::<BTreeMap<_, _>>()[std::ffi::OsStr::new("GH_TOKEN")],
+        None
+    );
+
+    apply_execution_profile(&mut command, Some(&profile));
+    let env: BTreeMap<_, _> = command.get_envs().collect();
+    assert_eq!(
+        env[std::ffi::OsStr::new("HOME")],
+        Some(std::ffi::OsStr::new("/environment/home"))
+    );
+    assert_eq!(
+        env[std::ffi::OsStr::new("GH_TOKEN")],
+        Some(std::ffi::OsStr::new("profile-token"))
+    );
+}
+
+#[test]
+fn stderr_sanitization_preserves_byte_threshold_and_character_truncation() {
+    assert_eq!(sanitize_stderr("  failure \n"), "failure");
+    assert_eq!(sanitize_stderr(&"x".repeat(4_096)), "x".repeat(4_096));
+    assert_eq!(
+        sanitize_stderr(&"x".repeat(4_097)),
+        format!("{}…", "x".repeat(4_095))
+    );
+    assert_eq!(
+        sanitize_stderr(&"é".repeat(2_049)),
+        format!("{}…", "é".repeat(2_049))
+    );
+}
