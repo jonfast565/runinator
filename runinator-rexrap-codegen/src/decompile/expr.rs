@@ -631,14 +631,5 @@ fn is_ident(seg: &str) -> bool {
 }
 
 #[cfg(test)]
-mod uuid_secret_tests {
-    use super::secret_parts;
-
-    #[test]
-    fn uuid_backed_secret_splits_its_authored_path() {
-        assert_eq!(
-            secret_parts("secret+uuid://95cd92f0-f144-4bad-b06a-f811d3f2420a/acme/api/token"),
-            Some(("acme", vec!["api", "token"]))
-        );
-    }
-}
+#[path = "expr_tests.rs"]
+mod expr_tests;

@@ -313,22 +313,7 @@ fn lower_workflow(
             })?,
         None => Map::new(),
     };
-    for reserved in [
-        "workspace",
-        "rexrap",
-        "triggers",
-        "notifications",
-        "concurrency",
-        "watches",
-        "interrupts",
-        "correlation",
-        "ingress",
-        "functions",
-        "artifact_refs",
-        "managed_by",
-        "namespace",
-        "function",
-    ] {
+    for &reserved in crate::metadata_keys::OWNED_METADATA_KEYS {
         if metadata.contains_key(reserved) {
             return Err(RexRapError::semantic(
                 workflow.span,

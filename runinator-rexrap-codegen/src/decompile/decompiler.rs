@@ -1330,11 +1330,9 @@ impl<'a> Decompiler<'a> {
                 args.push(format!("{name}: {}", self.expr_multiline(value, base + 1)?));
             }
         }
-        let multiline = !args.is_empty();
         let mut modifiers = Vec::new();
         modifiers.extend(self.call_timeout_modifier(action));
         modifiers.extend(self.call_modifiers(action)?);
-        let _ = multiline;
         Ok(format!(
             "{}{}.{}{}",
             self.modifier_prefix(&modifiers),

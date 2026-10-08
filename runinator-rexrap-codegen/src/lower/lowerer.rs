@@ -12,8 +12,6 @@ pub(super) struct Lowerer {
     pub(super) task_bindings: HashMap<String, TaskBinding>,
     /// `task fn` definitions, inlined at each call site rather than compiled to a callable.
     pub(super) task_fns: HashMap<String, FunctionDef>,
-    /// handles explicitly dropped by `detach`, so an unconsumed one can be reported as an error.
-    pub(super) detached: HashSet<String>,
     pub(super) counter: u64,
     /// a counter of its own for `resume` node ids — see `fresh_resume`.
     pub(super) resume_counter: u64,
@@ -74,7 +72,6 @@ impl Lowerer {
             used_ids,
             task_bindings: HashMap::new(),
             task_fns: HashMap::new(),
-            detached: HashSet::new(),
             current_span: None,
             spans: Vec::new(),
             counter: 0,
@@ -267,20 +264,7 @@ impl Lowerer {
                     }
                     // the catch-up policy rides in the trigger's own configuration, so it lands in
                     // the same materialized row the cron expression does.
-                    if let Some(catchup) = catchup {
-                        let mut entry = Map::new();
-                        entry.insert(
-                            "policy".into(),
-                            Value::String(catchup.policy.keyword().into()),
-                        );
-                        if let Some(grace) = catchup.grace_seconds {
-                            entry.insert("grace_seconds".into(), Value::from(grace));
-                        }
-                        if let Some(max_slots) = catchup.max_slots {
-                            entry.insert("max_slots".into(), Value::from(max_slots));
-                        }
-                        spec.insert("catchup".into(), Value::Object(entry));
-                    }
+                    insert_catchup(&mut spec, catchup.as_ref());
                 }
                 TriggerDeclKind::Schedule {
                     schedule,
@@ -302,20 +286,7 @@ impl Lowerer {
                     if !exclusions.is_empty() {
                         spec.insert("exclusions".into(), Value::Array(exclusions));
                     }
-                    if let Some(catchup) = catchup {
-                        let mut entry = Map::new();
-                        entry.insert(
-                            "policy".into(),
-                            Value::String(catchup.policy.keyword().into()),
-                        );
-                        if let Some(grace) = catchup.grace_seconds {
-                            entry.insert("grace_seconds".into(), Value::from(grace));
-                        }
-                        if let Some(max_slots) = catchup.max_slots {
-                            entry.insert("max_slots".into(), Value::from(max_slots));
-                        }
-                        spec.insert("catchup".into(), Value::Object(entry));
-                    }
+                    insert_catchup(&mut spec, catchup.as_ref());
                 }
                 TriggerDeclKind::Chained { event, target } => {
                     let Value::String(target) = self.lower_expr(target)? else {
@@ -717,7 +688,6 @@ impl Lowerer {
                 format!("`detach {handle}` must reference an earlier `async` binding"),
             ));
         }
-        self.detached.insert(handle.to_string());
         let mut params = Map::new();
         params.insert("detach".into(), Value::String(handle.to_string()));
         params.insert("bindings".into(), Value::Object(Map::new()));
@@ -872,55 +842,7 @@ impl Lowerer {
             config.insert(name.clone(), self.lower_expr(value)?);
         }
         self.record_spreads(id, &action.args)?;
-        let mut action_obj = Map::new();
-        action_obj.insert("provider".into(), Value::String(action.provider.clone()));
-        action_obj.insert("function".into(), Value::String(action.function.clone()));
-        action_obj.insert(
-            "timeout_seconds".into(),
-            Value::from(action.modifiers.timeout_seconds.unwrap_or(60)),
-        );
-        action_obj.insert("configuration".into(), Value::Object(config));
-        if action.modifiers.mcp {
-            action_obj.insert("mcp_enabled".into(), Value::Bool(true));
-        }
-        if !action.modifiers.tags.is_empty() {
-            action_obj.insert(
-                "tags".into(),
-                Value::Array(
-                    action
-                        .modifiers
-                        .tags
-                        .iter()
-                        .map(|tag| Value::String(tag.clone()))
-                        .collect(),
-                ),
-            );
-        }
-        if let Some(runner) = &action.modifiers.runner {
-            let mut labels = Map::new();
-            labels.insert("runner".into(), Value::String(runner.clone()));
-            action_obj.insert("required_labels".into(), Value::Object(labels));
-        }
-        if let Some(affinity) = &action.modifiers.workspace_affinity {
-            action_obj.insert("workspace_affinity".into(), self.lower_expr(affinity)?);
-        }
-        if let Some(profile) = &action.modifiers.profile {
-            action_obj.insert(
-                "execution_profile".into(),
-                runinator_models::json!({
-                    "reference": {
-                        "kind": "execution_profile",
-                        "id": uuid::Uuid::nil(),
-                        "authored_path": { "key": profile }
-                    }
-                }),
-            );
-        }
-        if let Some(key) = &action.modifiers.idempotency_key {
-            let lowered = self.lower_expr(key)?;
-            action_obj.insert("idempotency_key".into(), lowered);
-        }
-        self.apply_function_binding(action, &mut action_obj)?;
+        let action_obj = self.action_object(action, config)?;
 
         let mut fields = vec![
             ("action", Value::Object(action_obj)),
@@ -958,6 +880,11 @@ impl Lowerer {
         for (name, value) in &flat {
             config.insert(name.clone(), self.lower_expr(value)?);
         }
+        self.action_object(action, config).map(Value::Object)
+    }
+
+    // share action fields without moving argument lowering or spread recording past modifiers.
+    fn action_object(&self, action: &ActionStmt, config: Map) -> Result<Map, RexRapError> {
         let mut obj = Map::new();
         obj.insert("provider".into(), Value::String(action.provider.clone()));
         obj.insert("function".into(), Value::String(action.function.clone()));
@@ -1009,7 +936,7 @@ impl Lowerer {
         // the compensate path goes through the same helper: a compensating packaged-function call
         // is as much a packaged-function call as the forward one, and this is easy to miss.
         self.apply_function_binding(action, &mut obj)?;
-        Ok(Value::Object(obj))
+        Ok(obj)
     }
 
     pub(super) fn lower_subflow(
@@ -1926,3 +1853,25 @@ impl Lowerer {
         }
     }
 }
+
+fn insert_catchup(spec: &mut Map, catchup: Option<&CatchupDecl>) {
+    let Some(catchup) = catchup else {
+        return;
+    };
+    let mut entry = Map::new();
+    entry.insert(
+        "policy".into(),
+        Value::String(catchup.policy.keyword().into()),
+    );
+    if let Some(grace) = catchup.grace_seconds {
+        entry.insert("grace_seconds".into(), Value::from(grace));
+    }
+    if let Some(max_slots) = catchup.max_slots {
+        entry.insert("max_slots".into(), Value::from(max_slots));
+    }
+    spec.insert("catchup".into(), Value::Object(entry));
+}
+
+#[cfg(test)]
+#[path = "lowerer_tests.rs"]
+mod lowerer_tests;

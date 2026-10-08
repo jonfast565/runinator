@@ -13,32 +13,14 @@ impl<'a> MetadataReader<'a> {
     }
 
     pub(crate) fn portable(&self) -> Map {
-        const OWNED_KEYS: &[&str] = &[
-            "workspace",
-            "rexrap",
-            "triggers",
-            "notifications",
-            "concurrency",
-            "watches",
-            "interrupts",
-            "correlation",
-            "ingress",
-            "functions",
-            "artifact_refs",
-            "managed_by",
-            "namespace",
-            "function",
-        ];
-        self.metadata
-            .as_object()
-            .map(|metadata| {
-                metadata
-                    .iter()
-                    .filter(|(key, _)| !OWNED_KEYS.contains(&key.as_str()))
-                    .map(|(key, value)| (key.clone(), value.clone()))
-                    .collect()
-            })
-            .unwrap_or_default()
+        let Some(metadata) = self.metadata.as_object() else {
+            return Map::new();
+        };
+        metadata
+            .iter()
+            .filter(|(key, _)| !crate::metadata_keys::OWNED_METADATA_KEYS.contains(&key.as_str()))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect()
     }
 
     pub(crate) fn declared_types(&self) -> HashMap<String, String> {
@@ -302,3 +284,7 @@ impl<'a> MetadataReader<'a> {
         self.value(pointer).and_then(Value::as_object)
     }
 }
+
+#[cfg(test)]
+#[path = "metadata_reader_tests.rs"]
+mod metadata_reader_tests;

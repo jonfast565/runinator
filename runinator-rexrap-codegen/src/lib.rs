@@ -7,6 +7,8 @@
 // so that contract has one owner. the round-trip assertions themselves are in `runinator-rexrap`,
 // which is the first crate that can see parse, lower, decompile, and format at once.
 
+mod metadata_keys;
+
 pub mod decompile;
 pub mod lower;
 
