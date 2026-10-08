@@ -60,6 +60,17 @@ impl IntoResponse for BlobRejection {
     }
 }
 
+/// render a store result with the resource used in its S3 error document.
+pub(super) fn store_response(
+    result: Result<Response, BlobError>,
+    resource: impl Into<String>,
+) -> Response {
+    match result {
+        Ok(response) => response,
+        Err(error) => BlobRejection::new(error, resource).into_response(),
+    }
+}
+
 /// an xml document response.
 pub fn xml_response(status: StatusCode, body: String) -> Response {
     (status, [(header::CONTENT_TYPE, XML_CONTENT_TYPE)], body).into_response()

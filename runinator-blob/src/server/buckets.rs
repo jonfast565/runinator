@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use runinator_blob_core::{BlobError, ListRequest};
 
-use super::reply::{xml_response, BlobRejection};
+use super::reply::{store_response, xml_response};
 use super::{auth, xml, BlobService};
 
 /// `GET /` — list the buckets this store holds.
@@ -23,7 +23,7 @@ pub async fn list_buckets(
         Ok::<_, BlobError>(xml_response(StatusCode::OK, xml::list_buckets(&buckets)))
     }
     .await;
-    unwrap(result, "/")
+    store_response(result, "/")
 }
 
 /// `PUT /{bucket}` creates a bucket. Repeating it is safe for the owner, as in S3.
@@ -47,7 +47,7 @@ pub async fn put_bucket(
         )
     }
     .await;
-    unwrap(result, format!("/{bucket}"))
+    store_response(result, format!("/{bucket}"))
 }
 
 /// `HEAD /{bucket}` — does this bucket exist?
@@ -67,7 +67,7 @@ pub async fn head_bucket(
         Ok::<_, BlobError>(StatusCode::OK.into_response())
     }
     .await;
-    unwrap(result, resource)
+    store_response(result, resource)
 }
 
 /// `DELETE /{bucket}` — remove an empty bucket.
@@ -85,7 +85,7 @@ pub async fn delete_bucket(
         Ok::<_, BlobError>(StatusCode::NO_CONTENT.into_response())
     }
     .await;
-    unwrap(result, resource)
+    store_response(result, resource)
 }
 
 /// `GET /{bucket}` — list objects. only the v2 shape is served; a v1 caller gets the same document,
@@ -102,14 +102,14 @@ pub async fn list_objects(
         service.begin(&method, &uri, &headers).await?;
         let query = auth::decode_query(uri.query().unwrap_or(""));
         let request = ListRequest {
-            prefix: param(&query, "prefix").filter(|value| !value.is_empty()),
-            delimiter: param(&query, "delimiter").filter(|value| !value.is_empty()),
+            prefix: auth::query_param(&query, "prefix").filter(|value| !value.is_empty()),
+            delimiter: auth::query_param(&query, "delimiter").filter(|value| !value.is_empty()),
             // `continuation-token` is the v2 cursor; `start-after` is the v1 spelling of the same
             // "resume after this key" idea, and the backend treats them identically.
-            continuation_token: param(&query, "continuation-token")
-                .or_else(|| param(&query, "start-after"))
+            continuation_token: auth::query_param(&query, "continuation-token")
+                .or_else(|| auth::query_param(&query, "start-after"))
                 .filter(|value| !value.is_empty()),
-            max_keys: param(&query, "max-keys").and_then(|value| value.parse().ok()),
+            max_keys: auth::query_param(&query, "max-keys").and_then(|value| value.parse().ok()),
         };
         let response = service.store.list(&bucket, &request).await?;
         Ok::<_, BlobError>(xml_response(
@@ -124,19 +124,5 @@ pub async fn list_objects(
         ))
     }
     .await;
-    unwrap(result, resource)
-}
-
-fn param(query: &[(String, String)], name: &str) -> Option<String> {
-    query
-        .iter()
-        .find(|(candidate, _)| candidate == name)
-        .map(|(_, value)| value.clone())
-}
-
-fn unwrap(result: Result<Response, BlobError>, resource: impl Into<String>) -> Response {
-    match result {
-        Ok(response) => response,
-        Err(error) => BlobRejection::new(error, resource).into_response(),
-    }
+    store_response(result, resource)
 }

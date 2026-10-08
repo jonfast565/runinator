@@ -373,14 +373,7 @@ impl BlobStore for S3BlobClient {
         options: PutOptions,
     ) -> Result<ObjectMeta> {
         let spool = self.spool(body, content_length).await?;
-        if let Some(expected) = &options.expected_sha256 {
-            if !expected.eq_ignore_ascii_case(&spool.sha256) {
-                return Err(BlobError::DigestMismatch {
-                    expected: expected.clone(),
-                    actual: spool.sha256,
-                });
-            }
-        }
+        spool.verify_digest(options.expected_sha256.as_deref())?;
         let mut headers = vec![(
             "content-type".to_string(),
             options
@@ -572,14 +565,7 @@ impl BlobStore for S3BlobClient {
         options: PutOptions,
     ) -> Result<String> {
         let spool = self.spool(body, content_length).await?;
-        if let Some(expected) = &options.expected_sha256 {
-            if !expected.eq_ignore_ascii_case(&spool.sha256) {
-                return Err(BlobError::DigestMismatch {
-                    expected: expected.clone(),
-                    actual: spool.sha256,
-                });
-            }
-        }
+        spool.verify_digest(options.expected_sha256.as_deref())?;
         let checksum = runinator_blob_core::sha256_hex_to_base64(&spool.sha256)
             .unwrap_or_else(|| spool.sha256.clone());
         let response = self

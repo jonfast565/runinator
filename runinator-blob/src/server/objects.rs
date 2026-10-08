@@ -16,7 +16,7 @@ use runinator_blob_core::{
     sha256_from_checksum_header, BlobError, ByteRange, ObjectKey, PutOptions,
 };
 
-use super::reply::{object_headers, xml_response, BlobRejection};
+use super::reply::{object_headers, store_response, xml_response};
 use super::{auth, xml, BlobService};
 
 /// `GET /{bucket}/{key}` — read an object, optionally a byte range of it.
@@ -46,7 +46,7 @@ pub async fn get_object(
         Ok::<_, BlobError>((status, response_headers, body).into_response())
     }
     .await;
-    unwrap(result, resource)
+    store_response(result, resource)
 }
 
 /// `HEAD /{bucket}/{key}` — the object's descriptor without its bytes.
@@ -67,7 +67,7 @@ pub async fn head_object(
         Ok::<_, BlobError>((StatusCode::OK, object_headers(&meta, None)).into_response())
     }
     .await;
-    unwrap(result, resource)
+    store_response(result, resource)
 }
 
 /// `PUT /{bucket}/{key}` — store an object, or one part of a multipart upload.
@@ -103,8 +103,8 @@ pub async fn put_object(
         let mut reader =
             super::chunked::LimitedReader::new(reader, service.config.max_object_bytes as u64);
 
-        if let Some(upload_id) = param(&query, "uploadId") {
-            let part_number = param(&query, "partNumber")
+        if let Some(upload_id) = auth::query_param(&query, "uploadId") {
+            let part_number = auth::query_param(&query, "partNumber")
                 .ok_or_else(|| BlobError::BadRequest("part upload has no partNumber".into()))?
                 .parse::<u32>()
                 .map_err(|_| BlobError::BadRequest("partNumber is not a number".into()))?;
@@ -150,7 +150,7 @@ pub async fn put_object(
         )
     }
     .await;
-    unwrap(result, resource)
+    store_response(result, resource)
 }
 
 /// `POST /{bucket}/{key}` — begin or complete a multipart upload.
@@ -188,7 +188,7 @@ pub async fn post_object(
             ));
         }
 
-        let upload_id = param(&query, "uploadId").ok_or_else(|| {
+        let upload_id = auth::query_param(&query, "uploadId").ok_or_else(|| {
             BlobError::BadRequest("post to an object requires ?uploads or ?uploadId=".into())
         })?;
         let text = String::from_utf8(body)
@@ -204,7 +204,7 @@ pub async fn post_object(
         ))
     }
     .await;
-    unwrap(result, resource.clone())
+    store_response(result, resource.clone())
 }
 
 /// `DELETE /{bucket}/{key}` — remove an object, or abort a multipart upload.
@@ -220,18 +220,18 @@ pub async fn delete_object(
         service.begin(&method, &uri, &headers).await?;
         let object_key = ObjectKey::parse(&key)?;
         let query = auth::decode_query(uri.query().unwrap_or(""));
-        if let Some(upload_id) = param(&query, "uploadId") {
+        if let Some(upload_id) = auth::query_param(&query, "uploadId") {
             service
                 .store
                 .abort_multipart(&bucket, &object_key, &upload_id)
                 .await?;
-        } else {
-            service.store.delete(&bucket, &object_key).await?;
+            return Ok::<_, BlobError>(StatusCode::NO_CONTENT.into_response());
         }
+        service.store.delete(&bucket, &object_key).await?;
         Ok::<_, BlobError>(StatusCode::NO_CONTENT.into_response())
     }
     .await;
-    unwrap(result, resource)
+    store_response(result, resource)
 }
 
 /// read the write options a request carries.
@@ -291,18 +291,4 @@ fn decoded_content_length(headers: &HeaderMap, chunked: bool) -> Result<Option<u
                 .map_err(|_| BlobError::BadRequest(format!("{name} is not a byte count")))
         })
         .transpose()
-}
-
-fn param(query: &[(String, String)], name: &str) -> Option<String> {
-    query
-        .iter()
-        .find(|(candidate, _)| candidate == name)
-        .map(|(_, value)| value.clone())
-}
-
-fn unwrap(result: Result<Response, BlobError>, resource: String) -> Response {
-    match result {
-        Ok(response) => response,
-        Err(error) => BlobRejection::new(error, resource).into_response(),
-    }
 }

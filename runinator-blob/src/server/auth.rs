@@ -246,6 +246,14 @@ pub fn decode_query(query: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// read the first occurrence, preserving empty values and query order.
+pub(super) fn query_param(query: &[(String, String)], name: &str) -> Option<String> {
+    query
+        .iter()
+        .find(|(candidate, _)| candidate == name)
+        .map(|(_, value)| value.clone())
+}
+
 /// percent-decode, treating `+` literally. S3 does not form-encode its query strings, so decoding
 /// `+` as a space would corrupt any key containing one.
 fn percent_decode(value: &str) -> String {

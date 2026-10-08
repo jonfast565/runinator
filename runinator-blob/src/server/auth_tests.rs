@@ -83,3 +83,11 @@ fn decodes_query_pairs_without_form_semantics() {
     );
     assert!(decode_query("").is_empty());
 }
+
+#[test]
+fn query_lookup_preserves_first_empty_value_and_case() {
+    let query = decode_query("uploadId=&uploadId=second&UploadId=other");
+    assert_eq!(query_param(&query, "uploadId"), Some(String::new()));
+    assert_eq!(query_param(&query, "UploadId"), Some("other".into()));
+    assert_eq!(query_param(&query, "absent"), None);
+}

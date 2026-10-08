@@ -59,7 +59,7 @@ pub fn credential_store_from_env() -> Result<CredentialStore, BlobError> {
         credentials.push(credential);
     }
     let store = CredentialStore::new(credentials);
-    if env_flag(ENV_ALLOW_ANONYMOUS) {
+    if platform_env::flag(ENV_ALLOW_ANONYMOUS) {
         return Ok(store.allowing_anonymous());
     }
     Ok(store)
@@ -76,11 +76,6 @@ fn single_credential_from_env() -> Option<BlobCredential> {
 
 fn env_or(name: &str, fallback: &str) -> String {
     platform_env::non_empty(name).unwrap_or_else(|| fallback.to_string())
-}
-
-#[cfg(feature = "server")]
-fn env_flag(name: &str) -> bool {
-    platform_env::flag(name)
 }
 
 #[cfg(feature = "server")]
