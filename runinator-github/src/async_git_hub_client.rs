@@ -4,7 +4,9 @@ use reqwest::Url;
 use serde_json::Value;
 
 use crate::{
-    API_ROOT, GitHubOperation, GitHubTransport, errors::GitHubError, execute_cli, execute_http,
+    API_ROOT, GitHubOperation,
+    errors::GitHubError,
+    git_hub_transport::{GitHubTransport, execute_cli, execute_http},
 };
 
 #[derive(Clone)]

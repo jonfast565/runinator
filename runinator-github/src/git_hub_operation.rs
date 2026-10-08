@@ -1,4 +1,6 @@
-use super::*;
+use crate::request_spec::{RequestSpec, get, post, request};
+use reqwest::Method;
+use serde_json::{Value, json};
 
 pub enum GitHubOperation {
     Repository {
@@ -160,9 +162,8 @@ impl GitHubOperation {
                     ("state".into(), state),
                     ("sort".into(), "updated".into()),
                     ("direction".into(), "desc".into()),
-                    ("per_page".into(), per_page.to_string()),
-                    ("page".into(), page.to_string()),
                 ]);
+                request.pagination(Some(per_page), Some(page));
                 if let Some(head) = head {
                     request.query.push(("head".into(), head));
                 }
@@ -211,10 +212,7 @@ impl GitHubOperation {
                 let mut request = get(format!(
                     "/repos/{repository}/issues/{issue_number}/comments"
                 ));
-                request.query.extend([
-                    ("per_page".into(), per_page.to_string()),
-                    ("page".into(), page.to_string()),
-                ]);
+                request.pagination(Some(per_page), Some(page));
                 request
             }
             RepositoryIssueComments {
@@ -226,9 +224,8 @@ impl GitHubOperation {
                 request.query.extend([
                     ("sort".into(), "updated".into()),
                     ("direction".into(), "desc".into()),
-                    ("per_page".into(), per_page.to_string()),
-                    ("page".into(), page.to_string()),
                 ]);
+                request.pagination(Some(per_page), Some(page));
                 request
             }
             AddComment {
@@ -263,12 +260,7 @@ impl GitHubOperation {
                 page,
             } => {
                 let mut request = get(format!("/repos/{repository}/commits/{git_ref}/check-runs"));
-                if let Some(value) = per_page {
-                    request.query.push(("per_page".into(), value.to_string()));
-                }
-                if let Some(value) = page {
-                    request.query.push(("page".into(), value.to_string()));
-                }
+                request.pagination(per_page, page);
                 request
             }
             DispatchWorkflow {
@@ -299,12 +291,7 @@ impl GitHubOperation {
                         request.query.push((name.into(), value));
                     }
                 }
-                if let Some(value) = per_page {
-                    request.query.push(("per_page".into(), value.to_string()));
-                }
-                if let Some(value) = page {
-                    request.query.push(("page".into(), value.to_string()));
-                }
+                request.pagination(per_page, page);
                 request
             }
             RerunWorkflow { repository, run_id } => post(
@@ -325,10 +312,7 @@ impl GitHubOperation {
                 page,
             } => {
                 let mut request = get(format!("/repos/{repository}/commits"));
-                request.query.extend([
-                    ("per_page".into(), per_page.to_string()),
-                    ("page".into(), page.to_string()),
-                ]);
+                request.pagination(Some(per_page), Some(page));
                 if let Some(since) = since {
                     request.query.push(("since".into(), since));
                 }
