@@ -32,16 +32,12 @@ where
     for page_number in 0..max_pages {
         let page = fetch(cursor.clone())?;
         items.extend(page.items);
-        let Some(next_cursor) = page.next_cursor else {
+        let Some(next_cursor) =
+            advance_cursor(page.next_cursor, &mut seen_cursors, page_number, max_pages)
+                .map_err(&failure)?
+        else {
             return Ok(items);
         };
-        if seen_cursors.contains(&next_cursor) {
-            return Err(failure(PollLimit::RepeatedCursor));
-        }
-        if page_number + 1 == max_pages {
-            return Err(failure(PollLimit::PageBudget { max_pages }));
-        }
-        seen_cursors.push(next_cursor.clone());
         cursor = Some(next_cursor);
     }
     Ok(items)
@@ -72,19 +68,34 @@ where
     for page_number in 0..max_pages {
         let page = fetch(cursor.clone()).await?;
         items.extend(page.items);
-        let Some(next_cursor) = page.next_cursor else {
+        let Some(next_cursor) =
+            advance_cursor(page.next_cursor, &mut seen_cursors, page_number, max_pages)
+                .map_err(&failure)?
+        else {
             return Ok(items);
         };
-        if seen_cursors.contains(&next_cursor) {
-            return Err(failure(PollLimit::RepeatedCursor));
-        }
-        if page_number + 1 == max_pages {
-            return Err(failure(PollLimit::PageBudget { max_pages }));
-        }
-        seen_cursors.push(next_cursor.clone());
         cursor = Some(next_cursor);
     }
     Ok(items)
+}
+
+fn advance_cursor<C: Clone + Eq>(
+    next_cursor: Option<C>,
+    seen_cursors: &mut Vec<C>,
+    page_number: usize,
+    max_pages: usize,
+) -> Result<Option<C>, PollLimit> {
+    let Some(next_cursor) = next_cursor else {
+        return Ok(None);
+    };
+    if seen_cursors.contains(&next_cursor) {
+        return Err(PollLimit::RepeatedCursor);
+    }
+    if page_number + 1 == max_pages {
+        return Err(PollLimit::PageBudget { max_pages });
+    }
+    seen_cursors.push(next_cursor.clone());
+    Ok(Some(next_cursor))
 }
 
 #[cfg(test)]

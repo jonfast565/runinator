@@ -98,3 +98,53 @@ fn a_page_number_walk_is_bounded_only_by_its_budget() {
     assert_eq!(error, PollLimit::PageBudget { max_pages: 10 });
     assert_eq!(pages, 10, "every page in the budget was requested");
 }
+
+#[tokio::test]
+async fn blocking_and_async_poll_preserve_limit_precedence_and_fetch_counts() {
+    // completion wins over the budget; a repeated cursor wins over an exhausted budget.
+    for (max_pages, next_cursor, expected, expected_calls) in [
+        (0, None, Err(PollLimit::PageBudget { max_pages: 0 }), 0),
+        (1, None, Ok(vec![7]), 1),
+        (1, Some("same"), Err(PollLimit::RepeatedCursor), 1),
+        (
+            1,
+            Some("next"),
+            Err(PollLimit::PageBudget { max_pages: 1 }),
+            1,
+        ),
+    ] {
+        let mut blocking_calls = 0;
+        let blocking = poll_pages(
+            Some("same"),
+            max_pages,
+            |_| {
+                blocking_calls += 1;
+                Ok(PollPage {
+                    items: vec![7],
+                    next_cursor,
+                })
+            },
+            |limit| limit,
+        );
+        let mut async_calls = 0;
+        let asynchronous = poll_pages_async(
+            Some("same"),
+            max_pages,
+            |_| {
+                async_calls += 1;
+                async move {
+                    Ok(PollPage {
+                        items: vec![7],
+                        next_cursor,
+                    })
+                }
+            },
+            |limit| limit,
+        )
+        .await;
+        assert_eq!(blocking, expected);
+        assert_eq!(asynchronous, expected);
+        assert_eq!(blocking_calls, expected_calls);
+        assert_eq!(async_calls, expected_calls);
+    }
+}
