@@ -105,11 +105,8 @@ async fn execute_adapter_poll(
         .env_remove("GITHUB_TOKEN")
         .env("GH_PROMPT_DISABLED", "1")
         .env("GH_PAGER", "cat")
-        .env("NO_COLOR", "1")
-        .envs(&profile.environment);
-    if let Some(home) = &profile.home {
-        command.env("HOME", home);
-    }
+        .env("NO_COLOR", "1");
+    runinator_provider_support::apply_execution_profile(command.as_std_mut(), Some(profile));
     let timeout = Duration::from_secs(timeout_seconds.unwrap_or(120).clamp(1, 600) as u64);
     let output = tokio::time::timeout(timeout, command.output())
         .await
@@ -409,6 +406,18 @@ async fn process_provider_effect(
         None => None,
     };
     if provider == "__runinator_adapter" {
+        let Some(effective_timeout) = remaining_action_timeout(
+            timeout_seconds.unwrap_or(120).clamp(1, 600),
+            expires_at,
+            chrono::Utc::now(),
+        ) else {
+            warn!(effect_id = %command.effect_id, "adapter poll expired during preparation; skipping execution");
+            broker
+                .ack_effect(&consumer, delivery.delivery_id)
+                .await
+                .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
+            return Ok(());
+        };
         let mut required_scopes = input
             .get("required_scopes")
             .and_then(Value::as_array)
@@ -431,7 +440,7 @@ async fn process_provider_effect(
                     .cloned()
                     .collect::<Vec<_>>();
                 if missing.is_empty() {
-                    execute_adapter_poll(&input, &lease.context, timeout_seconds).await
+                    execute_adapter_poll(&input, &lease.context, Some(effective_timeout)).await
                 } else {
                     Err(format!(
                         "execution profile is missing adapter credential scopes: {}",
