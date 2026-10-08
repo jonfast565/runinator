@@ -1,5 +1,6 @@
-#[allow(unused_imports)]
-use super::*;
+use std::io::Read;
+
+use super::{MAX_PACK_ENTRY_BYTES, MAX_PACK_UNCOMPRESSED_BYTES, PackError};
 
 pub(super) struct ReadBudget {
     pub(super) remaining: u64,

@@ -262,3 +262,67 @@ fn rejects_unsupported_pack_entries() {
             .contains("unsupported entry 'secrets.json'")
     );
 }
+
+#[test]
+fn artifact_digest_validation_preserves_case_and_rejects_invalid_hex() {
+    let workflows = WorkflowBundle::default();
+    let hex = "Ab".repeat(32);
+    let digest = format!("sha256:{hex}");
+    let zipped = PackBuilder::new(&workflows)
+        .function_artifact(&digest, b"artifact".to_vec())
+        .build()
+        .unwrap();
+    let contents = read_pack_zip(&zipped).unwrap();
+    assert_eq!(contents.function_artifacts[&digest], b"artifact");
+
+    for hex in ["a".repeat(63), "g".repeat(64), "é".repeat(32)] {
+        let name = format!("{FUNCTION_ARTIFACT_PREFIX}{hex}.zip");
+        let zipped = raw_zip(vec![(name.clone(), Vec::new())]);
+        let error = read_pack_zip(&zipped).err().unwrap();
+        assert_eq!(
+            error.to_string(),
+            format!("pack zip contains unsupported entry '{name}'")
+        );
+    }
+}
+
+#[test]
+fn writer_preserves_entry_order_json_bytes_and_empty_pipeline_omission() {
+    let workflows = WorkflowBundle::default();
+    let settings = SettingsBundle::default();
+    let pipelines = PipelineBundle::default();
+    let first_digest = format!("sha256:{}", "a".repeat(64));
+    let last_digest = format!("sha256:{}", "b".repeat(64));
+    let zipped = PackBuilder::new(&workflows)
+        .settings(Some(&settings))
+        .pipelines(Some(&pipelines))
+        .function_artifact(last_digest.clone(), b"last".to_vec())
+        .function_artifact(first_digest.clone(), b"first".to_vec())
+        .build()
+        .unwrap();
+    let expected = raw_zip(vec![
+        (
+            WORKFLOWS_ENTRY.into(),
+            serde_json::to_vec(&workflows).unwrap(),
+        ),
+        (
+            SETTINGS_ENTRY.into(),
+            serde_json::to_vec(&settings).unwrap(),
+        ),
+        (
+            format!(
+                "{FUNCTION_ARTIFACT_PREFIX}{}.zip",
+                runinator_hash::hex_part(&first_digest)
+            ),
+            b"first".to_vec(),
+        ),
+        (
+            format!(
+                "{FUNCTION_ARTIFACT_PREFIX}{}.zip",
+                runinator_hash::hex_part(&last_digest)
+            ),
+            b"last".to_vec(),
+        ),
+    ]);
+    assert_eq!(zipped, expected);
+}

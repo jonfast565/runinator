@@ -3,13 +3,12 @@
 // imports them. compilation stays on the client — the backend only reads the compiled json here.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{Cursor, Read, Write};
+use std::io::Cursor;
 
 use runinator_models::bundles::SettingsBundle;
 use runinator_models::functions::NewFunctionVersion;
 use runinator_models::pipelines::PipelineBundle;
 use runinator_models::workflows::WorkflowBundle;
-use zip::write::SimpleFileOptions;
 
 /// zip entry holding the compiled `WorkflowBundle` json (always present).
 pub const WORKFLOWS_ENTRY: &str = "workflows.json";
@@ -34,8 +33,6 @@ pub const MAX_PACK_UNCOMPRESSED_BYTES: u64 = 32 * 1024 * 1024;
 
 /// error type for pack zip read/write; boxes zip and serde failures alike.
 pub type PackError = Box<dyn std::error::Error + Send + Sync>;
-
-/// what a pack zip carries once read back.
 
 /// build a compiled pack zip from a workflow bundle and optional secret / pipeline bundles.
 ///
@@ -126,9 +123,7 @@ fn validate_archive_layout(archive: &mut zip::ZipArchive<Cursor<&[u8]>>) -> Resu
         ) || name
             .strip_prefix(FUNCTION_ARTIFACT_PREFIX)
             .and_then(|value| value.strip_suffix(".zip"))
-            .is_some_and(|digest| {
-                digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit())
-            });
+            .is_some_and(runinator_hash::is_valid_hex);
         if !known {
             return Err(format!("pack zip contains unsupported entry '{name}'").into());
         }
@@ -239,14 +234,13 @@ fn read_optional_entry<T: serde::de::DeserializeOwned>(
     name: &str,
     budget: &mut ReadBudget,
 ) -> Result<Option<T>, PackError> {
-    match archive.by_name(name) {
-        Ok(mut file) => {
-            let bytes = budget.read(&mut file, name)?;
-            Ok(Some(serde_json::from_slice(&bytes)?))
-        }
-        Err(zip::result::ZipError::FileNotFound) => Ok(None),
-        Err(err) => Err(err.into()),
-    }
+    let mut file = match archive.by_name(name) {
+        Ok(file) => file,
+        Err(zip::result::ZipError::FileNotFound) => return Ok(None),
+        Err(err) => return Err(err.into()),
+    };
+    let bytes = budget.read(&mut file, name)?;
+    Ok(Some(serde_json::from_slice(&bytes)?))
 }
 
 #[cfg(test)]

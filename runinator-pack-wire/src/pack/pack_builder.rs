@@ -1,5 +1,16 @@
-#[allow(unused_imports)]
-use super::*;
+use std::collections::BTreeMap;
+use std::io::{Cursor, Write};
+
+use runinator_models::bundles::SettingsBundle;
+use runinator_models::functions::NewFunctionVersion;
+use runinator_models::pipelines::PipelineBundle;
+use runinator_models::workflows::WorkflowBundle;
+use zip::write::SimpleFileOptions;
+
+use super::{
+    FUNCTION_ARTIFACT_PREFIX, FUNCTIONS_ENTRY, PIPELINES_ENTRY, PackError, SETTINGS_ENTRY,
+    WORKFLOWS_ENTRY, validate_namespaced_pack,
+};
 
 /// what goes into a pack zip.
 ///
@@ -56,19 +67,15 @@ impl<'a> PackBuilder<'a> {
             // are already deflate-free zips of their own, so nesting them costs nothing here.
             let options =
                 SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-            zip.start_file(WORKFLOWS_ENTRY, options)?;
-            zip.write_all(&serde_json::to_vec(workflows)?)?;
+            write_json_entry(&mut zip, WORKFLOWS_ENTRY, workflows, options)?;
             if let Some(settings) = self.settings {
-                zip.start_file(SETTINGS_ENTRY, options)?;
-                zip.write_all(&serde_json::to_vec(settings)?)?;
+                write_json_entry(&mut zip, SETTINGS_ENTRY, settings, options)?;
             }
             if let Some(pipelines) = self.pipelines.filter(|p| !p.pipelines.is_empty()) {
-                zip.start_file(PIPELINES_ENTRY, options)?;
-                zip.write_all(&serde_json::to_vec(pipelines)?)?;
+                write_json_entry(&mut zip, PIPELINES_ENTRY, pipelines, options)?;
             }
             if !self.functions.is_empty() {
-                zip.start_file(FUNCTIONS_ENTRY, options)?;
-                zip.write_all(&serde_json::to_vec(&self.functions)?)?;
+                write_json_entry(&mut zip, FUNCTIONS_ENTRY, &self.functions, options)?;
             }
             for (digest, bytes) in &self.function_artifacts {
                 let hex = runinator_hash::hex_part(digest);
@@ -79,4 +86,15 @@ impl<'a> PackBuilder<'a> {
         }
         Ok(buffer)
     }
+}
+
+fn write_json_entry(
+    zip: &mut zip::ZipWriter<Cursor<&mut Vec<u8>>>,
+    name: &str,
+    value: &impl serde::Serialize,
+    options: SimpleFileOptions,
+) -> Result<(), PackError> {
+    zip.start_file(name, options)?;
+    zip.write_all(&serde_json::to_vec(value)?)?;
+    Ok(())
 }
