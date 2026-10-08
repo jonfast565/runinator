@@ -1,7 +1,7 @@
 mod async_client;
 mod blocking_client;
-mod client_support;
 pub mod capabilities;
+mod client_support;
 mod error;
 mod locator;
 mod replicas;

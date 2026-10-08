@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 mod auth;
-mod settings;
 mod response_payload;
+mod settings;
 
 use chrono::{DateTime, Utc};
 use reqwest::{Client, Response, Url};
