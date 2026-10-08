@@ -8,13 +8,7 @@ mod utilities;
 use log::{info, warn};
 use plugin::Plugin;
 use runinator_models::errors::SendableError;
-use std::{
-    collections::HashMap,
-    fs,
-    path::{Path, PathBuf},
-    sync::mpsc,
-    time::Duration,
-};
+use std::{collections::HashMap, fs, path::PathBuf, sync::mpsc, time::Duration};
 use utilities::get_library_extension;
 
 const PLUGIN_LOAD_TIMEOUT: Duration = Duration::from_secs(5);
@@ -53,17 +47,13 @@ fn load_plugin_with_timeout(path: PathBuf, timeout: Duration) -> Result<Plugin, 
         Ok(result) => result,
         Err(mpsc::RecvTimeoutError::Timeout) => Err(crate::errors::LOAD_FAILED.error(format!(
             "loading {} exceeded {}s",
-            display_path(&path),
+            path.to_string_lossy(),
             timeout.as_secs()
         ))),
         Err(mpsc::RecvTimeoutError::Disconnected) => Err(crate::errors::LOAD_FAILED.error(
-            format!("loading {} ended without a result", display_path(&path)),
+            format!("loading {} ended without a result", path.to_string_lossy()),
         )),
     }
-}
-
-fn display_path(path: &Path) -> String {
-    path.to_string_lossy().into_owned()
 }
 
 pub fn print_libs(libs_list: &HashMap<String, Plugin>) {
@@ -74,5 +64,5 @@ pub fn print_libs(libs_list: &HashMap<String, Plugin>) {
 }
 
 #[cfg(test)]
-#[path = "tests.rs"]
+#[path = "lib_tests.rs"]
 mod tests;

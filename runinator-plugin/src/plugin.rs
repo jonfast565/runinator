@@ -1,5 +1,5 @@
 use crate::ffi::{
-    FileOperationError, FileOperationFn, call_symbol, cstr_to_rust_string, find_marker,
+    FileOperationError, FileOperationFn, NameFn, call_symbol, cstr_to_rust_string, find_marker,
     invoke_file_operation,
 };
 use libloading::{Library, Symbol};
@@ -14,7 +14,7 @@ use runinator_models::{
 };
 use runinator_platform::time;
 use std::{
-    ffi::{c_char, c_int},
+    ffi::c_int,
     fs::{self, File, OpenOptions},
     io::{BufRead, BufReader, Seek, SeekFrom},
     path::PathBuf,
@@ -37,8 +37,7 @@ const PLUGIN_METADATA_FN_NAME: &str = "metadata\0";
 const PLUGIN_ABI_VERSION_FN_NAME: &str = "runinator_abi_version\0";
 const PLUGIN_SERVICE_CALL_FN_NAME: &str = "call_service\0";
 
-type PluginNameFn = unsafe extern "C" fn() -> *const c_char;
-type PluginMetadataFn = unsafe extern "C" fn() -> *const c_char;
+type PluginMetadataFn = NameFn;
 type PluginAbiVersionFn = unsafe extern "C" fn() -> c_int;
 
 #[derive(Clone)]
@@ -90,13 +89,8 @@ impl Plugin {
             return Err(crate::errors::MARKER_INVALID.bare());
         }
 
-        let name = unsafe {
-            call_symbol(
-                &lib,
-                PLUGIN_NAME_FN_NAME.as_bytes(),
-                |name: PluginNameFn| name(),
-            )?
-        };
+        let name =
+            unsafe { call_symbol(&lib, PLUGIN_NAME_FN_NAME.as_bytes(), |name: NameFn| name())? };
         let abi_version = unsafe {
             call_symbol(
                 &lib,
@@ -132,14 +126,7 @@ impl Plugin {
         let request_path = unique_temp_file("request", "json");
         let response_path = unique_temp_file("response", "json");
 
-        if let Some(parent) = request_path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        if let Some(parent) = PathBuf::from(&request.events_jsonl_path).parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::create_dir_all(&request.artifact_dir)?;
-        fs::write(&request_path, serde_json::to_vec_pretty(&request)?)?;
+        prepare_request_file(&request, &request_path)?;
 
         let stop = Arc::new(AtomicBool::new(false));
         let poller = sink.map(|sink| {
@@ -203,6 +190,22 @@ impl Plugin {
     }
 }
 
+fn prepare_request_file(
+    request: &ProviderExecutionRequest,
+    request_path: &std::path::Path,
+) -> Result<(), SendableError> {
+    if let Some(parent) = request_path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    if let Some(parent) = PathBuf::from(&request.events_jsonl_path).parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::create_dir_all(&request.artifact_dir)?;
+    fs::write(request_path, serde_json::to_vec_pretty(request)?)?;
+
+    Ok(())
+}
+
 fn plugin_file_operation_error(error: FileOperationError) -> SendableError {
     match error {
         FileOperationError::InvalidPath { kind, path, source } => crate::errors::PATH_INVALID
@@ -234,17 +237,18 @@ fn signal_cancel_until_stopped(
     stop: Arc<AtomicBool>,
 ) {
     while !stop.load(Ordering::Relaxed) {
-        if token.is_cancelled() {
-            if let Err(err) = fs::write(&signal_path, b"1") {
-                warn!(
-                    "Failed to write plugin cancel signal {}: {}",
-                    signal_path.display(),
-                    err
-                );
-            }
-            return;
+        if !token.is_cancelled() {
+            thread::sleep(Duration::from_millis(100));
+            continue;
         }
-        thread::sleep(Duration::from_millis(100));
+        if let Err(err) = fs::write(&signal_path, b"1") {
+            warn!(
+                "Failed to write plugin cancel signal {}: {}",
+                signal_path.display(),
+                err
+            );
+        }
+        return;
     }
 }
 
