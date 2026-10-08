@@ -77,11 +77,36 @@ pub fn init(service_name: &str) -> Result<TelemetryLayers, SendableError> {
     // as gauges as well, so Prometheus-backed Grafana dashboards can show them for every binary.
     // Each instrument retains the collector through its callback for the provider's lifetime.
     let collector = Arc::new(TelemetryCollector::new());
-    let resource_host_cpu = resource_host_cpu_gauge(&meter, collector.clone(), service_name);
-    let resource_host_memory = resource_host_memory_gauge(&meter, collector.clone(), service_name);
-    let resource_process_cpu = resource_process_cpu_gauge(&meter, collector.clone(), service_name);
-    let resource_process_memory =
-        resource_process_memory_gauge(&meter, collector.clone(), service_name);
+    let resource_host_cpu = resource_f64_gauge(
+        &meter,
+        "runinator_resource_host_cpu_percent",
+        "%",
+        collector.clone(),
+        service_name,
+        |s| s.cpu_percent as f64,
+    );
+    let resource_host_memory = resource_u64_gauge(
+        &meter,
+        "runinator_resource_host_memory_used_bytes",
+        collector.clone(),
+        service_name,
+        |s| s.mem_used_bytes,
+    );
+    let resource_process_cpu = resource_f64_gauge(
+        &meter,
+        "runinator_resource_process_cpu_percent",
+        "%",
+        collector.clone(),
+        service_name,
+        |s| s.process.cpu_percent as f64,
+    );
+    let resource_process_memory = resource_u64_gauge(
+        &meter,
+        "runinator_resource_process_memory_used_bytes",
+        collector.clone(),
+        service_name,
+        |s| s.process.mem_used_bytes,
+    );
     let (resource_f64_gauges, resource_u64_gauges) =
         additional_resource_gauges(&meter, collector, service_name);
 
@@ -110,78 +135,6 @@ pub fn init(service_name: &str) -> Result<TelemetryLayers, SendableError> {
         tracer: Some(tracer),
         logger_provider: Some(logger_provider),
     })
-}
-
-fn resource_host_cpu_gauge(
-    meter: &opentelemetry::metrics::Meter,
-    collector: Arc<TelemetryCollector>,
-    service_name: &str,
-) -> ObservableGauge<f64> {
-    let service = service_name.to_string();
-    meter
-        .f64_observable_gauge("runinator_resource_host_cpu_percent")
-        .with_unit("%")
-        .with_callback(move |observer| {
-            observer.observe(
-                collector.sample().cpu_percent as f64,
-                &[opentelemetry::KeyValue::new("service", service.clone())],
-            );
-        })
-        .build()
-}
-
-fn resource_host_memory_gauge(
-    meter: &opentelemetry::metrics::Meter,
-    collector: Arc<TelemetryCollector>,
-    service_name: &str,
-) -> ObservableGauge<u64> {
-    let service = service_name.to_string();
-    meter
-        .u64_observable_gauge("runinator_resource_host_memory_used_bytes")
-        .with_unit("By")
-        .with_callback(move |observer| {
-            observer.observe(
-                collector.sample().mem_used_bytes,
-                &[opentelemetry::KeyValue::new("service", service.clone())],
-            );
-        })
-        .build()
-}
-
-fn resource_process_cpu_gauge(
-    meter: &opentelemetry::metrics::Meter,
-    collector: Arc<TelemetryCollector>,
-    service_name: &str,
-) -> ObservableGauge<f64> {
-    let service = service_name.to_string();
-    meter
-        .f64_observable_gauge("runinator_resource_process_cpu_percent")
-        .with_unit("%")
-        .with_callback(move |observer| {
-            observer.observe(
-                collector.sample().process.cpu_percent as f64,
-                &[opentelemetry::KeyValue::new("service", service.clone())],
-            );
-        })
-        .build()
-}
-
-fn resource_process_memory_gauge(
-    meter: &opentelemetry::metrics::Meter,
-    collector: Arc<TelemetryCollector>,
-    service_name: &str,
-) -> ObservableGauge<u64> {
-    let service = service_name.to_string();
-    meter
-        .u64_observable_gauge("runinator_resource_process_memory_used_bytes")
-        .with_unit("By")
-        .with_callback(move |observer| {
-            observer.observe(
-                collector.sample().process.mem_used_bytes,
-                &[opentelemetry::KeyValue::new("service", service.clone())],
-            );
-        })
-        .build()
 }
 
 fn additional_resource_gauges(
@@ -436,12 +389,13 @@ where
         .f64_observable_gauge(name)
         .with_callback(move |o| {
             let sample = collector.sample();
-            if let Some(value) = value(&sample) {
-                o.observe(
-                    value,
-                    &[opentelemetry::KeyValue::new("service", service.clone())],
-                );
-            }
+            let Some(value) = value(&sample) else {
+                return;
+            };
+            o.observe(
+                value,
+                &[opentelemetry::KeyValue::new("service", service.clone())],
+            );
         })
         .build()
 }

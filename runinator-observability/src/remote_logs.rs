@@ -7,20 +7,21 @@ use std::{
     sync::{
         Arc, OnceLock,
         atomic::{AtomicU64, AtomicUsize, Ordering},
-        mpsc::{self, SyncSender},
+        mpsc::{self, Receiver, SyncSender},
     },
     time::Duration,
 };
 
 use runinator_models::{
     api_routes::API_DIAGNOSTIC_LOGS,
-    diagnostics::{RuntimeLogBatch, RuntimeLogRecord},
+    diagnostics::{
+        MAX_RUNTIME_LOG_BATCH as BATCH_LIMIT, MAX_RUNTIME_LOG_BATCH_BYTES as BATCH_BYTES,
+        RuntimeLogBatch, RuntimeLogRecord,
+    },
 };
 use tracing_subscriber::fmt::MakeWriter;
 
 const MEMORY_LIMIT: usize = 8 * 1024 * 1024;
-const BATCH_LIMIT: usize = 256;
-const BATCH_BYTES: usize = 64 * 1024;
 
 thread_local! {
     static EXPORTING: Cell<bool> = const { Cell::new(false) };
@@ -92,22 +93,7 @@ pub fn prepare(source: &str) -> Option<RemoteLogMakeWriter> {
                         Err(_) => break,
                     },
                 };
-                let mut bytes = first.message.len();
-                queued_bytes.fetch_sub(bytes, Ordering::Relaxed);
-                let mut records = vec![first];
-                while records.len() < BATCH_LIMIT && bytes < BATCH_BYTES {
-                    let Ok(record) = receiver.try_recv() else {
-                        break;
-                    };
-                    let record_bytes = record.message.len();
-                    if bytes.saturating_add(record_bytes) > BATCH_BYTES {
-                        pending = Some(record);
-                        break;
-                    }
-                    bytes += record_bytes;
-                    queued_bytes.fetch_sub(record_bytes, Ordering::Relaxed);
-                    records.push(record);
-                }
+                let mut records = collect_batch(first, &receiver, &mut pending, &queued_bytes);
                 records[0].dropped_before = dropped.swap(0, Ordering::Relaxed);
                 let record_count = records.len() as u64;
                 EXPORTING.with(|flag| flag.set(true));
@@ -128,6 +114,31 @@ pub fn prepare(source: &str) -> Option<RemoteLogMakeWriter> {
     Some(RemoteLogMakeWriter {
         source: source.to_string(),
     })
+}
+
+fn collect_batch(
+    first: RuntimeLogRecord,
+    receiver: &Receiver<RuntimeLogRecord>,
+    pending: &mut Option<RuntimeLogRecord>,
+    queued_bytes: &AtomicUsize,
+) -> Vec<RuntimeLogRecord> {
+    let mut bytes = first.message.len();
+    queued_bytes.fetch_sub(bytes, Ordering::Relaxed);
+    let mut records = vec![first];
+    while records.len() < BATCH_LIMIT && bytes < BATCH_BYTES {
+        let Ok(record) = receiver.try_recv() else {
+            break;
+        };
+        let record_bytes = record.message.len();
+        if bytes.saturating_add(record_bytes) > BATCH_BYTES {
+            *pending = Some(record);
+            break;
+        }
+        bytes += record_bytes;
+        queued_bytes.fetch_sub(record_bytes, Ordering::Relaxed);
+        records.push(record);
+    }
+    records
 }
 
 fn level_and_target(line: &str, fallback_target: &str) -> (&'static str, String) {
