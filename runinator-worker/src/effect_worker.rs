@@ -733,15 +733,9 @@ async fn process_provider_effect(
                     }
                 };
                 let reference = workspace.reference(replay.workspace_commit.as_deref());
-                let mut output: serde_json::Value = recorded.output_json.unwrap_or_default().into();
-                if !output.is_object() {
-                    output = serde_json::json!({"result": output});
-                }
-                if let Some(object) = output.as_object_mut() {
-                    object.insert("workspace".into(), reference.into());
-                }
+                let output = output_with_workspace(recorded.output_json, reference);
                 if let EffectResultKind::Status { output: target, .. } = &mut replay.kind {
-                    *target = Some(Value::from(output));
+                    *target = Some(output);
                 }
             }
             replay.event_id =
@@ -926,14 +920,7 @@ async fn process_provider_effect(
         .await?;
         if status == WorkflowEffectStatus::Succeeded {
             let reference = workspace.reference(workspace_commit.as_ref());
-            let mut json: serde_json::Value = output.take().unwrap_or_default().into();
-            if !json.is_object() {
-                json = serde_json::json!({ "result": json });
-            }
-            if let Some(object) = json.as_object_mut() {
-                object.insert("workspace".into(), reference.into());
-            }
-            output = Some(Value::from(json));
+            output = Some(output_with_workspace(output.take(), reference));
         }
     }
     if status == WorkflowEffectStatus::Succeeded {
@@ -992,6 +979,17 @@ async fn process_provider_effect(
         .await
         .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
     Ok(())
+}
+
+fn output_with_workspace(output: Option<Value>, reference: Value) -> Value {
+    let mut output: serde_json::Value = output.unwrap_or_default().into();
+    if !output.is_object() {
+        output = serde_json::json!({ "result": output });
+    }
+    if let Some(object) = output.as_object_mut() {
+        object.insert("workspace".into(), reference.into());
+    }
+    Value::from(output)
 }
 
 async fn expose_workspace_path(
@@ -1156,41 +1154,8 @@ fn stable_event_id(effect_id: Uuid, boundary: &str) -> Uuid {
 }
 
 #[cfg(test)]
-mod workspace_tests {
-    use super::{remaining_action_timeout, validate_workspace_key};
-    use chrono::{Duration, Utc};
-
-    #[test]
-    fn workspace_keys_cannot_escape_the_configured_root() {
-        assert!(validate_workspace_key("admissions/example/source/1-id").is_ok());
-        assert!(validate_workspace_key("../outside").is_err());
-        assert!(validate_workspace_key("/absolute").is_err());
-        assert!(validate_workspace_key("").is_err());
-    }
-
-    #[test]
-    fn action_timeout_is_capped_by_the_messages_remaining_lifetime() {
-        let now = Utc::now();
-        assert_eq!(
-            remaining_action_timeout(60, Some(now + Duration::seconds(12)), now),
-            Some(12)
-        );
-        assert_eq!(remaining_action_timeout(60, None, now), Some(60));
-    }
-
-    #[test]
-    fn action_does_not_start_with_less_than_one_second_remaining() {
-        let now = Utc::now();
-        assert_eq!(
-            remaining_action_timeout(60, Some(now + Duration::milliseconds(999)), now),
-            None
-        );
-        assert_eq!(
-            remaining_action_timeout(60, Some(now - Duration::seconds(1)), now),
-            None
-        );
-    }
-}
+#[path = "effect_worker_tests.rs"]
+mod effect_worker_tests;
 
 mod provider_effect_runtime;
 pub(crate) use provider_effect_runtime::ProviderEffectRuntime;

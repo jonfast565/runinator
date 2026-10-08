@@ -64,135 +64,8 @@ pub(crate) async fn execute_task(
         return canceled_outcome(started_at);
     }
 
-    match resolve_provider(providers, &libraries, &action) {
-        Ok(provider) => {
-            let action_metadata = match provider_action_metadata(provider.as_ref(), &action) {
-                Ok(metadata) => metadata,
-                Err(message) => {
-                    error!(provider = %action.provider, function = %action.function, "{}", message);
-                    return failed_outcome(started_at, message);
-                }
-            };
-            if let Err(message) =
-                validate_runtime_parameters(&action_metadata, &action, &parameters)
-            {
-                error!(provider = %action.provider, function = %action.function, "{}", message);
-                return failed_outcome(started_at, message);
-            }
-            if let Err(message) = validate_action_authentication(
-                &action_metadata,
-                &parameters,
-                execution_profile.is_some(),
-            ) {
-                error!(provider = %action.provider, function = %action.function, "{}", message);
-                return failed_outcome(started_at, message);
-            }
-            let (parameters, credential_injections) =
-                match materialize_credential_injections(&action_metadata, parameters) {
-                    Ok(materialized) => materialized,
-                    Err(message) => return failed_outcome(started_at, message),
-                };
-            let request = build_provider_request(
-                &action,
-                execution_id,
-                parameters,
-                idempotency_key,
-                execution_profile,
-                credential_injections,
-            );
-            let provider_token = token.clone();
-            // the provider runs on a blocking thread, which does not inherit the ambient tracing
-            // span automatically; enter it explicitly so provider-side log lines keep trace_id/run_id.
-            let exec_span = tracing::Span::current();
-            let mut handle = tokio::task::spawn_blocking(move || {
-                let _guard = exec_span.enter();
-                provider.execute_service(request, sink, provider_token)
-            });
-
-            tokio::select! {
-                join_result = &mut handle => match join_result {
-                    Ok(Ok(execution_result)) => {
-                        let finished_at = Utc::now();
-                        if let Err(message) = validate_execution_result(&action_metadata, &action, &execution_result) {
-                            error!(provider = %action.provider, function = %action.function, "{}", message);
-                            return failed_outcome(started_at, message);
-                        }
-                        info!(
-                            provider = %action.provider,
-                            function = %action.function,
-                            duration_ms = (finished_at - started_at).num_milliseconds(),
-                            "action completed successfully"
-                        );
-                        let message = execution_result.message.clone();
-                        ExecutionOutcome {
-                            execution_result: Some(execution_result),
-                            status: RunStatus::Succeeded,
-                            task_result: ExecutionTaskResult {
-                                success: true,
-                                started_at,
-                                finished_at,
-                                message,
-                            },
-                        }
-                    }
-                    Ok(Err(err)) => {
-                        error!(
-                            provider = %action.provider,
-                            function = %action.function,
-                            error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
-                            "provider execution error: {}",
-                            err
-                        );
-                        ExecutionOutcome {
-                            execution_result: None,
-                            status: RunStatus::Failed,
-                            task_result: ExecutionTaskResult {
-                                success: false,
-                                started_at,
-                                finished_at: Utc::now(),
-                                message: Some(err.to_string()),
-                            },
-                        }
-                    }
-                    Err(err) => {
-                        error!(provider = %action.provider, function = %action.function, "task panicked: {:?}", err);
-                        ExecutionOutcome {
-                            execution_result: None,
-                            status: RunStatus::Failed,
-                            task_result: ExecutionTaskResult {
-                                success: false,
-                                started_at,
-                                finished_at: Utc::now(),
-                                message: Some("Task panicked during execution".into()),
-                            },
-                        }
-                    }
-                },
-                _ = time::sleep(Duration::from_secs(timeout)) => {
-                    token.cancel();
-                    warn!(
-                        provider = %action.provider,
-                        function = %action.function,
-                        timeout_secs = timeout,
-                        "action exceeded timeout"
-                    );
-                    ExecutionOutcome {
-                        execution_result: None,
-                        status: RunStatus::TimedOut,
-                        task_result: ExecutionTaskResult {
-                            success: false,
-                            started_at,
-                            finished_at: Utc::now(),
-                            message: Some(format!("Task timed out after {} seconds", timeout)),
-                        },
-                    }
-                },
-                _ = wait_for_cancel(token.clone()) => {
-                    warn!(provider = %action.provider, function = %action.function, "action received cancellation");
-                    canceled_outcome(started_at)
-                }
-            }
-        }
+    let provider = match resolve_provider(providers, &libraries, &action) {
+        Ok(provider) => provider,
         Err(err) => {
             error!(
                 provider = %action.provider,
@@ -201,7 +74,126 @@ pub(crate) async fn execute_task(
                 "failed to resolve provider: {}",
                 err
             );
-            failed_outcome(started_at, err.to_string())
+            return failed_outcome(started_at, err.to_string());
+        }
+    };
+    let action_metadata = match provider_action_metadata(provider.as_ref(), &action) {
+        Ok(metadata) => metadata,
+        Err(message) => {
+            error!(provider = %action.provider, function = %action.function, "{}", message);
+            return failed_outcome(started_at, message);
+        }
+    };
+    if let Err(message) = validate_runtime_parameters(&action_metadata, &action, &parameters) {
+        error!(provider = %action.provider, function = %action.function, "{}", message);
+        return failed_outcome(started_at, message);
+    }
+    if let Err(message) =
+        validate_action_authentication(&action_metadata, &parameters, execution_profile.is_some())
+    {
+        error!(provider = %action.provider, function = %action.function, "{}", message);
+        return failed_outcome(started_at, message);
+    }
+    let (parameters, credential_injections) =
+        materialize_credential_injections(&action_metadata, parameters);
+    let request = build_provider_request(
+        &action,
+        execution_id,
+        parameters,
+        idempotency_key,
+        execution_profile,
+        credential_injections,
+    );
+    let provider_token = token.clone();
+    // the provider runs on a blocking thread, which does not inherit the ambient tracing
+    // span automatically; enter it explicitly so provider-side log lines keep trace_id/run_id.
+    let exec_span = tracing::Span::current();
+    let mut handle = tokio::task::spawn_blocking(move || {
+        let _guard = exec_span.enter();
+        provider.execute_service(request, sink, provider_token)
+    });
+
+    tokio::select! {
+        join_result = &mut handle => match join_result {
+            Ok(Ok(execution_result)) => {
+                let finished_at = Utc::now();
+                if let Err(message) = validate_execution_result(&action_metadata, &action, &execution_result) {
+                    error!(provider = %action.provider, function = %action.function, "{}", message);
+                    return failed_outcome(started_at, message);
+                }
+                info!(
+                    provider = %action.provider,
+                    function = %action.function,
+                    duration_ms = (finished_at - started_at).num_milliseconds(),
+                    "action completed successfully"
+                );
+                let message = execution_result.message.clone();
+                ExecutionOutcome {
+                    execution_result: Some(execution_result),
+                    status: RunStatus::Succeeded,
+                    task_result: ExecutionTaskResult {
+                        success: true,
+                        started_at,
+                        finished_at,
+                        message,
+                    },
+                }
+            }
+            Ok(Err(err)) => {
+                error!(
+                    provider = %action.provider,
+                    function = %action.function,
+                    error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+                    "provider execution error: {}",
+                    err
+                );
+                ExecutionOutcome {
+                    execution_result: None,
+                    status: RunStatus::Failed,
+                    task_result: ExecutionTaskResult {
+                        success: false,
+                        started_at,
+                        finished_at: Utc::now(),
+                        message: Some(err.to_string()),
+                    },
+                }
+            }
+            Err(err) => {
+                error!(provider = %action.provider, function = %action.function, "task panicked: {:?}", err);
+                ExecutionOutcome {
+                    execution_result: None,
+                    status: RunStatus::Failed,
+                    task_result: ExecutionTaskResult {
+                        success: false,
+                        started_at,
+                        finished_at: Utc::now(),
+                        message: Some("Task panicked during execution".into()),
+                    },
+                }
+            }
+        },
+        _ = time::sleep(Duration::from_secs(timeout)) => {
+            token.cancel();
+            warn!(
+                provider = %action.provider,
+                function = %action.function,
+                timeout_secs = timeout,
+                "action exceeded timeout"
+            );
+            ExecutionOutcome {
+                execution_result: None,
+                status: RunStatus::TimedOut,
+                task_result: ExecutionTaskResult {
+                    success: false,
+                    started_at,
+                    finished_at: Utc::now(),
+                    message: Some(format!("Task timed out after {} seconds", timeout)),
+                },
+            }
+        },
+        _ = wait_for_cancel(token.clone()) => {
+            warn!(provider = %action.provider, function = %action.function, "action received cancellation");
+            canceled_outcome(started_at)
         }
     }
 }
@@ -323,7 +315,7 @@ fn build_provider_request(
     execution_profile: Option<MaterializedExecutionProfile>,
     credential_injections: MaterializedCredentialInjections,
 ) -> ProviderExecutionRequest {
-    let base_dir = run_work_dir(Some(execution_id));
+    let base_dir = run_work_dir(execution_id);
     let artifact_dir = base_dir.join("artifacts");
     if let Err(err) = fs::create_dir_all(&artifact_dir) {
         warn!(
@@ -351,10 +343,10 @@ fn build_provider_request(
 fn materialize_credential_injections(
     metadata: &ActionMetadata,
     mut parameters: Value,
-) -> Result<(Value, MaterializedCredentialInjections), String> {
+) -> (Value, MaterializedCredentialInjections) {
     let mut materialized = MaterializedCredentialInjections::default();
     let Some(object) = parameters.as_object_mut() else {
-        return Ok((parameters, materialized));
+        return (parameters, materialized);
     };
     for parameter in &metadata.parameters {
         if parameter.credential_injections.is_empty() {
@@ -394,7 +386,7 @@ fn materialize_credential_injections(
             }
         }
     }
-    Ok((parameters, materialized))
+    (parameters, materialized)
 }
 
 fn render_secret(template: &str, secret: &str) -> String {
@@ -408,36 +400,11 @@ fn resolved_workspace_path(affinity: Option<&Value>) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn run_work_dir(run_id: Option<Uuid>) -> PathBuf {
-    let suffix = run_id
-        .map(|id| id.to_string())
-        .unwrap_or_else(|| Uuid::new_v4().to_string());
+fn run_work_dir(run_id: Uuid) -> PathBuf {
+    let suffix = run_id.to_string();
     app_data::app_data_path("worker/runs")
         .unwrap_or_else(|_| std::env::temp_dir().join("runinator-worker"))
         .join(suffix)
-}
-
-#[cfg(test)]
-mod workspace_request_tests {
-    use super::resolved_workspace_path;
-    use runinator_models::json;
-
-    #[test]
-    fn only_worker_resolved_affinity_path_is_exposed() {
-        let affinity = json!({
-            "local_key": "bindings/example/source/1",
-            "resolved_path": "/worker-root/bindings/example/source/1"
-        });
-        assert_eq!(
-            resolved_workspace_path(Some(&affinity)).as_deref(),
-            Some("/worker-root/bindings/example/source/1")
-        );
-        assert_eq!(
-            resolved_workspace_path(Some(&json!({ "local_key": "x" }))),
-            None
-        );
-        assert_eq!(resolved_workspace_path(None), None);
-    }
 }
 
 #[cfg(test)]

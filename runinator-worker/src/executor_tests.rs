@@ -27,8 +27,7 @@ fn credential_materialization_targets_parameters_environment_arguments_and_heade
     ]);
 
     let (parameters, injections) =
-        materialize_credential_injections(&action, runinator_models::json!({"token":"s3cr3t"}))
-            .unwrap();
+        materialize_credential_injections(&action, runinator_models::json!({"token":"s3cr3t"}));
 
     assert_eq!(parameters.get("token"), None);
     assert_eq!(
@@ -44,4 +43,21 @@ fn credential_materialization_targets_parameters_environment_arguments_and_heade
         injections.headers.get("Authorization").map(String::as_str),
         Some("Bearer s3cr3t")
     );
+}
+
+#[test]
+fn only_worker_resolved_affinity_path_is_exposed() {
+    let affinity = runinator_models::json!({
+        "local_key": "bindings/example/source/1",
+        "resolved_path": "/worker-root/bindings/example/source/1"
+    });
+    assert_eq!(
+        resolved_workspace_path(Some(&affinity)).as_deref(),
+        Some("/worker-root/bindings/example/source/1")
+    );
+    assert_eq!(
+        resolved_workspace_path(Some(&runinator_models::json!({ "local_key": "x" }))),
+        None
+    );
+    assert_eq!(resolved_workspace_path(None), None);
 }
