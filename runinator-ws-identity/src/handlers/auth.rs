@@ -113,19 +113,11 @@ async fn enabled_admin_count<T: AuthStore + RbacStore + EngineStore>(
             continue;
         }
 
-        let enabled = match assignment.principal_kind {
-            PrincipalKind::User => db
-                .fetch_user(assignment.principal_id)
-                .await
-                .map_err(|err| api_error(err.to_string()))?
-                .is_some_and(|user| !user.disabled),
-            PrincipalKind::Service => db
-                .fetch_service_account(assignment.principal_id)
-                .await
-                .map_err(|err| api_error(err.to_string()))?
-                .is_some_and(|account| !account.disabled),
-            PrincipalKind::LocalOwner => false,
-        };
+        let enabled = db
+            .fetch_user(assignment.principal_id)
+            .await
+            .map_err(|err| api_error(err.to_string()))?
+            .is_some_and(|user| !user.disabled);
         count += usize::from(enabled);
     }
     Ok(count)
@@ -159,6 +151,17 @@ fn json_value<T: Serialize>(value: &T) -> Result<Value, GuardError> {
 fn ok_value<T: Serialize>(value: &T) -> Reply {
     match json_value(value) {
         Ok(value) => (StatusCode::OK, Json(ApiResponse::JsonValue(value))),
+        Err(reply) => reply.into_reply(),
+    }
+}
+
+fn ok_list<'a, T: Serialize + 'a>(values: impl IntoIterator<Item = &'a T>) -> Reply {
+    match values
+        .into_iter()
+        .map(json_value)
+        .collect::<Result<Vec<_>, _>>()
+    {
+        Ok(values) => (StatusCode::OK, Json(ApiResponse::JsonList(values))),
         Err(reply) => reply.into_reply(),
     }
 }
@@ -915,14 +918,7 @@ pub async fn list_current_sessions<T: AuthStore + RbacStore + EngineStore>(
                     current: session.id == current_id,
                 })
                 .collect();
-            match summaries
-                .iter()
-                .map(json_value)
-                .collect::<Result<Vec<_>, _>>()
-            {
-                Ok(values) => (StatusCode::OK, Json(ApiResponse::JsonList(values))),
-                Err(reply) => reply.into_reply(),
-            }
+            ok_list(&summaries)
         }
         Err(err) => api_error(err.to_string()),
     }
@@ -987,10 +983,7 @@ pub async fn list_personal_api_keys<T: AuthStore + RbacStore + EngineStore>(
         Err(reply) => return reply.into_reply(),
     };
     match db.list_api_keys(Some(user_id)).await {
-        Ok(keys) => match keys.iter().map(json_value).collect::<Result<Vec<_>, _>>() {
-            Ok(values) => (StatusCode::OK, Json(ApiResponse::JsonList(values))),
-            Err(reply) => reply.into_reply(),
-        },
+        Ok(keys) => ok_list(&keys),
         Err(err) => api_error(err.to_string()),
     }
 }
@@ -1029,10 +1022,7 @@ pub async fn personal_api_key_scopes<T: AuthStore + RbacStore + EngineStore + Or
                 .collect(),
         });
     }
-    match scopes.iter().map(json_value).collect::<Result<Vec<_>, _>>() {
-        Ok(values) => (StatusCode::OK, Json(ApiResponse::JsonList(values))),
-        Err(reply) => reply.into_reply(),
-    }
+    ok_list(&scopes)
 }
 
 pub async fn create_personal_api_key<T: AuthStore + RbacStore + EngineStore + OrgStore>(
@@ -1275,14 +1265,7 @@ pub async fn list_user_identities<T: AuthStore + RbacStore + EngineStore>(
         return reply.into_reply();
     }
     match db.list_user_identities(user_id).await {
-        Ok(identities) => match identities
-            .iter()
-            .map(json_value)
-            .collect::<Result<Vec<_>, _>>()
-        {
-            Ok(values) => (StatusCode::OK, Json(ApiResponse::JsonList(values))),
-            Err(reply) => reply.into_reply(),
-        },
+        Ok(identities) => ok_list(&identities),
         Err(err) => api_error(err.to_string()),
     }
 }
@@ -1344,10 +1327,7 @@ pub async fn list_api_keys<T: AuthStore + RbacStore + EngineStore>(
         ctx.principal_id
     };
     match db.list_api_keys(scope).await {
-        Ok(keys) => match keys.iter().map(json_value).collect::<Result<Vec<_>, _>>() {
-            Ok(values) => (StatusCode::OK, Json(ApiResponse::JsonList(values))),
-            Err(reply) => reply.into_reply(),
-        },
+        Ok(keys) => ok_list(&keys),
         Err(err) => api_error(err.to_string()),
     }
 }
@@ -1446,13 +1426,8 @@ pub async fn update_api_key<T: AuthStore + RbacStore + EngineStore>(
     Path(key_id): Path<Uuid>,
     ValidatedJson(request): ValidatedJson<UpdateApiKeyRequest>,
 ) -> Reply {
-    let current = match db.fetch_api_key(key_id).await {
-        Ok(Some(record)) => record,
-        Ok(None) => return not_found("api key not found"),
-        Err(err) => return api_error(err.to_string()),
-    };
-    if !can_manage_api_key(&ctx, &current.key) {
-        return not_found("api key not found");
+    if let Err(reply) = managed_api_key(db.as_ref(), &ctx, key_id).await {
+        return reply;
     }
     match db
         .update_api_key(key_id, request.name, request.expires_at, request.disabled)
@@ -1471,14 +1446,10 @@ pub async fn rotate_api_key<T: AuthStore + RbacStore + EngineStore>(
     Extension(ctx): Extension<AuthContext>,
     Path(key_id): Path<Uuid>,
 ) -> Reply {
-    let current = match db.fetch_api_key(key_id).await {
-        Ok(Some(record)) => record,
-        Ok(None) => return not_found("api key not found"),
-        Err(err) => return api_error(err.to_string()),
+    let current = match managed_api_key(db.as_ref(), &ctx, key_id).await {
+        Ok(record) => record,
+        Err(reply) => return reply,
     };
-    if !can_manage_api_key(&ctx, &current.key) {
-        return not_found("api key not found");
-    }
     let generated = new_api_key();
     let key = ApiKey {
         id: Some(Uuid::new_v4()),
@@ -1518,13 +1489,8 @@ pub async fn revoke_api_key<T: AuthStore + RbacStore + EngineStore>(
     Extension(ctx): Extension<AuthContext>,
     Path(key_id): Path<Uuid>,
 ) -> Reply {
-    let current = match db.fetch_api_key(key_id).await {
-        Ok(Some(record)) => record,
-        Ok(None) => return not_found("api key not found"),
-        Err(err) => return api_error(err.to_string()),
-    };
-    if !can_manage_api_key(&ctx, &current.key) {
-        return not_found("api key not found");
+    if let Err(reply) = managed_api_key(db.as_ref(), &ctx, key_id).await {
+        return reply;
     }
     match db.revoke_api_key(key_id).await {
         Ok(()) => {
@@ -1533,6 +1499,22 @@ pub async fn revoke_api_key<T: AuthStore + RbacStore + EngineStore>(
         }
         Err(err) => api_error(err.to_string()),
     }
+}
+
+async fn managed_api_key<T: AuthStore>(
+    db: &T,
+    ctx: &AuthContext,
+    key_id: Uuid,
+) -> Result<ApiKeyRecord, Reply> {
+    let record = db
+        .fetch_api_key(key_id)
+        .await
+        .map_err(|err| api_error(err.to_string()))?
+        .ok_or_else(|| not_found("api key not found"))?;
+    if !can_manage_api_key(ctx, &record.key) {
+        return Err(not_found("api key not found"));
+    }
+    Ok(record)
 }
 
 fn can_manage_api_key(ctx: &AuthContext, key: &ApiKey) -> bool {
@@ -1630,10 +1612,7 @@ pub async fn list_agent_enrollment_tokens<T: AuthStore + RbacStore + EngineStore
         return reply.into_reply();
     }
     match db.list_agent_enrollment_tokens().await {
-        Ok(tokens) => match tokens.iter().map(json_value).collect::<Result<Vec<_>, _>>() {
-            Ok(values) => (StatusCode::OK, Json(ApiResponse::JsonList(values))),
-            Err(reply) => reply.into_reply(),
-        },
+        Ok(tokens) => ok_list(&tokens),
         Err(err) => api_error(err.to_string()),
     }
 }
@@ -1805,15 +1784,7 @@ pub async fn list_teams<T: AuthStore + RbacStore + EngineStore>(
         return reply.into_reply();
     }
     match db.list_teams().await {
-        Ok(teams) => match teams
-            .iter()
-            .filter(|team| team.scope == scope)
-            .map(json_value)
-            .collect::<Result<Vec<_>, _>>()
-        {
-            Ok(values) => (StatusCode::OK, Json(ApiResponse::JsonList(values))),
-            Err(reply) => reply.into_reply(),
-        },
+        Ok(teams) => ok_list(teams.iter().filter(|team| team.scope == scope)),
         Err(err) => api_error(err.to_string()),
     }
 }
@@ -1828,15 +1799,7 @@ pub async fn list_user_teams<T: AuthStore + RbacStore + EngineStore>(
         return reply.into_reply();
     }
     match db.list_user_teams(user_id).await {
-        Ok(teams) => match teams
-            .iter()
-            .filter(|team| team.scope == scope)
-            .map(json_value)
-            .collect::<Result<Vec<_>, _>>()
-        {
-            Ok(values) => (StatusCode::OK, Json(ApiResponse::JsonList(values))),
-            Err(reply) => reply.into_reply(),
-        },
+        Ok(teams) => ok_list(teams.iter().filter(|team| team.scope == scope)),
         Err(err) => api_error(err.to_string()),
     }
 }
@@ -1894,10 +1857,7 @@ pub async fn list_team_members<T: AuthStore + RbacStore + EngineStore>(
         return reply.into_reply();
     }
     match db.list_team_members(team_id).await {
-        Ok(users) => match users.iter().map(json_value).collect::<Result<Vec<_>, _>>() {
-            Ok(values) => (StatusCode::OK, Json(ApiResponse::JsonList(values))),
-            Err(reply) => reply.into_reply(),
-        },
+        Ok(users) => ok_list(&users),
         Err(err) => api_error(err.to_string()),
     }
 }

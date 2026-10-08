@@ -1,4 +1,4 @@
-//! agent enrollment authorization.
+//! identity response serialization and agent enrollment authorization.
 use super::*;
 use std::collections::BTreeMap;
 
@@ -48,4 +48,56 @@ fn the_identity_exemption_does_not_extend_to_another_pool() {
         ungranted_label(&presented, &BTreeMap::new()).expect("only pool=desktop is forced");
     assert_eq!(refused.0.as_str(), "pool");
     assert_eq!(refused.1.as_str(), "production");
+}
+
+#[test]
+fn list_response_preserves_filtered_order_and_envelope() {
+    let values = [3, 1, 2];
+    let (status, Json(response)) = ok_list(values.iter().filter(|value| **value != 1));
+    assert_eq!(status, StatusCode::OK);
+    let ApiResponse::JsonList(values) = response else {
+        panic!("expected a JSON list response");
+    };
+    assert_eq!(
+        values,
+        vec![
+            Value::from(serde_json::json!(3)),
+            Value::from(serde_json::json!(2))
+        ]
+    );
+
+    let (status, Json(response)) = ok_list(&[] as &[i32]);
+    assert_eq!(status, StatusCode::OK);
+    assert!(matches!(response, ApiResponse::JsonList(values) if values.is_empty()));
+}
+
+#[test]
+fn list_response_stops_at_the_first_serialization_error() {
+    struct Item<'a> {
+        visits: &'a std::cell::RefCell<Vec<u8>>,
+        id: u8,
+    }
+
+    impl Serialize for Item<'_> {
+        fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            self.visits.borrow_mut().push(self.id);
+            if self.id == 2 {
+                return Err(serde::ser::Error::custom("cannot serialize item"));
+            }
+            serializer.serialize_u8(self.id)
+        }
+    }
+
+    let visits = std::cell::RefCell::new(Vec::new());
+    let items = [1, 2, 3].map(|id| Item {
+        visits: &visits,
+        id,
+    });
+    let (status, Json(response)) = ok_list(&items);
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    let ApiResponse::ApiError(error) = response else {
+        panic!("expected an API error response");
+    };
+    assert_eq!(error.message, "cannot serialize item");
+    assert_eq!(*visits.borrow(), vec![1, 2]);
 }
