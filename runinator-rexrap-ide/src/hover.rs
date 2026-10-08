@@ -15,7 +15,7 @@ use crate::completion::{
     CompletionContext, action_signature, completion_context, find_provider, navigate_type,
     root_type, type_fields, workflow_context_type,
 };
-use crate::cursor::{Cursor, clamp_to_char_boundary};
+use crate::cursor::{Cursor, clamp_to_char_boundary, identifier_start_before};
 use crate::documentation::{keyword_documentation, type_documentation, type_syntax};
 
 /// resolve editor hover information at a byte cursor using provider metadata and local type context.
@@ -99,18 +99,10 @@ fn action_hover(
     let action_name = &token.text[dot + 1..];
     if word.start < token.start + dot {
         let provider = find_provider(providers, provider_name)?;
-        return Some(RexRapHoverResponse {
-            range_start_byte: token.start,
-            range_end_byte: token.start + dot,
-            title: provider.name.clone(),
-            kind: "provider".into(),
-            detail: Some(format!(
-                "{} action{}",
-                provider.actions.len(),
-                plural(provider.actions.len())
-            )),
-            documentation: provider.metadata.contract.clone(),
-        });
+        return Some(provider_response(
+            provider,
+            (token.start, token.start + dot),
+        ));
     }
     let provider = find_provider(providers, provider_name)?;
     let action = provider
@@ -386,18 +378,7 @@ fn bare_symbol_hover(
         });
     }
     if let Some(provider) = find_provider(providers, word.text) {
-        return Some(RexRapHoverResponse {
-            range_start_byte: word.start,
-            range_end_byte: word.end,
-            title: provider.name.clone(),
-            kind: "provider".into(),
-            detail: Some(format!(
-                "{} action{}",
-                provider.actions.len(),
-                plural(provider.actions.len())
-            )),
-            documentation: provider.metadata.contract.clone(),
-        });
+        return Some(provider_response(provider, (word.start, word.end)));
     }
     if let Some(ty) = context
         .scoped
@@ -413,7 +394,7 @@ fn bare_symbol_hover(
             documentation: None,
         });
     }
-    if collect_labels_from_context(context).contains(word.text) {
+    if context.labels.contains(word.text) {
         return Some(RexRapHoverResponse {
             range_start_byte: word.start,
             range_end_byte: word.end,
@@ -439,6 +420,21 @@ fn keyword_hover(word: WordAt<'_>) -> Option<RexRapHoverResponse> {
         detail: None,
         documentation: Some(docs.into()),
     })
+}
+
+fn provider_response(provider: &ProviderMetadata, range: (usize, usize)) -> RexRapHoverResponse {
+    RexRapHoverResponse {
+        range_start_byte: range.0,
+        range_end_byte: range.1,
+        title: provider.name.clone(),
+        kind: "provider".into(),
+        detail: Some(format!(
+            "{} action{}",
+            provider.actions.len(),
+            plural(provider.actions.len())
+        )),
+        documentation: provider.metadata.contract.clone(),
+    }
 }
 
 fn action_response(
@@ -654,38 +650,18 @@ fn function_docs(function: &FunctionDef) -> Option<String> {
     }
 }
 
-fn collect_labels_from_context(context: &CompletionContext) -> &std::collections::BTreeSet<String> {
-    &context.labels
-}
-
 fn call_name_before(source: &str, open: usize) -> Option<(&str, &str)> {
     let before_open = source[..open].trim_end();
     let dot = before_open.rfind('.')?;
-    let action_start = identifier_start_before(before_open, before_open.len(), true)?;
+    let action_start = identifier_start_before(before_open, before_open.len())?;
     if action_start <= dot {
         return None;
     }
-    let provider_start = identifier_start_before(before_open, dot, true)?;
+    let provider_start = identifier_start_before(before_open, dot)?;
     Some((
         &before_open[provider_start..dot],
         &before_open[action_start..],
     ))
-}
-
-fn identifier_start_before(source: &str, end: usize, allow_hyphen: bool) -> Option<usize> {
-    if end == 0 {
-        return None;
-    }
-    let bytes = source.as_bytes();
-    let mut start = end;
-    while start > 0 {
-        let byte = bytes[start - 1];
-        if !(byte.is_ascii_alphanumeric() || byte == b'_' || (allow_hyphen && byte == b'-')) {
-            break;
-        }
-        start -= 1;
-    }
-    (start < end).then_some(start)
 }
 
 fn plural(count: usize) -> &'static str {
@@ -703,3 +679,6 @@ pub(crate) use word_at::WordAt;
 
 mod hover_path;
 pub(crate) use hover_path::HoverPath;
+
+#[cfg(test)]
+mod hover_tests;

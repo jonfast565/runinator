@@ -65,7 +65,7 @@ fn dotted_identifier_start_before(source: &str, end: usize) -> Option<usize> {
     Some(start)
 }
 
-fn identifier_start_before(source: &str, end: usize) -> Option<usize> {
+pub(crate) fn identifier_start_before(source: &str, end: usize) -> Option<usize> {
     if end == 0 {
         return None;
     }

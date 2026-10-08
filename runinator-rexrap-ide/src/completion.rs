@@ -112,11 +112,8 @@ pub fn complete_source(request: RexRapCompletionRequest) -> RexRapCompletionResp
         if path.head == "config" || path.head == "secret" {
             return complete_setting_path(&request.settings, path);
         }
-        if path.head == "std" {
-            return complete_std_path(path);
-        }
         if let Some(module) = context.namespace.aliases.get(&path.head) {
-            return complete_alias_path(&module.clone(), path);
+            return complete_alias_path(module, path);
         }
         if let Some(response) = complete_path(path, &context) {
             return response;
@@ -128,6 +125,19 @@ pub fn complete_source(request: RexRapCompletionRequest) -> RexRapCompletionResp
     }
 
     complete_bare(&request.providers, &context, word.start, pos)
+}
+
+fn sorted_response(
+    replace_start_byte: usize,
+    replace_end_byte: usize,
+    mut items: Vec<RexRapCompletionItem>,
+) -> RexRapCompletionResponse {
+    items.sort_by(|left, right| left.label.cmp(&right.label));
+    RexRapCompletionResponse {
+        replace_start_byte,
+        replace_end_byte,
+        items,
+    }
 }
 
 fn empty_response(replace_start_byte: usize, replace_end_byte: usize) -> RexRapCompletionResponse {
@@ -199,12 +209,7 @@ fn complete_bare(
         });
     }
     dedupe_completion_items(&mut items);
-    items.sort_by(|left, right| left.label.cmp(&right.label));
-    RexRapCompletionResponse {
-        replace_start_byte: replace_start,
-        replace_end_byte: replace_end,
-        items,
-    }
+    sorted_response(replace_start, replace_end, items)
 }
 
 fn dedupe_completion_items(items: &mut Vec<RexRapCompletionItem>) {
@@ -213,7 +218,7 @@ fn dedupe_completion_items(items: &mut Vec<RexRapCompletionItem>) {
 }
 
 fn complete_edge_outcomes(replace_start: usize, replace_end: usize) -> RexRapCompletionResponse {
-    let mut items = [
+    let items = [
         (
             "on success",
             "success route",
@@ -255,12 +260,7 @@ fn complete_edge_outcomes(replace_start: usize, replace_end: usize) -> RexRapCom
         is_snippet: true,
     })
     .collect::<Vec<_>>();
-    items.sort_by(|left, right| left.label.cmp(&right.label));
-    RexRapCompletionResponse {
-        replace_start_byte: replace_start,
-        replace_end_byte: replace_end,
-        items,
-    }
+    sorted_response(replace_start, replace_end, items)
 }
 
 fn complete_transition_targets(
@@ -295,12 +295,7 @@ fn complete_transition_targets(
         is_snippet: false,
     }));
     dedupe_completion_items(&mut items);
-    items.sort_by(|left, right| left.label.cmp(&right.label));
-    RexRapCompletionResponse {
-        replace_start_byte: replace_start,
-        replace_end_byte: replace_end,
-        items,
-    }
+    sorted_response(replace_start, replace_end, items)
 }
 
 fn construct_completion_items() -> Vec<RexRapCompletionItem> {
@@ -837,7 +832,7 @@ fn complete_actions(
     let Some(provider) = find_provider(providers, &provider_name) else {
         return empty_response(replace_start, replace_end);
     };
-    let mut items = provider
+    let items = provider
         .actions
         .iter()
         .map(|action| RexRapCompletionItem {
@@ -849,12 +844,7 @@ fn complete_actions(
             is_snippet: false,
         })
         .collect::<Vec<_>>();
-    items.sort_by(|left, right| left.label.cmp(&right.label));
-    RexRapCompletionResponse {
-        replace_start_byte: replace_start,
-        replace_end_byte: replace_end,
-        items,
-    }
+    sorted_response(replace_start, replace_end, items)
 }
 
 fn complete_action_args(
@@ -872,7 +862,7 @@ fn complete_action_args(
         return empty_response(call.replace_start, call.replace_end);
     };
 
-    let mut items = action
+    let items = action
         .parameters
         .iter()
         .filter(|parameter| !call.used_args.contains(&parameter.name))
@@ -896,12 +886,7 @@ fn complete_action_args(
             }
         })
         .collect::<Vec<_>>();
-    items.sort_by(|left, right| left.label.cmp(&right.label));
-    RexRapCompletionResponse {
-        replace_start_byte: call.replace_start,
-        replace_end_byte: call.replace_end,
-        items,
-    }
+    sorted_response(call.replace_start, call.replace_end, items)
 }
 
 // complete a `config.scope.name` / `secret.scope.name` reference from the known settings.
@@ -1021,28 +1006,18 @@ fn complete_std_path(path: PathContext) -> RexRapCompletionResponse {
         [module] => items.extend(module_leaf_items(module)),
         _ => {}
     }
-    items.sort_by(|left, right| left.label.cmp(&right.label));
-    RexRapCompletionResponse {
-        replace_start_byte: path.replace_start,
-        replace_end_byte: path.replace_end,
-        items,
-    }
+    sorted_response(path.replace_start, path.replace_end, items)
 }
 
 // complete the leaves of a std module addressed through an import alias (`s.` -> strings leaves).
 fn complete_alias_path(module: &str, path: PathContext) -> RexRapCompletionResponse {
     // an alias binds a single module, so only the bare leaf is completable; deeper paths have none.
-    let mut items = if path.completed.is_empty() {
+    let items = if path.completed.is_empty() {
         module_leaf_items(module)
     } else {
         Vec::new()
     };
-    items.sort_by(|left, right| left.label.cmp(&right.label));
-    RexRapCompletionResponse {
-        replace_start_byte: path.replace_start,
-        replace_end_byte: path.replace_end,
-        items,
-    }
+    sorted_response(path.replace_start, path.replace_end, items)
 }
 
 // every intrinsic leaf name, across pure, effectful, and higher-order builtins.
@@ -1076,7 +1051,7 @@ fn complete_path(
     let base = root_type(&path.head, context)?;
     let ty = navigate_type(base, &path.completed)?;
     let fields = type_fields(&ty)?;
-    let mut items = fields
+    let items = fields
         .into_iter()
         .map(|(name, field)| RexRapCompletionItem {
             label: name.clone(),
@@ -1091,12 +1066,7 @@ fn complete_path(
             is_snippet: false,
         })
         .collect::<Vec<_>>();
-    items.sort_by(|left, right| left.label.cmp(&right.label));
-    Some(RexRapCompletionResponse {
-        replace_start_byte: path.replace_start,
-        replace_end_byte: path.replace_end,
-        items,
-    })
+    Some(sorted_response(path.replace_start, path.replace_end, items))
 }
 
 pub(crate) fn root_type(name: &str, context: &CompletionContext) -> Option<RuninatorType> {
@@ -1327,10 +1297,11 @@ fn collect_block_context(
     // across its own straight-line siblings.
     let mut prev = context.prev.clone();
     for stmt in block {
-        if stmt.span.start <= cursor {
-            record_statement_binding(stmt, providers, context);
+        if stmt.span.start > cursor {
+            continue;
         }
-        if stmt.span.start <= cursor && cursor <= stmt.span.end {
+        record_statement_binding(stmt, providers, context);
+        if cursor <= stmt.span.end {
             // the cursor is inside this statement: `prev` is the previous sibling's output. set it
             // before descending so a nested block can still override with its own local predecessor.
             context.prev = prev.clone();
@@ -1382,42 +1353,13 @@ fn collect_child_context(
             context.scoped.insert(map_stmt.var.clone(), item_type);
             collect_block_context(&map_stmt.body, cursor, providers, context);
         }
-        StmtKind::If(if_stmt) => {
-            for (_, body) in &if_stmt.arms {
-                collect_block_context(body, cursor, providers, context);
-            }
-            if let Some(body) = &if_stmt.else_block {
-                collect_block_context(body, cursor, providers, context);
-            }
-        }
-        StmtKind::Match(match_stmt) => {
-            for arm in &match_stmt.arms {
-                collect_block_context(&arm.body, cursor, providers, context);
-            }
-            if let Some(body) = &match_stmt.default {
+        // preserve the existing context traversal: while bodies contribute labels, not locals.
+        StmtKind::While(_) => {}
+        _ => {
+            for body in completion_child_blocks(&stmt.kind) {
                 collect_block_context(body, cursor, providers, context);
             }
         }
-        StmtKind::Parallel(parallel) => {
-            for branch in &parallel.branches {
-                collect_block_context(&branch.body, cursor, providers, context);
-            }
-        }
-        StmtKind::Race(race) => {
-            for body in &race.branches {
-                collect_block_context(body, cursor, providers, context);
-            }
-        }
-        StmtKind::Try(try_stmt) => {
-            collect_block_context(&try_stmt.body, cursor, providers, context);
-            if let Some(body) = &try_stmt.catch {
-                collect_block_context(body, cursor, providers, context);
-            }
-            if let Some(body) = &try_stmt.finally {
-                collect_block_context(body, cursor, providers, context);
-            }
-        }
-        _ => {}
     }
 }
 
@@ -1796,3 +1738,6 @@ pub(crate) use action_member_context::ActionMemberContext;
 
 mod path_context;
 pub(crate) use path_context::PathContext;
+
+#[cfg(test)]
+mod completion_tests;
