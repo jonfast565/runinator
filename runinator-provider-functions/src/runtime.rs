@@ -24,7 +24,7 @@ use crate::errors::{
     INVALID_OUTPUT, INVOCATION_CANCELED, INVOCATION_FAILED, INVOCATION_TIMEOUT, PACKAGE_UNREADABLE,
     RUNTIME_UNAVAILABLE,
 };
-use crate::languages::{adapter_for, default_image};
+use crate::languages::{RuntimeAdapter, adapter_for, image_for};
 use crate::request::InvocationRequest;
 
 /// where the package is mounted inside the container.
@@ -77,6 +77,38 @@ fn setup_wrapped_command(command: Vec<String>) -> Vec<String> {
         "-c".into(),
         format!("set -eu; . {RUNTIME_DIR}/{SETUP_FILE}; exec {inner}"),
     ]
+}
+
+// prepare files in invocation order; the package itself remains read-only.
+fn prepare_runtime_files(
+    runtime_dir: &Path,
+    adapter: &dyn RuntimeAdapter,
+    request: &InvocationRequest,
+) -> Result<Vec<String>, SendableError> {
+    write_file(
+        &runtime_dir.join(adapter.shim_filename()),
+        adapter.shim_source().as_bytes(),
+    )?;
+    let payload = runinator_models::json!({
+        "input": request.input.clone(),
+        "context": request.context.clone(),
+    });
+    let encoded = serde_json::to_vec(&payload)
+        .map_err(|err| INVOCATION_FAILED.error(format!("failed to encode input: {err}")))?;
+    write_file(&runtime_dir.join(INPUT_FILE), &encoded)?;
+    // pre-created so a handler returning nothing leaves a readable, empty output file.
+    write_output_file(&runtime_dir.join(OUTPUT_FILE))?;
+
+    let Some(script) = request
+        .runtime
+        .setup_script
+        .as_ref()
+        .filter(|script| !script.trim().is_empty())
+    else {
+        return Ok(adapter.command(RUNTIME_DIR));
+    };
+    write_file(&runtime_dir.join(SETUP_FILE), script.as_bytes())?;
+    Ok(setup_wrapped_command(adapter.command(RUNTIME_DIR)))
 }
 
 fn staging_dir(package_path: &Path) -> Result<std::path::PathBuf, SendableError> {
@@ -148,32 +180,8 @@ fn tail(text: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[cfg(unix)]
-    #[test]
-    fn staged_runtime_keeps_the_directory_private_and_the_output_writable() {
-        let parent = std::env::temp_dir().join(format!("runi-function-runtime-{}", Uuid::new_v4()));
-        let package = parent.join("package");
-        fs::create_dir_all(&package).unwrap();
-
-        let runtime = staging_dir(&package).unwrap();
-        let output = runtime.join(OUTPUT_FILE);
-        write_output_file(&output).unwrap();
-
-        assert_eq!(
-            fs::metadata(&runtime).unwrap().permissions().mode() & 0o777,
-            0o711
-        );
-        assert_eq!(
-            fs::metadata(&output).unwrap().permissions().mode() & 0o777,
-            0o666
-        );
-
-        let _ = fs::remove_dir_all(parent);
-    }
-}
+#[path = "runtime_tests.rs"]
+mod tests;
 
 mod invocation_outcome;
 pub use invocation_outcome::InvocationOutcome;

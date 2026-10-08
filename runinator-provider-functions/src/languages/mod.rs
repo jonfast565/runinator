@@ -54,14 +54,18 @@ pub fn adapter_for(runtime: &str) -> Result<(&'static dyn RuntimeAdapter, String
 /// than an image in the first place.
 pub fn default_image(runtime: &str) -> Result<String, SendableError> {
     let (adapter, version) = adapter_for(runtime)?;
+    Ok(image_for(adapter, &version))
+}
+
+pub(crate) fn image_for(adapter: &dyn RuntimeAdapter, version: &str) -> String {
     let override_key = format!(
         "RUNINATOR_FUNCTION_IMAGE_{}",
         adapter.family().to_uppercase()
     );
     if let Some(image) = env::non_empty(&override_key) {
-        return Ok(image);
+        return image;
     }
-    Ok(adapter.default_image(&version))
+    adapter.default_image(version)
 }
 
 // split `python3.13` into ("python", "3.13"); a bare `python` yields an empty version, which each

@@ -34,40 +34,19 @@ impl InvocationRuntime for DockerInvocationRuntime {
         logs: Option<Arc<dyn LineSink>>,
         token: CancellationToken,
     ) -> Result<InvocationOutcome, SendableError> {
-        let (adapter, _) = adapter_for(&request.runtime.runtime)?;
+        let (adapter, version) = adapter_for(&request.runtime.runtime)?;
         // an explicit image overrides the runtime's default, which is how a package pins a base it
         // has already tested against.
         let image = match &request.runtime.image {
             Some(image) if !image.trim().is_empty() => image.clone(),
-            _ => default_image(&request.runtime.runtime)?,
+            _ => image_for(adapter, &version),
         };
 
         // the runtime directory is per-invocation and sits beside the staged package rather than
         // inside it: the package mount is read-only and shared by every concurrent invocation of
         // the same digest, so nothing may write into it.
         let runtime_dir = staging_dir(&request.package_path)?;
-        write_file(
-            &runtime_dir.join(adapter.shim_filename()),
-            adapter.shim_source().as_bytes(),
-        )?;
-        let payload = runinator_models::json!({
-            "input": request.input.clone(),
-            "context": request.context.clone(),
-        });
-        let encoded = serde_json::to_vec(&payload)
-            .map_err(|err| INVOCATION_FAILED.error(format!("failed to encode input: {err}")))?;
-        write_file(&runtime_dir.join(INPUT_FILE), &encoded)?;
-        // pre-created so a handler returning nothing still leaves a readable (empty) file rather
-        // than a missing-file error that reads like the container never ran.
-        write_output_file(&runtime_dir.join(OUTPUT_FILE))?;
-
-        let command = match &request.runtime.setup_script {
-            Some(script) if !script.trim().is_empty() => {
-                write_file(&runtime_dir.join(SETUP_FILE), script.as_bytes())?;
-                setup_wrapped_command(adapter.command(RUNTIME_DIR))
-            }
-            _ => adapter.command(RUNTIME_DIR),
-        };
+        let command = prepare_runtime_files(&runtime_dir, adapter, request)?;
 
         let spec = ContainerSpec::new(image, "runinator-function")
             .with_command(command)
