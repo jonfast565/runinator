@@ -26,13 +26,13 @@ impl Provider for AwsProvider {
         &self,
         request: ProviderExecutionRequest,
         _sink: Option<Arc<dyn ProviderEventSink>>,
-        _token: runinator_platform::cancellation_token::CancellationToken,
+        token: runinator_platform::cancellation_token::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
         info!("Running AWS provider call '{}'", request.action_function);
 
         match request.action_function.as_str() {
             "dynamo_dump" => {
-                let result = dynamo::run_dynamo_dump(request)?;
+                let result = dynamo::run_dynamo_dump(request, token)?;
                 Ok(TaskExecutionResult {
                     message: Some(format!(
                         "Exported {} DynamoDB row(s) to {}",

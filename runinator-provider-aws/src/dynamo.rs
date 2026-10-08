@@ -1,8 +1,12 @@
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::errors::to_sendable;
+use runinator_platform::process_runner::NativeProcessRunner;
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+mod credential_export;
+use credential_export::CredentialExport;
 
 use aws_config::BehaviorVersion;
 use aws_config::meta::region::RegionProviderChain;
@@ -26,7 +30,12 @@ use tokio::time;
 
 pub fn run_dynamo_dump(
     execution: ProviderExecutionRequest,
+    cancellation: CancellationToken,
 ) -> Result<DynamoDumpResult, SendableError> {
+    if cancellation.is_cancelled() {
+        return Err(crate::errors::CANCELED.bare());
+    }
+    let started = Instant::now();
     let mut request: DynamoDumpRequest =
         serde_json::from_value(execution.parameters.into()).map_err(to_sendable)?;
     let timeout =
@@ -34,7 +43,14 @@ pub fn run_dynamo_dump(
     let credentials = execution
         .execution_profile
         .as_ref()
-        .map(export_profile_credentials)
+        .map(|profile| {
+            CredentialExport {
+                profile,
+                timeout: timeout.saturating_sub(started.elapsed()),
+                cancellation: &cancellation,
+            }
+            .run(&NativeProcessRunner)
+        })
         .transpose()?;
     if request.region.is_none() {
         request.region = execution
@@ -55,36 +71,19 @@ pub fn run_dynamo_dump(
         .build()
         .map_err(to_sendable)?;
 
-    runtime.block_on(async move { execute_dump(request, timeout, credentials).await })
-}
-
-fn export_profile_credentials(
-    profile: &runinator_models::execution_profiles::MaterializedExecutionProfile,
-) -> Result<Credentials, SendableError> {
-    let mut command = std::process::Command::new("aws");
-    command.args(["configure", "export-credentials", "--format", "process"]);
-    runinator_provider_support::apply_execution_profile(&mut command, Some(profile));
-    let output = command.output().map_err(to_sendable)?;
-    if !output.status.success() {
-        return Err(to_sendable(std::io::Error::other(format!(
-            "AWS credential export failed with {}",
-            output.status
-        ))));
+    let remaining = timeout.saturating_sub(started.elapsed());
+    if remaining.is_zero() {
+        return Err(DYNAMO_TIMEOUT.bare());
     }
-    let value: ExportedCredentials = serde_json::from_slice(&output.stdout).map_err(to_sendable)?;
-    Ok(Credentials::new(
-        value.access_key_id,
-        value.secret_access_key,
-        value.session_token,
-        None,
-        "runinator-execution-profile",
-    ))
+    runtime
+        .block_on(async move { execute_dump(request, remaining, credentials, &cancellation).await })
 }
 
 async fn execute_dump(
     request: DynamoDumpRequest,
     timeout: Duration,
     credentials: Option<Credentials>,
+    cancellation: &CancellationToken,
 ) -> Result<DynamoDumpResult, SendableError> {
     let timeout_secs = timeout.as_secs();
     let fut = async {
@@ -99,16 +98,23 @@ async fn execute_dump(
             request.table_name
         );
 
+        if cancellation.is_cancelled() {
+            return Err(crate::errors::CANCELED.bare());
+        }
         let table = items_to_table_data(&items);
         export_results(&request, table)
     };
 
-    match time::timeout(timeout, fut).await {
-        Ok(result) => result,
-        Err(_) => Err(DYNAMO_TIMEOUT.error(format!(
-            "Timed out after {} second(s) while querying DynamoDB table {}",
-            timeout_secs, request.table_name
-        ))),
+    tokio::select! {
+        biased;
+        _ = cancellation.cancelled() => Err(crate::errors::CANCELED.bare()),
+        result = time::timeout(timeout, fut) => match result {
+            Ok(result) => result,
+            Err(_) => Err(DYNAMO_TIMEOUT.error(format!(
+                "Timed out after {} second(s) while querying DynamoDB table {}",
+                timeout_secs, request.table_name
+            ))),
+        },
     }
 }
 
@@ -333,3 +339,7 @@ mod attribute_values;
 use attribute_values::{
     convert_expression_attribute_values, convert_partiql_parameters, items_to_table_data,
 };
+
+#[cfg(test)]
+#[path = "dynamo_execution_tests.rs"]
+mod execution_tests;

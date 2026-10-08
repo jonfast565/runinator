@@ -25,3 +25,29 @@ fn dynamo_choices_are_published_as_enums() {
         assert_eq!(parameter.ty, RuninatorType::Enum(expected));
     }
 }
+
+#[test]
+fn cancellation_stops_before_parameters_credentials_or_network_are_touched() {
+    let token = runinator_platform::cancellation_token::CancellationToken::new();
+    token.cancel();
+    let request = ProviderExecutionRequest {
+        run_id: None,
+        action_name: "test".into(),
+        action_function: "dynamo_dump".into(),
+        parameters: runinator_models::json!({}),
+        timeout_secs: 2,
+        artifact_dir: String::new(),
+        events_jsonl_path: String::new(),
+        idempotency_key: None,
+        workspace_path: None,
+        execution_profile: None,
+        credential_injections: Default::default(),
+    };
+    assert!(
+        AwsProvider
+            .execute_service(request, None, token)
+            .unwrap_err()
+            .to_string()
+            .contains("AWS006")
+    );
+}

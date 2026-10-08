@@ -172,3 +172,5 @@ toward shared contracts, serializers/mappers/clients/config are updated, and the
 stack can still run.
 
 Provider subprocesses apply materialized profile home/environment through `runinator_provider_support::apply_execution_profile`. Profile environment overrides the home default, and hosts apply credential injections afterward. Codex app-server startup uses this same profile context as its exec path.
+
+AWS profile credential export uses the injected `ProcessRunner` contract with the action cancellation token and remaining deadline. Client setup and DynamoDB work await that same cancellation; credential export and SDK requests share one action timeout budget. Credential output stays outside diagnostics.

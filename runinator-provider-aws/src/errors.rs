@@ -25,12 +25,22 @@ pub(crate) const INVALID_ATTRIBUTE_VALUE: ErrorDescriptor = ErrorDescriptor::new
     "Invalid DynamoDB attribute value",
 );
 
+pub(crate) const CANCELED: ErrorDescriptor =
+    ErrorDescriptor::new("AWS006", "CANCELED", "AWS operation canceled");
+pub(crate) const CREDENTIAL_EXPORT_TIMEOUT: ErrorDescriptor = ErrorDescriptor::new(
+    "AWS007",
+    "CREDENTIAL_EXPORT_TIMEOUT",
+    "AWS credential export timed out",
+);
+
 pub(crate) const DICTIONARY: &[ErrorDescriptor] = &[
     UNSUPPORTED_CALL,
     DYNAMO_TIMEOUT,
     MISSING_KEY_CONDITION,
     MISSING_PARTIQL_STATEMENT,
     INVALID_ATTRIBUTE_VALUE,
+    CANCELED,
+    CREDENTIAL_EXPORT_TIMEOUT,
 ];
 
 impl ProviderErrors for AwsProvider {
