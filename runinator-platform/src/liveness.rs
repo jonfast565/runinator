@@ -36,4 +36,5 @@ pub fn spawn_liveness(
 }
 
 #[cfg(test)]
+#[path = "liveness_tests.rs"]
 mod tests;

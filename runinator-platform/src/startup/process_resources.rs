@@ -1,6 +1,9 @@
-#[allow(unused_imports)]
-use super::*;
+use runinator_observability::telemetry::TelemetryGuard;
 
+use super::{Shutdown, startup};
+
+/// Process-scoped infrastructure shared by long-running executables.
+/// Keeps telemetry alive until shutdown and shares a single installed signal listener.
 pub struct ProcessResources {
     pub(super) _telemetry: TelemetryGuard,
     pub(super) shutdown: Shutdown,

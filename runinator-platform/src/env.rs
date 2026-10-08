@@ -97,3 +97,7 @@ pub fn paths(key: &str) -> Vec<PathBuf> {
         .map(|value| env::split_paths(&value).collect())
         .unwrap_or_default()
 }
+
+#[cfg(test)]
+#[path = "env_tests.rs"]
+mod tests;

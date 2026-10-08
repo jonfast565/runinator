@@ -74,7 +74,10 @@ pub fn format_uptime(seconds: u64) -> String {
 
 /// parses a human duration using seconds, minutes, hours, days, or weeks.
 pub fn parse_duration(value: &str) -> Result<Duration, std::io::Error> {
-    let trimmed = value.trim().to_ascii_lowercase();
+    parse_normalized_duration(&value.trim().to_ascii_lowercase(), value)
+}
+
+fn parse_normalized_duration(trimmed: &str, value: &str) -> Result<Duration, std::io::Error> {
     if trimmed.is_empty() {
         return Err(std::io::Error::other("duration cannot be empty"));
     }
@@ -110,13 +113,11 @@ pub fn parse_duration(value: &str) -> Result<Duration, std::io::Error> {
 
 /// parses a duration or one of the conventional disabled values.
 pub fn parse_optional_duration(value: &str) -> Result<Option<Duration>, std::io::Error> {
-    if matches!(
-        value.trim().to_ascii_lowercase().as_str(),
-        "off" | "none" | "disabled"
-    ) {
+    let trimmed = value.trim().to_ascii_lowercase();
+    if matches!(trimmed.as_str(), "off" | "none" | "disabled") {
         return Ok(None);
     }
-    parse_duration(value).map(Some)
+    parse_normalized_duration(&trimmed, value).map(Some)
 }
 
 #[cfg(test)]

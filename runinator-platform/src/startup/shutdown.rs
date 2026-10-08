@@ -1,5 +1,10 @@
-#[allow(unused_imports)]
-use super::*;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
+use log::info;
+use tokio::sync::Notify;
 
 /// A process-wide, cloneable graceful-shutdown signal.
 ///
@@ -36,7 +41,7 @@ impl Shutdown {
     }
 
     pub async fn cancelled(&self) {
-        while !self.cancelled.load(Ordering::Acquire) {
+        while !self.is_cancelled() {
             self.notify.notified().await;
         }
     }
@@ -58,3 +63,25 @@ impl Default for Shutdown {
         Self::new()
     }
 }
+
+async fn wait_for_signal() {
+    let interrupt = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        let Ok(mut signal) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        else {
+            return;
+        };
+        signal.recv().await;
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! { _ = interrupt => {}, _ = terminate => {} }
+}
+
+#[cfg(test)]
+#[path = "shutdown_tests.rs"]
+mod tests;
