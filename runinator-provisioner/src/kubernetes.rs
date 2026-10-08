@@ -133,45 +133,40 @@ pub(crate) fn clone_group_deployment(
     meta.self_link = None;
     merge_labels(meta.labels.get_or_insert_with(BTreeMap::new), &spec.labels);
 
-    if let Some(dspec) = base.spec.as_mut() {
-        dspec.replicas = Some(desired as i32);
-        // the selector must match the pod template labels, so merge the group labels into both.
-        merge_labels(
-            dspec
-                .selector
-                .match_labels
-                .get_or_insert_with(BTreeMap::new),
-            &spec.labels,
+    let Some(dspec) = base.spec.as_mut() else {
+        return base;
+    };
+    dspec.replicas = Some(desired as i32);
+    // the selector must match the pod template labels, so merge the group labels into both.
+    merge_labels(
+        dspec
+            .selector
+            .match_labels
+            .get_or_insert_with(BTreeMap::new),
+        &spec.labels,
+    );
+    let template_meta = dspec.template.metadata.get_or_insert_with(Default::default);
+    merge_labels(
+        template_meta.labels.get_or_insert_with(BTreeMap::new),
+        &spec.labels,
+    );
+    let Some(pod_spec) = dspec.template.spec.as_mut() else {
+        return base;
+    };
+    let labels_env = crate::labels::worker_labels_env(&spec.labels);
+    for container in &mut pod_spec.containers {
+        set_env(
+            container.env.get_or_insert_with(Vec::new),
+            "RUNINATOR_WORKER_LABELS",
+            &labels_env,
         );
-        let template_meta = dspec.template.metadata.get_or_insert_with(Default::default);
-        merge_labels(
-            template_meta.labels.get_or_insert_with(BTreeMap::new),
-            &spec.labels,
-        );
-        if let Some(pod_spec) = dspec.template.spec.as_mut() {
-            let labels_env = spec
-                .labels
-                .iter()
-                .map(|(k, v)| format!("{k}={v}"))
-                .collect::<Vec<_>>()
-                .join(",");
-            for container in &mut pod_spec.containers {
-                set_env(
-                    container.env.get_or_insert_with(Vec::new),
-                    "RUNINATOR_WORKER_LABELS",
-                    &labels_env,
-                );
-            }
-        }
     }
     base
 }
 
 // merge `src` label pairs into `dst`, overwriting on key collision.
 fn merge_labels(dst: &mut BTreeMap<String, String>, src: &BTreeMap<String, String>) {
-    for (key, value) in src {
-        dst.insert(key.clone(), value.clone());
-    }
+    dst.extend(src.iter().map(|(key, value)| (key.clone(), value.clone())));
 }
 
 // set (replace) an environment variable by name in a container env list.
@@ -357,3 +352,7 @@ impl Provisioner for KubernetesProvisioner {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "kubernetes_tests.rs"]
+mod tests;

@@ -1,6 +1,7 @@
 #[allow(unused_imports)]
 use super::*;
 
+/// provisions worker/waker nodes as dynamic supervisor processes.
 pub struct SupervisorProvisioner {
     pub(super) control_dir: PathBuf,
     pub(super) state_file: PathBuf,
@@ -62,12 +63,7 @@ impl SupervisorProvisioner {
         let mut env = template.env.clone();
         if kind == ReplicaKind::Worker && !spec.labels.is_empty() {
             // workers read routing labels from this env var (comma-separated key=value).
-            let labels = spec
-                .labels
-                .iter()
-                .map(|(k, v)| format!("{k}={v}"))
-                .collect::<Vec<_>>()
-                .join(",");
+            let labels = crate::labels::worker_labels_env(&spec.labels);
             env.insert("RUNINATOR_WORKER_LABELS".to_string(), labels);
         }
 
@@ -157,7 +153,7 @@ impl Provisioner for SupervisorProvisioner {
         self.template(kind)?;
         let group = effective_group(kind, spec);
         let prefix = prefix_for(&group);
-        let mut current = self.current_nodes(&prefix)?;
+        let current = self.current_nodes(&prefix)?;
         let current_count = current.len() as u32;
 
         if desired > current_count {
@@ -168,7 +164,6 @@ impl Provisioner for SupervisorProvisioner {
             }
         } else if desired < current_count {
             // remove the newest (highest-sorted) provisioned nodes first.
-            current.sort_by(|a, b| a.0.cmp(&b.0));
             let remove_count = (current_count - desired) as usize;
             for (name, _) in current.iter().rev().take(remove_count) {
                 self.enqueue(&ControlCommand::Remove { name: name.clone() })?;

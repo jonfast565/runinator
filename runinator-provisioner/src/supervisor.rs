@@ -16,8 +16,6 @@ use crate::traits::Provisioner;
 // statuses the supervisor reports for a process that is up (or coming up).
 const LIVE_STATUSES: &[&str] = &["running", "starting"];
 
-/// provisions worker/waker nodes as dynamic supervisor processes.
-
 // the effective group for a scale request: an explicit `spec.group` (e.g. a per-org pool) or the
 // kind's default group. the kind default keeps pre-group behavior byte-compatible.
 fn effective_group(kind: ReplicaKind, spec: &NodeSpec) -> String {
@@ -48,3 +46,7 @@ pub use supervisor_node_template::SupervisorNodeTemplate;
 
 mod supervisor_provisioner;
 pub use supervisor_provisioner::SupervisorProvisioner;
+
+#[cfg(test)]
+#[path = "supervisor_tests.rs"]
+mod tests;
