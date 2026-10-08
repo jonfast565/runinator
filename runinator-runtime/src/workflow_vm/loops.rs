@@ -134,19 +134,19 @@ fn advance_loop(continuation: &mut WorkflowContinuation, frame: WorkflowLoopFram
             .max_iterations
             .map(|limit| frame.index < limit)
             .unwrap_or(true);
-    if has_next {
-        continuation.locals.insert(
-            format!("{}.item", frame.loop_key),
-            frame.items[frame.index as usize].clone(),
-        );
-        continuation.locals.insert(
-            format!("{}.index", frame.loop_key),
-            Value::from(frame.index as i64),
-        );
-        continuation.instruction_pointer = frame.body;
-        continuation.frames.push(WorkflowFrame::Loop(frame));
-    } else {
+    if !has_next {
         continuation.stack.push(Value::Array(frame.results));
         continuation.instruction_pointer = frame.exit;
+        return;
     }
+    continuation.locals.insert(
+        format!("{}.item", frame.loop_key),
+        frame.items[frame.index as usize].clone(),
+    );
+    continuation.locals.insert(
+        format!("{}.index", frame.loop_key),
+        Value::from(frame.index as i64),
+    );
+    continuation.instruction_pointer = frame.body;
+    continuation.frames.push(WorkflowFrame::Loop(frame));
 }

@@ -23,32 +23,7 @@ pub(super) fn begin_try(
         .frames
         .iter()
         .rposition(|frame| matches!(frame, WorkflowFrame::Try(frame) if frame.try_key == *try_key));
-    if let Some(position) = position {
-        let frame = match continuation.frames.remove(position) {
-            WorkflowFrame::Try(frame) => frame,
-            _ => unreachable!("try frame position was checked"),
-        };
-        match frame.phase {
-            WorkflowTryPhase::Body | WorkflowTryPhase::Catch if frame.finally.is_some() => {
-                let finally = frame.finally.expect("checked");
-                continuation
-                    .frames
-                    .push(WorkflowFrame::Try(WorkflowTryFrame {
-                        phase: WorkflowTryPhase::Finally,
-                        ..frame
-                    }));
-                continuation.instruction_pointer = finally;
-            }
-            WorkflowTryPhase::Finally if frame.pending_failure.is_some() => {
-                return Break(handle_failure(
-                    module,
-                    continuation,
-                    frame.pending_failure.expect("checked"),
-                ));
-            }
-            _ => continuation.instruction_pointer += 2,
-        }
-    } else {
+    let Some(position) = position else {
         continuation
             .frames
             .push(WorkflowFrame::Try(WorkflowTryFrame {
@@ -61,6 +36,29 @@ pub(super) fn begin_try(
                 pending_failure: None,
             }));
         continuation.instruction_pointer += 1;
+        return Continue(continuation);
+    };
+    let frame = match continuation.frames.remove(position) {
+        WorkflowFrame::Try(frame) => frame,
+        _ => unreachable!("try frame position was checked"),
+    };
+    match (frame.phase, frame.finally) {
+        (WorkflowTryPhase::Body | WorkflowTryPhase::Catch, Some(finally)) => {
+            continuation
+                .frames
+                .push(WorkflowFrame::Try(WorkflowTryFrame {
+                    phase: WorkflowTryPhase::Finally,
+                    ..frame
+                }));
+            continuation.instruction_pointer = finally;
+        }
+        (WorkflowTryPhase::Finally, _) => {
+            if let Some(message) = frame.pending_failure {
+                return Break(handle_failure(module, continuation, message));
+            }
+            continuation.instruction_pointer += 2;
+        }
+        _ => continuation.instruction_pointer += 2,
     }
     Continue(continuation)
 }

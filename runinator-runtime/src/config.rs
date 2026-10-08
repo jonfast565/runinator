@@ -34,12 +34,7 @@ pub async fn config_tree<T: EngineStore>(db: &T, org_id: Option<Uuid>) -> Value 
             continue;
         };
         let value = decode_config_value(&plaintext);
-        let scope = root
-            .entry(entry.scope)
-            .or_insert_with(|| Value::Object(Map::new()));
-        if let Some(scope) = scope.as_object_mut() {
-            scope.insert(entry.name, value);
-        }
+        insert_config_value(&mut root, entry.scope, entry.name, value);
     }
     Value::Object(root)
 }
@@ -53,14 +48,14 @@ pub async fn config_tree_for_workflow<T: EngineStore>(
 ) -> Value {
     // Only UUID-bound config is admitted into the run snapshot. Loading the whole organization
     // tree here would bypass ownership by making unrelated settings addressable at runtime.
-    let mut tree = Value::Object(Map::new());
+    let mut tree = Map::new();
     let Some(bindings) = workflow
         .definition
         .metadata
         .pointer("/artifact_refs/settings")
         .and_then(Value::as_array)
     else {
-        return tree;
+        return Value::Object(tree);
     };
     let cipher = settings_cipher();
     for value in bindings {
@@ -90,17 +85,24 @@ pub async fn config_tree_for_workflow<T: EngineStore>(
         let Some(plaintext) = cipher.try_decrypt(&record.value) else {
             continue;
         };
-        let Some(root) = tree.as_object_mut() else {
-            continue;
-        };
-        let scope = root
-            .entry(scope_name)
-            .or_insert_with(|| Value::Object(Map::new()));
-        if let Some(scope) = scope.as_object_mut() {
-            scope.insert(path.key, decode_config_value(&plaintext));
-        }
+        insert_config_value(
+            &mut tree,
+            scope_name,
+            path.key,
+            decode_config_value(&plaintext),
+        );
     }
-    tree
+    Value::Object(tree)
+}
+
+fn insert_config_value(root: &mut Map, scope: String, name: String, value: Value) {
+    let scope = root
+        .entry(scope)
+        .or_insert_with(|| Value::Object(Map::new()));
+    let Some(scope) = scope.as_object_mut() else {
+        return;
+    };
+    scope.insert(name, value);
 }
 
 /// fetch one config value by scope/name, decrypting and decoding the persisted payload.

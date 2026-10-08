@@ -71,39 +71,12 @@ impl<'a, S: WorkflowVmStore + EngineStore> WorkflowVmHost<'a, S> {
             .await?
             .ok_or_else(|| WORKFLOW_VM_MODULE_MISSING.error(continuation.workflow_run_id))?;
         let step = if let Some(effect_id) = continuation.awaiting_effect_id {
-            let effect = self
+            let mut effect = self
                 .store
                 .fetch_workflow_effect(effect_id)
                 .await?
                 .ok_or_else(|| WORKFLOW_VM_EFFECT_MISSING.error(effect_id))?;
-            // the classification, not only the message: the graph routes `on_timeout` and
-            // `on_reject` apart from `on_failure`, and only the effect's terminal status says
-            // which of the three this is.
-            let result = match effect.status {
-                WorkflowEffectStatus::Succeeded => Ok(effect.result.unwrap_or(Value::Null)),
-                WorkflowEffectStatus::Failed => Err(WorkflowFailure::new(
-                    WorkflowFailureKind::Failed,
-                    effect.message.unwrap_or_else(|| "effect failed".into()),
-                )),
-                WorkflowEffectStatus::Rejected => Err(WorkflowFailure::new(
-                    WorkflowFailureKind::Rejected,
-                    effect.message.unwrap_or_else(|| "effect rejected".into()),
-                )),
-                WorkflowEffectStatus::TimedOut => Err(WorkflowFailure::new(
-                    WorkflowFailureKind::TimedOut,
-                    effect.message.unwrap_or_else(|| "effect timed out".into()),
-                )),
-                WorkflowEffectStatus::Canceled => Err(WorkflowFailure::new(
-                    WorkflowFailureKind::Canceled,
-                    effect.message.unwrap_or_else(|| "effect canceled".into()),
-                )),
-                WorkflowEffectStatus::Requested
-                | WorkflowEffectStatus::Running
-                | WorkflowEffectStatus::InputRequired => {
-                    return Err(WORKFLOW_VM_EFFECT_MISSING
-                        .error(format!("effect {effect_id} was claimed before settlement")));
-                }
-            };
+            let result = settled_effect_result(&mut effect, effect_id)?;
             resume_workflow_vm(&module, continuation, Some(&effect.request), result)
         } else {
             step_workflow_vm(&module, continuation)
@@ -196,14 +169,12 @@ impl<'a, S: WorkflowVmStore + EngineStore> WorkflowVmHost<'a, S> {
                 value,
             } => {
                 let run_id = continuation.workflow_run_id;
+                let journal = WorkflowJournalEntry::Completed {
+                    continuation_id: continuation.id,
+                    value,
+                };
                 self.store
-                    .commit_workflow_continuation(
-                        continuation.clone(),
-                        WorkflowJournalEntry::Completed {
-                            continuation_id: continuation.id,
-                            value,
-                        },
-                    )
+                    .commit_workflow_continuation(continuation, journal)
                     .await?;
                 let settled_run_id = self.settle_run_if_terminal(run_id).await?.then_some(run_id);
                 Ok(WorkflowVmDriveOutcome::Completed {
@@ -217,15 +188,13 @@ impl<'a, S: WorkflowVmStore + EngineStore> WorkflowVmHost<'a, S> {
             } => {
                 let run_id = continuation.workflow_run_id;
                 let node_id = continuation.pending_node_entries.last().cloned();
+                let journal = WorkflowJournalEntry::Failed {
+                    continuation_id: continuation.id,
+                    message,
+                    node_id,
+                };
                 self.store
-                    .commit_workflow_continuation(
-                        continuation.clone(),
-                        WorkflowJournalEntry::Failed {
-                            continuation_id: continuation.id,
-                            message,
-                            node_id,
-                        },
-                    )
+                    .commit_workflow_continuation(continuation, journal)
                     .await?;
                 let settled_run_id = self.settle_run_if_terminal(run_id).await?.then_some(run_id);
                 Ok(WorkflowVmDriveOutcome::Failed {
@@ -362,46 +331,49 @@ fn effect_target(request: &WorkflowEffectRequest) -> Result<ActionTarget, Sendab
 }
 
 #[cfg(test)]
-mod locality_tests {
-    use std::collections::BTreeMap;
+#[path = "workflow_vm_host_tests.rs"]
+mod workflow_vm_host_tests;
 
-    use runinator_models::{
-        value::Value, workflow_vm::WorkflowEffectRequest, workflows::WorkflowRetry,
-        workspaces::WorkspaceAffinity,
-    };
-
-    use super::*;
-
-    #[test]
-    fn workspace_affinity_freezes_the_stable_instance_in_the_effect_target() {
-        let affinity = WorkspaceAffinity {
-            workspace_id: Uuid::now_v7(),
-            worker_instance_id: "desktop-a".into(),
-            local_key: "admissions/example/source/2-workspace".into(),
-            attempt: 2,
-            version: 4,
-        };
-        let request = WorkflowEffectRequest::Action {
-            provider: "git".into(),
-            function: "run".into(),
-            input: Value::Null,
-            timeout_seconds: None,
-            retry: WorkflowRetry::default(),
-            tags: Vec::new(),
-            required_labels: BTreeMap::from([("pool".into(), "local".into())]),
-            workspace_affinity: Some(Value::from(serde_json::to_value(affinity).unwrap())),
-            execution_profile: None,
-            idempotency_key: None,
-            function_binding: None,
-        };
-
-        let ActionTarget::Labels { selector } = effect_target(&request).unwrap() else {
-            panic!("workspace action must be label-targeted")
-        };
-        assert_eq!(
-            selector.get(WORKSPACE_INSTANCE_LABEL),
-            Some(&"desktop-a".into())
-        );
-        assert_eq!(selector.get("pool"), Some(&"local".into()));
-    }
+// classify the immutable receipt before resuming; unsettled effects are never VM arrivals.
+fn settled_effect_result(
+    effect: &mut WorkflowEffect,
+    effect_id: Uuid,
+) -> Result<Result<Value, WorkflowFailure>, SendableError> {
+    Ok(match effect.status {
+        WorkflowEffectStatus::Succeeded => Ok(effect.result.take().unwrap_or(Value::Null)),
+        WorkflowEffectStatus::Failed => Err(WorkflowFailure::new(
+            WorkflowFailureKind::Failed,
+            effect
+                .message
+                .take()
+                .unwrap_or_else(|| "effect failed".into()),
+        )),
+        WorkflowEffectStatus::Rejected => Err(WorkflowFailure::new(
+            WorkflowFailureKind::Rejected,
+            effect
+                .message
+                .take()
+                .unwrap_or_else(|| "effect rejected".into()),
+        )),
+        WorkflowEffectStatus::TimedOut => Err(WorkflowFailure::new(
+            WorkflowFailureKind::TimedOut,
+            effect
+                .message
+                .take()
+                .unwrap_or_else(|| "effect timed out".into()),
+        )),
+        WorkflowEffectStatus::Canceled => Err(WorkflowFailure::new(
+            WorkflowFailureKind::Canceled,
+            effect
+                .message
+                .take()
+                .unwrap_or_else(|| "effect canceled".into()),
+        )),
+        WorkflowEffectStatus::Requested
+        | WorkflowEffectStatus::Running
+        | WorkflowEffectStatus::InputRequired => {
+            return Err(WORKFLOW_VM_EFFECT_MISSING
+                .error(format!("effect {effect_id} was claimed before settlement")));
+        }
+    })
 }
