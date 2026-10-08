@@ -40,18 +40,13 @@ pub fn validate_workflow(
     workflow: &WorkflowDefinition,
 ) -> Result<(String, Vec<WorkflowNode>), WorkflowValidationError> {
     let (start, nodes) = parse_nodes(workflow)?;
-    let mut seen = HashSet::new();
-    let ids = nodes
-        .iter()
-        .map(|node| {
-            if !seen.insert(node.id.as_str().to_string()) {
-                return Err(WorkflowValidationError::DuplicateNode(
-                    node.id.as_str().to_string(),
-                ));
-            }
-            Ok(node.id.as_str().to_string())
-        })
-        .collect::<Result<HashSet<_>, _>>()?;
+    let mut ids = HashSet::with_capacity(nodes.len());
+    for node in &nodes {
+        let id = node.id.as_str().to_string();
+        if !ids.insert(id.clone()) {
+            return Err(WorkflowValidationError::DuplicateNode(id));
+        }
+    }
 
     if !ids.contains(&start) {
         return Err(WorkflowValidationError::MissingStartNode(start));
