@@ -1,5 +1,22 @@
-#[allow(unused_imports)]
-use super::*;
+use std::sync::Arc;
+
+use runinator_models::{
+    errors::SendableError,
+    json,
+    providers::{
+        ActionMetadata, ParameterMetadata, ProviderMetadata, ProviderRuntimeMetadata,
+        ResultMetadata, RuninatorType,
+    },
+    runs::{ProviderExecutionRequest, TaskExecutionResult},
+    value::Value,
+};
+use runinator_plugin::provider::{Provider, ProviderEventSink};
+
+use crate::{
+    approval_params::{ApprovalParams, DEFAULT_APPROVAL_TYPE, DEFAULT_PROMPT},
+    approval_result::ApprovalResult,
+    errors,
+};
 
 #[derive(Clone)]
 pub struct ApprovalProvider;
@@ -16,9 +33,9 @@ impl Provider for ApprovalProvider {
                 ActionMetadata::new("request", "Request manual approval to proceed")
                     .with_parameters(vec![
                         ParameterMetadata::optional("approval_type", RuninatorType::String)
-                            .with_default(json!("generic")),
+                            .with_default(json!(DEFAULT_APPROVAL_TYPE)),
                         ParameterMetadata::optional("prompt", RuninatorType::String)
-                            .with_default(json!("Approval required")),
+                            .with_default(json!(DEFAULT_PROMPT)),
                     ])
                     .with_results(vec![
                         ResultMetadata::new("approval_type", RuninatorType::String),
@@ -36,10 +53,13 @@ impl Provider for ApprovalProvider {
         _sink: Option<Arc<dyn ProviderEventSink>>,
         _token: runinator_plugin::cancel::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
-        let params = parse_params(&request)?;
+        let params: ApprovalParams =
+            runinator_provider_support::parse_params(&request, &errors::INVALID_PARAMS)?;
         let result = ApprovalResult {
-            approval_type: params.approval_type.unwrap_or_else(|| "generic".into()),
-            prompt: params.prompt.unwrap_or_else(|| "Approval required".into()),
+            approval_type: params
+                .approval_type
+                .unwrap_or_else(|| DEFAULT_APPROVAL_TYPE.into()),
+            prompt: params.prompt.unwrap_or_else(|| DEFAULT_PROMPT.into()),
             metadata: Value::Object(params.metadata),
         };
         Ok(TaskExecutionResult {
@@ -50,3 +70,7 @@ impl Provider for ApprovalProvider {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "approval_provider_tests.rs"]
+mod approval_provider_tests;

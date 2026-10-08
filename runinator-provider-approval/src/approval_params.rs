@@ -1,5 +1,8 @@
-#[allow(unused_imports)]
-use super::*;
+use runinator_models::value::Map;
+use serde::Deserialize;
+
+pub(super) const DEFAULT_APPROVAL_TYPE: &str = "generic";
+pub(super) const DEFAULT_PROMPT: &str = "Approval required";
 
 #[derive(Deserialize)]
 pub(super) struct ApprovalParams {
