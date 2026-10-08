@@ -1,8 +1,7 @@
-use std::error::Error;
 use std::path::Path;
 
 use runinator_models::errors::SendableError;
-use rust_xlsxwriter::Workbook;
+use rust_xlsxwriter::{Workbook, Worksheet, XlsxError};
 
 use super::{TableData, TableExportContext, TableExporter};
 
@@ -27,25 +26,24 @@ impl TableExporter for ExcelTableExporter {
 
         let sheet_name = context.sheet_name.unwrap_or("Sheet1");
         let sanitized_sheet = sanitize_sheet_name(sheet_name);
-        worksheet.set_name(&sanitized_sheet).map_err(to_sendable)?;
+        worksheet.set_name(&sanitized_sheet)?;
 
-        for (col_idx, header) in table.headers.iter().enumerate() {
-            worksheet
-                .write_string(0, col_idx as u16, header)
-                .map_err(to_sendable)?;
-        }
+        write_row(worksheet, 0, &table.headers)?;
 
         for (row_idx, row) in table.rows.iter().enumerate() {
-            for (col_idx, value) in row.iter().enumerate() {
-                worksheet
-                    .write_string((row_idx + 1) as u32, col_idx as u16, value)
-                    .map_err(to_sendable)?;
-            }
+            write_row(worksheet, (row_idx + 1) as u32, row)?;
         }
 
-        workbook.save(path).map_err(to_sendable)?;
+        workbook.save(path)?;
         Ok(())
     }
+}
+
+fn write_row(worksheet: &mut Worksheet, row_idx: u32, values: &[String]) -> Result<(), XlsxError> {
+    for (col_idx, value) in values.iter().enumerate() {
+        worksheet.write_string(row_idx, col_idx as u16, value)?;
+    }
+    Ok(())
 }
 
 fn sanitize_sheet_name(name: &str) -> String {
@@ -61,7 +59,7 @@ fn sanitize_sheet_name(name: &str) -> String {
     sanitized = sanitized.trim().trim_matches('\'').to_string();
 
     if sanitized.is_empty() {
-        sanitized = "Sheet1".to_string();
+        return "Sheet1".to_string();
     }
 
     if sanitized.len() > 31 {
@@ -71,9 +69,6 @@ fn sanitize_sheet_name(name: &str) -> String {
     sanitized
 }
 
-fn to_sendable<E>(err: E) -> SendableError
-where
-    E: Error + Send + Sync + 'static,
-{
-    Box::new(err)
-}
+#[cfg(test)]
+#[path = "excel_tests.rs"]
+mod excel_tests;

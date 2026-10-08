@@ -1,6 +1,3 @@
-#[allow(unused_imports)]
-use super::*;
-
 #[derive(Debug, Clone)]
 pub struct TableData {
     pub headers: Vec<String>,

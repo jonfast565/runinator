@@ -1,4 +1,3 @@
-use std::error::Error;
 use std::path::Path;
 
 use csv::WriterBuilder;
@@ -22,25 +21,15 @@ impl TableExporter for CsvTableExporter {
         table: &TableData,
         _context: &TableExportContext<'_>,
     ) -> Result<(), SendableError> {
-        let mut writer = WriterBuilder::new()
-            .has_headers(true)
-            .from_path(path)
-            .map_err(to_sendable)?;
+        let mut writer = WriterBuilder::new().has_headers(true).from_path(path)?;
 
-        writer.write_record(&table.headers).map_err(to_sendable)?;
+        writer.write_record(&table.headers)?;
 
         for row in &table.rows {
-            writer.write_record(row).map_err(to_sendable)?;
+            writer.write_record(row)?;
         }
 
-        writer.flush().map_err(to_sendable)?;
+        writer.flush()?;
         Ok(())
     }
-}
-
-fn to_sendable<E>(err: E) -> SendableError
-where
-    E: Error + Send + Sync + 'static,
-{
-    Box::new(err)
 }
