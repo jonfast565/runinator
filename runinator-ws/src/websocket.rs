@@ -461,19 +461,11 @@ async fn handle_worker_relay_request<T: DatabaseImpl>(
                 }
             }
             _ => {
-                return TcpResponse::Error {
-                    message: crate::errors::RELAY_OPERATION_REFUSED
-                        .error(request.operation_name())
-                        .to_string(),
-                };
+                return refused_relay_operation(&request);
             }
         },
         _ => {
-            return TcpResponse::Error {
-                message: crate::errors::RELAY_OPERATION_REFUSED
-                    .error(request.operation_name())
-                    .to_string(),
-            };
+            return refused_relay_operation(&request);
         }
     }
     dispatch(broker, request).await
@@ -497,16 +489,7 @@ async fn handle_waker_relay_request<T: DatabaseImpl>(
             | runinator_comm::WsIngressCommand::OrchestrationIntent { .. } => {
                 dispatch(broker, request).await
             }
-            runinator_comm::WsIngressCommand::ReplicaAvailability { availability } => {
-                let registry = ReplicaRegistry::new(db);
-                match authorize_relay_availability(&registry, ctx, availability, ReplicaKind::Waker)
-                    .await
-                {
-                    Ok(()) => dispatch(broker, request).await,
-                    Err(response) => response,
-                }
-            }
-            _ => refused_relay_operation(&request),
+            _ => handle_lifecycle_relay_request(db, broker, ctx, request, ReplicaKind::Waker).await,
         },
         _ => refused_relay_operation(&request),
     }
@@ -518,28 +501,34 @@ async fn handle_archiver_relay_request<T: DatabaseImpl>(
     broker: &dyn Broker,
     ctx: &AuthContext,
     request: TcpRequest,
-) -> runinator_broker::tcp::types::TcpResponse {
-    match &request {
-        TcpRequest::Heartbeat => dispatch(broker, request).await,
-        TcpRequest::PublishIngress { message } => match &message.command {
-            runinator_comm::WsIngressCommand::ReplicaAvailability { availability } => {
-                let registry = ReplicaRegistry::new(db);
-                match authorize_relay_availability(
-                    &registry,
-                    ctx,
-                    availability,
-                    ReplicaKind::Archiver,
-                )
-                .await
-                {
-                    Ok(()) => dispatch(broker, request).await,
-                    Err(response) => response,
-                }
-            }
-            _ => refused_relay_operation(&request),
-        },
-        _ => refused_relay_operation(&request),
+) -> TcpResponse {
+    if matches!(request, TcpRequest::Heartbeat) {
+        return dispatch(broker, request).await;
     }
+    handle_lifecycle_relay_request(db, broker, ctx, request, ReplicaKind::Archiver).await
+}
+
+async fn handle_lifecycle_relay_request<T: DatabaseImpl>(
+    db: Arc<T>,
+    broker: &dyn Broker,
+    ctx: &AuthContext,
+    request: TcpRequest,
+    expected_kind: ReplicaKind,
+) -> TcpResponse {
+    let TcpRequest::PublishIngress { message } = &request else {
+        return refused_relay_operation(&request);
+    };
+    let runinator_comm::WsIngressCommand::ReplicaAvailability { availability } = &message.command
+    else {
+        return refused_relay_operation(&request);
+    };
+    let registry = ReplicaRegistry::new(db);
+    if let Err(response) =
+        authorize_relay_availability(&registry, ctx, availability, expected_kind).await
+    {
+        return response;
+    }
+    dispatch(broker, request).await
 }
 
 fn refused_relay_operation(request: &TcpRequest) -> runinator_broker::tcp::types::TcpResponse {
@@ -745,157 +734,5 @@ pub(crate) const DOCS: &[EndpointDoc] = &[
 ];
 
 #[cfg(all(test, feature = "sqlite"))]
-mod tests {
-    use super::*;
-    use runinator_comm::ReplicaAvailability;
-    use runinator_database::sqlite::SqliteDb;
-    use runinator_models::{
-        auth::PrincipalKind,
-        rbac::SystemRole,
-        replicas::{ReplicaRegistrationRequest, ReplicaStatus},
-    };
-
-    fn relay_context(role: SystemRole, principal_id: Uuid) -> AuthContext {
-        AuthContext {
-            principal_id: Some(principal_id),
-            session_id: None,
-            kind: PrincipalKind::Service,
-            platform_role: None,
-            assignments: Vec::new(),
-            system_role: Some(role),
-            action_ceiling: Vec::new(),
-            org_id: None,
-        }
-    }
-
-    fn availability(kind: ReplicaKind, replica_id: Uuid, instance_id: &str) -> ReplicaAvailability {
-        ReplicaAvailability::Available {
-            registration: ReplicaRegistrationRequest {
-                replica_id: Some(replica_id),
-                replica_type: kind,
-                instance_id: instance_id.to_string(),
-                runtime_id: replica_id.to_string(),
-                display_name: Some(instance_id.to_string()),
-                host: None,
-                port: None,
-                base_path: None,
-                version: None,
-                attributes: runinator_models::json!({}),
-            },
-            providers: Vec::new(),
-        }
-    }
-
-    async fn test_db() -> (Arc<SqliteDb>, std::path::PathBuf) {
-        let path =
-            std::env::temp_dir().join(format!("runinator-websocket-replica-{}.db", Uuid::new_v4()));
-        let db = SqliteDb::new(path.to_str().expect("temporary path is UTF-8"))
-            .await
-            .expect("open sqlite database");
-        db.run_init_scripts(&Vec::new())
-            .await
-            .expect("initialize sqlite database");
-        (Arc::new(db), path)
-    }
-
-    #[tokio::test]
-    async fn desktop_availability_is_registered_by_the_websocket_principal() {
-        let (db, path) = test_db().await;
-        let registry = ReplicaRegistry::new(db);
-        let owner = Uuid::now_v7();
-        let replica_id = Uuid::now_v7();
-        let context = relay_context(SystemRole::Agent, owner);
-        let availability = availability(ReplicaKind::Worker, replica_id, "desktop-test");
-
-        authorize_relay_availability(&registry, &context, &availability, ReplicaKind::Worker)
-            .await
-            .expect("desktop worker availability is accepted");
-
-        let replica = registry
-            .fetch(replica_id)
-            .await
-            .expect("fetch replica")
-            .expect("desktop replica was registered");
-        assert_eq!(replica.registered_by_principal_id, Some(owner));
-        assert_eq!(replica.status, ReplicaStatus::Live);
-
-        let _ = std::fs::remove_file(path);
-    }
-
-    #[tokio::test]
-    async fn waker_relay_accepts_only_waker_lifecycle_and_wake_operations() {
-        let (db, path) = test_db().await;
-        let broker = runinator_broker_core::in_memory::InMemoryBroker::new();
-        let context = relay_context(SystemRole::Waker, Uuid::now_v7());
-        let replica_id = Uuid::now_v7();
-        let command = runinator_comm::WsIngressCommand::replica_available(
-            match availability(ReplicaKind::Waker, replica_id, "outside-waker") {
-                ReplicaAvailability::Available { registration, .. } => registration,
-                ReplicaAvailability::Offline { .. } => unreachable!(),
-            },
-            Vec::new(),
-        );
-
-        let accepted = handle_broker_relay_request(
-            db.clone(),
-            &broker,
-            &context,
-            RelayRole::Waker,
-            TcpRequest::PublishIngress {
-                message: runinator_broker_core::IngressMessage {
-                    dedupe_key: Some(command.dedupe_key()),
-                    command,
-                    enqueued_at: chrono::Utc::now(),
-                },
-            },
-        )
-        .await;
-        assert!(matches!(accepted, TcpResponse::Ok));
-
-        let refused = handle_broker_relay_request(
-            db,
-            &broker,
-            &context,
-            RelayRole::Waker,
-            TcpRequest::ReceiveIngress {
-                consumer: "not-a-waker-operation".to_string(),
-            },
-        )
-        .await;
-        assert!(matches!(refused, TcpResponse::Error { .. }));
-
-        let _ = std::fs::remove_file(path);
-    }
-
-    #[tokio::test]
-    async fn archiver_relay_cannot_register_as_a_different_replica_kind() {
-        let (db, path) = test_db().await;
-        let broker = runinator_broker_core::in_memory::InMemoryBroker::new();
-        let context = relay_context(SystemRole::Replica, Uuid::now_v7());
-        let command = runinator_comm::WsIngressCommand::replica_available(
-            match availability(ReplicaKind::Waker, Uuid::now_v7(), "wrong-kind") {
-                ReplicaAvailability::Available { registration, .. } => registration,
-                ReplicaAvailability::Offline { .. } => unreachable!(),
-            },
-            Vec::new(),
-        );
-
-        let response = handle_broker_relay_request(
-            db,
-            &broker,
-            &context,
-            RelayRole::Archiver,
-            TcpRequest::PublishIngress {
-                message: runinator_broker_core::IngressMessage {
-                    dedupe_key: Some(command.dedupe_key()),
-                    command,
-                    enqueued_at: chrono::Utc::now(),
-                },
-            },
-        )
-        .await;
-        assert!(matches!(response, TcpResponse::Error { .. }));
-
-        let _ = std::fs::remove_file(path);
-    }
-}
+#[path = "websocket_tests.rs"]
+mod tests;
