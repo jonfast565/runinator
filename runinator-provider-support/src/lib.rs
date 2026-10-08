@@ -13,6 +13,21 @@ use std::{
     process::Command,
 };
 
+/// Apply a materialized execution profile at the provider's chosen point in command construction.
+/// Explicit environment entries override `home`; providers then apply credential injections.
+pub fn apply_execution_profile(
+    command: &mut Command,
+    profile: Option<&runinator_models::execution_profiles::MaterializedExecutionProfile>,
+) {
+    let Some(profile) = profile else {
+        return;
+    };
+    if let Some(home) = &profile.home {
+        command.env("HOME", home);
+    }
+    command.envs(&profile.environment);
+}
+
 /// Apply worker-materialized environment and argument credentials at the provider's chosen point
 /// in command construction. Values are deliberately never formatted into diagnostics.
 pub fn apply_command_credentials(command: &mut Command, request: &ProviderExecutionRequest) {

@@ -20,7 +20,7 @@ use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::errors::SendableError;
 use runinator_plugin::provider::{Provider, ProviderEventSink};
-use runinator_provider_support::resolve_working_dir;
+use runinator_provider_support::{apply_execution_profile, resolve_working_dir};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -46,16 +46,6 @@ fn apply_workspace_dir(
         command.current_dir(directory);
     }
     Ok(())
-}
-
-fn apply_execution_profile(command: &mut Command, profile: Option<&MaterializedExecutionProfile>) {
-    let Some(profile) = profile else {
-        return;
-    };
-    if let Some(home) = &profile.home {
-        command.env("HOME", home);
-    }
-    command.envs(&profile.environment);
 }
 
 fn sanitize_stderr(stderr: &str) -> String {

@@ -170,3 +170,5 @@ Authorization is deny-by-default and hierarchical; `docs/permissions.md` is the 
 Before adding code, confirm that the owning crate is correct, dependency direction still points
 toward shared contracts, serializers/mappers/clients/config are updated, and the local supervisor
 stack can still run.
+
+Provider subprocesses apply materialized profile home/environment through `runinator_provider_support::apply_execution_profile`. Profile environment overrides the home default, and hosts apply credential injections afterward. Codex app-server startup uses this same profile context as its exec path.

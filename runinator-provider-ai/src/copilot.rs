@@ -326,12 +326,10 @@ fn configure_command(
         command.current_dir(dir);
     }
     command.env("COPILOT_AUTO_UPDATE", "false");
-    if let Some(profile) = &request.execution_profile {
-        if let Some(profile_home) = &profile.home {
-            command.env("HOME", profile_home);
-        }
-        command.envs(&profile.environment);
-    }
+    runinator_provider_support::apply_execution_profile(
+        command,
+        request.execution_profile.as_ref(),
+    );
     if let Some(path) = home.path.as_deref() {
         command.env("COPILOT_HOME", path);
     }

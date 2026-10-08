@@ -57,3 +57,34 @@ fn http_credentials_are_applied_as_headers() {
 
     assert_eq!(request.headers()["authorization"], "Bearer header-secret");
 }
+
+#[test]
+fn profiles_and_credentials_keep_their_environment_precedence() {
+    let mut request = request();
+    request.execution_profile = Some(
+        serde_json::from_value(serde_json::json!({
+            "profile_id": "00000000-0000-0000-0000-000000000001",
+            "revision": 1, "root": "/profile", "home": "/profile/home",
+            "environment": { "HOME": "/environment/home", "API_TOKEN": "profile-token" }
+        }))
+        .unwrap(),
+    );
+    let mut command = Command::new("unused");
+    command.env("API_TOKEN", "initial");
+    apply_execution_profile(&mut command, request.execution_profile.as_ref());
+    apply_command_credentials(&mut command, &request);
+    let environment = command.get_envs().collect::<BTreeMap<_, _>>();
+    assert_eq!(
+        environment[std::ffi::OsStr::new("HOME")],
+        Some(std::ffi::OsStr::new("/environment/home"))
+    );
+    assert_eq!(
+        environment[std::ffi::OsStr::new("API_TOKEN")],
+        Some(std::ffi::OsStr::new("env-secret"))
+    );
+    apply_execution_profile(&mut command, None);
+    assert_eq!(
+        command.get_envs().collect::<BTreeMap<_, _>>()[std::ffi::OsStr::new("HOME")],
+        Some(std::ffi::OsStr::new("/environment/home"))
+    );
+}

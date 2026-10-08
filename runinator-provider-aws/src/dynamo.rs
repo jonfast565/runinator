@@ -63,10 +63,7 @@ fn export_profile_credentials(
 ) -> Result<Credentials, SendableError> {
     let mut command = std::process::Command::new("aws");
     command.args(["configure", "export-credentials", "--format", "process"]);
-    if let Some(home) = &profile.home {
-        command.env("HOME", home);
-    }
-    command.envs(&profile.environment);
+    runinator_provider_support::apply_execution_profile(&mut command, Some(profile));
     let output = command.output().map_err(to_sendable)?;
     if !output.status.success() {
         return Err(to_sendable(std::io::Error::other(format!(

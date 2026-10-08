@@ -246,9 +246,10 @@ fn run_app_server(
         command.current_dir(dir);
     }
     command.env("CODEX_HOME", &home.path);
-    if let Some(profile) = &request.execution_profile {
-        command.envs(&profile.environment);
-    }
+    runinator_provider_support::apply_execution_profile(
+        &mut command,
+        request.execution_profile.as_ref(),
+    );
     runinator_provider_support::apply_command_credentials(&mut command, request);
     let mut child = ChildGuard(command.spawn().map_err(|error| {
         CODEX_SPAWN.error(format!("failed to spawn {}: {error}", params.binary))
@@ -384,12 +385,10 @@ fn configure_command(
     )? {
         command.current_dir(dir);
     }
-    if let Some(profile) = &request.execution_profile {
-        if let Some(home) = &profile.home {
-            command.env("HOME", home);
-        }
-        command.envs(&profile.environment);
-    }
+    runinator_provider_support::apply_execution_profile(
+        command,
+        request.execution_profile.as_ref(),
+    );
     runinator_provider_support::apply_command_credentials(command, request);
     Ok(())
 }

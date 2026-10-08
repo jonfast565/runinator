@@ -391,12 +391,10 @@ fn configure_command(
     for (key, value) in &params.env {
         command.env(key, value);
     }
-    if let Some(profile) = &request.execution_profile {
-        if let Some(home) = &profile.home {
-            command.env("HOME", home);
-        }
-        command.envs(&profile.environment);
-    }
+    runinator_provider_support::apply_execution_profile(
+        command,
+        request.execution_profile.as_ref(),
+    );
     Ok(())
 }
 
