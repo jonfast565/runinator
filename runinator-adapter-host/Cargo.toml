@@ -7,7 +7,6 @@ edition = "2024"
 axum = { version = "0.8.9", features = ["http1", "json", "tokio"] }
 base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
-constant_time_eq = "0.6"
 hmac = "0.13"
 libloading = "0.9"
 runinator-adapter-contract = { path = "../runinator-adapter-contract" }
