@@ -4,10 +4,10 @@ use super::*;
 use runinator_comm::{EffectCommand, EffectDispatchRecord};
 use runinator_models::interrupt::InterruptSource;
 use runinator_models::workflow_vm::{
-    WORKFLOW_JOURNAL_VERSION, WorkflowContinuation, WorkflowContinuationStatus, WorkflowEffect,
-    WorkflowEffectOutput, WorkflowEffectOutputEvent, WorkflowEffectRequest, WorkflowEffectStatus,
-    WorkflowFrame, WorkflowInterruptOutcome, WorkflowJournalEntry, WorkflowJournalRecord,
-    WorkflowModule, WorkflowPendingInterrupt,
+    WORKFLOW_JOURNAL_VERSION, WorkflowContinuation, WorkflowContinuationStatus, WorkflowDebugFrame,
+    WorkflowEffect, WorkflowEffectOutput, WorkflowEffectOutputEvent, WorkflowEffectRequest,
+    WorkflowEffectStatus, WorkflowFrame, WorkflowInterruptOutcome, WorkflowJournalEntry,
+    WorkflowJournalRecord, WorkflowModule, WorkflowPendingInterrupt,
 };
 use runinator_store::roles::{NewWorkflowVmRun, WorkflowTimerInterrupt};
 
@@ -30,32 +30,46 @@ fn suspended_workflow_run_status(
                 WorkflowEffectStatus::Requested | WorkflowEffectStatus::Running
             )
     }) {
-        WorkflowStatus::Running
-    } else if effects
+        return WorkflowStatus::Running;
+    }
+    if effects
         .iter()
         .any(|(_, status)| *status == WorkflowEffectStatus::InputRequired)
     {
-        WorkflowStatus::InputRequired
-    } else if effects
+        return WorkflowStatus::InputRequired;
+    }
+    if effects
         .iter()
         .any(|(request, _)| matches!(request, WorkflowEffectRequest::Approval { .. }))
     {
-        WorkflowStatus::ApprovalRequired
-    } else if effects
+        return WorkflowStatus::ApprovalRequired;
+    }
+    if effects
         .iter()
         .any(|(request, _)| matches!(request, WorkflowEffectRequest::Input { .. }))
     {
-        WorkflowStatus::InputRequired
-    } else if effects.iter().any(|(request, _)| {
+        return WorkflowStatus::InputRequired;
+    }
+    if effects.iter().any(|(request, _)| {
         matches!(
             request,
             WorkflowEffectRequest::Timer { .. } | WorkflowEffectRequest::TimerDelay { .. }
         )
     }) {
-        WorkflowStatus::Sleeping
-    } else {
-        WorkflowStatus::Parked
+        return WorkflowStatus::Sleeping;
     }
+    WorkflowStatus::Parked
+}
+
+fn latest_debug_frame(continuation: &mut WorkflowContinuation) -> Option<&mut WorkflowDebugFrame> {
+    continuation
+        .frames
+        .iter_mut()
+        .rev()
+        .find_map(|frame| match frame {
+            WorkflowFrame::Debug(debug) => Some(debug),
+            _ => None,
+        })
 }
 
 /// Reconcile the coarse run-row status from the VM records mutated in the current transaction.
@@ -530,15 +544,7 @@ where
         let now = Utc::now().timestamp();
         for row in &rows {
             let mut continuation = mappers::row_to_workflow_continuation(row)?;
-            let Some(debug) = continuation
-                .frames
-                .iter_mut()
-                .rev()
-                .find_map(|frame| match frame {
-                    WorkflowFrame::Debug(debug) => Some(debug),
-                    _ => None,
-                })
-            else {
+            let Some(debug) = latest_debug_frame(&mut continuation) else {
                 continue;
             };
             if let Some(value) = breakpoints.as_ref() {
@@ -1994,16 +2000,7 @@ where
             if continuation.status == WorkflowContinuationStatus::Runnable {
                 continuation.status = WorkflowContinuationStatus::Paused;
             }
-            if let Some(debug) =
-                continuation
-                    .frames
-                    .iter_mut()
-                    .rev()
-                    .find_map(|frame| match frame {
-                        WorkflowFrame::Debug(debug) => Some(debug),
-                        _ => None,
-                    })
-            {
+            if let Some(debug) = latest_debug_frame(&mut continuation) {
                 debug.paused = true;
                 debug.step_requested = false;
             }
@@ -2043,16 +2040,7 @@ where
             if continuation.status == WorkflowContinuationStatus::Paused {
                 continuation.status = WorkflowContinuationStatus::Runnable;
             }
-            if let Some(debug) =
-                continuation
-                    .frames
-                    .iter_mut()
-                    .rev()
-                    .find_map(|frame| match frame {
-                        WorkflowFrame::Debug(debug) => Some(debug),
-                        _ => None,
-                    })
-            {
+            if let Some(debug) = latest_debug_frame(&mut continuation) {
                 debug.paused = false;
                 debug.step_requested = step;
             }
@@ -2360,81 +2348,5 @@ where
 }
 
 #[cfg(test)]
-mod activity_status_tests {
-    use super::*;
-    use std::collections::BTreeMap;
-
-    #[test]
-    fn suspended_effects_keep_provider_work_running_and_classify_true_parks() {
-        let action = WorkflowEffectRequest::Action {
-            provider: "test".into(),
-            function: "run".into(),
-            input: Value::Null,
-            timeout_seconds: None,
-            retry: Default::default(),
-            tags: Vec::new(),
-            required_labels: BTreeMap::new(),
-            workspace_affinity: None,
-            execution_profile: None,
-            idempotency_key: None,
-            function_binding: None,
-        };
-        assert_eq!(
-            suspended_workflow_run_status(&[(action, WorkflowEffectStatus::Running)]),
-            WorkflowStatus::Running
-        );
-        assert_eq!(
-            suspended_workflow_run_status(&[(
-                WorkflowEffectRequest::TimerDelay { seconds: 1 },
-                WorkflowEffectStatus::Running
-            )]),
-            WorkflowStatus::Sleeping
-        );
-        assert_eq!(
-            suspended_workflow_run_status(&[(
-                WorkflowEffectRequest::MutexAcquire {
-                    key: "critical".into(),
-                },
-                WorkflowEffectStatus::Running
-            )]),
-            WorkflowStatus::Parked
-        );
-        assert_eq!(
-            suspended_workflow_run_status(&[(
-                WorkflowEffectRequest::Approval {
-                    prompt: Value::Null,
-                    expires_at: None,
-                },
-                WorkflowEffectStatus::Running
-            )]),
-            WorkflowStatus::ApprovalRequired
-        );
-        assert_eq!(
-            suspended_workflow_run_status(&[(
-                WorkflowEffectRequest::Input {
-                    prompt: None,
-                    schema: Value::Null,
-                },
-                WorkflowEffectStatus::Running
-            )]),
-            WorkflowStatus::InputRequired
-        );
-        let action = WorkflowEffectRequest::Action {
-            provider: "test".into(),
-            function: "run".into(),
-            input: Value::Null,
-            timeout_seconds: None,
-            retry: Default::default(),
-            tags: Vec::new(),
-            required_labels: BTreeMap::new(),
-            workspace_affinity: None,
-            execution_profile: None,
-            idempotency_key: None,
-            function_binding: None,
-        };
-        assert_eq!(
-            suspended_workflow_run_status(&[(action, WorkflowEffectStatus::InputRequired)]),
-            WorkflowStatus::InputRequired
-        );
-    }
-}
+#[path = "workflow_vm_tests.rs"]
+mod tests;
