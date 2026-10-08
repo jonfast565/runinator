@@ -518,28 +518,12 @@ where
             .execute(&mut *tx)
             .await?;
             for policy in &policies {
-                let now = Utc::now().timestamp();
-                sqlx::query(&self.render(&format!(
-                    "INSERT INTO notification_policies ({NOTIFICATION_POLICY_COLUMNS})
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-                )))
-                .bind(Uuid::now_v7())
-                .bind(policy.org_id)
-                .bind(policy.workflow_id)
-                .bind(policy.name.as_str())
-                .bind(policy.event.as_str())
-                .bind(policy.severity.as_str())
-                .bind(policy.channel.as_str())
-                .bind(policy.provider.clone())
-                .bind(policy.function.clone())
-                .bind(policy.interactive)
-                .bind(policy.target.clone())
-                .bind(policy.threshold_seconds)
-                .bind(policy.enabled)
-                .bind(policy.managed_by.clone())
-                .bind(policy.configuration.to_string())
-                .bind(now)
-                .bind(now)
+                notification_sql_ext::notification_policy_insert::<B>(
+                    &self.render(&notification_sql_ext::notification_policy_insert_sql()),
+                    Uuid::now_v7(),
+                    policy,
+                    Utc::now().timestamp(),
+                )
                 .execute(&mut *tx)
                 .await?;
             }

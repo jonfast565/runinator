@@ -52,19 +52,20 @@ impl WorkflowStatus {
         Self::TERMINAL.contains(&self)
     }
 
+    pub const ACTIVE: [WorkflowStatus; 9] = [
+        Self::Queued,
+        Self::Running,
+        Self::DebugPaused,
+        Self::Waiting,
+        Self::Parked,
+        Self::Sleeping,
+        Self::ApprovalRequired,
+        Self::InputRequired,
+        Self::Blocked,
+    ];
+
     pub fn is_active(self) -> bool {
-        matches!(
-            self,
-            WorkflowStatus::Queued
-                | WorkflowStatus::Running
-                | WorkflowStatus::DebugPaused
-                | WorkflowStatus::Waiting
-                | WorkflowStatus::Parked
-                | WorkflowStatus::Sleeping
-                | WorkflowStatus::ApprovalRequired
-                | WorkflowStatus::InputRequired
-                | WorkflowStatus::Blocked
-        )
+        Self::ACTIVE.contains(&self)
     }
 }
 

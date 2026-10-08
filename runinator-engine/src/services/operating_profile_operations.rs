@@ -62,13 +62,8 @@ impl<T: AuthStore> OperatingProfileOperations<T> {
 
 impl<T: RunStore> OperatingProfileOperations<T> {
     pub async fn active_run_count(&self) -> Result<usize, SendableError> {
-        Ok(self
-            .store
-            .fetch_recent_workflow_runs(10_000)
-            .await?
-            .into_iter()
-            .filter(|run| run.status.is_active())
-            .count())
+        usize::try_from(self.store.count_active_workflow_runs().await?)
+            .map_err(|error| Box::new(error) as SendableError)
     }
 }
 

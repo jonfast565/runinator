@@ -762,3 +762,66 @@ async fn workflow_vm_effect_suspend_is_atomic_and_deduplicated() {
 
     let _ = fs::remove_file(path);
 }
+
+#[tokio::test]
+async fn active_count_includes_runs_older_than_the_recent_page() {
+    use crate::backend::SqlBackend;
+    use sqlx::Row;
+    let path = std::env::temp_dir().join(format!("runinator-active-count-{}.db", Uuid::new_v4()));
+    let db = SqliteDb::new(path.to_str().unwrap()).await.unwrap();
+    db.run_init_scripts(&Vec::new()).await.unwrap();
+    let snapshot = db.upsert_workflow(&workflow("old-active")).await.unwrap();
+    let run = db
+        .create_workflow_vm_run(NewWorkflowVmRun {
+            requested_run_id: None,
+            replay_seed: None,
+            workflow_id: snapshot.id.unwrap(),
+            workflow_snapshot: snapshot,
+            parameters: Value::Null,
+            config: Value::Null,
+            debug: false,
+            name: None,
+            provenance: Default::default(),
+            pipeline_run_id: None,
+            pipeline_member_attempt_id: None,
+            module: WorkflowModule::new(vec![WorkflowInstruction::Return]),
+            instruction_pointer: 0,
+        })
+        .await
+        .unwrap();
+    let columns = sqlx::query("PRAGMA table_info(workflow_runs)")
+        .fetch_all(db.pool())
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|row| row.get::<String, _>("name"))
+        .collect::<Vec<_>>();
+    let values = columns
+        .iter()
+        .map(|column| match column.as_str() {
+            "id" => "randomblob(16)".into(),
+            "status" => "'succeeded'".into(),
+            "created_at" => "created_at + n".into(),
+            _ => format!("\"{column}\""),
+        })
+        .collect::<Vec<String>>();
+    let sql = format!(
+        "WITH RECURSIVE numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 10001) INSERT INTO workflow_runs ({}) SELECT {} FROM workflow_runs, numbers WHERE id = ?",
+        columns.join(","),
+        values.join(",")
+    );
+    sqlx::query(sqlx::AssertSqlSafe(sql))
+        .bind(run.id)
+        .execute(db.pool())
+        .await
+        .unwrap();
+    assert!(
+        db.fetch_recent_workflow_runs(10000)
+            .await
+            .unwrap()
+            .iter()
+            .all(|run| !run.status.is_active())
+    );
+    assert_eq!(db.count_active_workflow_runs().await.unwrap(), 1);
+    let _ = std::fs::remove_file(path);
+}

@@ -133,6 +133,8 @@ pub(crate) async fn assert_dialect_parity<T: DatabaseImpl + WorkflowVmStore>(db:
     let after = db.fetch_workflows().await.unwrap().remove(0);
     let id = after.id.expect("the upserted workflow has an id");
 
+    assert_exact_active_count(db, &after).await;
+    assert_policy_insert_parity(db, id).await;
     assert_revision_history(db, &after).await;
     assert_contract_publication(db, &after).await;
     assert_trigger_upsert(db, id).await;
@@ -3299,3 +3301,100 @@ async fn assert_workflow_effect_retry_lifecycle<T: DatabaseImpl + WorkflowVmStor
 mod durable_workspace_tests;
 
 mod adapter_control_tests;
+
+async fn assert_exact_active_count<T: DatabaseImpl + WorkflowVmStore>(
+    db: &T,
+    workflow: &WorkflowDefinition,
+) {
+    let baseline = db.count_active_workflow_runs().await.unwrap();
+    let module = WorkflowModule::new(vec![WorkflowInstruction::Return]);
+    let mut runs = Vec::new();
+    for status in WorkflowStatus::ACTIVE
+        .into_iter()
+        .chain([WorkflowStatus::Paused])
+        .chain(WorkflowStatus::TERMINAL)
+    {
+        let run = create_test_vm_run(db, workflow.clone(), module.clone()).await;
+        db.update_workflow_run_status(run.id, status, None)
+            .await
+            .unwrap();
+        runs.push((run.id, status));
+        let expected =
+            baseline + runs.iter().filter(|(_, status)| status.is_active()).count() as i64;
+        assert_eq!(db.count_active_workflow_runs().await.unwrap(), expected);
+    }
+    for (id, _) in runs {
+        db.delete_workflow_run(id).await.unwrap();
+    }
+    assert_eq!(db.count_active_workflow_runs().await.unwrap(), baseline);
+}
+
+async fn assert_policy_insert_parity<T: DatabaseImpl>(db: &T, workflow_id: Uuid) {
+    use runinator_models::notifications::{NewNotificationPolicy, NotificationChannel};
+    let policy = NewNotificationPolicy {
+        workflow_id: Some(workflow_id),
+        name: "insert-parity".into(),
+        channel: NotificationChannel::Provider,
+        provider: Some("test-provider".into()),
+        function: Some("notify".into()),
+        interactive: true,
+        target: Some("recipient".into()),
+        threshold_seconds: Some(30),
+        enabled: true,
+        managed_by: Some("parity".into()),
+        configuration: json!({"custom": [1, 2]}),
+        ..Default::default()
+    };
+    let ordinary = db.create_notification_policy(&policy).await.unwrap();
+    let mut manual = policy.clone();
+    manual.managed_by = None;
+    manual.name = "unmanaged".into();
+    let manual = db.create_notification_policy(&manual).await.unwrap();
+    db.replace_managed_notification_policies(workflow_id, "parity".into(), vec![policy])
+        .await
+        .unwrap();
+    let rows = db
+        .fetch_notification_policies(None, Some(workflow_id))
+        .await
+        .unwrap();
+    assert!(rows.iter().any(|row| row.id == manual.id));
+    let managed = rows
+        .iter()
+        .find(|row| row.managed_by.as_deref() == Some("parity"))
+        .unwrap();
+    let mut expected = serde_json::to_value(ordinary).unwrap();
+    let mut actual = serde_json::to_value(managed).unwrap();
+    for key in ["id", "created_at", "updated_at"] {
+        expected.as_object_mut().unwrap().remove(key);
+        actual.as_object_mut().unwrap().remove(key);
+    }
+    assert_eq!(actual, expected);
+    let mut replacement = NewNotificationPolicy {
+        workflow_id: Some(workflow_id),
+        name: "replacement".into(),
+        managed_by: Some("parity".into()),
+        ..Default::default()
+    };
+    let valid = replacement.clone();
+    replacement.workflow_id = Some(Uuid::new_v4());
+    assert!(
+        db.replace_managed_notification_policies(
+            workflow_id,
+            "parity".into(),
+            vec![valid, replacement]
+        )
+        .await
+        .is_err()
+    );
+    let after = db
+        .fetch_notification_policies(None, Some(workflow_id))
+        .await
+        .unwrap();
+    assert_eq!(
+        after
+            .iter()
+            .map(|row| row.id)
+            .collect::<std::collections::BTreeSet<_>>(),
+        rows.iter().map(|row| row.id).collect()
+    );
+}

@@ -37,6 +37,16 @@ where
     for<'c> &'c mut <B::Db as Database>::Connection: Executor<'c, Database = B::Db>,
     <B::Db as Database>::QueryResult: RowsAffected,
 {
+    async fn count_active_workflow_runs(&self) -> Result<i64, SendableError> {
+        let row = sqlx::query(&self.render(&format!(
+            "SELECT COUNT(*) FROM workflow_runs WHERE status IN ({})",
+            status_list(&WorkflowStatus::ACTIVE)
+        )))
+        .fetch_one(self.pool())
+        .await?;
+        Ok(row.try_get(0)?)
+    }
+
     async fn fetch_workflow_runs_by_status(
         &self,
         status: WorkflowStatus,

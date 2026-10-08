@@ -15,6 +15,10 @@ use runinator_platform::errors::SendableError;
 
 /// core workflow-run persistence operations.
 pub trait RunStore: Send + Sync + 'static {
+    /// count all active runs without a pagination limit.
+    fn count_active_workflow_runs(&self)
+    -> impl Future<Output = Result<i64, SendableError>> + Send;
+
     fn search_workflow_runs(
         &self,
         query: RunSearch,
