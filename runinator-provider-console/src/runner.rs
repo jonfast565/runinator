@@ -31,18 +31,6 @@ use crate::params::{
     ConsoleResult, InputResult, parse_input_params, parse_params, to_runtime_error,
 };
 
-// whether `interactive: true` is permitted on this worker, from the `ALLOW_INTERACTIVE_ENV` flag the
-// desktop agent sets. a missing, empty, or "0" value means not permitted (the cloud-worker default).
-fn interactive_permitted() -> bool {
-    let value = env::string(crate::ALLOW_INTERACTIVE_ENV);
-    allow_interactive(value.as_deref())
-}
-
-// pure decision split from the env read so it is unit-testable without mutating process env.
-fn allow_interactive(raw: Option<&str>) -> bool {
-    matches!(raw, Some(value) if !value.is_empty() && value != "0")
-}
-
 // the base directory console commands run from, from the `WORKING_DIR_ENV` var the desktop agent
 // sets. a missing or empty value means inherit the worker process's cwd (unchanged behavior).
 fn configured_working_dir() -> Option<PathBuf> {
@@ -80,13 +68,13 @@ fn resolved_working_dir(
     } else {
         configured_working_dir()
     };
-    if let Some(dir) = dir {
-        if !dir.is_dir() {
-            return Err(WORKING_DIR_MISSING.error(dir.display().to_string()));
-        }
-        return Ok(Some(dir));
+    let Some(dir) = dir else {
+        return Ok(None);
+    };
+    if !dir.is_dir() {
+        return Err(WORKING_DIR_MISSING.error(dir.display().to_string()));
     }
-    Ok(None)
+    Ok(Some(dir))
 }
 
 pub(crate) fn execute_command(
@@ -103,7 +91,7 @@ pub(crate) fn execute_command(
     // The child retains normal terminal semantics while its merged terminal stream and input are
     // owned by the worker and relayed to Command Center.
     if params.interactive {
-        if !interactive_permitted() {
+        if !terminal::interactive_permitted() {
             return Err(INTERACTIVE_NOT_PERMITTED.error(
                 "set this action to run on a desktop worker agent (e.g. `.runner(\"desktop\")`)",
             ));
@@ -135,7 +123,7 @@ pub(crate) fn execute_input(
     sink: Option<Arc<dyn ProviderEventSink>>,
     token: CancellationToken,
 ) -> Result<TaskExecutionResult, SendableError> {
-    execute_input_with_permission(request, sink, token, interactive_permitted())
+    execute_input_with_permission(request, sink, token, terminal::interactive_permitted())
 }
 
 fn execute_input_with_permission(
@@ -247,12 +235,7 @@ fn read_terminal_line(
                     match character {
                         '\u{1b}' => escape = true,
                         '\r' | '\n' => {
-                            if !echo.is_empty() {
-                                sink.emit(ProviderExecutionEvent::Chunk {
-                                    stream: "terminal".into(),
-                                    content: echo,
-                                });
-                            }
+                            emit_terminal_echo(sink, echo);
                             return Ok(value);
                         }
                         '\u{8}' | '\u{7f}' => {
@@ -269,12 +252,7 @@ fn read_terminal_line(
                         _ => {}
                     }
                 }
-                if !echo.is_empty() {
-                    sink.emit(ProviderExecutionEvent::Chunk {
-                        stream: "terminal".into(),
-                        content: echo,
-                    });
-                }
+                emit_terminal_echo(sink, echo);
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
@@ -282,6 +260,16 @@ fn read_terminal_line(
             }
         }
     }
+}
+
+fn emit_terminal_echo(sink: &dyn ProviderEventSink, content: String) {
+    if content.is_empty() {
+        return;
+    }
+    sink.emit(ProviderExecutionEvent::Chunk {
+        stream: "terminal".into(),
+        content,
+    });
 }
 
 fn execute_interactive(

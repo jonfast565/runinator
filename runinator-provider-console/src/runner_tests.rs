@@ -1,4 +1,4 @@
-use super::{allow_interactive, working_dir};
+use super::working_dir;
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex, mpsc::Receiver},
@@ -10,16 +10,6 @@ use runinator_models::{
     value::Value,
 };
 use runinator_plugin::{cancel::CancellationToken, provider::ProviderEventSink};
-
-#[test]
-fn interactive_gate_reads_env_flag() {
-    // permitted only for a non-empty, non-"0" flag; unset/empty/"0" reject (cloud-worker default).
-    assert!(allow_interactive(Some("1")));
-    assert!(allow_interactive(Some("true")));
-    assert!(!allow_interactive(Some("0")));
-    assert!(!allow_interactive(Some("")));
-    assert!(!allow_interactive(None));
-}
 
 #[cfg(unix)]
 #[test]
@@ -208,3 +198,55 @@ use terminal_sink::TerminalSink;
 #[path = "runner_tests/recording_sink.rs"]
 mod recording_sink;
 use recording_sink::RecordingSink;
+
+#[test]
+fn input_line_preserves_split_escape_sequences_and_unicode_editing() {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    for data in ["Aé", "\u{1b}[", "D\u{7f}da", "\rignored"] {
+        sender
+            .send(ProviderTerminalControl::Input { data: data.into() })
+            .unwrap();
+    }
+    let sink = RecordingSink::default();
+    let value = super::read_terminal_line(
+        &receiver,
+        &sink,
+        &CancellationToken::new(),
+        Duration::from_secs(1),
+    )
+    .unwrap();
+    assert_eq!(value, "Ada");
+    let events = sink.0.lock().unwrap();
+    let echo = events
+        .iter()
+        .map(|event| match event {
+            ProviderExecutionEvent::Chunk { stream, content } => {
+                assert_eq!(stream, "terminal");
+                assert!(!content.is_empty());
+                content.as_str()
+            }
+            _ => panic!("unexpected input event"),
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(echo, ["Aé", "\u{8} \u{8}da"]);
+}
+
+#[test]
+fn input_eot_returns_without_echoing_the_pending_chunk() {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    sender
+        .send(ProviderTerminalControl::Input {
+            data: "Ada\u{4}".into(),
+        })
+        .unwrap();
+    let sink = RecordingSink::default();
+    let value = super::read_terminal_line(
+        &receiver,
+        &sink,
+        &CancellationToken::new(),
+        Duration::from_secs(1),
+    )
+    .unwrap();
+    assert_eq!(value, "Ada");
+    assert!(sink.0.lock().unwrap().is_empty());
+}
