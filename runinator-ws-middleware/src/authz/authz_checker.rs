@@ -156,11 +156,7 @@ impl<'a, T: AuthorizationStore> AuthzChecker<'a, T> {
         resource_type: ResourceType,
         resource_id: Uuid,
     ) -> Result<(), Reply> {
-        let tenant = self
-            .ctx
-            .org_id
-            .and_then(|id| ScopeRef::new(ScopeKind::Organization, Some(id)))
-            .unwrap_or(ScopeRef::PLATFORM);
+        let tenant = self.ctx.selected_scope();
         let owner = if tenant.kind == ScopeKind::Platform {
             ScopeRef::PLATFORM
         } else {

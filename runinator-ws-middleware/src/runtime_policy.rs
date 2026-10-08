@@ -59,10 +59,7 @@ impl RuntimePolicy {
     }
 
     pub fn paid_mutations_allowed(&self) -> bool {
-        matches!(
-            self.snapshot().license.state,
-            LicenseState::NotRequired | LicenseState::Valid | LicenseState::Grace
-        )
+        license_allows_mutations(self.snapshot().license.state)
     }
 
     pub fn set_profile(&self, profile: OperatingProfile) {
@@ -110,10 +107,7 @@ impl RuntimePolicy {
                     if !snapshot.profile.supports(capability) {
                         return CapabilityAvailability::for_profile(snapshot.profile, capability);
                     }
-                    if !matches!(
-                        snapshot.license.state,
-                        LicenseState::NotRequired | LicenseState::Valid | LicenseState::Grace
-                    ) {
+                    if !license_allows_mutations(snapshot.license.state) {
                         return CapabilityAvailability {
                             capability,
                             state: CapabilityState::LicenseRequired,
@@ -140,4 +134,11 @@ impl RuntimePolicy {
             .write()
             .unwrap_or_else(|error| error.into_inner())
     }
+}
+
+fn license_allows_mutations(state: LicenseState) -> bool {
+    matches!(
+        state,
+        LicenseState::NotRequired | LicenseState::Valid | LicenseState::Grace
+    )
 }

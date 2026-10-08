@@ -86,30 +86,15 @@ async fn request_timeout(
     next: axum::middleware::Next,
 ) -> Response {
     let workspace_seal = request.method() == axum::http::Method::POST
-        && request
-            .uri()
-            .path()
-            .strip_prefix("/workspaces/checkouts/")
-            .and_then(|path| path.strip_suffix("/seal"))
-            .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
+        && matches_uuid_route(request.uri().path(), "/workspaces/checkouts/", "/seal");
     let workspace_restore = request.method() == axum::http::Method::GET
-        && request
-            .uri()
-            .path()
-            .strip_prefix("/workspaces/checkouts/")
-            .and_then(|path| path.strip_suffix("/content"))
-            .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
+        && matches_uuid_route(request.uri().path(), "/workspaces/checkouts/", "/content");
     // authenticated restore and sealing are bounded by the checkout lease and worker action deadline.
     if workspace_seal || workspace_restore {
         return next.run(request).await;
     }
     let archive_upload = request.method() == axum::http::Method::PUT
-        && request
-            .uri()
-            .path()
-            .strip_prefix("/workspace-transfers/")
-            .and_then(|path| path.strip_suffix("/content"))
-            .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
+        && matches_uuid_route(request.uri().path(), "/workspace-transfers/", "/content");
     // transfer uploads retain the concurrency cap and enforce a separate idle-read timeout.
     let timeout = if archive_upload {
         Duration::from_secs(7 * 24 * 60 * 60)
@@ -120,4 +105,10 @@ async fn request_timeout(
         Ok(response) => response,
         Err(_) => StatusCode::REQUEST_TIMEOUT.into_response(),
     }
+}
+
+fn matches_uuid_route(path: &str, prefix: &str, suffix: &str) -> bool {
+    path.strip_prefix(prefix)
+        .and_then(|path| path.strip_suffix(suffix))
+        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok())
 }

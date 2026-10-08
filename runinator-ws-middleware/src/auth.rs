@@ -1,4 +1,3 @@
-//! authentication primitives + the request-gating middleware. authorization (resource grants) is a
 //! Authentication resolves a credential to a live principal and current RBAC assignments.
 
 use std::{net::SocketAddr, sync::Arc};
@@ -182,25 +181,34 @@ pub async fn auth_middleware<T: AuthStore + RbacStore + EngineStore>(
     {
         resolve_header_org(&state, &mut context, org_id).await;
     }
-    if let Some(session_id) = context.session_id {
-        let now = chrono::Utc::now();
-        let stale_before = now - chrono::Duration::minutes(5);
-        let user_agent = req
-            .headers()
-            .get(axum::http::header::USER_AGENT)
-            .and_then(|value| value.to_str().ok())
-            .map(|value| value.chars().take(512).collect());
-        let ip_address = req
-            .extensions()
-            .get::<ConnectInfo<SocketAddr>>()
-            .map(|ConnectInfo(addr)| addr.ip().to_string());
-        let _ = state
-            .db
-            .touch_session_activity(session_id, now, stale_before, user_agent, ip_address)
-            .await;
-    }
+    touch_session_activity(&state, &context, &req).await;
     req.extensions_mut().insert(context);
     next.run(req).await
+}
+
+async fn touch_session_activity<T: AuthStore + RbacStore + EngineStore>(
+    state: &AuthState<T>,
+    context: &AuthContext,
+    req: &Request<Body>,
+) {
+    let Some(session_id) = context.session_id else {
+        return;
+    };
+    let now = chrono::Utc::now();
+    let stale_before = now - chrono::Duration::minutes(5);
+    let user_agent = req
+        .headers()
+        .get(axum::http::header::USER_AGENT)
+        .and_then(|value| value.to_str().ok())
+        .map(|value| value.chars().take(512).collect());
+    let ip_address = req
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|ConnectInfo(addr)| addr.ip().to_string());
+    let _ = state
+        .db
+        .touch_session_activity(session_id, now, stale_before, user_agent, ip_address)
+        .await;
 }
 
 /// Bind an `X-Org-Id` only when a live assignment authorizes that organization.
@@ -216,15 +224,18 @@ async fn resolve_header_org<T: AuthStore + RbacStore + EngineStore>(
         .ok()
         .flatten()
         .is_some_and(|org| !org.disabled);
-    if enabled
-        && (context.platform_role == Some(runinator_models::rbac::PlatformRole::Admin)
-            || context.assignments.iter().any(|assignment| {
-                assignment.scope.kind == runinator_models::rbac::ScopeKind::Organization
-                    && assignment.scope.id == Some(org_id)
-            }))
-    {
-        context.org_id = Some(org_id);
+    if !enabled {
+        return;
     }
+    let authorized = context.platform_role == Some(runinator_models::rbac::PlatformRole::Admin)
+        || context.assignments.iter().any(|assignment| {
+            assignment.scope.kind == runinator_models::rbac::ScopeKind::Organization
+                && assignment.scope.id == Some(org_id)
+        });
+    if !authorized {
+        return;
+    }
+    context.org_id = Some(org_id);
 }
 
 fn unauthorized(message: &str) -> Response {
@@ -232,38 +243,5 @@ fn unauthorized(message: &str) -> Response {
 }
 
 #[cfg(test)]
-mod credential_tests {
-    use axum::{
-        body::Body,
-        http::{Request, header::SEC_WEBSOCKET_PROTOCOL},
-    };
-
-    use super::extract_credential;
-
-    #[test]
-    fn extracts_a_websocket_bearer_token_from_the_auth_subprotocol_pair() {
-        let request = Request::builder()
-            .uri("/ws/events")
-            .header(
-                SEC_WEBSOCKET_PROTOCOL,
-                "runinator-auth, runinator-token.header.payload.signature",
-            )
-            .body(Body::empty())
-            .expect("request");
-
-        assert_eq!(
-            extract_credential(&request).as_deref(),
-            Some("header.payload.signature")
-        );
-    }
-
-    #[test]
-    fn rejects_websocket_query_tokens() {
-        let request = Request::builder()
-            .uri("/ws/events?token=unsupported")
-            .body(Body::empty())
-            .expect("request");
-
-        assert_eq!(extract_credential(&request), None);
-    }
-}
+#[path = "auth_tests.rs"]
+mod tests;
