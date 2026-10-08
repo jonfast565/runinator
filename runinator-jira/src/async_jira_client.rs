@@ -51,11 +51,7 @@ impl AsyncJiraClient {
             .request(spec.method, spec.url)
             .basic_auth(&self.credentials.email, Some(&self.credentials.token));
         let response = request.send().await.map_err(JiraError::request)?;
-        let retry_after = response
-            .headers()
-            .get("retry-after")
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.parse().ok());
+        let retry_after = retry_after_seconds(response.headers());
         let status = response.status().as_u16();
         if !(200..300).contains(&status) {
             let body = response.text().await.unwrap_or_default();
@@ -74,13 +70,20 @@ impl AsyncJiraClient {
             request = request.json(&body);
         }
         let response = request.send().await.map_err(JiraError::request)?;
-        let retry_after = response
-            .headers()
-            .get("retry-after")
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.parse().ok());
+        let retry_after = retry_after_seconds(response.headers());
         let status = response.status().as_u16();
         let text = response.text().await.map_err(JiraError::request)?;
         Ok((status, text, retry_after))
     }
 }
+
+fn retry_after_seconds(headers: &reqwest::header::HeaderMap) -> Option<u64> {
+    headers
+        .get("retry-after")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse().ok())
+}
+
+#[cfg(test)]
+#[path = "async_jira_client_tests.rs"]
+mod tests;
