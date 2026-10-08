@@ -363,14 +363,13 @@ pub fn compile_rexrap_all_with_providers(
     )
 }
 
-fn compile_rexrap_with_signatures(
+fn compile_options(
     path: &Path,
-    data: &str,
     default_version: SemVer,
     catalog: &PackCatalog,
     workflow_signatures: &[WorkflowSignature],
-) -> Result<WorkflowDefinition> {
-    let options = runinator_rexrap::CompileOptions {
+) -> runinator_rexrap::CompileOptions {
+    runinator_rexrap::CompileOptions {
         enabled: true,
         default_version,
         source_dir: path.parent().map(Path::to_path_buf),
@@ -378,14 +377,28 @@ fn compile_rexrap_with_signatures(
         functions: catalog.functions.clone(),
         workflow_signatures: workflow_signatures.to_vec(),
         ..runinator_rexrap::CompileOptions::default()
-    };
-    let formatted = runinator_rexrap::format_str(data).map_err(|e| {
+    }
+}
+
+fn format_import_source(path: &Path, data: &str) -> Result<String> {
+    runinator_rexrap::format_str(data).map_err(|e| {
         PackError::compile(format!(
             "failed to format {} before import:\n{}",
             path.display(),
             e.render(data)
         ))
-    })?;
+    })
+}
+
+fn compile_rexrap_with_signatures(
+    path: &Path,
+    data: &str,
+    default_version: SemVer,
+    catalog: &PackCatalog,
+    workflow_signatures: &[WorkflowSignature],
+) -> Result<WorkflowDefinition> {
+    let options = compile_options(path, default_version, catalog, workflow_signatures);
+    let formatted = format_import_source(path, data)?;
     let mut definition = runinator_rexrap::compile_str(&formatted, &options).map_err(|e| {
         PackError::compile(format!(
             "failed to compile {}:\n{}",
@@ -406,22 +419,8 @@ fn compile_rexrap_all_with_signatures(
     catalog: &PackCatalog,
     workflow_signatures: &[WorkflowSignature],
 ) -> Result<Vec<WorkflowDefinition>> {
-    let options = runinator_rexrap::CompileOptions {
-        enabled: true,
-        default_version,
-        source_dir: path.parent().map(Path::to_path_buf),
-        providers: compile_providers(&catalog.providers),
-        functions: catalog.functions.clone(),
-        workflow_signatures: workflow_signatures.to_vec(),
-        ..runinator_rexrap::CompileOptions::default()
-    };
-    let formatted = runinator_rexrap::format_str(data).map_err(|e| {
-        PackError::compile(format!(
-            "failed to format {} before import:\n{}",
-            path.display(),
-            e.render(data)
-        ))
-    })?;
+    let options = compile_options(path, default_version, catalog, workflow_signatures);
+    let formatted = format_import_source(path, data)?;
     let mut definitions = runinator_rexrap::compile_all_str(&formatted, &options).map_err(|e| {
         PackError::compile(format!(
             "failed to compile {}:\n{}",
@@ -619,9 +618,12 @@ fn rexrap_directory_paths(dir: &Path) -> Result<Vec<PathBuf>> {
         let entry_path = entry?.path();
         if entry_path.is_dir() {
             rexrap_paths.extend(rexrap_directory_paths(&entry_path)?);
-        } else if entry_path.extension().and_then(|ext| ext.to_str()) == Some("rrx") {
-            rexrap_paths.push(entry_path);
+            continue;
         }
+        if entry_path.extension().and_then(|ext| ext.to_str()) != Some("rrx") {
+            continue;
+        }
+        rexrap_paths.push(entry_path);
     }
     rexrap_paths.sort();
     Ok(rexrap_paths)

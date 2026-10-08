@@ -72,17 +72,13 @@ pub fn archive_directory(directory: &Path, exclude: &[String]) -> Result<Functio
             directory.display()
         )));
     }
-    let mut files = Vec::new();
-    collect(directory, directory, exclude, &mut files)?;
+    let files = archive_contents(directory, exclude)?;
     if files.is_empty() {
         return Err(PackError::source(format!(
             "{} has no files to archive",
             directory.display()
         )));
     }
-    // sorting is what makes the walk order irrelevant; readdir order is filesystem-dependent.
-    files.sort();
-
     let mut buffer = Vec::new();
     {
         let mut zip = zip::ZipWriter::new(Cursor::new(&mut buffer));
@@ -125,6 +121,7 @@ pub fn archive_directory(directory: &Path, exclude: &[String]) -> Result<Functio
 pub fn archive_contents(directory: &Path, exclude: &[String]) -> Result<Vec<String>> {
     let mut files = Vec::new();
     collect(directory, directory, exclude, &mut files)?;
+    // sorting is what makes the walk order irrelevant; readdir order is filesystem-dependent.
     files.sort();
     Ok(files)
 }

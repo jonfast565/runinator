@@ -57,8 +57,9 @@ impl FunctionSource {
     /// workflow is stored. IDs are nevertheless deterministic: a re-apply compiles identical
     /// source to identical bytes and diagnostics remain stable across machines.
     pub fn provisional_catalog_entries(&self) -> Vec<FunctionCatalogEntry> {
-        let package_id = provisional_id("package", &self.qualified_name(), &self.archive.digest);
-        let version_id = provisional_id("version", &self.qualified_name(), &self.archive.digest);
+        let qualified_name = self.qualified_name();
+        let package_id = provisional_id("package", &qualified_name, &self.archive.digest);
+        let version_id = provisional_id("version", &qualified_name, &self.archive.digest);
         self.manifest
             .sorted_exports()
             .into_iter()
@@ -70,7 +71,7 @@ impl FunctionSource {
                 version: PROVISIONAL_FUNCTION_VERSION,
                 export_id: provisional_id(
                     "export",
-                    &format!("{}.{}", self.qualified_name(), export.name),
+                    &format!("{qualified_name}.{}", export.name),
                     &self.archive.digest,
                 ),
                 export_name: export.name,
