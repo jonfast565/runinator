@@ -21,11 +21,6 @@ use serde::Deserialize;
 
 use crate::errors::{API_ERROR, HTTP_ERROR, INVALID_JSON, INVALID_PARAMS, UNSUPPORTED_ACTION};
 
-// typed shape of a Slack message attachment, used to validate the `attachments`
-// parameter at runtime. unknown fields are ignored (Slack accepts more), so this
-// type-checks the known fields without rejecting forward-compatible ones. the
-// matching metadata schema is attachment_type().
-
 fn send_message(request: ProviderExecutionRequest) -> Result<TaskExecutionResult, SendableError> {
     let params: SendMessageParams = parse_params(&request)?;
     let team_id = params.team_id.clone();
@@ -38,24 +33,32 @@ fn send_message(request: ProviderExecutionRequest) -> Result<TaskExecutionResult
     let response =
         runinator_provider_support::apply_blocking_http_credentials(builder, &request)?.send()?;
     let mut output = parse_slack_ok(response)?;
-    if let (Some(team_id), Some(object)) = (team_id, output.as_object_mut()) {
-        let channel = object.get("channel").cloned().unwrap_or(Value::Null);
-        let correlation_key = object.get("ts").cloned().unwrap_or(Value::Null);
-        object.insert(
-            "interaction_receipt".into(),
-            json!({
-                "source": format!("slack:{team_id}"),
-                "scope": channel,
-                "correlation_key": correlation_key,
-            }),
-        );
-    }
+    add_interaction_receipt(&mut output, team_id.as_deref());
     Ok(TaskExecutionResult {
         message: Some("slack message sent".into()),
         output_json: Some(output),
         chunks: Vec::new(),
         artifacts: Vec::new(),
     })
+}
+
+fn add_interaction_receipt(output: &mut Value, team_id: Option<&str>) {
+    let Some(team_id) = team_id else {
+        return;
+    };
+    let Some(object) = output.as_object_mut() else {
+        return;
+    };
+    let channel = object.get("channel").cloned().unwrap_or(Value::Null);
+    let correlation_key = object.get("ts").cloned().unwrap_or(Value::Null);
+    object.insert(
+        "interaction_receipt".into(),
+        json!({
+            "source": format!("slack:{team_id}"),
+            "scope": channel,
+            "correlation_key": correlation_key,
+        }),
+    );
 }
 
 // shared blocking client honoring the request timeout.
@@ -118,11 +121,15 @@ pub(crate) fn parse_slack_ok(
 ) -> Result<Value, SendableError> {
     let status = response.status();
     let text = response.text()?;
+    parse_slack_body(status, &text)
+}
+
+fn parse_slack_body(status: reqwest::StatusCode, text: &str) -> Result<Value, SendableError> {
     if !status.is_success() {
         return Err(HTTP_ERROR.error(format!("HTTP {status}: {text}")));
     }
 
-    let output: Value = serde_json::from_str(&text)
+    let output: Value = serde_json::from_str(text)
         .map_err(|err| INVALID_JSON.error(format!("Slack response was not JSON: {err}")))?;
     let ok = output.get("ok").and_then(Value::as_bool).unwrap_or(false);
     if !ok {
@@ -226,7 +233,7 @@ fn slack_results() -> Vec<ResultMetadata> {
 }
 
 #[cfg(test)]
-mod tests;
+mod lib_tests;
 
 mod send_message_params;
 use send_message_params::SendMessageParams;

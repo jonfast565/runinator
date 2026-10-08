@@ -1,6 +1,8 @@
 #[allow(unused_imports)]
 use super::*;
 
+// validates known attachment fields while accepting unknown Slack fields.
+// the matching metadata schema is attachment_type().
 #[allow(dead_code)]
 #[derive(Deserialize)]
 pub(super) struct SlackAttachment {

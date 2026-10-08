@@ -175,3 +175,60 @@ fn rejects_non_array_attachments() {
 
     assert!(result.is_err());
 }
+
+#[test]
+fn response_validation_preserves_error_precedence_and_messages() {
+    use reqwest::StatusCode;
+
+    let http = parse_slack_body(StatusCode::TOO_MANY_REQUESTS, "not json")
+        .unwrap_err()
+        .to_string();
+    assert!(http.contains("SLACK003"));
+    assert!(http.contains("HTTP 429 Too Many Requests: not json"));
+    assert!(
+        parse_slack_body(StatusCode::OK, "not json")
+            .unwrap_err()
+            .to_string()
+            .contains("SLACK004")
+    );
+    let api = parse_slack_body(StatusCode::OK, r#"{"ok":false,"error":"invalid_auth"}"#)
+        .unwrap_err()
+        .to_string();
+    assert!(api.contains("SLACK005"));
+    assert!(api.contains("invalid_auth"));
+    for body in [r#"{}"#, r#"{"ok":"true"}"#, "null"] {
+        let error = parse_slack_body(StatusCode::OK, body)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("Slack API returned ok=false"));
+    }
+    let body = json!({"ok": true, "extra": {"unchanged": true}});
+    assert_eq!(
+        parse_slack_body(StatusCode::OK, &serde_json::to_string(&body).unwrap()).unwrap(),
+        body
+    );
+}
+
+#[test]
+fn interaction_receipt_preserves_body_and_handles_missing_values() {
+    let original = json!({"ok": true, "channel": "C123", "ts": "123.456"});
+    let mut output = original.clone();
+    add_interaction_receipt(&mut output, None);
+    assert_eq!(output, original);
+    add_interaction_receipt(&mut output, Some("T123"));
+    assert_eq!(output["channel"], original["channel"]);
+    assert_eq!(output["ts"], original["ts"]);
+    assert_eq!(
+        output["interaction_receipt"],
+        json!({"source": "slack:T123", "scope": "C123", "correlation_key": "123.456"})
+    );
+    let mut missing = json!({"ok": true});
+    add_interaction_receipt(&mut missing, Some(""));
+    assert_eq!(
+        missing["interaction_receipt"],
+        json!({"source": "slack:", "scope": null, "correlation_key": null})
+    );
+    let mut scalar = json!(true);
+    add_interaction_receipt(&mut scalar, Some("T123"));
+    assert_eq!(scalar, json!(true));
+}

@@ -59,12 +59,13 @@ impl Provider for SlackProvider {
         _sink: Option<Arc<dyn ProviderEventSink>>,
         _token: runinator_plugin::cancel::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
-        match request.action_function.as_str() {
-            "send" | "send_message" => send_message(request),
-            other => match read::find_action(other) {
-                Some(def) => read::execute_read(def, &request),
-                None => Err(UNSUPPORTED_ACTION.error(other)),
-            },
+        let function = request.action_function.as_str();
+        if matches!(function, "send" | "send_message") {
+            return send_message(request);
         }
+        let Some(action) = read::find_action(function) else {
+            return Err(UNSUPPORTED_ACTION.error(function));
+        };
+        read::execute_read(action, &request)
     }
 }
