@@ -141,7 +141,7 @@ pub async fn import_rexrap<
         Ok(workflows) => workflows,
         Err(err) => return api_error(err.to_string()),
     };
-    if let Some(error) = super::workflows::workflow_identity_error(&workflow, &workflows, true) {
+    if let Some(error) = super::workflows::workflow_identity_error(&workflow, &workflows) {
         return bad_request(error);
     }
     let bundle = WorkflowBundle {

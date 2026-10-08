@@ -63,3 +63,54 @@ fn accepts_only_rexrap_portable_graph_sidecars() {
             .contains("managed_by")
     );
 }
+
+#[test]
+fn identity_validation_reports_required_fields_before_identifier_errors() {
+    let mut proposed = workflow();
+    proposed.namespace = None;
+    proposed.key = None;
+    assert_eq!(
+        workflow_identity_error(&proposed, &[]).as_deref(),
+        Some("workflow namespace is required")
+    );
+
+    proposed.namespace = Some("invalid-path".into());
+    assert_eq!(
+        workflow_identity_error(&proposed, &[]).as_deref(),
+        Some("workflow stable key is required")
+    );
+
+    proposed.key = Some("invalid-key".into());
+    assert_eq!(
+        workflow_identity_error(&proposed, &[]).as_deref(),
+        Some("workflow namespace must be a dotted REXRAP identifier path")
+    );
+
+    proposed.namespace = Some("runinator.tests".into());
+    assert_eq!(
+        workflow_identity_error(&proposed, &[]).as_deref(),
+        Some("workflow stable key must be a REXRAP identifier")
+    );
+}
+
+#[test]
+fn stable_key_collisions_are_tenant_scoped_and_allow_the_same_workflow() {
+    let mut proposed = workflow();
+    proposed.id = Some(Uuid::new_v4());
+    proposed.org_id = Some(Uuid::new_v4());
+    assert_eq!(
+        workflow_identity_error(&proposed, &[proposed.clone()]),
+        None
+    );
+
+    let mut existing = proposed.clone();
+    existing.id = Some(Uuid::new_v4());
+    existing.namespace = Some("another.namespace".into());
+    assert_eq!(
+        workflow_identity_error(&proposed, &[existing.clone()]).as_deref(),
+        Some("workflow stable key 'portable' is already in use in this scope")
+    );
+
+    existing.org_id = None;
+    assert_eq!(workflow_identity_error(&proposed, &[existing]), None);
+}

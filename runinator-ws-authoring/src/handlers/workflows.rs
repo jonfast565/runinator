@@ -130,7 +130,7 @@ pub async fn upsert_workflow<
         Ok(workflows) => workflows,
         Err(err) => return api_error(err.to_string()),
     };
-    if let Some(error) = workflow_identity_error(&workflow, &workflows, true) {
+    if let Some(error) = workflow_identity_error(&workflow, &workflows) {
         return bad_request(error);
     }
     let workflow = match authoring.prepare(&workflow).await {
@@ -220,31 +220,24 @@ mod tests;
 pub(crate) fn workflow_identity_error(
     workflow: &WorkflowDefinition,
     existing: &[WorkflowDefinition],
-    strict: bool,
 ) -> Option<String> {
-    if strict {
-        let Some(namespace) = workflow
-            .namespace
-            .as_deref()
-            .filter(|namespace| !namespace.trim().is_empty())
-        else {
-            return Some("workflow namespace is required".into());
-        };
-        let Some(key) = workflow.key.as_deref().filter(|key| !key.trim().is_empty()) else {
-            return Some("workflow stable key is required".into());
-        };
-
-        if !namespace.split('.').all(is_rexrap_identifier) {
-            return Some("workflow namespace must be a dotted REXRAP identifier path".into());
-        }
-        if !is_rexrap_identifier(key) {
-            return Some("workflow stable key must be a REXRAP identifier".into());
-        }
+    let Some(namespace) = workflow
+        .namespace
+        .as_deref()
+        .filter(|namespace| !namespace.trim().is_empty())
+    else {
+        return Some("workflow namespace is required".into());
+    };
+    let Some(key) = workflow.key.as_deref().filter(|key| !key.trim().is_empty()) else {
+        return Some("workflow stable key is required".into());
+    };
+    if !namespace.split('.').all(is_rexrap_identifier) {
+        return Some("workflow namespace must be a dotted REXRAP identifier path".into());
+    }
+    if !is_rexrap_identifier(key) {
+        return Some("workflow stable key must be a REXRAP identifier".into());
     }
 
-    let Some(key) = workflow.key.as_deref() else {
-        return strict.then(|| "workflow stable key is required".into());
-    };
     existing
         .iter()
         .any(|candidate| {

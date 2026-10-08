@@ -14,7 +14,7 @@ use axum::{Extension, Json, extract::Path, http::StatusCode};
 use runinator_models::{
     auth::{AuthContext, Permission, ResourceType},
     console::{ConsoleSession, NewConsoleCell},
-    rbac::{Action, ScopeKind, ScopeRef},
+    rbac::Action,
     validation::{SHORT_TEXT_MAX, Validate, ValidationError, optional_text},
 };
 use runinator_store::{
@@ -33,12 +33,6 @@ use runinator_ws_core::models::ApiResponse;
 use runinator_ws_core::openapi::docs::{EndpointDoc, Example, endpoint, json_body};
 use runinator_ws_core::responses::{api_error, bad_request, not_found};
 use runinator_ws_middleware::authz::{AuthContextExt, AuthorizationStore, AuthzChecker, IntoReply};
-
-fn selected_scope(ctx: &AuthContext) -> ScopeRef {
-    ctx.org_id
-        .and_then(|id| ScopeRef::new(ScopeKind::Organization, Some(id)))
-        .unwrap_or(ScopeRef::PLATFORM)
-}
 
 /// what a caller sends to create or rename a session.
 #[derive(Debug, Deserialize)]
@@ -79,7 +73,7 @@ pub async fn get_console_sessions<
     Extension(console): Extension<Arc<ConsoleOperations<T>>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    if let Err(reply) = ctx.require_scope_action(Action::ConsoleUse, selected_scope(&ctx)) {
+    if let Err(reply) = ctx.require_scope_action(Action::ConsoleUse, ctx.selected_scope()) {
         return reply.into_reply();
     }
     let visible = match AuthzChecker::new(db.as_ref(), &ctx)
@@ -120,7 +114,7 @@ pub async fn create_console_session<
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<ConsoleSessionRequest>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    if let Err(reply) = ctx.require_scope_action(Action::ConsoleUse, selected_scope(&ctx)) {
+    if let Err(reply) = ctx.require_scope_action(Action::ConsoleUse, ctx.selected_scope()) {
         return reply.into_reply();
     }
     match console

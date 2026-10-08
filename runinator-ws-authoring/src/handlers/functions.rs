@@ -24,7 +24,7 @@ use runinator_models::{
         ARTIFACT_MEDIA_TYPE, FunctionPackage, FunctionVersionRef, NewFunctionVersion,
         is_valid_digest,
     },
-    rbac::{Action, ScopeKind, ScopeRef},
+    rbac::Action,
     validation::{Validate, ValidationError, identifier},
 };
 use runinator_store::{
@@ -40,12 +40,6 @@ use runinator_ws_core::models::ApiResponse;
 use runinator_ws_core::openapi::docs::{EndpointDoc, Example, endpoint, json_body};
 use runinator_ws_core::responses::{api_error, bad_request, not_found};
 use runinator_ws_middleware::authz::{AuthContextExt, AuthorizationStore, AuthzChecker, IntoReply};
-
-fn selected_scope(ctx: &AuthContext) -> ScopeRef {
-    ctx.org_id
-        .and_then(|id| ScopeRef::new(ScopeKind::Organization, Some(id)))
-        .unwrap_or(ScopeRef::PLATFORM)
-}
 
 /// list packages visible to the caller.
 pub async fn get_functions<
@@ -128,7 +122,7 @@ pub async fn publish_function<
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(mut request): ValidatedJson<NewFunctionVersion>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    if let Err(reply) = ctx.require_scope_action(Action::FunctionsManage, selected_scope(&ctx)) {
+    if let Err(reply) = ctx.require_scope_action(Action::FunctionsManage, ctx.selected_scope()) {
         return reply.into_reply();
     }
     // the owning org is the caller's, never the request's: a manifest that named an org would be
@@ -446,7 +440,7 @@ pub async fn get_function_artifact<
     Extension(ctx): Extension<AuthContext>,
     Path(digest): Path<String>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    if let Err(reply) = ctx.require_scope_action(Action::FunctionsManage, selected_scope(&ctx)) {
+    if let Err(reply) = ctx.require_scope_action(Action::FunctionsManage, ctx.selected_scope()) {
         return reply.into_reply();
     }
     if !is_valid_digest(&digest) {
@@ -472,7 +466,7 @@ pub async fn upload_function_artifact<
     Path(digest): Path<String>,
     body: axum::body::Bytes,
 ) -> (StatusCode, Json<ApiResponse>) {
-    if let Err(reply) = ctx.require_scope_action(Action::FunctionsManage, selected_scope(&ctx)) {
+    if let Err(reply) = ctx.require_scope_action(Action::FunctionsManage, ctx.selected_scope()) {
         return reply.into_reply();
     }
     if !is_valid_digest(&digest) {
