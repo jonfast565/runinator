@@ -99,6 +99,9 @@ jobs:
       - name: Check Rust type layout
         run: python3 scripts/check-rust-type-layout.py
 
+      - name: Check dependency boundaries
+        run: python3 scripts/check-dependency-boundaries.py
+
       - name: Check utility ownership
         run: python3 scripts/check-utility-ownership.py
 
