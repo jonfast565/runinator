@@ -265,23 +265,8 @@ pub async fn run_background_engine_with_adapter<T: BackgroundEngineStore>(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::EngineConfig;
-
-    #[test]
-    fn ingress_concurrency_defaults_to_a_bounded_parallel_limit() {
-        assert_eq!(EngineConfig::default().max_concurrent_ingress, 16);
-        assert_eq!(
-            EngineConfig {
-                max_concurrent_ingress: 0,
-                ..Default::default()
-            }
-            .normalized()
-            .max_concurrent_ingress,
-            1
-        );
-    }
-}
+#[path = "engine_tests.rs"]
+mod tests;
 
 mod engine_config;
 pub use engine_config::EngineConfig;

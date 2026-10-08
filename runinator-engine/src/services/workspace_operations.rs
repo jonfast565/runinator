@@ -60,15 +60,8 @@ fn labels_match(replica: &ReplicaRecord, required: &BTreeMap<String, String>) ->
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn scope_names_become_safe_local_key_segments() {
-        assert_eq!(safe_segment("phase / shard"), "phase---shard");
-        assert_eq!(safe_segment("processing"), "processing");
-    }
-}
+#[path = "workspace_operations_tests.rs"]
+mod tests;
 
 mod workspace_allocation_request;
 pub use workspace_allocation_request::WorkspaceAllocationRequest;
