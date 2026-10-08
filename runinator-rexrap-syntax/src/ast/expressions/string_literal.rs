@@ -9,6 +9,18 @@ pub struct StringLiteral {
 }
 
 impl StringLiteral {
+    /// concatenate literal parts, rejecting interpolation.
+    pub(crate) fn literal_text(&self) -> Option<String> {
+        let mut text = String::new();
+        for part in &self.parts {
+            let StrPart::Lit(literal) = part else {
+                return None;
+            };
+            text.push_str(literal);
+        }
+        Some(text)
+    }
+
     pub fn quoted(parts: Vec<StrPart>) -> Self {
         Self {
             style: StringStyle::Quoted,
@@ -20,3 +32,7 @@ impl StringLiteral {
         Self::quoted(vec![StrPart::Lit(text.into())])
     }
 }
+
+#[cfg(test)]
+#[path = "string_literal_tests.rs"]
+mod string_literal_tests;

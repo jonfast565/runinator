@@ -13,9 +13,7 @@ pub(super) fn parse_number(text: &str, span: Span) -> Result<ExprKind, RexRapErr
             .map(ExprKind::Float)
             .map_err(|_| RexRapError::syntax(span, format!("invalid number '{text}'")))
     } else {
-        text.parse::<i64>()
-            .map(ExprKind::Int)
-            .map_err(|_| RexRapError::syntax(span, format!("invalid integer '{text}'")))
+        parse_i64(text, span).map(ExprKind::Int)
     }
 }
 
@@ -128,16 +126,7 @@ pub(super) fn raw_block_content(text: &str) -> String {
 }
 
 pub(super) fn plain_string(pair: Pair<Rule>) -> Result<String, RexRapError> {
-    let mut out = String::new();
-    for part in string_literal(pair)?.parts {
-        match part {
-            StrPart::Lit(text) => out.push_str(&text),
-            StrPart::Expr(_) => {
-                return Err(RexRapError::lower(
-                    "interpolation is not allowed in this position",
-                ));
-            }
-        }
-    }
-    Ok(out)
+    string_literal(pair)?
+        .literal_text()
+        .ok_or_else(|| RexRapError::lower("interpolation is not allowed in this position"))
 }

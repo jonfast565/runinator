@@ -477,17 +477,8 @@ impl Formatter {
         if let TriggerDeclKind::Cron {
             catchup: Some(catchup),
             ..
-        } = &trigger.kind
-        {
-            text.push_str(&format!(" catchup {}", catchup.policy.keyword()));
-            if let Some(grace) = catchup.grace_seconds {
-                text.push_str(&format!(" grace {}", format_duration(grace)));
-            }
-            if let Some(max_slots) = catchup.max_slots {
-                text.push_str(&format!(" max {max_slots}"));
-            }
         }
-        if let TriggerDeclKind::Schedule {
+        | TriggerDeclKind::Schedule {
             catchup: Some(catchup),
             ..
         } = &trigger.kind
@@ -837,25 +828,13 @@ impl Formatter {
     }
 
     fn action(&self, action: &ActionStmt) -> String {
-        let multiline = !action.args.is_empty();
-        let args = if multiline {
-            self.action_args_multiline(&action.args)
-        } else {
-            "()".to_string()
-        };
-        let text = format!("{}.{}{args}", action.provider, action.function);
-        text
+        let args = self.action_args_multiline(&action.args);
+        format!("{}.{}{args}", action.provider, action.function)
     }
 
     fn task_call(&self, call: &TaskCallStmt) -> String {
-        let multiline = !call.args.is_empty();
-        let args = if multiline {
-            self.action_args_multiline(&call.args)
-        } else {
-            "()".to_string()
-        };
-        let text = format!("{}{args}", call.name);
-        text
+        let args = self.action_args_multiline(&call.args);
+        format!("{}{args}", call.name)
     }
 
     // arguments render in source order; a `...alias` spread entry prints as `...alias`.
@@ -1960,7 +1939,7 @@ fn format_access(base: &Expr, key: &Expr) -> Option<String> {
         return Some(format!("{base_text}[{index}]"));
     }
     if let ExprKind::Str(literal) = &key.kind
-        && let Some(text) = literal_string(&literal.parts)
+        && let Some(text) = literal.literal_text()
     {
         if is_ident(&text) {
             return Some(format!("{base_text}.{text}"));
@@ -1975,21 +1954,9 @@ fn format_access(base: &Expr, key: &Expr) -> Option<String> {
 fn foldable_access_key(key: &Expr) -> Option<()> {
     match &key.kind {
         ExprKind::Int(index) if *index >= 0 => Some(()),
-        ExprKind::Str(literal) if literal_string(&literal.parts).is_some() => Some(()),
+        ExprKind::Str(literal) if literal.literal_text().is_some() => Some(()),
         _ => None,
     }
-}
-
-// the text of a string with no interpolation, or None when any part is an embedded expression.
-fn literal_string(parts: &[StrPart]) -> Option<String> {
-    let mut text = String::new();
-    for part in parts {
-        match part {
-            StrPart::Lit(lit) => text.push_str(lit),
-            StrPart::Expr(_) => return None,
-        }
-    }
-    Some(text)
 }
 
 fn format_path(segs: &[PathSeg]) -> String {
@@ -2263,3 +2230,6 @@ pub(crate) fn step_attributes(modifiers: Option<&Modifiers>) -> Vec<String> {
     }
     out
 }
+
+#[cfg(test)]
+mod format_tests;

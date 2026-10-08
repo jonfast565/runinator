@@ -456,15 +456,7 @@ fn parse_func_def(pair: Pair<Rule>) -> Result<FunctionDef, RexRapError> {
 fn parse_fn_body(pair: Pair<Rule>) -> Result<FnBody, RexRapError> {
     let inner = first_inner(pair)?;
     match inner.as_rule() {
-        Rule::fn_block => {
-            let mut lines = Vec::new();
-            for line in inner.into_inner() {
-                if line.as_rule() == Rule::compute_line {
-                    lines.push(parse_do_line(line)?);
-                }
-            }
-            Ok(FnBody::Block(lines))
-        }
+        Rule::fn_block => Ok(FnBody::Block(parse_compute_block(inner)?)),
         Rule::expr => Ok(FnBody::Expr(Box::new(parse_expr(inner)?))),
         other => Err(RexRapError::lower(format!(
             "unexpected function body {other:?}"
@@ -813,87 +805,7 @@ fn parse_ingress_decl(pair: Pair<Rule>) -> Result<IngressDecl, RexRapError> {
     for part in pair.into_inner() {
         match part.as_rule() {
             Rule::string => scope = Some(plain_string(part)?),
-            Rule::ingress_route => {
-                let route_span = span_of(&part);
-                let mut event_type = None;
-                let mut lifecycle = None;
-                let mut action = None;
-                let mut intent = None;
-                let mut predicates = Vec::new();
-                for item in part.into_inner() {
-                    match item.as_rule() {
-                        Rule::string => event_type = Some(plain_string(item)?),
-                        Rule::ingress_lifecycle => lifecycle = Some(item.as_str().to_string()),
-                        Rule::ingress_route_action => {
-                            let action_pair = first_inner(item)?;
-                            match action_pair.as_rule() {
-                                Rule::ingress_action => {
-                                    action = Some(action_pair.as_str().to_string())
-                                }
-                                Rule::ingress_dispatch => {
-                                    action = Some("dispatch".into());
-                                    intent = action_pair
-                                        .into_inner()
-                                        .find(|pair| pair.as_rule() == Rule::string)
-                                        .map(plain_string)
-                                        .transpose()?;
-                                }
-                                _ => {}
-                            }
-                        }
-                        Rule::ingress_predicate => {
-                            let predicate_span = span_of(&item);
-                            let mut pointer = None;
-                            let mut operator = None;
-                            let mut value = None;
-                            for part in item.into_inner() {
-                                match part.as_rule() {
-                                    Rule::string => pointer = Some(plain_string(part)?),
-                                    Rule::ingress_predicate_op => {
-                                        operator = Some(part.as_str().to_string())
-                                    }
-                                    Rule::expr => value = Some(parse_expr(part)?),
-                                    _ => {}
-                                }
-                            }
-                            if operator.as_deref() == Some("exists") {
-                                value = None;
-                            }
-                            predicates.push(IngressPredicateDecl {
-                                pointer: pointer.ok_or_else(|| {
-                                    RexRapError::syntax(
-                                        predicate_span,
-                                        "ingress predicate missing pointer",
-                                    )
-                                })?,
-                                operator: operator.ok_or_else(|| {
-                                    RexRapError::syntax(
-                                        predicate_span,
-                                        "ingress predicate missing operator",
-                                    )
-                                })?,
-                                value,
-                                span: predicate_span,
-                            });
-                        }
-                        _ => {}
-                    }
-                }
-                routes.push(IngressRouteDecl {
-                    event_type: event_type.ok_or_else(|| {
-                        RexRapError::syntax(route_span, "ingress route missing event type")
-                    })?,
-                    lifecycle: lifecycle.ok_or_else(|| {
-                        RexRapError::syntax(route_span, "ingress route missing lifecycle")
-                    })?,
-                    action: action.ok_or_else(|| {
-                        RexRapError::syntax(route_span, "ingress route missing action")
-                    })?,
-                    intent,
-                    predicates,
-                    span: route_span,
-                });
-            }
+            Rule::ingress_route => routes.push(parse_ingress_route(part)?),
             _ => {}
         }
     }
@@ -901,6 +813,77 @@ fn parse_ingress_decl(pair: Pair<Rule>) -> Result<IngressDecl, RexRapError> {
         scope: scope.ok_or_else(|| RexRapError::syntax(span, "ingress missing scope"))?,
         routes,
         span,
+    })
+}
+
+fn parse_ingress_route(part: Pair<Rule>) -> Result<IngressRouteDecl, RexRapError> {
+    let route_span = span_of(&part);
+    let mut event_type = None;
+    let mut lifecycle = None;
+    let mut action = None;
+    let mut intent = None;
+    let mut predicates = Vec::new();
+    for item in part.into_inner() {
+        match item.as_rule() {
+            Rule::string => event_type = Some(plain_string(item)?),
+            Rule::ingress_lifecycle => lifecycle = Some(item.as_str().to_string()),
+            Rule::ingress_route_action => {
+                let action_pair = first_inner(item)?;
+                match action_pair.as_rule() {
+                    Rule::ingress_action => action = Some(action_pair.as_str().to_string()),
+                    Rule::ingress_dispatch => {
+                        action = Some("dispatch".into());
+                        intent = action_pair
+                            .into_inner()
+                            .find(|pair| pair.as_rule() == Rule::string)
+                            .map(plain_string)
+                            .transpose()?;
+                    }
+                    _ => {}
+                }
+            }
+            Rule::ingress_predicate => predicates.push(parse_ingress_predicate(item)?),
+            _ => {}
+        }
+    }
+    Ok(IngressRouteDecl {
+        event_type: event_type
+            .ok_or_else(|| RexRapError::syntax(route_span, "ingress route missing event type"))?,
+        lifecycle: lifecycle
+            .ok_or_else(|| RexRapError::syntax(route_span, "ingress route missing lifecycle"))?,
+        action: action
+            .ok_or_else(|| RexRapError::syntax(route_span, "ingress route missing action"))?,
+        intent,
+        predicates,
+        span: route_span,
+    })
+}
+
+fn parse_ingress_predicate(item: Pair<Rule>) -> Result<IngressPredicateDecl, RexRapError> {
+    let predicate_span = span_of(&item);
+    let mut pointer = None;
+    let mut operator = None;
+    let mut value = None;
+    for part in item.into_inner() {
+        match part.as_rule() {
+            Rule::string => pointer = Some(plain_string(part)?),
+            Rule::ingress_predicate_op => operator = Some(part.as_str().to_string()),
+            Rule::expr => value = Some(parse_expr(part)?),
+            _ => {}
+        }
+    }
+    if operator.as_deref() == Some("exists") {
+        value = None;
+    }
+    Ok(IngressPredicateDecl {
+        pointer: pointer.ok_or_else(|| {
+            RexRapError::syntax(predicate_span, "ingress predicate missing pointer")
+        })?,
+        operator: operator.ok_or_else(|| {
+            RexRapError::syntax(predicate_span, "ingress predicate missing operator")
+        })?,
+        value,
+        span: predicate_span,
     })
 }
 
@@ -4474,16 +4457,7 @@ fn index_access(base: Expr, key: Expr, span: Span) -> Expr {
 fn static_path_seg(key: &Expr) -> Option<PathSeg> {
     match &key.kind {
         ExprKind::Int(index) if *index >= 0 => Some(PathSeg::Index(*index as usize)),
-        ExprKind::Str(literal) => {
-            let mut text = String::new();
-            for part in &literal.parts {
-                match part {
-                    StrPart::Lit(lit) => text.push_str(lit),
-                    StrPart::Expr(_) => return None,
-                }
-            }
-            Some(PathSeg::Key(text))
-        }
+        ExprKind::Str(literal) => literal.literal_text().map(PathSeg::Key),
         _ => None,
     }
 }
@@ -4769,3 +4743,6 @@ use rex_rap_parser::{RexRapParser, Rule};
 
 mod console_module;
 pub use console_module::ConsoleModule;
+
+#[cfg(test)]
+mod parser_tests;
