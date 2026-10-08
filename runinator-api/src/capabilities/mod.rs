@@ -16,3 +16,14 @@ mod workspace_objects;
 pub use workspace_objects::WorkspaceObjectTransport;
 mod workspace_checkouts;
 pub use workspace_checkouts::WorkspaceCheckoutClient;
+
+mod capability_error;
+pub use capability_error::CapabilityError;
+mod capability_error_kind;
+pub use capability_error_kind::CapabilityErrorKind;
+pub type CapabilityResult<T> = std::result::Result<T, CapabilityError>;
+mod idempotency;
+pub use idempotency::IdempotencyClient;
+
+#[cfg(test)]
+mod capability_error_tests;

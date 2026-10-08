@@ -31,3 +31,6 @@ pub use worker::{WorkerRuntime, load_libraries, start_worker_loop};
 
 mod durable_workspace;
 mod workspace_objects;
+
+mod worker_control_plane;
+pub use worker_control_plane::WorkerControlPlane;

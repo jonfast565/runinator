@@ -18,7 +18,7 @@ impl EffectOutputSink {
     pub(super) fn new(
         command: runinator_comm::EffectCommand,
         broker: Arc<dyn Broker>,
-        api_client: AsyncApiClient<StaticLocator>,
+        api_client: Arc<dyn WorkerControlPlane>,
         outbox: Arc<dyn crate::agent::outbox::ResultOutbox>,
         events: Arc<dyn crate::events::WorkerEventSink>,
         terminal: Receiver<ProviderTerminalControl>,

@@ -279,3 +279,8 @@ by native hosts, not by the adapter contract.
 
 Engine dashboard telemetry uses `runinator-observability::runtime_events`; terminal hosts install
 a `RuntimeEventSink`. Headless services carry no TUI or control-client dependency.
+
+Worker effect orchestration accepts `Arc<dyn WorkerControlPlane>`, composed from focused API
+capabilities including idempotency operations. Hosts provide the HTTP implementation. Capability
+failures retain status, timeout/transient classification and retry hints through `CapabilityError`,
+without exposing HTTP client types to execution policies.

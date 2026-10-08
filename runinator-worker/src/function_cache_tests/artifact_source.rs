@@ -8,7 +8,10 @@ pub(super) struct ArtifactSource {
 
 #[async_trait::async_trait]
 impl FunctionArtifactSource for ArtifactSource {
-    async fn download_function_artifact(&self, _digest: &str) -> runinator_api::Result<Vec<u8>> {
+    async fn download_function_artifact(
+        &self,
+        _digest: &str,
+    ) -> runinator_api::capabilities::CapabilityResult<Vec<u8>> {
         self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         Ok(self.bytes.clone())
     }

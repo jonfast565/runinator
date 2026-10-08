@@ -13,14 +13,14 @@ impl RunSecretReader for Secrets {
         &self,
         id: Uuid,
         run: Uuid,
-    ) -> runinator_api::Result<String> {
+    ) -> runinator_api::capabilities::CapabilityResult<String> {
         assert_eq!((id, run), (self.id, self.run));
         self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         if self.fail {
-            return Err(ApiError::CircuitOpen {
-                target: "test".into(),
-                retry_after_seconds: 30,
-            });
+            return Err(CapabilityError::new(
+                CapabilityErrorKind::Unavailable,
+                "circuit open",
+            ));
         }
         Ok("resolved".into())
     }
@@ -61,18 +61,10 @@ fn a_store_failure_must_reach_the_worker_as_a_server_error() {
     // resolve_runtime_secret answers 404 only when the run genuinely does not admit the
     // reference. a store failure has to arrive as a 5xx or the action fails outright instead of
     // being redelivered, which is what a swallowed `database is locked` used to cause.
-    let url: reqwest::Url = "http://127.0.0.1/runtime/secrets/x".parse().unwrap();
-    let store_failure: SendableError = Box::new(ApiError::Http {
-        status: reqwest::StatusCode::INTERNAL_SERVER_ERROR,
-        url: url.clone(),
-        message: "database is locked".into(),
-    });
+    let store_failure: SendableError =
+        Box::new(CapabilityError::response(500, "database is locked"));
     assert!(is_transient_secret_error(&store_failure));
-
-    let not_admitted: SendableError = Box::new(ApiError::Http {
-        status: reqwest::StatusCode::NOT_FOUND,
-        url,
-        message: "credential not found".into(),
-    });
+    let not_admitted: SendableError =
+        Box::new(CapabilityError::response(404, "credential not found"));
     assert!(!is_transient_secret_error(&not_admitted));
 }

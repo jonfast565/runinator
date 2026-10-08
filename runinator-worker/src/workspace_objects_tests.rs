@@ -134,7 +134,7 @@ impl WorkspaceObjectTransport for ObjectTransport {
         checkout: uuid::Uuid,
         replica: uuid::Uuid,
         _: &str,
-    ) -> runinator_api::Result<Option<Vec<u8>>> {
+    ) -> runinator_api::capabilities::CapabilityResult<Option<Vec<u8>>> {
         assert_eq!((checkout, replica), (self.checkout, self.replica));
         Ok(None)
     }
@@ -143,7 +143,7 @@ impl WorkspaceObjectTransport for ObjectTransport {
         checkout: uuid::Uuid,
         replica: uuid::Uuid,
         bytes: Vec<u8>,
-    ) -> runinator_api::Result<()> {
+    ) -> runinator_api::capabilities::CapabilityResult<()> {
         assert_eq!((checkout, replica), (self.checkout, self.replica));
         self.uploads.lock().unwrap().push(bytes);
         Ok(())

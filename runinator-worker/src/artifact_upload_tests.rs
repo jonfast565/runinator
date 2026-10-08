@@ -1,7 +1,10 @@
 //! Artifact relocation through an injected content uploader.
 use super::*;
 use async_trait::async_trait;
-use runinator_api::{ApiError, ArtifactContentResponse};
+use runinator_api::{
+    ArtifactContentResponse,
+    capabilities::{CapabilityError, CapabilityErrorKind},
+};
 use std::sync::Mutex;
 use uuid::Uuid;
 
@@ -19,13 +22,16 @@ impl ArtifactContentUploader for Upload {
         name: &str,
         mime: &str,
         bytes: Vec<u8>,
-    ) -> runinator_api::Result<ArtifactContentResponse> {
+    ) -> runinator_api::capabilities::CapabilityResult<ArtifactContentResponse> {
         assert_eq!(run, self.run);
         assert_eq!(name, "report");
         assert_eq!(mime, "text/plain");
         *self.bytes.lock().unwrap() = bytes;
         if self.fail {
-            return Err(ApiError::UnexpectedResponse("upload unavailable".into()));
+            return Err(CapabilityError::new(
+                CapabilityErrorKind::InvalidResponse,
+                "upload unavailable",
+            ));
         }
         Ok(ArtifactContentResponse {
             uri: "blob://report".into(),

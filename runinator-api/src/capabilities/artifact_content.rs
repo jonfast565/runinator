@@ -1,7 +1,8 @@
 //! Scoped control-plane access for execution clients.
+use super::CapabilityResult;
 
 use crate::ArtifactContentResponse;
-use crate::{AsyncApiClient, Result, ServiceLocator};
+use crate::{AsyncApiClient, ServiceLocator};
 use async_trait::async_trait;
 use uuid::Uuid;
 
@@ -13,7 +14,7 @@ pub trait ArtifactContentUploader: Send + Sync {
         name: &str,
         mime_type: &str,
         bytes: Vec<u8>,
-    ) -> Result<ArtifactContentResponse>;
+    ) -> CapabilityResult<ArtifactContentResponse>;
 }
 
 #[async_trait]
@@ -24,7 +25,24 @@ impl<L: ServiceLocator> ArtifactContentUploader for AsyncApiClient<L> {
         name: &str,
         mime_type: &str,
         bytes: Vec<u8>,
-    ) -> Result<ArtifactContentResponse> {
-        AsyncApiClient::upload_artifact_content(self, run_id, name, mime_type, bytes).await
+    ) -> CapabilityResult<ArtifactContentResponse> {
+        AsyncApiClient::upload_artifact_content(self, run_id, name, mime_type, bytes)
+            .await
+            .map_err(Into::into)
+    }
+}
+
+#[async_trait]
+impl<T: ArtifactContentUploader + ?Sized> ArtifactContentUploader for std::sync::Arc<T> {
+    async fn upload_artifact_content(
+        &self,
+        run_id: Uuid,
+        name: &str,
+        mime_type: &str,
+        bytes: Vec<u8>,
+    ) -> CapabilityResult<ArtifactContentResponse> {
+        (**self)
+            .upload_artifact_content(run_id, name, mime_type, bytes)
+            .await
     }
 }

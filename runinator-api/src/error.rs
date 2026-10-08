@@ -90,6 +90,9 @@ pub const CIRCUIT_OPEN: ErrorDescriptor = ErrorDescriptor::new(
     "Runinator API circuit is open",
 );
 
+pub const CAPABILITY: ErrorDescriptor =
+    ErrorDescriptor::new("API009", "api.capability", "Capability request failed");
+
 pub const DICTIONARY: &[ErrorDescriptor] = &[
     DISCOVERY,
     INVALID_BASE_URL,
@@ -99,6 +102,7 @@ pub const DICTIONARY: &[ErrorDescriptor] = &[
     UNEXPECTED_RESPONSE,
     PACK,
     CIRCUIT_OPEN,
+    CAPABILITY,
 ];
 
 impl EngineErrors for ApiError {

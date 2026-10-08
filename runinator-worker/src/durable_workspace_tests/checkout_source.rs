@@ -14,7 +14,7 @@ impl WorkspaceCheckoutClient for CheckoutSource {
         checkout: uuid::Uuid,
         replica: uuid::Uuid,
         timeout: std::time::Duration,
-    ) -> runinator_api::Result<Vec<u8>> {
+    ) -> runinator_api::capabilities::CapabilityResult<Vec<u8>> {
         assert_eq!((checkout, replica), (self.checkout, self.replica));
         assert!(!timeout.is_zero());
         if self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
@@ -30,7 +30,7 @@ impl WorkspaceCheckoutClient for CheckoutSource {
         _: uuid::Uuid,
         _: String,
         _: std::time::Duration,
-    ) -> runinator_api::Result<WorkspaceReceipt> {
+    ) -> runinator_api::capabilities::CapabilityResult<WorkspaceReceipt> {
         panic!("restore must not seal a checkout")
     }
 }

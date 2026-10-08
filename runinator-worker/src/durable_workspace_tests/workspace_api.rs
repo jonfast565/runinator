@@ -18,7 +18,7 @@ impl WorkspaceCheckoutClient for WorkspaceApi {
         checkout: uuid::Uuid,
         _: uuid::Uuid,
         _: std::time::Duration,
-    ) -> runinator_api::Result<Vec<u8>> {
+    ) -> runinator_api::capabilities::CapabilityResult<Vec<u8>> {
         assert_eq!(checkout, self.checkout.id);
         self.downloads
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -31,7 +31,7 @@ impl WorkspaceCheckoutClient for WorkspaceApi {
         _: uuid::Uuid,
         revision_id: String,
         _: std::time::Duration,
-    ) -> runinator_api::Result<WorkspaceReceipt> {
+    ) -> runinator_api::capabilities::CapabilityResult<WorkspaceReceipt> {
         assert_eq!(checkout, self.checkout.id);
         Ok(WorkspaceReceipt {
             id: uuid::Uuid::new_v4(),
@@ -61,7 +61,7 @@ impl WorkspaceObjectTransport for WorkspaceApi {
         checkout: uuid::Uuid,
         _: uuid::Uuid,
         id: &str,
-    ) -> runinator_api::Result<Option<Vec<u8>>> {
+    ) -> runinator_api::capabilities::CapabilityResult<Option<Vec<u8>>> {
         assert_eq!(checkout, self.checkout.id);
         self.reads.lock().unwrap().push(id.into());
         Ok(self.objects.get(id).cloned())
@@ -72,7 +72,7 @@ impl WorkspaceObjectTransport for WorkspaceApi {
         checkout: uuid::Uuid,
         _: uuid::Uuid,
         bytes: Vec<u8>,
-    ) -> runinator_api::Result<()> {
+    ) -> runinator_api::capabilities::CapabilityResult<()> {
         assert_eq!(checkout, self.checkout.id);
         self.uploads.lock().unwrap().push(bytes);
         Ok(())

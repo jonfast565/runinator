@@ -1,6 +1,6 @@
 //! Restore and snapshot isolated portable workspaces around provider execution.
 use runinator_api::{
-    ApiError,
+    capabilities::CapabilityError,
     capabilities::{WorkspaceCheckoutClient, WorkspaceObjectTransport},
 };
 use runinator_models::errors::WORKSPACE_INVALID;
@@ -31,7 +31,7 @@ async fn retry_pending_workspace_claim<F, Fut>(
 ) -> Result<Vec<u8>, SendableError>
 where
     F: FnMut(std::time::Duration) -> Fut,
-    Fut: std::future::Future<Output = runinator_api::Result<Vec<u8>>>,
+    Fut: std::future::Future<Output = runinator_api::capabilities::CapabilityResult<Vec<u8>>>,
 {
     let claim_deadline = std::cmp::min(
         deadline,
@@ -58,15 +58,11 @@ where
     }
 }
 
-fn workspace_claim_is_pending(error: &ApiError) -> bool {
-    matches!(
-        error,
-        ApiError::Http {
-            status: reqwest::StatusCode::CONFLICT,
-            message,
-            ..
-        } if message.contains("replica has not claimed this active attempt")
-    )
+fn workspace_claim_is_pending(error: &CapabilityError) -> bool {
+    error.status == Some(409)
+        && error
+            .message
+            .contains("replica has not claimed this active attempt")
 }
 
 fn workspace_attempt_timed_out() -> SendableError {

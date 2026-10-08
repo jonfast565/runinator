@@ -7,13 +7,8 @@ use runinator_workspace::storage::{
 };
 use std::{collections::HashMap, sync::Arc};
 
-fn workspace_http_error(message: &str) -> ApiError {
-    ApiError::Http {
-        status: reqwest::StatusCode::CONFLICT,
-        url: reqwest::Url::parse("http://runinator.test/workspaces/checkouts/test/content")
-            .unwrap(),
-        message: message.into(),
-    }
+fn workspace_http_error(message: &str) -> CapabilityError {
+    CapabilityError::response(409, message)
 }
 
 #[test]

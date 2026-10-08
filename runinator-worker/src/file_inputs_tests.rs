@@ -11,7 +11,7 @@ impl RunFileSource for Files {
         &self,
         file: Uuid,
         run: Uuid,
-    ) -> runinator_api::Result<Vec<u8>> {
+    ) -> runinator_api::capabilities::CapabilityResult<Vec<u8>> {
         assert_eq!((file, run), (self.file, self.run));
         Ok(b"input".to_vec())
     }

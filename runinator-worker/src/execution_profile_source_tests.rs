@@ -23,7 +23,7 @@ impl ExecutionProfileSource for Profiles {
         &self,
         name: &str,
         run: Uuid,
-    ) -> runinator_api::Result<ExecutionProfile> {
+    ) -> runinator_api::capabilities::CapabilityResult<ExecutionProfile> {
         assert!(!self.adapter);
         assert_eq!(name, "profile");
         assert_eq!(run, self.consumer);
@@ -33,7 +33,7 @@ impl ExecutionProfileSource for Profiles {
         &self,
         id: Uuid,
         run: Uuid,
-    ) -> runinator_api::Result<ExecutionProfile> {
+    ) -> runinator_api::capabilities::CapabilityResult<ExecutionProfile> {
         assert!(!self.adapter);
         assert_eq!((id, run), (self.id, self.consumer));
         Ok(self.disabled())
@@ -42,7 +42,7 @@ impl ExecutionProfileSource for Profiles {
         &self,
         id: Uuid,
         dispatch: Uuid,
-    ) -> runinator_api::Result<ExecutionProfile> {
+    ) -> runinator_api::capabilities::CapabilityResult<ExecutionProfile> {
         assert!(self.adapter);
         assert_eq!((id, dispatch), (self.id, self.consumer));
         Ok(self.disabled())
@@ -52,7 +52,7 @@ impl ExecutionProfileSource for Profiles {
         _: Uuid,
         _: i64,
         _: Uuid,
-    ) -> runinator_api::Result<Vec<u8>> {
+    ) -> runinator_api::capabilities::CapabilityResult<Vec<u8>> {
         panic!("disabled profile must not be downloaded")
     }
     async fn download_execution_profile_for_adapter_dispatch(
@@ -60,7 +60,7 @@ impl ExecutionProfileSource for Profiles {
         _: Uuid,
         _: i64,
         _: Uuid,
-    ) -> runinator_api::Result<Vec<u8>> {
+    ) -> runinator_api::capabilities::CapabilityResult<Vec<u8>> {
         panic!("disabled profile must not be downloaded")
     }
 }

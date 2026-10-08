@@ -1,7 +1,7 @@
 use runinator_platform::encoding::percent_decode;
 use std::collections::{BTreeSet, HashMap};
 
-use runinator_api::{ApiError, capabilities::RunSecretReader};
+use runinator_api::capabilities::{CapabilityError, CapabilityErrorKind, RunSecretReader};
 use runinator_models::value::Value;
 use runinator_platform::errors::SendableError;
 use uuid::Uuid;
@@ -10,13 +10,8 @@ use uuid::Uuid;
 /// worth a redelivery, rather than a definitive rejection of the reference itself (4xx, malformed
 /// configuration) that should fail the action.
 pub(crate) fn is_transient_secret_error(err: &SendableError) -> bool {
-    match err.downcast_ref::<ApiError>() {
-        Some(ApiError::Request(_))
-        | Some(ApiError::Discovery(_))
-        | Some(ApiError::CircuitOpen { .. }) => true,
-        Some(ApiError::Http { status, .. }) => status.is_server_error(),
-        _ => false,
-    }
+    err.downcast_ref::<CapabilityError>()
+        .is_some_and(CapabilityError::is_transient)
 }
 
 pub(crate) async fn resolve_secret_refs(
@@ -40,8 +35,9 @@ pub(crate) async fn resolve_secret_refs(
                     .fetch_credential_by_id_for_run(id, workflow_run_id)
                     .await
             }
-            None => Err(ApiError::UnexpectedResponse(
-                "workflow secret reference was not admitted with a resource UUID".into(),
+            None => Err(CapabilityError::new(
+                CapabilityErrorKind::InvalidResponse,
+                "workflow secret reference was not admitted with a resource UUID",
             )),
         }
         .map_err(|err| {

@@ -6,7 +6,7 @@ pub(super) struct ProviderEffectContext {
     pub(super) consumer: String,
     pub(super) executor_replica_id: Option<Uuid>,
     pub(super) libraries: Arc<HashMap<String, Plugin>>,
-    pub(super) api_client: AsyncApiClient<StaticLocator>,
+    pub(super) api_client: Arc<dyn WorkerControlPlane>,
     pub(super) providers: ProviderFactory,
     pub(super) cache: Arc<FunctionCache>,
     pub(super) in_flight: Arc<Mutex<HashMap<Uuid, crate::worker::InFlightAction>>>,
