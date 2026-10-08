@@ -49,6 +49,26 @@ async fn notification_visible<T: AuthorizationStore>(
     }
 }
 
+async fn require_visible_notification<T: AuthorizationStore + EngineStore + NotificationStore>(
+    db: &T,
+    service: &NotificationOperations<T>,
+    ctx: &AuthContext,
+    notification_id: Uuid,
+    user_id: Uuid,
+) -> Result<(), Reply> {
+    let notification = service
+        .fetch(ctx.org_id, notification_id, user_id)
+        .await
+        .map_err(|error| api_error(error.to_string()))?
+        .ok_or_else(|| not_found(format!("Notification {notification_id} not found")))?;
+    if !matches!(notification_visible(db, ctx, &notification).await, Ok(true)) {
+        return Err(not_found(format!(
+            "Notification {notification_id} not found"
+        )));
+    }
+    Ok(())
+}
+
 fn forbidden(message: &str) -> Reply {
     (
         StatusCode::FORBIDDEN,
@@ -122,16 +142,10 @@ pub async fn mark_notification_read<T: AuthorizationStore + EngineStore + Notifi
     let Some(user_id) = ctx.principal_id else {
         return forbidden("notifications require a user principal");
     };
-    let notification = match service.fetch(ctx.org_id, notification_id, user_id).await {
-        Ok(Some(notification)) => notification,
-        Ok(None) => return not_found(format!("Notification {notification_id} not found")),
-        Err(err) => return api_error(err.to_string()),
-    };
-    if !matches!(
-        notification_visible(db.as_ref(), &ctx, &notification).await,
-        Ok(true)
-    ) {
-        return not_found(format!("Notification {notification_id} not found"));
+    if let Err(reply) =
+        require_visible_notification(db.as_ref(), &service, &ctx, notification_id, user_id).await
+    {
+        return reply;
     }
     match service
         .mark_read(ctx.org_id, notification_id, user_id)
@@ -160,16 +174,10 @@ pub async fn delete_notification<T: AuthorizationStore + EngineStore + Notificat
     let Some(user_id) = ctx.principal_id else {
         return forbidden("notifications require a user principal");
     };
-    let notification = match service.fetch(ctx.org_id, notification_id, user_id).await {
-        Ok(Some(notification)) => notification,
-        Ok(None) => return not_found(format!("Notification {notification_id} not found")),
-        Err(err) => return api_error(err.to_string()),
-    };
-    if !matches!(
-        notification_visible(db.as_ref(), &ctx, &notification).await,
-        Ok(true)
-    ) {
-        return not_found(format!("Notification {notification_id} not found"));
+    if let Err(reply) =
+        require_visible_notification(db.as_ref(), &service, &ctx, notification_id, user_id).await
+    {
+        return reply;
     }
     match service.delete(ctx.org_id, notification_id, user_id).await {
         Ok(true) => (
@@ -394,16 +402,10 @@ pub async fn list_notification_deliveries<
     let Some(user_id) = ctx.principal_id else {
         return forbidden("notifications require a user principal");
     };
-    let notification = match service.fetch(ctx.org_id, notification_id, user_id).await {
-        Ok(Some(notification)) => notification,
-        Ok(None) => return not_found(format!("Notification {notification_id} not found")),
-        Err(err) => return api_error(err.to_string()),
-    };
-    if !matches!(
-        notification_visible(db.as_ref(), &ctx, &notification).await,
-        Ok(true)
-    ) {
-        return not_found(format!("Notification {notification_id} not found"));
+    if let Err(reply) =
+        require_visible_notification(db.as_ref(), &service, &ctx, notification_id, user_id).await
+    {
+        return reply;
     }
     match service.deliveries(notification_id).await {
         Ok(deliveries) => (
@@ -435,17 +437,20 @@ pub async fn mark_all_notifications_read<
     };
     let mut count = 0;
     for notification in notifications {
-        match notification_visible(db.as_ref(), &ctx, &notification).await {
-            Ok(true) => match service
-                .mark_read(ctx.org_id, notification.id, user_id)
-                .await
-            {
-                Ok(Some(_)) => count += 1,
-                Ok(None) => {}
-                Err(err) => return api_error(err.to_string()),
-            },
-            Ok(false) => {}
+        let visible = match notification_visible(db.as_ref(), &ctx, &notification).await {
+            Ok(visible) => visible,
             Err(reply) => return reply.into_reply(),
+        };
+        if !visible {
+            continue;
+        }
+        match service
+            .mark_read(ctx.org_id, notification.id, user_id)
+            .await
+        {
+            Ok(Some(_)) => count += 1,
+            Ok(None) => {}
+            Err(err) => return api_error(err.to_string()),
         }
     }
     (

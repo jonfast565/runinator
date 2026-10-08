@@ -68,11 +68,10 @@ async fn require_target<T: IngressControlStore>(
 }
 fn require_broker_scope(ctx: &AuthContext, scope: ScopeRef) -> Result<(), GuardError> {
     if ctx.is_platform_admin() {
-        Ok(())
-    } else {
-        ctx.require_scope_action(Action::EngineOperate, scope)?;
-        Ok(())
+        return Ok(());
     }
+    ctx.require_scope_action(Action::EngineOperate, scope)?;
+    Ok(())
 }
 
 fn emit_change(
@@ -180,15 +179,9 @@ pub async fn list_external<T: IngressControlStore>(
     Extension(ctx): Extension<AuthContext>,
     Query(query): Query<ControlQuery>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    let scope = match query.scope_kind {
-        Some(kind) => match scope(kind, query.scope_id) {
-            Ok(value) => Some(value),
-            Err(error) => return bad_request(error),
-        },
-        None if query.scope_id.is_some() => {
-            return bad_request("scope_kind is required with scope_id");
-        }
-        None => None,
+    let scope = match query.scope() {
+        Ok(value) => value,
+        Err(error) => return bad_request(error),
     };
     let target = match (query.target_kind, query.target_id) {
         (Some(kind), Some(id)) => Some(IngressTarget { kind, id }),
@@ -507,38 +500,20 @@ pub async fn list_broker<T: IngressControlStore>(
     Query(query): Query<ControlQuery>,
 ) -> (StatusCode, Json<ApiResponse>) {
     let ingress = IngressOperations::new(db.clone());
-    let scope = match query.scope_kind {
-        Some(kind) => match scope(kind, query.scope_id) {
-            Ok(value) => Some(value),
-            Err(error) => return bad_request(error),
-        },
-        None if query.scope_id.is_some() => {
-            return bad_request("scope_kind is required with scope_id");
-        }
-        None => None,
+    let scope = match query.scope() {
+        Ok(value) => value,
+        Err(error) => return bad_request(error),
     };
-    let Some(scope) = scope else {
-        if !ctx.is_platform_admin() {
-            return bad_request("non-admin callers must select an exact broker scope");
-        } else {
-            return match ingress
-                .broker_records(None, query.state, query.limit.unwrap_or(200).clamp(1, 1000))
-                .await
-            {
-                Ok(value) => (
-                    StatusCode::OK,
-                    Json(ApiResponse::BrokerIngressRecordList(value)),
-                ),
-                Err(error) => api_error(error.to_string()),
-            };
+    if let Some(scope) = scope {
+        if let Err(reply) = require_broker_scope(&ctx, scope) {
+            return reply.into_reply();
         }
-    };
-    if let Err(reply) = require_broker_scope(&ctx, scope) {
-        return reply.into_reply();
+    } else if !ctx.is_platform_admin() {
+        return bad_request("non-admin callers must select an exact broker scope");
     }
     match ingress
         .broker_records(
-            Some(scope),
+            scope,
             query.state,
             query.limit.unwrap_or(200).clamp(1, 1000),
         )
