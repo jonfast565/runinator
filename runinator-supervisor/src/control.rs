@@ -57,15 +57,17 @@ pub fn drain(control_dir: &Path) -> Vec<ControlCommand> {
 
     let mut commands = Vec::with_capacity(entries.len());
     for path in entries {
-        match fs::read(&path).map_err(DynError::from).and_then(|bytes| {
-            serde_json::from_slice::<ControlCommand>(&bytes).map_err(DynError::from)
-        }) {
-            Ok(command) => commands.push(command),
-            Err(_) => { /* fall through to removal. */ }
+        if let Some(command) = read_command(&path) {
+            commands.push(command);
         }
         let _ = fs::remove_file(&path);
     }
     commands
+}
+
+fn read_command(path: &Path) -> Option<ControlCommand> {
+    let bytes = fs::read(path).ok()?;
+    serde_json::from_slice(&bytes).ok()
 }
 
 fn next_id() -> String {

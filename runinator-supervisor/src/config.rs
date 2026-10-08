@@ -10,11 +10,7 @@ use crate::types::DynError;
 
 pub fn load_config(path: &Path) -> Result<(SupervisorConfig, Paths), DynError> {
     let cwd = env::current_dir()?;
-    let config_path = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        cwd.join(path)
-    };
+    let config_path = resolve_path(&cwd, path);
     let config_path = config_path.canonicalize().map_err(|err| {
         io::Error::new(
             io::ErrorKind::NotFound,

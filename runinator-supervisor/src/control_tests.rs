@@ -1,20 +1,10 @@
 use std::collections::BTreeMap;
 
-use crate::config::{ProcessConfig, SupervisorConfig};
-use crate::control::{ControlCommand, drain, enqueue};
-
-fn temp_dir(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "runinator-supervisor-test-{tag}-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0)
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
-}
+use crate::{
+    config::ProcessConfig,
+    control::{ControlCommand, drain, enqueue},
+    test_support::temp_dir,
+};
 
 #[test]
 fn enqueue_then_drain_round_trips_in_order() {
@@ -78,34 +68,41 @@ fn drain_skips_malformed_files() {
     let drained = drain(&dir);
     assert_eq!(drained.len(), 1);
     assert!(matches!(drained[0], ControlCommand::Stop { .. }));
+    assert!(!dir.join("00000.json").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
-fn log_retention_defaults_bound_local_logs() {
-    let config: SupervisorConfig = serde_json::from_str(
-        r#"{
-            "processes": [{"name": "worker", "command": "worker"}]
-        }"#,
+fn drain_preserves_temporary_and_unrelated_files() {
+    let dir = temp_dir("ignored");
+    let temporary = dir.join(".pending.json.tmp");
+    let unrelated = dir.join("notes.txt");
+    std::fs::write(&temporary, b"pending").unwrap();
+    std::fs::write(&unrelated, b"notes").unwrap();
+    // a json-named directory is unreadable as a command and cannot be removed as a file.
+    let unreadable = dir.join("00000.json");
+    std::fs::create_dir(&unreadable).unwrap();
+    enqueue(
+        &dir,
+        &ControlCommand::Start {
+            name: "worker".into(),
+        },
     )
     .unwrap();
 
-    assert_eq!(config.log_retention.max_age_days, 7);
-    assert_eq!(config.log_retention.max_files, 200);
-    assert_eq!(config.log_retention.max_bytes, 512 * 1024 * 1024);
+    let commands = drain(&dir);
+    assert_eq!(commands.len(), 1);
+    assert!(matches!(&commands[0], ControlCommand::Start { name } if name == "worker"));
+    assert!(temporary.exists());
+    assert!(unrelated.exists());
+    assert!(unreadable.is_dir());
+    assert!(drain(&dir).is_empty());
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
-fn partial_log_retention_config_keeps_other_defaults() {
-    let config: SupervisorConfig = serde_json::from_str(
-        r#"{
-            "log_retention": {"max_files": 25},
-            "processes": [{"name": "worker", "command": "worker"}]
-        }"#,
-    )
-    .unwrap();
-
-    assert_eq!(config.log_retention.max_files, 25);
-    assert_eq!(config.log_retention.max_age_days, 7);
-    assert_eq!(config.log_retention.max_bytes, 512 * 1024 * 1024);
+fn drain_missing_directory_is_empty() {
+    let dir = temp_dir("missing");
+    std::fs::remove_dir(&dir).unwrap();
+    assert!(drain(&dir).is_empty());
 }

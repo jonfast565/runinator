@@ -2,6 +2,10 @@
 
 Small PM2-style process monitor for local Runinator development.
 
+The library owns supervisor configuration, control queues, and snapshot I/O. Native process
+lifecycle utilities live in `runinator-platform::process` and remain available through the
+compatible `runinator_supervisor::os` exports.
+
 ## CLI
 
 ```bash
