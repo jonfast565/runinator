@@ -1,8 +1,6 @@
 //! shared CLI-side helpers for selecting and constructing a runinator database backend.
 
-use std::path::PathBuf;
-
-use clap::ValueEnum;
+use std::path::{Path, PathBuf};
 
 #[cfg(feature = "mariadb")]
 pub use runinator_database::mariadb::MariaDb;
@@ -11,25 +9,8 @@ pub use runinator_database::postgres::PostgresDb;
 #[cfg(feature = "sqlite")]
 pub use runinator_database::sqlite::SqliteDb;
 
-/// database backend selected by a CLI flag (also reads `RUNINATOR_DATABASE`).
-#[derive(Clone, Copy, Debug, ValueEnum)]
-pub enum DatabaseBackend {
-    Sqlite,
-    Postgres,
-    /// MariaDB, using its MySQL-compatible wire protocol.
-    Mariadb,
-}
-
-impl DatabaseBackend {
-    /// Stable backend label for logs and replica metadata.
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Sqlite => "sqlite",
-            Self::Postgres => "postgres",
-            Self::Mariadb => "mariadb",
-        }
-    }
-}
+mod database_backend;
+pub use database_backend::DatabaseBackend;
 
 /// Resolve the non-SQLite URL, returning the same user-facing error for every executable.
 pub fn required_database_url(
@@ -41,10 +22,15 @@ pub fn required_database_url(
 
 /// Ensure the parent directory of a SQLite path exists and return the connection string.
 pub async fn prepare_sqlite_path(path: PathBuf) -> Result<String, std::io::Error> {
-    if let Some(parent) = path.parent() {
-        tokio::fs::create_dir_all(parent).await?;
-    }
+    prepare_sqlite_parent(&path).await?;
     Ok(path.to_string_lossy().into_owned())
+}
+
+async fn prepare_sqlite_parent(path: &Path) -> Result<(), std::io::Error> {
+    let Some(parent) = path.parent() else {
+        return Ok(());
+    };
+    tokio::fs::create_dir_all(parent).await
 }
 
 /// construct the concrete database for `$backend`, bind it to `$db`, and run `$body`.
@@ -86,31 +72,7 @@ macro_rules! dispatch_database {
 }
 
 #[cfg(test)]
-mod tests {
-    use clap::ValueEnum;
+mod lib_tests;
 
-    use super::{DatabaseBackend, required_database_url};
-
-    #[test]
-    fn database_backend_labels_are_stable() {
-        assert_eq!(DatabaseBackend::Sqlite.label(), "sqlite");
-        assert_eq!(DatabaseBackend::Postgres.label(), "postgres");
-        assert_eq!(DatabaseBackend::Mariadb.label(), "mariadb");
-    }
-
-    #[test]
-    fn retired_database_names_are_rejected() {
-        assert!(DatabaseBackend::from_str("mariadb", true).is_ok());
-        assert!(DatabaseBackend::from_str("mysql", true).is_err());
-        assert!(DatabaseBackend::from_str("mongodb", true).is_err());
-    }
-
-    #[test]
-    fn required_url_accepts_and_rejects_expected_inputs() {
-        assert_eq!(
-            required_database_url(Some("postgres://db".into())).unwrap(),
-            "postgres://db"
-        );
-        assert!(required_database_url(None).is_err());
-    }
-}
+#[cfg(test)]
+mod database_backend_tests;
