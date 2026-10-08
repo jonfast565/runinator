@@ -1,6 +1,6 @@
-#[allow(unused_imports)]
-use super::*;
-
+/// polled while a container runs to decide whether to abort it.
+///
+/// a plain `Fn() -> bool` satisfies this trait without a caller-specific cancellation dependency.
 pub trait CancelSignal: Send + Sync {
     fn is_cancelled(&self) -> bool;
 }

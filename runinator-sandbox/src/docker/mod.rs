@@ -6,7 +6,7 @@ pub mod pump;
 use std::io::Write;
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use runinator_platform::env;
@@ -116,24 +116,13 @@ impl ContainerRunner for DockerRunner {
             )
         });
 
-        if let Some(input) = &spec.stdin
-            && let Some(mut handle) = child.stdin.take()
-        {
-            // a closed stdin is not an error: a payload is free to ignore what it is sent, and
-            // failing the run for that would be reporting the container's choice as our fault.
-            let _ = handle.write_all(input);
-        }
-        // dropping our end signals eof, without which a payload reading to end-of-input hangs.
-        drop(child.stdin.take());
+        finish_stdin(&mut child, spec.stdin.as_deref());
 
         let exit = self.wait(&mut child, spec, cancel, &container_name);
 
-        let stdout = stdout
-            .and_then(|handle| handle.join().ok())
-            .unwrap_or_default();
-        let stderr = stderr
-            .and_then(|handle| handle.join().ok())
-            .unwrap_or_default();
+        // join both pumps before propagating a wait error so cleanup still drains both streams.
+        let stdout = join_output(stdout);
+        let stderr = join_output(stderr);
         let exit_code = exit?;
 
         Ok(ContainerOutput {
@@ -190,6 +179,25 @@ impl DockerRunner {
         let _ = child.kill();
         let _ = child.wait();
     }
+}
+
+// dropping our end signals eof, including when no input was supplied.
+fn finish_stdin(child: &mut Child, input: Option<&[u8]>) {
+    let Some(input) = input else {
+        drop(child.stdin.take());
+        return;
+    };
+    let Some(mut handle) = child.stdin.take() else {
+        return;
+    };
+    // a payload may ignore its input; a closed stdin must not fail the run.
+    let _ = handle.write_all(input);
+}
+
+fn join_output(handle: Option<JoinHandle<pump::Drained>>) -> pump::Drained {
+    handle
+        .and_then(|handle| handle.join().ok())
+        .unwrap_or_default()
 }
 
 #[cfg(test)]

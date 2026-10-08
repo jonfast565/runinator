@@ -1,5 +1,6 @@
-#[allow(unused_imports)]
-use super::*;
+use std::sync::Mutex;
+
+use crate::runner::{LineSink, Stream};
 
 /// a [`LineSink`] that records what it saw, for tests and for callers that want the lines twice.
 #[derive(Default)]

@@ -184,15 +184,13 @@ fn a_missing_runtime_is_reported_as_unavailable_not_as_a_failure() {
 // wait/cancel/drain logic, which is backend-independent. the stand-in ignores its argv the way a
 // container would ignore ours, so the loop sees exactly the shape it sees in production.
 #[cfg(unix)]
-fn sleeping_stand_in(name: &str) -> std::path::PathBuf {
+fn command_stand_in(name: &str, script: &str) -> std::path::PathBuf {
     use std::os::unix::fs::PermissionsExt;
     let path = std::env::temp_dir().join(format!("runi-sandbox-{name}-{}", std::process::id()));
-    // `rm` returns immediately, as docker's does; anything else sleeps past any deadline here.
-    // without the `rm` arm the stand-in would also sleep on the abort path's force-remove, which is
-    // a test artifact — but it is a fair reminder that a wedged daemon blocks that call.
+    // force-removal must return immediately instead of running the payload again.
     std::fs::write(
         &path,
-        "#!/bin/sh\nif [ \"$1\" = rm ]; then exit 0; fi\nexec sleep 30\n",
+        format!("#!/bin/sh\nif [ \"$1\" = rm ]; then exit 0; fi\n{script}\n"),
     )
     .unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -202,7 +200,7 @@ fn sleeping_stand_in(name: &str) -> std::path::PathBuf {
 #[cfg(unix)]
 #[test]
 fn a_run_past_its_deadline_times_out() {
-    let binary = sleeping_stand_in("timeout");
+    let binary = command_stand_in("timeout", "exec sleep 30");
     let runner = DockerRunner::with_binary(binary.to_string_lossy());
     let spec = ContainerSpec::new("ignored", "runinator-test").with_limits(SandboxLimits {
         timeout: Duration::from_secs(1),
@@ -219,7 +217,7 @@ fn a_run_past_its_deadline_times_out() {
 #[cfg(unix)]
 #[test]
 fn a_cancelled_run_reports_cancellation_rather_than_a_timeout() {
-    let binary = sleeping_stand_in("cancel");
+    let binary = command_stand_in("cancel", "exec sleep 30");
     let runner = DockerRunner::with_binary(binary.to_string_lossy());
     let spec = ContainerSpec::new("ignored", "runinator-test").with_limits(SandboxLimits {
         timeout: Duration::from_secs(30),
@@ -230,4 +228,29 @@ fn a_cancelled_run_reports_cancellation_rather_than_a_timeout() {
     let error = runner.run(&spec, None, &(|| true)).unwrap_err();
     assert!(matches!(error, SandboxError::Cancelled));
     let _ = std::fs::remove_file(binary);
+}
+
+#[cfg(unix)]
+#[test]
+fn stdin_reaches_eof_and_both_streams_are_drained_on_nonzero_exit() {
+    for (name, input, expected) in [
+        ("stdin-none", None, ""),
+        ("stdin-empty", Some(Vec::new()), ""),
+        ("stdin-data", Some(b"payload\n".to_vec()), "payload\n"),
+    ] {
+        let binary = command_stand_in(name, "cat; printf 'diagnostic\\n' >&2; exit 7");
+        let runner = DockerRunner::with_binary(binary.to_string_lossy());
+        let mut spec = ContainerSpec::new("ignored", "runinator-test");
+        spec.stdin = input;
+        spec.limits.timeout = Duration::from_secs(2);
+
+        let result = runner.run(&spec, None, &crate::never_cancelled());
+        let _ = std::fs::remove_file(binary);
+        let output = result.unwrap();
+        assert_eq!(output.exit_code, 7);
+        assert_eq!(output.stdout, expected);
+        assert_eq!(output.stderr, "diagnostic\n");
+        assert!(!output.stdout_truncated);
+        assert!(!output.stderr_truncated);
+    }
 }

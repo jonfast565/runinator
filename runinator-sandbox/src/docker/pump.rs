@@ -1,7 +1,7 @@
 //! draining a child's stdout and stderr without letting either block or grow without bound.
 
 use std::io::{BufRead, BufReader, Read};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 
 use crate::runner::{LineSink, Stream};

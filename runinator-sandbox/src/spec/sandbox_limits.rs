@@ -1,5 +1,6 @@
-#[allow(unused_imports)]
-use super::*;
+use std::time::Duration;
+
+use super::DEFAULT_MAX_OUTPUT_BYTES;
 
 /// the envelope a container runs inside.
 ///

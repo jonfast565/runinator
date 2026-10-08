@@ -1,5 +1,4 @@
-#[allow(unused_imports)]
-use super::*;
+use std::time::Duration;
 
 /// what a completed container produced.
 #[derive(Debug, Clone, PartialEq, Eq)]
