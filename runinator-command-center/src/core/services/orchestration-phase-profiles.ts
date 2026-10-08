@@ -1,3 +1,4 @@
+import { canonicalJson } from "../utils/json";
 import { asJsonRecord, asJsonValue, type JsonRecord } from "../domain/json";
 import type {
   OrchestrationPolicy,
@@ -70,7 +71,7 @@ export function derivePhasePolicyProfiles(
     const assignment: PhaseProfileAssignment = {};
 
     if (Object.keys(phase.result).length) {
-      const key = stable(phase.result);
+      const key = canonicalJson(phase.result);
       let id = resultIds.get(key);
 
       if (!id) {
@@ -87,7 +88,7 @@ export function derivePhasePolicyProfiles(
     }
 
     if (phase.workspace) {
-      const key = stable(phase.workspace);
+      const key = canonicalJson(phase.workspace);
       let id = workspaceIds.get(key);
 
       if (!id) {
@@ -246,7 +247,7 @@ function phasesMatch(
   const expected = Object.fromEntries(
     members.map((member) => [member, normalizePhase(phases[member])]),
   );
-  return stable(expected) === stable(expandPhasePolicyProfiles(members, profiles));
+  return canonicalJson(expected) === canonicalJson(expandPhasePolicyProfiles(members, profiles));
 }
 
 function parseResult(value: unknown): ResultMapping | null {
@@ -319,19 +320,4 @@ function normalizeWorkspace(policy: WorkspacePolicy): WorkspacePolicy {
 
 function hasDuplicateIds(profiles: { id: string }[]): boolean {
   return new Set(profiles.map((profile) => profile.id)).size !== profiles.length;
-}
-
-function stable(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(stable).join(",")}]`;
-  }
-
-  if (value && typeof value === "object") {
-    return `{${Object.entries(value)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, item]) => `${JSON.stringify(key)}:${stable(item)}`)
-      .join(",")}}`;
-  }
-
-  return JSON.stringify(value);
 }

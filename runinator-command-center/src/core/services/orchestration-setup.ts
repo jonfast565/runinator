@@ -1,3 +1,4 @@
+import { canonicalJson, cloneJson } from "../utils/json";
 import { asJsonRecord, type JsonRecord } from "../domain/json";
 import type {
   IngressAction,
@@ -121,7 +122,7 @@ export function compileOrchestrationSetup(
   draft: OrchestrationSetupDraft,
 ): CompiledOrchestrationSetup {
   const routes: IngressRoute[] = [route(draft.startEvent, "unbound", "start")];
-  const intents: Record<string, IntentPolicy> = clone(CONTROL_INTENTS);
+  const intents: Record<string, IntentPolicy> = cloneJson(CONTROL_INTENTS);
 
   if (draft.activeBehavior === "restart") {
     intents.refresh = {
@@ -237,8 +238,8 @@ export function classifyOrchestrationSetup(
   }
 
   const compiled = compileOrchestrationSetup(draft);
-  return stable(compiled.ingress) === stable(ingress) &&
-    stable(compiled.orchestration) === stable(orchestration)
+  return canonicalJson(compiled.ingress) === canonicalJson(ingress) &&
+    canonicalJson(compiled.orchestration) === canonicalJson(orchestration)
     ? preset
     : "custom";
 }
@@ -417,24 +418,4 @@ function slug(value: string): string {
 
 function firstNonEmpty(...values: (string | null | undefined)[]): string {
   return values.find((value) => Boolean(value)) ?? "";
-}
-
-function clone<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
-function stable(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(stable).join(",")}]`;
-  }
-
-  if (value && typeof value === "object") {
-    return `{${Object.entries(value as Record<string, unknown>)
-      .filter(([, item]) => item !== undefined)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, item]) => `${JSON.stringify(key)}:${stable(item)}`)
-      .join(",")}}`;
-  }
-
-  return JSON.stringify(value);
 }

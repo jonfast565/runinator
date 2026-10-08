@@ -68,3 +68,11 @@ describe("shared typed values", () => {
     expect(describeType(array, 0, { arrayStyle: "generic" })).toBe("array<string>");
   });
 });
+
+it("matches object-valued enum choices independently of insertion order", () => {
+  const ty: RuninatorType = { type: "enum", values: [{ first: 1, nested: { a: true, b: false } }] };
+  const reordered = { nested: { b: false, a: true }, first: 1 };
+  expect(matchesType(reordered, ty)).toBe(true);
+  expect(validateJsonValueType(reordered, ty, "Choice")).toBe("");
+  expect(matchesType({ ...reordered, first: 2 }, ty)).toBe(false);
+});

@@ -95,6 +95,7 @@
 </template>
 
 <script setup lang="ts">
+import { canonicalJson } from "../../../core/utils/json";
 import { computed } from "vue";
 import type {
   DevPackInspectResult,
@@ -248,29 +249,9 @@ function workflowsEqual(left: WorkflowDefinition, right: WorkflowDefinition): bo
   return (
     left.version === right.version &&
     left.enabled === right.enabled &&
-    canonical(left.input_type) === canonical(right.input_type) &&
-    canonical(left.definition) === canonical(right.definition)
+    canonicalJson(left.input_type) === canonicalJson(right.input_type) &&
+    canonicalJson(left.definition) === canonicalJson(right.definition)
   );
-}
-
-// stable stringify so key ordering differences do not register as changes.
-function canonical(value: unknown): string {
-  return JSON.stringify(sortKeys(value));
-}
-
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(sortKeys);
-  }
-
-  if (value && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
-      a.localeCompare(b),
-    );
-    return Object.fromEntries(entries.map(([key, val]) => [key, sortKeys(val)]));
-  }
-
-  return value;
 }
 
 // pull cron expressions a pack workflow declares via its rexrap header (definition.metadata.triggers).

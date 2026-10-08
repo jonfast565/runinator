@@ -320,3 +320,5 @@ engine resolves it with its cipher before passing the compiled snapshot to the s
 persists the supplied input. All launch paths use the shared continuation input initializer.
 
 Managed workflow and pipeline force controls share web-service authorization and input gating; the engine records their unique audit intent before control may proceed. Provider catalog decoding and sorting are engine-owned and re-exported to authoring handlers.
+
+Command Center shares canonical JSON comparison across pack diffs, orchestration setup and profile grouping, and typed enum selection/validation. Object key insertion order does not change equality; arrays retain their order and optional undefined object fields follow wire serialization.

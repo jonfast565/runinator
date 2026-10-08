@@ -1,3 +1,4 @@
+import { jsonValuesEqual } from "./json";
 import { isBlankValue } from "./values";
 import { isWorkflowExpressionValue } from "./rexrap-expression";
 import { isJsonRecord as isPlainRecord } from "../domain/json";
@@ -225,7 +226,7 @@ export function validateJsonValueType(
   }
 
   if (ty.type === "enum") {
-    return ty.values.some((candidate) => JSON.stringify(candidate) === JSON.stringify(value))
+    return ty.values.some((candidate) => jsonValuesEqual(candidate, value))
       ? ""
       : `${label} must be one of ${ty.values.map((item) => JSON.stringify(item)).join(", ")}`;
   }

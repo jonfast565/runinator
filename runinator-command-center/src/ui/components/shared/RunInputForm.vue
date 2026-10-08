@@ -60,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import { cloneJson } from "../../../core/utils/json";
 import { computed, ref, watch } from "vue";
 import JsonEditor from "./JsonEditor.vue";
 import TypedValueEditor from "./TypedValueEditor.vue";
@@ -216,7 +217,7 @@ function useLast() {
 
 // strip vue reactivity so stored json is plain.
 function toRawValue(value: unknown): unknown {
-  return JSON.parse(JSON.stringify(value ?? {}));
+  return cloneJson(value ?? {});
 }
 
 // persist the current input as the "last run" input; the parent calls this when a run starts.

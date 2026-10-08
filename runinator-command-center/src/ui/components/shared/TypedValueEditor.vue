@@ -237,6 +237,7 @@ import type {
   RuninatorField,
   RuninatorType,
 } from "../../../core/domain/models";
+import { jsonValuesEqual } from "../../../core/utils/json";
 import { pretty } from "../../../core/utils/format";
 import type { WorkflowExpressionEditorContext } from "../../../ui/adapters/codemirror/workflow-expression-completion";
 import { isWorkflowExpressionValue } from "../../../ui/adapters/codemirror/workflow-expression-completion";
@@ -332,9 +333,7 @@ const additionalStructEntries = computed(() =>
 );
 const enumOptions = computed<JsonValue[]>(() => (props.ty.type === "enum" ? props.ty.values : []));
 const enumSelectedIndex = computed(() => {
-  return enumOptions.value.findIndex(
-    (option) => JSON.stringify(option) === JSON.stringify(props.modelValue),
-  );
+  return enumOptions.value.findIndex((option) => jsonValuesEqual(option, props.modelValue));
 });
 const unionVariants = computed(() => (props.ty.type === "union" ? props.ty.variants : []));
 const unionVariantIndex = computed(() =>

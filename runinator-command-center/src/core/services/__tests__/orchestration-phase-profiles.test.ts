@@ -101,3 +101,11 @@ describe("orchestration phase profiles", () => {
     expect(Object.keys(loaded.assignments)).toEqual(currentMembers);
   });
 });
+
+it("groups workspace requirements that differ only by omitted optional fields", () => {
+  const phases = policyPhases();
+  phases.plan.workspace!.requirements = { os: "linux" };
+  Object.assign(phases.plan.workspace!.requirements, { optional: undefined });
+  phases.build.workspace!.requirements = { os: "linux" };
+  expect(derivePhasePolicyProfiles(members, phases).workspace_policies).toHaveLength(1);
+});
