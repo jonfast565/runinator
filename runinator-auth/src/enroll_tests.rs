@@ -56,3 +56,30 @@ fn malformed_tokens_have_one_opaque_error() {
         );
     }
 }
+
+#[test]
+fn decoding_preserves_optional_pin_and_length_validation() {
+    let token = EnrollToken::generate("https://runi.example/", None);
+    assert_eq!(EnrollToken::decode(&token.encode()).unwrap(), token);
+    // malformed optional pins historically decode as absent.
+    let encoded = token.encode();
+    let mut parts = encoded.split('.').map(str::to_string).collect::<Vec<_>>();
+    parts[4] = "!".to_string();
+    assert_eq!(EnrollToken::decode(&parts.join(".")).unwrap(), token);
+    let short = EnrollToken {
+        secret: vec![1],
+        ..token.clone()
+    };
+    assert_eq!(
+        EnrollToken::decode(&short.encode()).unwrap_err(),
+        "invalid enrollment token"
+    );
+    let empty_url = EnrollToken {
+        service_url: String::new(),
+        ..token
+    };
+    assert_eq!(
+        EnrollToken::decode(&empty_url.encode()).unwrap_err(),
+        "invalid enrollment token"
+    );
+}

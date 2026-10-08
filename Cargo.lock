@@ -8194,6 +8194,7 @@ dependencies = [
  "rand 0.10.2",
  "runinator-hash",
  "runinator-models",
+ "serde",
  "sha2 0.11.0",
  "uuid",
 ]

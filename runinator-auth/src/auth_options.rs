@@ -1,7 +1,4 @@
-#[allow(unused_imports)]
-use super::*;
-
-/// raw auth options from the CLI/env, resolved into an [`AuthConfig`] at startup.
+/// raw auth options from the CLI/env, resolved into an [`crate::AuthConfig`] at startup.
 #[derive(Debug, Clone, Default)]
 pub struct AuthOptions {
     pub enabled: bool,

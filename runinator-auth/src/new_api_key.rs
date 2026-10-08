@@ -1,6 +1,4 @@
-#[allow(unused_imports)]
-use super::*;
-
+/// A new API key. Show `secret` to the caller once and store `key_hash`.
 pub struct NewApiKey {
     pub prefix: String,
     pub secret: String,

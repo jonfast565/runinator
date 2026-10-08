@@ -1,6 +1,3 @@
-#[allow(unused_imports)]
-use super::*;
-
 /// runtime auth configuration shared across handlers and the middleware.
 #[derive(Debug, Clone)]
 pub struct AuthConfig {

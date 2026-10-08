@@ -80,41 +80,31 @@ impl EnrollToken {
             .ok()
             .flatten()
             .and_then(|bytes| String::from_utf8(bytes).ok());
-        let cluster_id = {
-            let binding = URL_SAFE_NO_PAD.decode(parts[5]).ok();
-            let Some(binding) = binding else {
-                return Err("invalid enrollment token".to_string());
-            };
-            if binding.len() != 48 {
-                return Err("invalid enrollment token".to_string());
-            }
-            let cluster_id = Uuid::from_slice(&binding[..16])
-                .map_err(|_| "invalid enrollment token".to_string())?;
-            let token = Self {
-                token_id: parts[1].to_string(),
-                secret: secret.clone(),
-                service_url: service_url.clone(),
-                spki_pin: spki_pin.clone(),
-                cluster_id,
-            };
-            if !token.verify_binding(cluster_id, &binding[16..]) {
-                return Err("invalid enrollment token".to_string());
-            }
-            cluster_id
-        };
-        if token_id_bytes.len() != TOKEN_ID_BYTES
-            || secret.len() != TOKEN_SECRET_BYTES
-            || service_url.is_empty()
-        {
+        let binding = URL_SAFE_NO_PAD
+            .decode(parts[5])
+            .map_err(|_| "invalid enrollment token")?;
+        if binding.len() != 48 {
             return Err("invalid enrollment token".to_string());
         }
-        Ok(Self {
+        let cluster_id =
+            Uuid::from_slice(&binding[..16]).map_err(|_| "invalid enrollment token".to_string())?;
+        let token = Self {
             token_id: parts[1].to_string(),
             secret,
             service_url,
             spki_pin,
             cluster_id,
-        })
+        };
+        if !token.verify_binding(cluster_id, &binding[16..]) {
+            return Err("invalid enrollment token".to_string());
+        }
+        if token_id_bytes.len() != TOKEN_ID_BYTES
+            || token.secret.len() != TOKEN_SECRET_BYTES
+            || token.service_url.is_empty()
+        {
+            return Err("invalid enrollment token".to_string());
+        }
+        Ok(token)
     }
 
     /// authenticate the exact serialized enrollment request. the secret itself never crosses the

@@ -9,18 +9,12 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::Utc;
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
-use runinator_models::auth::{
-    ApiKeyRecord, AuthContext, AuthSession, Claims, PrincipalKind, ReplicaClaims, User,
-};
-use runinator_models::rbac::{
-    PlatformRole, RoleAssignment, ServiceAccount, strongest_platform_role,
-};
-use std::future::Future;
+use runinator_models::auth::{AuthContext, Claims, PrincipalKind, ReplicaClaims};
+use runinator_models::rbac::{PlatformRole, strongest_platform_role};
+use serde::{Serialize, de::DeserializeOwned};
 use uuid::Uuid;
 
 pub mod enroll;
-
-/// A new API key. Show `secret` to the caller once and store `key_hash`.
 
 // ---- password hashing (argon2) ----
 
@@ -107,13 +101,7 @@ pub fn issue_access_token(
         jti: Uuid::new_v4().to_string(),
         org: org.map(|id| id.to_string()),
     };
-    encode(
-        &Header::new(Algorithm::HS256),
-        &claims,
-        &EncodingKey::from_secret(&config.jwt_secret),
-    )
-    .map(|token| (token, exp))
-    .map_err(|err| err.to_string())
+    sign_token(config, &claims, exp)
 }
 
 /// issue a replica-scoped broker token: a JWT whose `rid` claim pins it to one worker replica. the
@@ -133,39 +121,35 @@ pub fn issue_replica_token(
         jti: Uuid::new_v4().to_string(),
         rid: replica_id.to_string(),
     };
+    sign_token(config, &claims, exp)
+}
+
+pub fn verify_replica_token(config: &AuthConfig, token: &str) -> Option<ReplicaClaims> {
+    verify_token(config, token)
+}
+
+fn sign_token<T: Serialize>(
+    config: &AuthConfig,
+    claims: &T,
+    exp: i64,
+) -> Result<(String, i64), String> {
     encode(
         &Header::new(Algorithm::HS256),
-        &claims,
+        claims,
         &EncodingKey::from_secret(&config.jwt_secret),
     )
     .map(|token| (token, exp))
     .map_err(|err| err.to_string())
 }
 
-pub fn verify_replica_token(config: &AuthConfig, token: &str) -> Option<ReplicaClaims> {
-    if let Some(claims) = verify_replica_with_secret(&config.jwt_secret, token) {
-        return Some(claims);
-    }
-    config
-        .jwt_secret_previous
-        .as_deref()
-        .and_then(|previous| verify_replica_with_secret(previous, token))
-}
-
-fn verify_replica_with_secret(secret: &[u8], token: &str) -> Option<ReplicaClaims> {
-    decode::<ReplicaClaims>(
-        token,
-        &DecodingKey::from_secret(secret),
-        &Validation::new(Algorithm::HS256),
-    )
-    .ok()
-    .map(|data| data.claims)
-}
-
 /// verify and decode an access token; `None` on any failure (bad signature, expired, malformed).
 /// during key rotation the primary secret is tried first, then the optional previous secret, so
 /// tokens signed before the rotation stay valid until they expire.
 pub fn verify_access_token(config: &AuthConfig, token: &str) -> Option<Claims> {
+    verify_token(config, token)
+}
+
+fn verify_token<T: DeserializeOwned>(config: &AuthConfig, token: &str) -> Option<T> {
     if let Some(claims) = verify_with_secret(&config.jwt_secret, token) {
         return Some(claims);
     }
@@ -175,8 +159,8 @@ pub fn verify_access_token(config: &AuthConfig, token: &str) -> Option<Claims> {
         .and_then(|previous| verify_with_secret(previous, token))
 }
 
-fn verify_with_secret(secret: &[u8], token: &str) -> Option<Claims> {
-    decode::<Claims>(
+fn verify_with_secret<T: DeserializeOwned>(secret: &[u8], token: &str) -> Option<T> {
+    decode::<T>(
         token,
         &DecodingKey::from_secret(secret),
         &Validation::new(Algorithm::HS256),
@@ -187,9 +171,6 @@ fn verify_with_secret(secret: &[u8], token: &str) -> Option<Claims> {
 
 // ---- credential resolution (db-agnostic via a trait) ----
 
-/// Persistence needed to verify API keys. The web service implements this with a database,
-/// while this crate keeps the resolution logic independent of a concrete database.
-
 /// Resolve a credential to a principal. Try a JWT first, then look up a
 /// `<prefix>.<secret>` API key through [`CredentialStore`].
 pub async fn resolve_credential<S: CredentialStore>(
@@ -198,46 +179,57 @@ pub async fn resolve_credential<S: CredentialStore>(
     presented: &str,
 ) -> Option<AuthContext> {
     if let Some(claims) = verify_access_token(config, presented) {
-        let principal_id = claims.sub.parse::<Uuid>().ok()?;
-        let session_id = claims.sid.parse::<Uuid>().ok()?;
-        let session = store.session_by_id(session_id).await?;
-        if session.revoked || session.expires_at < Utc::now() || session.user_id != principal_id {
-            return None;
-        }
-        let user = store.user_by_id(principal_id).await?;
-        if user.disabled {
-            return None;
-        }
-        let assignments = store
-            .role_assignments(PrincipalKind::User, principal_id)
-            .await?;
-        let platform_role = strongest_platform_role(&assignments);
-        let org_id = claims.org.as_deref().and_then(|id| id.parse::<Uuid>().ok());
-        if let Some(org_id) = org_id
-            && platform_role != Some(PlatformRole::Admin)
-            && !assignments.iter().any(|assignment| {
-                assignment.scope.kind == runinator_models::rbac::ScopeKind::Organization
-                    && assignment.scope.id == Some(org_id)
-            })
-        {
-            return None;
-        }
-        if let Some(org_id) = org_id
-            && store.organization_by_id(org_id).await?.disabled
-        {
-            return None;
-        }
-        return Some(AuthContext {
-            principal_id: Some(principal_id),
-            session_id: Some(session_id),
-            kind: PrincipalKind::User,
-            platform_role,
-            assignments,
-            system_role: None,
-            action_ceiling: Vec::new(),
-            org_id,
-        });
+        return resolve_access_claims(store, claims).await;
     }
+    resolve_api_key(store, presented).await
+}
+
+async fn resolve_access_claims<S: CredentialStore>(
+    store: &S,
+    claims: Claims,
+) -> Option<AuthContext> {
+    let principal_id = claims.sub.parse::<Uuid>().ok()?;
+    let session_id = claims.sid.parse::<Uuid>().ok()?;
+    let session = store.session_by_id(session_id).await?;
+    if session.revoked || session.expires_at < Utc::now() || session.user_id != principal_id {
+        return None;
+    }
+    let user = store.user_by_id(principal_id).await?;
+    if user.disabled {
+        return None;
+    }
+    let assignments = store
+        .role_assignments(PrincipalKind::User, principal_id)
+        .await?;
+    let platform_role = strongest_platform_role(&assignments);
+    let org_id = claims.org.as_deref().and_then(|id| id.parse::<Uuid>().ok());
+    if let Some(org_id) = org_id
+        && platform_role != Some(PlatformRole::Admin)
+        && !assignments.iter().any(|assignment| {
+            assignment.scope.kind == runinator_models::rbac::ScopeKind::Organization
+                && assignment.scope.id == Some(org_id)
+        })
+    {
+        return None;
+    }
+    if let Some(org_id) = org_id
+        && store.organization_by_id(org_id).await?.disabled
+    {
+        return None;
+    }
+    Some(AuthContext {
+        principal_id: Some(principal_id),
+        session_id: Some(session_id),
+        kind: PrincipalKind::User,
+        platform_role,
+        assignments,
+        system_role: None,
+        action_ceiling: Vec::new(),
+        org_id,
+    })
+}
+
+async fn resolve_api_key<S: CredentialStore>(store: &S, presented: &str) -> Option<AuthContext> {
     let prefix = presented.split('.').next()?.to_string();
     let record = store.api_key_by_prefix(prefix).await?;
     if record.key.disabled {
@@ -290,6 +282,7 @@ pub async fn resolve_credential<S: CredentialStore>(
 }
 
 #[cfg(test)]
+#[path = "lib_tests.rs"]
 mod tests;
 
 mod auth_options;

@@ -70,3 +70,28 @@ fn api_key_hash_matches_only_the_issued_secret() {
     assert_ne!(hash_secret("prefix.bogus"), key.key_hash);
     assert!(key.secret.starts_with(&key.prefix));
 }
+
+#[test]
+fn replica_token_rotation_preserves_identity_and_replica_binding() {
+    let old = config();
+    let user_id = Uuid::new_v4();
+    let replica_id = Uuid::new_v4();
+    let (token, exp) = issue_replica_token(&old, user_id, replica_id).expect("issue");
+    let rotated = AuthConfig {
+        jwt_secret: b"new-primary-secret".to_vec(),
+        jwt_secret_previous: Some(old.jwt_secret.clone()),
+        ..config()
+    };
+    let claims = verify_replica_token(&rotated, &token).expect("verify");
+    assert_eq!(claims.sub, user_id.to_string());
+    assert_eq!(claims.rid, replica_id.to_string());
+    assert_eq!(claims.exp, exp);
+    assert!(verify_access_token(&rotated, &token).is_none());
+    let (fresh, _) = issue_replica_token(&rotated, user_id, replica_id).expect("issue");
+    assert!(verify_replica_token(&old, &fresh).is_none());
+    let retired = AuthConfig {
+        jwt_secret_previous: None,
+        ..rotated
+    };
+    assert!(verify_replica_token(&retired, &token).is_none());
+}

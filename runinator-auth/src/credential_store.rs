@@ -1,6 +1,9 @@
-#[allow(unused_imports)]
-use super::*;
+use runinator_models::auth::{ApiKeyRecord, AuthSession, PrincipalKind, User};
+use runinator_models::rbac::{RoleAssignment, ServiceAccount};
+use std::future::Future;
+use uuid::Uuid;
 
+/// Persistence needed to resolve credentials without a concrete database.
 pub trait CredentialStore {
     fn api_key_by_prefix(
         &self,
