@@ -27,22 +27,19 @@ pub fn validation_error(
     api_error_status(StatusCode::BAD_REQUEST, ApiError::new(err.to_string()))
 }
 
-fn api_error_status(status: StatusCode, error: ApiError) -> (StatusCode, Json<ApiResponse>) {
+pub(crate) fn api_error_status(
+    status: StatusCode,
+    error: ApiError,
+) -> (StatusCode, Json<ApiResponse>) {
     (status, Json(ApiResponse::ApiError(error)))
 }
 
 pub fn not_found(message: impl Into<String>) -> (StatusCode, Json<ApiResponse>) {
-    (
-        StatusCode::NOT_FOUND,
-        Json(ApiResponse::ApiError(ApiError::new(message))),
-    )
+    api_error_status(StatusCode::NOT_FOUND, ApiError::new(message))
 }
 
 pub fn bad_request(message: impl Into<String>) -> (StatusCode, Json<ApiResponse>) {
-    (
-        StatusCode::BAD_REQUEST,
-        Json(ApiResponse::ApiError(ApiError::new(message))),
-    )
+    api_error_status(StatusCode::BAD_REQUEST, ApiError::new(message))
 }
 
 pub fn task_response_success(message: impl Into<String>) -> (StatusCode, Json<ApiResponse>) {

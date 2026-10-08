@@ -61,16 +61,18 @@ impl EventBus {
     /// Prompt the embedded VM driver to poll its durable continuation queue. This is a no-op when
     /// the engine runs out of process, where the same durable queue is reached by normal polling.
     pub fn nudge_workflow_vm(&self) {
-        if let Some(signals) = &self.local_signals {
-            signals.nudge_workflow_vm();
-        }
+        let Some(signals) = &self.local_signals else {
+            return;
+        };
+        signals.nudge_workflow_vm();
     }
 
     /// Prompt the embedded agent-directive publisher to poll its durable outbox.
     pub fn nudge_agent_directives(&self) {
-        if let Some(signals) = &self.local_signals {
-            signals.nudge_agent_directives();
-        }
+        let Some(signals) = &self.local_signals else {
+            return;
+        };
+        signals.nudge_agent_directives();
     }
 }
 
@@ -94,34 +96,5 @@ pub fn nudge_agent_directives(events: &EventSender) {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::time::Duration;
-
-    use runinator_broker_core::in_memory::InMemoryBroker;
-
-    use super::*;
-
-    #[tokio::test]
-    async fn bus_forwards_local_nudges_to_its_embedded_engine_signals() {
-        let (local, _) = broadcast::channel(1);
-        let signals = EmbeddedEngineSignals::new();
-        let bus = EventBus::new(local, Arc::new(InMemoryBroker::new()))
-            .with_embedded_engine_signals(Some(signals.clone()));
-
-        nudge_workflow_vm(&bus);
-        nudge_agent_directives(&bus);
-
-        tokio::time::timeout(
-            Duration::from_secs(1),
-            signals.workflow_vm_notifier().notified(),
-        )
-        .await
-        .expect("workflow VM nudge should reach the embedded engine");
-        tokio::time::timeout(
-            Duration::from_secs(1),
-            signals.agent_directives_notifier().notified(),
-        )
-        .await
-        .expect("agent directive nudge should reach the embedded engine");
-    }
-}
+#[path = "events_tests.rs"]
+mod tests;

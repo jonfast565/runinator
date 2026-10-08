@@ -16,22 +16,33 @@ pub struct AdapterTestRequest {
 
 impl Validate for AdapterTestRequest {
     fn validate(&self) -> Result<(), ValidationError> {
-        if self.headers.len() > 128 {
-            return Err(ValidationError::new(
-                "headers",
-                "must contain at most 128 headers",
-            ));
-        }
-        for (name, value) in &self.headers {
-            identifier(&format!("headers.{name}"), name)?;
-            if value.contains(['\r', '\n']) {
-                return Err(ValidationError::new(
-                    format!("headers.{name}"),
-                    "must not contain line breaks",
-                ));
-            }
-            bounded_text(&format!("headers.{name}"), value, 8 * 1024)?;
-        }
+        validate_test_headers(&self.headers)?;
         bounded_text("body_base64", &self.body_base64, 16 * 1024 * 1024)
     }
 }
+
+pub(super) fn validate_test_headers(
+    headers: &BTreeMap<String, String>,
+) -> Result<(), ValidationError> {
+    if headers.len() > 128 {
+        return Err(ValidationError::new(
+            "headers",
+            "must contain at most 128 headers",
+        ));
+    }
+    for (name, value) in headers {
+        identifier(&format!("headers.{name}"), name)?;
+        if value.contains(['\r', '\n']) {
+            return Err(ValidationError::new(
+                format!("headers.{name}"),
+                "must not contain line breaks",
+            ));
+        }
+        bounded_text(&format!("headers.{name}"), value, 8 * 1024)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "adapter_test_request_tests.rs"]
+mod tests;

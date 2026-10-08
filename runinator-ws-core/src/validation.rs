@@ -11,7 +11,10 @@ use runinator_models::{
 };
 use serde::de::DeserializeOwned;
 
-use crate::models::{ApiError, ApiResponse};
+use crate::{
+    models::{ApiError, ApiResponse},
+    responses::{api_error_status, bad_request},
+};
 
 /// A JSON body that has both deserialized successfully and passed its type's [`Validate`] rules.
 #[derive(Debug, Clone, Copy)]
@@ -28,11 +31,7 @@ where
         let Json(raw) = <Json<serde_json::Value> as FromRequest<S>>::from_request(request, state)
             .await
             .map_err(|rejection| rejection_reply(rejection.body_text()))?;
-        dynamic_value("payload", &Value::from(raw.clone())).map_err(validation_reply)?;
-        let value: T =
-            serde_json::from_value(raw).map_err(|error| rejection_reply(error.to_string()))?;
-        value.validate().map_err(validation_reply)?;
-        Ok(Self(value))
+        Self::from_value(raw)
     }
 }
 
@@ -51,102 +50,38 @@ where
         let Some(Json(raw)) = value else {
             return Ok(None);
         };
+        Self::from_value(raw).map(Some)
+    }
+}
+
+impl<T: DeserializeOwned + Validate> ValidatedJson<T> {
+    fn from_value(raw: serde_json::Value) -> Result<Self, (StatusCode, Json<ApiResponse>)> {
         dynamic_value("payload", &Value::from(raw.clone())).map_err(validation_reply)?;
         let value: T =
             serde_json::from_value(raw).map_err(|error| rejection_reply(error.to_string()))?;
         value.validate().map_err(validation_reply)?;
-        Ok(Some(Self(value)))
+        Ok(Self(value))
     }
 }
 
 fn validation_reply(
     error: runinator_models::validation::ValidationError,
 ) -> (StatusCode, Json<ApiResponse>) {
-    (
+    api_error_status(
         StatusCode::BAD_REQUEST,
-        Json(ApiResponse::ApiError(ApiError {
+        ApiError {
             message: error.message,
             path: Some(error.path),
             expected: None,
             actual: None,
-        })),
+        },
     )
 }
 
 fn rejection_reply(message: String) -> (StatusCode, Json<ApiResponse>) {
-    (
-        StatusCode::BAD_REQUEST,
-        Json(ApiResponse::ApiError(ApiError::new(message))),
-    )
+    bad_request(message)
 }
 
 #[cfg(test)]
-mod tests {
-    use std::{fs, path::Path};
-
-    use axum::{Router, body::Body, http::Request, routing::post};
-    use runinator_models::auth::LoginRequest;
-    use tower::ServiceExt;
-
-    use super::*;
-
-    async fn login(ValidatedJson(_): ValidatedJson<LoginRequest>) -> StatusCode {
-        StatusCode::NO_CONTENT
-    }
-
-    #[tokio::test]
-    async fn rejects_semantically_invalid_json_before_the_handler() {
-        let app = Router::new().route("/", post(login));
-        let response = app
-            .oneshot(
-                Request::post("/")
-                    .header("content-type", "application/json")
-                    .body(Body::from(r#"{"username":" ","password":"secret"}"#))
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
-    }
-
-    #[test]
-    fn handler_crates_do_not_accept_unvalidated_json_bodies() {
-        fn inspect(path: &Path, violations: &mut Vec<String>) {
-            for entry in fs::read_dir(path).unwrap() {
-                let path = entry.unwrap().path();
-                if path.is_dir() {
-                    inspect(&path, violations);
-                } else if path.extension().and_then(|value| value.to_str()) == Some("rs") {
-                    let source = fs::read_to_string(&path).unwrap();
-                    for (line_number, line) in source.lines().enumerate() {
-                        if line.contains(": Json<") {
-                            violations.push(format!(
-                                "{}:{} uses raw Json request extraction",
-                                path.display(),
-                                line_number + 1
-                            ));
-                        }
-                    }
-                }
-            }
-        }
-
-        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let mut violations = Vec::new();
-        for crate_name in [
-            "runinator-ws-identity",
-            "runinator-ws-authoring",
-            "runinator-ws-runtime",
-        ] {
-            inspect(
-                &workspace.join(crate_name).join("src").join("handlers"),
-                &mut violations,
-            );
-        }
-        assert!(
-            violations.is_empty(),
-            "all JSON request bodies must use ValidatedJson:\n{}",
-            violations.join("\n")
-        );
-    }
-}
+#[path = "validation_tests.rs"]
+mod tests;

@@ -13,22 +13,7 @@ pub struct AdapterDraftTestRequest {
 impl Validate for AdapterDraftTestRequest {
     fn validate(&self) -> Result<(), ValidationError> {
         self.draft.validate()?;
-        if self.headers.len() > 128 {
-            return Err(ValidationError::new(
-                "headers",
-                "must contain at most 128 headers",
-            ));
-        }
-        for (name, value) in &self.headers {
-            identifier(&format!("headers.{name}"), name)?;
-            if value.contains(['\r', '\n']) {
-                return Err(ValidationError::new(
-                    format!("headers.{name}"),
-                    "must not contain line breaks",
-                ));
-            }
-            bounded_text(&format!("headers.{name}"), value, 8 * 1024)?;
-        }
+        super::adapter_test_request::validate_test_headers(&self.headers)?;
         bounded_text("body_base64", &self.body_base64, 2 * 1024 * 1024)
     }
 }
