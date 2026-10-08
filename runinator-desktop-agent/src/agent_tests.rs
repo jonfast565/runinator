@@ -130,3 +130,22 @@ fn desktop_console_describes_worker_output_chunks() {
 
     assert_eq!(line, "[stderr · run 00000000] warning");
 }
+
+#[test]
+fn directive_sandbox_reuses_the_relative_path_boundary() {
+    let root = std::env::temp_dir().join(format!(
+        "runinator-directive-boundary-{}",
+        uuid::Uuid::new_v4()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("file.txt"), b"content").unwrap();
+    assert_eq!(
+        resolve_sandbox(&root, "file.txt").unwrap(),
+        root.join("file.txt").canonicalize().unwrap()
+    );
+    assert_eq!(
+        resolve_sandbox(&root, "../outside").unwrap_err(),
+        "path escapes the configured sandbox"
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}

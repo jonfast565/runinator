@@ -5,6 +5,10 @@ use std::{
     path::Path,
 };
 use tempfile::NamedTempFile;
+mod confined_root;
+pub use confined_root::ConfinedRoot;
+mod path_boundary_error;
+pub use path_boundary_error::PathBoundaryError;
 mod file_error;
 pub use file_error::FileError;
 

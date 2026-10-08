@@ -15,7 +15,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::future::Future;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -123,28 +123,14 @@ fn push_log_line(shared: &mut Shared, line: impl Into<String>) {
 /// desktop-only bounded access to the UI log ring and configured local-files sandbox.
 
 fn resolve_sandbox(root: &Path, relative: &str) -> Result<PathBuf, String> {
-    let root = root
-        .canonicalize()
-        .map_err(|err| format!("sandbox root is unavailable: {err}"))?;
-    let relative = Path::new(relative);
-    if relative.is_absolute()
-        || relative.components().any(|part| {
-            matches!(
-                part,
-                Component::ParentDir | Component::RootDir | Component::Prefix(_)
-            )
+    use runinator_platform::filesystem::{ConfinedRoot, PathBoundaryError};
+    let root =
+        ConfinedRoot::new(root).map_err(|error| format!("sandbox root is unavailable: {error}"))?;
+    root.resolve_existing(relative)
+        .map_err(|error| match error {
+            PathBoundaryError::OutsideRoot => "path escapes the configured sandbox".to_string(),
+            PathBoundaryError::Io(error) => format!("sandbox path is unavailable: {error}"),
         })
-    {
-        return Err("path escapes the configured sandbox".to_string());
-    }
-    let target = root
-        .join(relative)
-        .canonicalize()
-        .map_err(|err| format!("sandbox path is unavailable: {err}"))?;
-    if !target.starts_with(&root) {
-        return Err("path escapes the configured sandbox".to_string());
-    }
-    Ok(target)
 }
 
 fn connection_activity(connection: &ConnectionState) -> String {

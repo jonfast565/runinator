@@ -252,3 +252,28 @@ fn existing_and_optional_resolution_reject_symlink_escapes() {
     assert_eq!(std::fs::read(outside).unwrap(), b"outside");
     assert!(sb.root.join("link.txt").symlink_metadata().is_ok());
 }
+
+#[cfg(unix)]
+#[test]
+fn writes_reject_symlink_escapes_before_modifying_the_filesystem() {
+    let sb = Sandbox::new(true);
+    let outside = sb.artifacts.join("outside.txt");
+    std::fs::write(&outside, b"original").unwrap();
+    std::os::unix::fs::symlink(&outside, sb.root.join("link.txt")).unwrap();
+    std::os::unix::fs::symlink(&sb.artifacts, sb.root.join("link-dir")).unwrap();
+    for path in ["link.txt", "link-dir/new/nested/outside.txt"] {
+        let error = LocalProvider
+            .execute_service(
+                sb.request(
+                    "write_file",
+                    json!({ "path": path, "content": "overwrite" }),
+                ),
+                None,
+                CancellationToken::new(),
+            )
+            .expect_err("write targets must remain inside the root before creating parents");
+        assert!(error.to_string().contains("LOCALFS003"), "{path}: {error}");
+    }
+    assert_eq!(std::fs::read(outside).unwrap(), b"original");
+    assert!(!sb.artifacts.join("new").exists());
+}

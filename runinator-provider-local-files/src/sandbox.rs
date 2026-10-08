@@ -1,4 +1,5 @@
-use std::path::{Component, Path, PathBuf};
+use runinator_platform::filesystem::{ConfinedRoot, PathBoundaryError};
+use std::path::{Path, PathBuf};
 
 use runinator_platform::env;
 use runinator_platform::errors::SendableError;
@@ -27,62 +28,33 @@ pub(crate) fn writes_allowed() -> bool {
     env::flag(ALLOW_WRITE_ENV)
 }
 
-// lexically join `rel` under `root`, rejecting absolute paths and any `..` escape before touching
-// the filesystem. the result is guaranteed to be lexically within `root`; symlink escapes are caught
-// later by canonicalizing the resolved path.
-fn safe_join(root: &Path, rel: &str) -> Result<PathBuf, SendableError> {
-    let rel_path = Path::new(rel);
-    for component in rel_path.components() {
-        match component {
-            Component::Normal(_) | Component::CurDir => {}
-            // rootdir/prefix (absolute) or parentdir (`..`) would escape the sandbox.
-            _ => return Err(PATH_OUTSIDE_ROOT.error(rel)),
+fn map_path_error(error: PathBoundaryError, relative: &str) -> SendableError {
+    match error {
+        PathBoundaryError::OutsideRoot => PATH_OUTSIDE_ROOT.error(relative),
+        PathBoundaryError::Io(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            NOT_FOUND.error(relative)
         }
+        PathBoundaryError::Io(error) => IO.error(format!("{relative}: {error}")),
     }
-    Ok(root.join(rel_path))
 }
 
-// confirm a canonicalized path is contained by the canonical root, defeating symlink escapes.
-fn ensure_within(root: &Path, resolved: &Path, rel: &str) -> Result<(), SendableError> {
-    if !resolved.starts_with(root) {
-        return Err(PATH_OUTSIDE_ROOT.error(rel));
-    }
-    Ok(())
+pub(crate) fn resolve_existing(root: &Path, relative: &str) -> Result<PathBuf, SendableError> {
+    ConfinedRoot::new(root)
+        .and_then(|root| root.resolve_existing(relative))
+        .map_err(|error| map_path_error(error, relative))
 }
 
-/// resolve `rel` to an existing path strictly inside `root`. used by read/list/stat/delete.
-pub(crate) fn resolve_existing(root: &Path, rel: &str) -> Result<PathBuf, SendableError> {
-    resolve_optional(root, rel)?.ok_or_else(|| NOT_FOUND.error(rel))
+pub(crate) fn resolve_optional(
+    root: &Path,
+    relative: &str,
+) -> Result<Option<PathBuf>, SendableError> {
+    ConfinedRoot::new(root)
+        .and_then(|root| root.resolve_optional(relative))
+        .map_err(|error| map_path_error(error, relative))
 }
 
-/// resolve `rel` to a (possibly not-yet-existing) write target strictly inside `root`, creating its
-/// parent directory if needed. used by write_file.
-pub(crate) fn resolve_for_write(root: &Path, rel: &str) -> Result<PathBuf, SendableError> {
-    let candidate = safe_join(root, rel)?;
-    let parent = candidate
-        .parent()
-        .ok_or_else(|| PATH_OUTSIDE_ROOT.error(rel))?;
-    std::fs::create_dir_all(parent).map_err(|err| IO.error(format!("{rel}: {err}")))?;
-    // canonicalize the now-existing parent and confirm it (and thus the target) stays in root.
-    let resolved_parent =
-        std::fs::canonicalize(parent).map_err(|err| IO.error(format!("{rel}: {err}")))?;
-    ensure_within(root, &resolved_parent, rel)?;
-    let file_name = candidate
-        .file_name()
-        .ok_or_else(|| PATH_OUTSIDE_ROOT.error(rel))?;
-    Ok(resolved_parent.join(file_name))
-}
-
-/// resolve `rel` lexically for a stat probe without requiring existence. returns `None` when the
-/// (sandbox-valid) target does not exist, so `stat` can report `exists: false` gracefully.
-pub(crate) fn resolve_optional(root: &Path, rel: &str) -> Result<Option<PathBuf>, SendableError> {
-    let candidate = safe_join(root, rel)?;
-    match std::fs::canonicalize(&candidate) {
-        Ok(resolved) => {
-            ensure_within(root, &resolved, rel)?;
-            Ok(Some(resolved))
-        }
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(err) => Err(IO.error(format!("{rel}: {err}"))),
-    }
+pub(crate) fn resolve_for_write(root: &Path, relative: &str) -> Result<PathBuf, SendableError> {
+    ConfinedRoot::new(root)
+        .and_then(|root| root.resolve_for_write(relative))
+        .map_err(|error| map_path_error(error, relative))
 }

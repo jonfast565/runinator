@@ -121,6 +121,12 @@ pub const FILE_TRUNCATED: ErrorDescriptor =
 pub const FILE_OFFSET: ErrorDescriptor =
     ErrorDescriptor::new("RUNI617", "utilities.file.offset", "File offset overflow");
 
+pub const FILE_BOUNDARY: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI618",
+    "utilities.file.boundary",
+    "Path escapes the configured root",
+);
+
 pub const DICTIONARY: &[ErrorDescriptor] = &[
     FFI_NULL_STRING,
     CWD_EXECUTABLE_PARENT_MISSING,
@@ -139,6 +145,7 @@ pub const DICTIONARY: &[ErrorDescriptor] = &[
     FILE_LIMIT,
     FILE_TRUNCATED,
     FILE_OFFSET,
+    FILE_BOUNDARY,
 ];
 
 /// Platform-support error dictionary.
