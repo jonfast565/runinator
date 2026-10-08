@@ -328,3 +328,5 @@ Outgoing lifecycle and directive observations use `IngressMessage::deduplicated`
 `Value::merge_overlay` owns recursive object overlays used by model deserialization and workflow reference expansion. Arrays, scalars, and null replace the target; null never implies deletion. Reference resolution and graph validation keep their own error policies.
 
 JSON diff generation belongs to the Command Center core. The Vue table renders its rows, which retain readable display paths and use escaped JSON pointers as identities, including keys containing dots, brackets, slashes, and tildes.
+
+`ScheduleExclusions` owns blackout membership and bounded searches for the next allowed occurrence. Workflow and pipeline persistence share this calendar policy through parsed inputs; exclusion JSON is decoded once per search, and malformed policies fail before candidate evaluation.

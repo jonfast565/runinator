@@ -31,20 +31,9 @@ impl PipelineTriggerExt for PipelineTrigger {
     }
 
     fn is_pipeline_trigger_excluded(&self, slot: DateTime<Utc>) -> Result<bool, SendableError> {
-        if let (Some(start), Some(end)) = (self.blackout_start, self.blackout_end)
-            && slot >= start
-            && slot < end
-        {
-            return Ok(true);
-        }
-        for exclusion in exclusion_schedules(&self.configuration)? {
-            if runinator_scheduling::is_excluded(&exclusion, slot)
-                .map_err(|error| -> SendableError { Box::new(error) })?
-            {
-                return Ok(true);
-            }
-        }
-        Ok(false)
+        trigger_exclusions(&self.configuration, self.blackout_start, self.blackout_end)?
+            .contains(slot)
+            .map_err(|error| -> SendableError { Box::new(error) })
     }
 
     fn next_allowed_pipeline_execution(
@@ -52,17 +41,8 @@ impl PipelineTriggerExt for PipelineTrigger {
         schedule: &ScheduleSpec,
         after: DateTime<Utc>,
     ) -> Result<DateTime<Utc>, SendableError> {
-        let mut cursor = after;
-        for _ in 0..10_000 {
-            let next = next_execution_for_schedule(schedule, cursor)?;
-            if !self.is_pipeline_trigger_excluded(next)? {
-                return Ok(next);
-            }
-            cursor = next;
-        }
-        Err(
-            std::io::Error::other("schedule exclusions contain too many consecutive occurrences")
-                .into(),
-        )
+        trigger_exclusions(&self.configuration, self.blackout_start, self.blackout_end)?
+            .next_after(schedule, after)
+            .map_err(|error| -> SendableError { Box::new(error) })
     }
 }

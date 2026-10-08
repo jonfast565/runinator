@@ -26,3 +26,9 @@ pub const DATE_RANGE: ErrorDescriptor = ErrorDescriptor::new(
     "schedule.date_range",
     "Schedule window exceeds the supported date range",
 );
+
+pub const EXCLUSION_BUDGET: ErrorDescriptor = ErrorDescriptor::new(
+    "SCHEDULE008",
+    "schedule.exclusion_budget",
+    "Schedule exclusions contain too many consecutive occurrences",
+);

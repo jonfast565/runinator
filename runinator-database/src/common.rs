@@ -67,12 +67,16 @@ pub(crate) fn exclusion_schedules(
         .map_err(|error| -> SendableError { Box::new(error) })
 }
 
-pub(crate) fn next_execution_for_schedule(
-    schedule: &ScheduleSpec,
-    now: DateTime<Utc>,
-) -> Result<DateTime<Utc>, SendableError> {
-    runinator_scheduling::next_after(schedule, now)
-        .map_err(|error| -> SendableError { Box::new(error) })
+fn trigger_exclusions(
+    configuration: &Value,
+    blackout_start: Option<DateTime<Utc>>,
+    blackout_end: Option<DateTime<Utc>>,
+) -> Result<runinator_scheduling::ScheduleExclusions, SendableError> {
+    Ok(runinator_scheduling::ScheduleExclusions {
+        blackout_start,
+        blackout_end,
+        schedules: exclusion_schedules(configuration)?,
+    })
 }
 
 /// every cron occurrence strictly after `after` and at or before `until`, capped at `max`. the

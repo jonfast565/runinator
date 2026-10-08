@@ -11,6 +11,8 @@ use thiserror::Error;
 
 pub mod errors;
 pub mod ical;
+mod schedule_exclusions;
+pub use schedule_exclusions::ScheduleExclusions;
 
 const SEARCH_DAYS: i64 = 14;
 
@@ -30,6 +32,8 @@ pub enum ScheduleError {
     Duration,
     #[error("SCHEDULE007 - Schedule window exceeds the supported date range")]
     DateRange,
+    #[error("SCHEDULE008 - Schedule exclusions contain too many consecutive occurrences")]
+    ExclusionBudget,
 }
 
 pub type Result<T> = std::result::Result<T, ScheduleError>;
