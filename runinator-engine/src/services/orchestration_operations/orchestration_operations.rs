@@ -422,6 +422,17 @@ impl<T: OrchestrationStore + IngressStore + EngineStore> OrchestrationOperations
     /// Put an administrator's emergency low-level run control through the durable inbox. The
     /// control itself remains deliberately out of band, but its immutable event is reduced in
     /// sequence with adapter and operator intents so the timeline cannot hide the bypass.
+    /// Record the audit intent once, returning whether this request may proceed to control.
+    pub async fn record_unique_out_of_band_override(
+        &self,
+        binding: &OrchestrationBinding,
+        request: OutOfBandOverrideRequest,
+    ) -> Result<bool, SendableError> {
+        self.record_out_of_band_override(binding, request)
+            .await
+            .map(|record| !record.duplicate)
+    }
+
     pub async fn record_out_of_band_override(
         &self,
         binding: &OrchestrationBinding,

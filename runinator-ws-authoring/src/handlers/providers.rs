@@ -103,27 +103,9 @@ pub async fn import_provider_bundle<T: DefinitionStore>(
     )
 }
 
-pub fn provider_metadata_from_items(
-    items: Vec<Value>,
-) -> Result<Vec<ProviderMetadata>, serde_json::Error> {
-    let mut providers = items
-        .into_iter()
-        .map(provider_metadata_from_item)
-        .collect::<Result<Vec<_>, _>>()?;
-    providers.sort_by(|left, right| left.name.cmp(&right.name));
-    Ok(providers)
-}
-
-pub fn provider_metadata_from_item(item: Value) -> Result<ProviderMetadata, serde_json::Error> {
-    let document = item.get("document").cloned().unwrap_or(item);
-    serde_json::from_value(document.into())
-}
-
-/// the catalog row a provider's metadata is stored as.
-///
-/// re-exported from the engine service rather than rebuilt here: publishing a packaged function
-/// writes the same shape from the engine side, and two writers building it separately would drift.
-pub use runinator_engine::services::provider_catalog_item;
+pub use runinator_engine::services::{
+    provider_catalog_item, provider_metadata_from_item, provider_metadata_from_items,
+};
 
 /// the `providers` endpoints.
 pub fn routes<T: DefinitionStore>(pool: std::sync::Arc<T>) -> axum::Router {

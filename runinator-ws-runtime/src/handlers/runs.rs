@@ -736,47 +736,29 @@ async fn authorize_workflow_run_control<T: RunOperationsStore>(
     else {
         return Ok(());
     };
-    if !ctx.is_platform_admin() {
-        return Err((
-            StatusCode::FORBIDDEN,
-            Json(ApiResponse::ApiError(ApiError::new(
-                "Only a platform administrator may force a managed workflow run control",
-            ))),
-        ));
-    }
-    let reason = request
-        .and_then(|request| request.reason.as_deref())
-        .map(str::trim)
-        .filter(|reason| !reason.is_empty())
-        .ok_or_else(|| bad_request("A force override requires a non-empty reason"))?;
-    let idempotency_key = request
-        .and_then(|request| request.idempotency_key.as_deref())
-        .map(str::trim)
-        .filter(|key| !key.is_empty())
-        .ok_or_else(|| bad_request("A force override requires an idempotency key"))?;
-    let record = OrchestrationOperations::new(db)
-        .record_out_of_band_override(
-            &binding,
-            OutOfBandOverrideRequest {
-                target_kind: "workflow_run".into(),
-                target_id: workflow_run_id,
-                action: action.into(),
-                reason: reason.to_owned(),
-                idempotency_key: idempotency_key.to_owned(),
-                actor_id: ctx.principal_id,
-            },
-        )
-        .await
-        .map_err(|error| api_error(error.to_string()))?;
-    if record.duplicate {
-        return Err((
-            StatusCode::CONFLICT,
-            Json(ApiResponse::ApiError(ApiError::new(
-                "This force override idempotency key was already used",
-            ))),
-        ));
-    }
-    Ok(())
+    let operations = OrchestrationOperations::new(db);
+    runinator_ws_middleware::managed_run_override::authorize_managed_run_override(
+        ctx,
+        "workflow",
+        request,
+        |reason, idempotency_key| async {
+            operations
+                .record_unique_out_of_band_override(
+                    &binding,
+                    OutOfBandOverrideRequest {
+                        target_kind: "workflow_run".into(),
+                        target_id: workflow_run_id,
+                        action: action.into(),
+                        reason: reason.to_owned(),
+                        idempotency_key: idempotency_key.to_owned(),
+                        actor_id: ctx.principal_id,
+                    },
+                )
+                .await
+                .map_err(|error| api_error(error.to_string()))
+        },
+    )
+    .await
 }
 
 /// deliver an event to a parked `event_source` node in one run. the node consumes it on the next

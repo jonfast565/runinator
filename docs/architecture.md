@@ -318,3 +318,5 @@ are excluded. Metadata-only catalog checks therefore stay isolated from host run
 Cron and backfill launches receive the same admitted configuration input as manual runs. The
 engine resolves it with its cipher before passing the compiled snapshot to the store; SQL only
 persists the supplied input. All launch paths use the shared continuation input initializer.
+
+Managed workflow and pipeline force controls share web-service authorization and input gating; the engine records their unique audit intent before control may proceed. Provider catalog decoding and sorting are engine-owned and re-exported to authoring handlers.

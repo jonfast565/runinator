@@ -563,7 +563,7 @@ mod tests {
 
         let operations = OrchestrationOperations::new(db.clone());
         let override_record = operations
-            .record_out_of_band_override(
+            .record_unique_out_of_band_override(
                 &reduced,
                 OutOfBandOverrideRequest {
                     target_kind: "pipeline_run".into(),
@@ -576,9 +576,9 @@ mod tests {
             )
             .await
             .unwrap();
-        assert!(!override_record.duplicate);
+        assert!(override_record);
         let duplicate = operations
-            .record_out_of_band_override(
+            .record_unique_out_of_band_override(
                 &reduced,
                 OutOfBandOverrideRequest {
                     target_kind: "pipeline_run".into(),
@@ -591,7 +591,7 @@ mod tests {
             )
             .await
             .unwrap();
-        assert!(duplicate.duplicate);
+        assert!(!duplicate);
         let reduced = operations
             .reduce_binding(reduced, "self-origin-reducer")
             .await

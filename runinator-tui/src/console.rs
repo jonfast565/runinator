@@ -32,10 +32,6 @@ use ratatui::layout::Position;
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
-fn err(message: impl Into<String>) -> Box<dyn std::error::Error + Send + Sync> {
-    Box::new(io::Error::other(message.into()))
-}
-
 pub(crate) mod capture;
 mod editor;
 mod render;

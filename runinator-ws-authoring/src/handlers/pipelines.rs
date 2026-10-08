@@ -948,52 +948,34 @@ async fn authorize_pipeline_run_control<
     let Some(binding_id) = binding_id else {
         return Ok(());
     };
-    if !ctx.is_platform_admin() {
-        return Err((
-            StatusCode::FORBIDDEN,
-            Json(ApiResponse::ApiError(ApiError::new(
-                "Only a platform administrator may force a managed pipeline run control",
-            ))),
-        ));
-    }
-    let reason = request
-        .and_then(|request| request.reason.as_deref())
-        .map(str::trim)
-        .filter(|reason| !reason.is_empty())
-        .ok_or_else(|| bad_request("A force override requires a non-empty reason"))?;
-    let idempotency_key = request
-        .and_then(|request| request.idempotency_key.as_deref())
-        .map(str::trim)
-        .filter(|key| !key.is_empty())
-        .ok_or_else(|| bad_request("A force override requires an idempotency key"))?;
-    let binding = db
-        .fetch_orchestration_binding(binding_id)
-        .await
-        .map_err(|error| api_error(error.to_string()))?
-        .ok_or_else(|| not_found("managed orchestration binding not found"))?;
-    let record = OrchestrationOperations::new(db)
-        .record_out_of_band_override(
-            &binding,
-            OutOfBandOverrideRequest {
-                target_kind: "pipeline_run".into(),
-                target_id: pipeline_run_id,
-                action: action.into(),
-                reason: reason.to_owned(),
-                idempotency_key: idempotency_key.to_owned(),
-                actor_id: ctx.principal_id,
-            },
-        )
-        .await
-        .map_err(|error| api_error(error.to_string()))?;
-    if record.duplicate {
-        return Err((
-            StatusCode::CONFLICT,
-            Json(ApiResponse::ApiError(ApiError::new(
-                "This force override idempotency key was already used",
-            ))),
-        ));
-    }
-    Ok(())
+    let operations = OrchestrationOperations::new(db);
+    runinator_ws_middleware::managed_run_override::authorize_managed_run_override(
+        ctx,
+        "pipeline",
+        request,
+        |reason, idempotency_key| async {
+            let binding = operations
+                .fetch_binding(binding_id)
+                .await
+                .map_err(|error| api_error(error.to_string()))?
+                .ok_or_else(|| not_found("managed orchestration binding not found"))?;
+            operations
+                .record_unique_out_of_band_override(
+                    &binding,
+                    OutOfBandOverrideRequest {
+                        target_kind: "pipeline_run".into(),
+                        target_id: pipeline_run_id,
+                        action: action.into(),
+                        reason: reason.to_owned(),
+                        idempotency_key: idempotency_key.to_owned(),
+                        actor_id: ctx.principal_id,
+                    },
+                )
+                .await
+                .map_err(|error| api_error(error.to_string()))
+        },
+    )
+    .await
 }
 
 /// the `pipelines` endpoints.

@@ -38,3 +38,5 @@ impl<T: DefinitionStore> CatalogOperations<T> {
 pub fn provider_catalog_item(provider: &runinator_models::providers::ProviderMetadata) -> Value {
     repository::provider_catalog_item(provider)
 }
+
+pub use crate::repository::{provider_metadata_from_item, provider_metadata_from_items};

@@ -30,7 +30,10 @@ mod workspace_operations;
 
 pub use adapter_operations::{AdapterOperations, AdapterRoutingError};
 pub use automation_operations::AutomationOperations;
-pub use catalog_operations::{CatalogOperations, provider_catalog_item};
+pub use catalog_operations::{
+    CatalogOperations, provider_catalog_item, provider_metadata_from_item,
+    provider_metadata_from_items,
+};
 pub use console_operations::ConsoleOperations;
 pub use debug_operations::DebugOperations;
 pub use diagnostics_operations::DiagnosticsOperations;
