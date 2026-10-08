@@ -115,6 +115,13 @@ macro_rules! sql_ops {
                 };
 
                 let columns = $columns(first);
+                Ok(decode_rows(&rows, columns))
+            }
+
+            fn decode_rows(
+                rows: &[<$db as sqlx::Database>::Row],
+                columns: Vec<ColumnInfo>,
+            ) -> RowSet {
                 let data = rows
                     .iter()
                     .map(|row| {
@@ -129,7 +136,7 @@ macro_rules! sql_ops {
                     })
                     .collect::<Vec<_>>();
 
-                Ok(RowSet::new(columns, data))
+                RowSet::new(columns, data)
             }
 
             async fn run_statement(
@@ -190,21 +197,7 @@ macro_rules! sql_ops {
                             .await
                             .map_err(statement_error)?;
                         let columns = rows.first().map($columns).unwrap_or_default();
-                        let data = rows
-                            .iter()
-                            .map(|row| {
-                                columns
-                                    .iter()
-                                    .enumerate()
-                                    .map(|(idx, column)| {
-                                        let native =
-                                            column.native_type.as_deref().unwrap_or_default();
-                                        $value(row, idx, native)
-                                    })
-                                    .collect::<Vec<_>>()
-                            })
-                            .collect::<Vec<_>>();
-                        StepOutcome::Rows(RowSet::new(columns, data))
+                        StepOutcome::Rows(decode_rows(&rows, columns))
                     } else {
                         let result = build_query(&step.text, &step.params)
                             .execute(&mut *transaction)
@@ -344,3 +337,7 @@ sql_ops!(
     value = crate::connector::sql::decode::value_sqlite,
     last_insert_id = super::sqlite_last_insert_id
 );
+
+#[cfg(test)]
+#[path = "ops_tests.rs"]
+mod ops_tests;

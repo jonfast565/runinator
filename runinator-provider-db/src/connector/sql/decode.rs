@@ -316,13 +316,12 @@ fn decode_mysql_boolean(row: &MySqlRow, idx: usize) -> Value {
 /// to tell them apart. the payload is the only signal left.
 #[cfg(feature = "mariadb")]
 fn decode_mysql_blob(row: &MySqlRow, idx: usize) -> Value {
-    match row.try_get::<Option<Vec<u8>>, _>(idx) {
-        Ok(Some(bytes)) => match json_document(&bytes) {
-            Some(document) => document,
-            None => encode_binary(bytes),
-        },
-        Ok(None) => Value::Null,
-        Err(_) => Value::Null,
+    let Ok(Some(bytes)) = row.try_get::<Option<Vec<u8>>, _>(idx) else {
+        return Value::Null;
+    };
+    match json_document(&bytes) {
+        Some(document) => document,
+        None => encode_binary(bytes),
     }
 }
 

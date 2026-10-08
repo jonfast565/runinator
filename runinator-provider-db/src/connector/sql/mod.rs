@@ -86,10 +86,6 @@ impl SqlConnector {
             _ => format!("\"{}\"", identifier.replace('"', "")),
         }
     }
-
-    fn placeholder(&self, index: usize) -> String {
-        self.engine.placeholder(index)
-    }
 }
 
 fn connect_error(err: sqlx::Error) -> SendableError {
@@ -202,37 +198,7 @@ impl DatabaseConnector for SqlConnector {
                 if row.is_empty() {
                     continue;
                 }
-                let columns = row.keys().cloned().collect::<Vec<_>>();
-                let placeholders = (0..columns.len())
-                    .map(|index| self.placeholder(index))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let column_list = columns
-                    .iter()
-                    .map(|column| self.quote(column))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-
-                let (prefix, suffix) = match (self.engine, seed.on_conflict) {
-                    (_, OnConflict::Error) => ("INSERT INTO", ""),
-                    (Engine::Sqlite, OnConflict::Ignore) => ("INSERT OR IGNORE INTO", ""),
-                    (Engine::Mariadb, OnConflict::Ignore) => ("INSERT IGNORE INTO", ""),
-                    (Engine::Postgres, OnConflict::Ignore) => {
-                        ("INSERT INTO", " ON CONFLICT DO NOTHING")
-                    }
-                };
-
-                steps.push(SqlStep {
-                    text: format!(
-                        "{prefix} {} ({column_list}) VALUES ({placeholders}){suffix}",
-                        self.quote(&seed.table)
-                    ),
-                    params: columns
-                        .iter()
-                        .map(|column| row.get(column).cloned().unwrap_or(Value::Null))
-                        .collect(),
-                    returns_rows: false,
-                });
+                steps.push(self.seed_step(seed, row));
             }
         }
 
@@ -263,6 +229,38 @@ impl DatabaseConnector for SqlConnector {
 }
 
 impl SqlConnector {
+    fn seed_step(&self, seed: &SeedSpec, row: &serde_json::Map<String, Value>) -> SqlStep {
+        let columns = row.keys().cloned().collect::<Vec<_>>();
+        let placeholders = (0..columns.len())
+            .map(|index| self.engine.placeholder(index))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let column_list = columns
+            .iter()
+            .map(|column| self.quote(column))
+            .collect::<Vec<_>>()
+            .join(", ");
+
+        let (prefix, suffix) = match (self.engine, seed.on_conflict) {
+            (_, OnConflict::Error) => ("INSERT INTO", ""),
+            (Engine::Sqlite, OnConflict::Ignore) => ("INSERT OR IGNORE INTO", ""),
+            (Engine::Mariadb, OnConflict::Ignore) => ("INSERT IGNORE INTO", ""),
+            (Engine::Postgres, OnConflict::Ignore) => ("INSERT INTO", " ON CONFLICT DO NOTHING"),
+        };
+
+        SqlStep {
+            text: format!(
+                "{prefix} {} ({column_list}) VALUES ({placeholders}){suffix}",
+                self.quote(&seed.table)
+            ),
+            params: columns
+                .iter()
+                .map(|column| row.get(column).cloned().unwrap_or(Value::Null))
+                .collect(),
+            returns_rows: false,
+        }
+    }
+
     fn run_steps(
         &self,
         steps: Vec<SqlStep>,
