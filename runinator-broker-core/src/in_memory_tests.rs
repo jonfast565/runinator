@@ -509,3 +509,47 @@ fn wake_result() -> runinator_comm::EffectResult {
         notification_delivery_id: None,
     }
 }
+
+#[test]
+fn reclaim_control_leases_preserves_fresh_leases_and_replaces_expired_ids() {
+    let now = Instant::now();
+    let expired: ControlDelivery = runinator_comm::ControlCommand::for_effect(
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        runinator_comm::ControlAction::Cancel,
+    )
+    .into();
+    let fresh = expired.clone();
+    let fresh_id = Uuid::new_v4();
+    let mut state = BrokerState::default();
+    state.control_inflight.insert(
+        expired.delivery_id,
+        Leased {
+            delivery: expired.clone(),
+            leased_until: now,
+        },
+    );
+    state.control_inflight.insert(
+        fresh_id,
+        Leased {
+            delivery: fresh,
+            leased_until: now + Duration::from_secs(1),
+        },
+    );
+
+    state.reclaim_expired_control(now);
+
+    assert_eq!(state.control_inflight.len(), 1);
+    assert!(state.control_inflight.contains_key(&fresh_id));
+    assert_eq!(state.control_queue.len(), 1);
+    let redelivered = state.control_queue.front().unwrap();
+    assert_ne!(redelivered.delivery_id, expired.delivery_id);
+    assert_eq!(redelivered.enqueued_at, expired.enqueued_at);
+    assert_eq!(
+        serde_json::to_value(&redelivered.command).unwrap(),
+        serde_json::to_value(&expired.command).unwrap(),
+    );
+
+    state.reclaim_expired_control(now);
+    assert_eq!(state.control_queue.len(), 1);
+}

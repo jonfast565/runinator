@@ -23,23 +23,21 @@ pub(super) struct BrokerState {
 
 impl BrokerState {
     pub(super) fn reclaim_expired_control(&mut self, now: Instant) {
-        let expired = expired_ids(&self.control_inflight, now);
-        for id in expired {
-            if let Some(leased) = self.control_inflight.remove(&id) {
-                self.control_queue
-                    .push_front(redeliver_control(leased.delivery));
-            }
-        }
+        reclaim_expired(
+            &mut self.control_inflight,
+            &mut self.control_queue,
+            now,
+            redeliver_control,
+        );
     }
 
     pub(super) fn reclaim_expired_agent(&mut self, now: Instant) {
-        let expired = expired_ids(&self.agent_inflight, now);
-        for id in expired {
-            if let Some(leased) = self.agent_inflight.remove(&id) {
-                self.agent_queue
-                    .push_front(redeliver_agent(leased.delivery));
-            }
-        }
+        reclaim_expired(
+            &mut self.agent_inflight,
+            &mut self.agent_queue,
+            now,
+            redeliver_agent,
+        );
     }
 
     /// drop queued controls that have gone stale: a control targeted at a replica that never
@@ -64,10 +62,10 @@ impl BrokerState {
 
             if leased.delivery.is_expired_at(wall_now) {
                 self.effect_dedupe.remove(&leased.delivery.dedupe_key);
-            } else {
-                self.effect_queue
-                    .push_front(redeliver_effect(leased.delivery));
+                continue;
             }
+            self.effect_queue
+                .push_front(redeliver_effect(leased.delivery));
         }
     }
 
@@ -86,30 +84,43 @@ impl BrokerState {
     }
 
     pub(super) fn reclaim_expired_effect_results(&mut self, now: Instant) {
-        for id in expired_ids(&self.effect_result_inflight, now) {
-            if let Some(leased) = self.effect_result_inflight.remove(&id) {
-                self.effect_result_queue
-                    .push_front(redeliver_effect_result(leased.delivery));
-            }
-        }
+        reclaim_expired(
+            &mut self.effect_result_inflight,
+            &mut self.effect_result_queue,
+            now,
+            redeliver_effect_result,
+        );
     }
 
     pub(super) fn reclaim_expired_wakes(&mut self, now: Instant) {
-        let expired = expired_ids(&self.wake_inflight, now);
-        for id in expired {
-            if let Some(leased) = self.wake_inflight.remove(&id) {
-                self.wake_queue.push_front(redeliver_wake(leased.delivery));
-            }
-        }
+        reclaim_expired(
+            &mut self.wake_inflight,
+            &mut self.wake_queue,
+            now,
+            redeliver_wake,
+        );
     }
 
     pub(super) fn reclaim_expired_ingress(&mut self, now: Instant) {
-        let expired = expired_ids(&self.ingress_inflight, now);
-        for id in expired {
-            if let Some(leased) = self.ingress_inflight.remove(&id) {
-                self.ingress_queue
-                    .push_front(redeliver_ingress(leased.delivery));
-            }
-        }
+        reclaim_expired(
+            &mut self.ingress_inflight,
+            &mut self.ingress_queue,
+            now,
+            redeliver_ingress,
+        );
+    }
+}
+
+fn reclaim_expired<T>(
+    inflight: &mut HashMap<Uuid, Leased<T>>,
+    queue: &mut VecDeque<T>,
+    now: Instant,
+    redeliver: impl Fn(T) -> T,
+) {
+    for id in expired_ids(inflight, now) {
+        let Some(leased) = inflight.remove(&id) else {
+            continue;
+        };
+        queue.push_front(redeliver(leased.delivery));
     }
 }

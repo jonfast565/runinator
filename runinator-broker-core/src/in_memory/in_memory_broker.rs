@@ -73,10 +73,7 @@ impl InMemoryBroker {
                     Some(delivery) => {
                         guard.control_inflight.insert(
                             delivery.delivery_id,
-                            Leased {
-                                delivery: delivery.clone(),
-                                leased_until: Instant::now() + self.lease_duration,
-                            },
+                            Leased::new(&delivery, self.lease_duration),
                         );
                         Some(delivery)
                     }
@@ -112,10 +109,7 @@ impl InMemoryBroker {
                     Some(delivery) => {
                         guard.agent_inflight.insert(
                             delivery.delivery_id,
-                            Leased {
-                                delivery: delivery.clone(),
-                                leased_until: Instant::now() + self.lease_duration,
-                            },
+                            Leased::new(&delivery, self.lease_duration),
                         );
                         Some(delivery)
                     }
@@ -178,11 +172,11 @@ impl Broker for InMemoryBroker {
 
     async fn ack_control(&self, _consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
         let mut guard = self.state.lock();
-        if guard.control_inflight.remove(&delivery_id).is_some() {
-            Ok(())
-        } else {
-            Err(BrokerError::UnknownDelivery(delivery_id))
-        }
+        guard
+            .control_inflight
+            .remove(&delivery_id)
+            .ok_or(BrokerError::UnknownDelivery(delivery_id))?;
+        Ok(())
     }
 
     async fn nack_control(&self, _consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
@@ -221,11 +215,11 @@ impl Broker for InMemoryBroker {
 
     async fn ack_agent(&self, _consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
         let mut guard = self.state.lock();
-        if guard.agent_inflight.remove(&delivery_id).is_some() {
-            Ok(())
-        } else {
-            Err(BrokerError::UnknownDelivery(delivery_id))
-        }
+        guard
+            .agent_inflight
+            .remove(&delivery_id)
+            .ok_or(BrokerError::UnknownDelivery(delivery_id))?;
+        Ok(())
     }
 
     async fn nack_agent(&self, _consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
@@ -267,10 +261,7 @@ impl Broker for InMemoryBroker {
                 guard.effect_queue.pop_front().inspect(|delivery| {
                     guard.effect_inflight.insert(
                         delivery.delivery_id,
-                        Leased {
-                            delivery: delivery.clone(),
-                            leased_until: Instant::now() + self.lease_duration,
-                        },
+                        Leased::new(delivery, self.lease_duration),
                     );
                 })
             } {
@@ -282,12 +273,11 @@ impl Broker for InMemoryBroker {
 
     async fn ack_effect(&self, _consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
         let mut guard = self.state.lock();
-        if let Some(leased) = guard.effect_inflight.remove(&delivery_id) {
-            guard.effect_dedupe.remove(&leased.delivery.dedupe_key);
-            Ok(())
-        } else {
-            Err(BrokerError::UnknownDelivery(delivery_id))
-        }
+        let Some(leased) = guard.effect_inflight.remove(&delivery_id) else {
+            return Err(BrokerError::UnknownDelivery(delivery_id));
+        };
+        guard.effect_dedupe.remove(&leased.delivery.dedupe_key);
+        Ok(())
     }
 
     async fn nack_effect(&self, _consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
@@ -331,10 +321,7 @@ impl Broker for InMemoryBroker {
                 guard.effect_result_queue.pop_front().inspect(|delivery| {
                     guard.effect_result_inflight.insert(
                         delivery.delivery_id,
-                        Leased {
-                            delivery: delivery.clone(),
-                            leased_until: Instant::now() + self.lease_duration,
-                        },
+                        Leased::new(delivery, self.lease_duration),
                     );
                 })
             } {
@@ -400,10 +387,7 @@ impl Broker for InMemoryBroker {
                 if let Some(delivery) = guard.wake_queue.pop_front() {
                     guard.wake_inflight.insert(
                         delivery.delivery_id,
-                        Leased {
-                            delivery: delivery.clone(),
-                            leased_until: Instant::now() + self.lease_duration,
-                        },
+                        Leased::new(&delivery, self.lease_duration),
                     );
                     Some(delivery)
                 } else {
@@ -422,12 +406,11 @@ impl Broker for InMemoryBroker {
 
     async fn ack_wake(&self, _consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
         let mut guard = self.state.lock();
-        if let Some(leased) = guard.wake_inflight.remove(&delivery_id) {
-            guard.wake_dedupe.remove(&leased.delivery.dedupe_key);
-            Ok(())
-        } else {
-            Err(BrokerError::UnknownDelivery(delivery_id))
-        }
+        let Some(leased) = guard.wake_inflight.remove(&delivery_id) else {
+            return Err(BrokerError::UnknownDelivery(delivery_id));
+        };
+        guard.wake_dedupe.remove(&leased.delivery.dedupe_key);
+        Ok(())
     }
 
     async fn nack_wake(&self, _consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
@@ -470,10 +453,7 @@ impl Broker for InMemoryBroker {
                 if let Some(delivery) = guard.ingress_queue.pop_front() {
                     guard.ingress_inflight.insert(
                         delivery.delivery_id,
-                        Leased {
-                            delivery: delivery.clone(),
-                            leased_until: Instant::now() + self.lease_duration,
-                        },
+                        Leased::new(&delivery, self.lease_duration),
                     );
                     Some(delivery)
                 } else {
@@ -492,12 +472,11 @@ impl Broker for InMemoryBroker {
 
     async fn ack_ingress(&self, _consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
         let mut guard = self.state.lock();
-        if let Some(leased) = guard.ingress_inflight.remove(&delivery_id) {
-            guard.ingress_dedupe.remove(&leased.delivery.dedupe_key);
-            Ok(())
-        } else {
-            Err(BrokerError::UnknownDelivery(delivery_id))
-        }
+        let Some(leased) = guard.ingress_inflight.remove(&delivery_id) else {
+            return Err(BrokerError::UnknownDelivery(delivery_id));
+        };
+        guard.ingress_dedupe.remove(&leased.delivery.dedupe_key);
+        Ok(())
     }
 
     async fn nack_ingress(&self, _consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
