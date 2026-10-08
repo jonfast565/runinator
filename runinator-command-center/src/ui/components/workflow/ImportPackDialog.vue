@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatFileSize as formatBytes } from "../../../core/utils/format";
 import { ref } from "vue";
 import { useWorkflowsStore } from "../../adapters/pinia/workflows";
 import Button from "../shared/Button.vue";
@@ -50,18 +51,6 @@ const error = ref("");
 function chooseFile(event: Event) {
   file.value = (event.target as HTMLInputElement).files?.[0] ?? null;
   error.value = "";
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) {
-    return `${String(bytes)} B`;
-  }
-
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 async function importPack() {

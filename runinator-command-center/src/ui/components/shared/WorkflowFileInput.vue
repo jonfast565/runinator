@@ -52,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatFileSize as formatBytes } from "../../../core/utils/format";
 import { onMounted, ref, watch } from "vue";
 import type { FileDescriptor, WorkflowFile } from "../../../core/domain/models";
 import { fetchWorkflowFiles, uploadWorkflowFile } from "../../../core/api/commandCenterApi";
@@ -168,17 +169,5 @@ function remove(id: string) {
 
 function dedupe(files: FileDescriptor[]) {
   return [...new Map(files.map((file) => [file.id, file])).values()];
-}
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024) {
-    return `${String(bytes)} B`;
-  }
-
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 </script>

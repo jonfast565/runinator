@@ -98,6 +98,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatFileSize as formatBytes } from "../../core/utils/format";
 import { computed, onMounted, ref } from "vue";
 import {
   archiveWorkflowFile,
@@ -236,18 +237,6 @@ async function archive(file: WorkflowFile) {
   } catch (reason) {
     error.value = `Archive failed: ${String(reason)}`;
   }
-}
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024) {
-    return `${String(bytes)} B`;
-  }
-
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 onMounted(refresh);
