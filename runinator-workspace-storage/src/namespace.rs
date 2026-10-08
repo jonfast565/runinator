@@ -10,6 +10,18 @@ use crate::{
     store::{ReadStore, WriteStore, load, save},
 };
 use std::io::Read;
+
+pub(crate) fn validate_name(name: &str) -> Result<()> {
+    if name.is_empty()
+        || name.len() > 255
+        || matches!(name, "." | "..")
+        || name.contains(['/', '\\', '\0'])
+    {
+        return Err(invalid("invalid path component"));
+    }
+    Ok(())
+}
+
 pub fn components(path: &str) -> Result<Vec<&str>> {
     if path.len() > 4096 || path.contains('\0') || path.contains('\\') {
         return Err(invalid("invalid workspace path"));
@@ -19,15 +31,15 @@ pub fn components(path: &str) -> Result<Vec<&str>> {
         return Ok(Vec::new());
     }
     let parts: Vec<_> = path.split('/').collect();
-    if parts.len() > 128
-        || parts
-            .iter()
-            .any(|p| p.is_empty() || *p == "." || *p == ".." || p.len() > 255)
-    {
+    if parts.len() > 128 || parts.iter().any(|part| validate_name(part).is_err()) {
         return Err(invalid("invalid path component"));
     }
     Ok(parts)
 }
+
+#[cfg(test)]
+#[path = "namespace_tests.rs"]
+mod tests;
 pub fn inode<S: ReadStore + ?Sized>(s: &S, w: &Workspace, number: u64) -> Result<Inode> {
     let id = radix::get(s, w.inodes, &number.to_be_bytes())?
         .ok_or_else(|| corrupt(format!("dangling inode {number}")))?;

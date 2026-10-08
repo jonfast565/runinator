@@ -18,17 +18,7 @@ use crate::{
 };
 
 fn validate_name(name: &str) -> Result<()> {
-    if name.is_empty()
-        || name.len() > 255
-        || name == "."
-        || name == ".."
-        || name.contains('/')
-        || name.contains('\\')
-        || name.contains('\0')
-    {
-        return Err(invalid("invalid projected path component"));
-    }
-    Ok(())
+    namespace::validate_name(name).map_err(|_| invalid("invalid projected path component"))
 }
 
 fn inode_id<S: ReadStore + ?Sized>(store: &S, workspace: &Workspace, number: u64) -> Result<Id> {
@@ -324,12 +314,7 @@ fn path_parts(path: &str) -> Result<Vec<&str>> {
     if path.is_empty() || path.starts_with('/') || path.ends_with('/') {
         return Err(invalid("projection path must be a non-empty relative path"));
     }
-    let mut out = Vec::new();
-    for part in path.split('/') {
-        validate_name(part)?;
-        out.push(part);
-    }
-    Ok(out)
+    namespace::components(path)
 }
 
 fn projected_node_at<S: ReadStore + ?Sized>(store: &S, root: Id, parts: &[&str]) -> Result<Id> {
@@ -628,3 +613,7 @@ pub use ref_list::RefList;
 
 mod path_projection;
 pub use path_projection::PathProjection;
+
+#[cfg(test)]
+#[path = "projection_tests.rs"]
+mod tests;
