@@ -1,6 +1,5 @@
 mod comments;
 mod error;
-mod metadata;
 mod params;
 mod provider;
 mod reconciliation;

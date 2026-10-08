@@ -1,7 +1,7 @@
 #[allow(unused_imports)]
 use super::*;
 
-pub(crate) struct ReadAction {
+pub struct ReadAction {
     pub function: &'static str,
     pub summary: &'static str,
     pub endpoint: &'static str,

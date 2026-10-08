@@ -1,4 +1,5 @@
 use super::*;
+use runinator_models::providers::RuninatorType;
 use runinator_models::runs::ProviderExecutionRequest;
 
 #[test]

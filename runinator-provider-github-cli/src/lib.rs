@@ -15,17 +15,7 @@ use std::{
 
 use runinator_models::execution_profiles::MaterializedExecutionProfile;
 use runinator_models::json;
-use runinator_models::orchestration::DeliverySemantics;
-use runinator_models::providers::ActionAuthenticationAlternative;
-use runinator_models::providers::ActionAuthenticationMetadata;
-use runinator_models::providers::ActionMetadata;
-use runinator_models::providers::CredentialInjection;
-use runinator_models::providers::ExecutionProfileSupport;
-use runinator_models::providers::ParameterMetadata;
 use runinator_models::providers::ProviderMetadata;
-use runinator_models::providers::ProviderRuntimeMetadata;
-use runinator_models::providers::ResultMetadata;
-use runinator_models::providers::RuninatorType;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::errors::SendableError;
@@ -46,23 +36,6 @@ pub const GitHubCliProvider: GitHubCliProvider = GitHubCliProvider {
 
 fn default_method() -> String {
     "GET".into()
-}
-
-fn with_github_cli_authentication(mut action: ActionMetadata) -> ActionMetadata {
-    action.parameters.push(
-        ParameterMetadata::optional("token", RuninatorType::String)
-            .secret()
-            .inject(CredentialInjection::Environment {
-                name: "GH_TOKEN".into(),
-                template: "${secret}".into(),
-            }),
-    );
-    action.authentication = Some(ActionAuthenticationMetadata::required(vec![
-        ActionAuthenticationAlternative::secrets(["token"]),
-        ActionAuthenticationAlternative::ExecutionProfile,
-        ActionAuthenticationAlternative::LocalMachine,
-    ]));
-    action
 }
 
 fn apply_workspace_dir(

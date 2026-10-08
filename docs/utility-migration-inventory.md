@@ -341,3 +341,5 @@ The following named candidates retain the responsibility listed for their worksp
 - Client-specific request factories may remain when they resolve endpoints, state, auth policy, or error mapping. Shared execution always uses the caller-supplied client. Streaming/multipart bodies stay native reqwest types.
 - Platform defaults are portable. `native` gates filesystem/process/FFI helpers; `runtime` adds native lifecycle support; `http` is portable request/header/URL support; `http-async` and `http-blocking` opt into reqwest execution.
 - The audit fixes byte-boundary panics in filename/log/completion/display paths and unsafe HMAC text parsing. Copilot stderr now respects its existing byte budget for Unicode input.
+
+| `runinator-provider-metadata` | Authoritative provider descriptions; no execution dependencies. |

@@ -2,14 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use runinator_jira::{JiraClient, JiraCredentials, JiraOperation};
-use runinator_models::orchestration::DeliverySemantics;
-use runinator_models::providers::ActionAuthenticationAlternative;
-use runinator_models::providers::ActionAuthenticationMetadata;
-use runinator_models::providers::ActionMetadata;
-use runinator_models::providers::ParameterMetadata;
 use runinator_models::providers::ProviderMetadata;
-use runinator_models::providers::ProviderRuntimeMetadata;
-use runinator_models::providers::RuninatorType;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::errors::SendableError;
@@ -17,9 +10,6 @@ use runinator_plugin::provider::{Provider, ProviderEventSink};
 
 use crate::comments::{comment_payload, jira_fetch_comments};
 use crate::error::{UNSUPPORTED_ACTION, client_error};
-use crate::metadata::{
-    base_param, comments_results, email_param, issue_key_param, jira_results, token_param,
-};
 use crate::params::{
     JiraCommentParams, JiraCommentsParams, JiraIssueKeyParams, JiraSearchParams,
     JiraTransitionParams, parse_params,
@@ -37,141 +27,7 @@ impl Provider for JiraProvider {
     }
 
     fn metadata(&self) -> ProviderMetadata {
-        ProviderMetadata {
-            name: self.name(),
-            actions: {
-                let mut actions =
-                    vec![
-                ActionMetadata::new("search", "Search Jira issues using JQL")
-                    .with_parameters(vec![
-                        base_param(),
-                        token_param(),
-                        email_param(),
-                        ParameterMetadata::required("jql", RuninatorType::String),
-                    ])
-                    .with_results(jira_results())
-                    .with_open_results()
-                    .with_delivery_semantics(DeliverySemantics::Idempotent),
-                ActionMetadata::new("fetch", "Fetch a single Jira issue by key")
-                    .with_parameters(vec![
-                        base_param(),
-                        token_param(),
-                        email_param(),
-                        issue_key_param(),
-                    ])
-                    .with_results(jira_results())
-                    .with_open_results()
-                    .with_delivery_semantics(DeliverySemantics::Idempotent),
-                ActionMetadata::new("comment", "Add a comment to a Jira issue")
-                    .with_parameters(vec![
-                        base_param(),
-                        token_param(),
-                        email_param(),
-                        issue_key_param(),
-                        ParameterMetadata::required("body", RuninatorType::String),
-                    ])
-                    .with_results(jira_results())
-                    .with_open_results(),
-                ActionMetadata::new(
-                    "ensure_comment",
-                    "Ensure a provenance-marked comment exists on a Jira issue",
-                )
-                .with_parameters(vec![
-                    base_param(),
-                    token_param(),
-                    email_param(),
-                    issue_key_param(),
-                    ParameterMetadata::required("body", RuninatorType::String),
-                    ParameterMetadata::optional("operation_key", RuninatorType::String),
-                ])
-                .with_results(vec![
-                    runinator_models::providers::ResultMetadata::new(
-                        "created",
-                        RuninatorType::Boolean,
-                    ),
-                    runinator_models::providers::ResultMetadata::new(
-                        "operation_key",
-                        RuninatorType::String,
-                    ),
-                    runinator_models::providers::ResultMetadata::new("comment", RuninatorType::Any),
-                ])
-                .with_delivery_semantics(DeliverySemantics::Reconcilable),
-                ActionMetadata::new(
-                    "comments",
-                    "Fetch and parse Jira issue comments (with images) for AI",
-                )
-                .with_parameters(vec![
-                    base_param(),
-                    token_param(),
-                    email_param(),
-                    issue_key_param(),
-                    ParameterMetadata::optional("download_dir", RuninatorType::String),
-                ])
-                .with_results(comments_results())
-                .with_delivery_semantics(DeliverySemantics::Idempotent),
-                ActionMetadata::new("transition", "Transition a Jira issue to a new status")
-                    .with_parameters(vec![
-                        base_param(),
-                        token_param(),
-                        email_param(),
-                        issue_key_param(),
-                        ParameterMetadata::required("transition_id", RuninatorType::String),
-                    ])
-                    .with_results(jira_results())
-                    .with_open_results(),
-                ActionMetadata::new(
-                    "ensure_transition",
-                    "Transition a Jira issue only when it has not reached the target status",
-                )
-                .with_parameters(vec![
-                    base_param(),
-                    token_param(),
-                    email_param(),
-                    issue_key_param(),
-                    ParameterMetadata::required("transition_id", RuninatorType::String),
-                    ParameterMetadata::required("target_status", RuninatorType::String),
-                    ParameterMetadata::optional("operation_key", RuninatorType::String),
-                ])
-                .with_results(vec![
-                    runinator_models::providers::ResultMetadata::new(
-                        "changed",
-                        RuninatorType::Boolean,
-                    ),
-                    runinator_models::providers::ResultMetadata::new(
-                        "operation_key",
-                        RuninatorType::String,
-                    ),
-                    runinator_models::providers::ResultMetadata::new("status", RuninatorType::Any),
-                    runinator_models::providers::ResultMetadata::new(
-                        "response",
-                        RuninatorType::Any,
-                    ),
-                ])
-                .with_delivery_semantics(DeliverySemantics::Reconcilable),
-                ActionMetadata::new("poll", "Poll the status of a Jira issue")
-                    .with_parameters(vec![
-                        base_param(),
-                        token_param(),
-                        email_param(),
-                        issue_key_param(),
-                    ])
-                    .with_results(jira_results())
-                    .with_open_results()
-                    .with_delivery_semantics(DeliverySemantics::Idempotent),
-                ];
-                for action in &mut actions {
-                    action.authentication = Some(ActionAuthenticationMetadata::required(vec![
-                        ActionAuthenticationAlternative::secrets(["token"]),
-                    ]));
-                }
-                actions
-            },
-            metadata: ProviderRuntimeMetadata {
-                credential_scopes: vec!["jira".into()],
-                contract: None,
-                execution_profile: Default::default(),
-            },
-        }
+        runinator_provider_metadata::jira::metadata()
     }
 
     fn execute_service(

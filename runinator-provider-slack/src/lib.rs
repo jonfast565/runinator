@@ -5,18 +5,9 @@ mod errors;
 mod read;
 
 use runinator_models::json;
-use runinator_models::providers::ActionAuthenticationAlternative;
-use runinator_models::providers::ActionAuthenticationMetadata;
-use runinator_models::providers::ActionMetadata;
-use runinator_models::providers::CredentialInjection;
-use runinator_models::providers::ParameterMetadata;
 use runinator_models::providers::ProviderMetadata;
-use runinator_models::providers::ProviderRuntimeMetadata;
-use runinator_models::providers::ResultMetadata;
-use runinator_models::providers::RuninatorType;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
-use runinator_models::types::RuninatorField;
 use runinator_models::value::{Map, Value};
 use runinator_platform::errors::SendableError;
 use runinator_plugin::provider::{Provider, ProviderEventSink};
@@ -145,19 +136,6 @@ fn parse_slack_body(status: reqwest::StatusCode, text: &str) -> Result<Value, Se
     Ok(output)
 }
 
-pub(crate) fn token_param() -> ParameterMetadata {
-    ParameterMetadata::required("token", RuninatorType::String)
-        .secret()
-        .inject(CredentialInjection::Parameter {
-            name: "token".into(),
-            template: "${secret}".into(),
-        })
-        .inject(CredentialInjection::Header {
-            name: "Authorization".into(),
-            template: "Bearer ${secret}".into(),
-        })
-}
-
 // type-checks the attachments array against SlackAttachment, accepting unknown
 // fields. errors carry the serde message so the offending field is identifiable.
 fn validate_attachments(value: &Value) -> Result<(), SendableError> {
@@ -170,70 +148,6 @@ fn validate_attachments(value: &Value) -> Result<(), SendableError> {
 
 // metadata schema mirroring SlackAttachment; open (additional Any) so extra Slack
 // fields remain valid while the known ones are typed for the REXRAP/command-center.
-fn attachment_type() -> RuninatorType {
-    RuninatorType::open_typed_structure(
-        [
-            ("fallback", RuninatorField::optional(RuninatorType::String)),
-            ("color", RuninatorField::optional(RuninatorType::String)),
-            ("pretext", RuninatorField::optional(RuninatorType::String)),
-            (
-                "author_name",
-                RuninatorField::optional(RuninatorType::String),
-            ),
-            (
-                "author_link",
-                RuninatorField::optional(RuninatorType::String),
-            ),
-            (
-                "author_icon",
-                RuninatorField::optional(RuninatorType::String),
-            ),
-            ("title", RuninatorField::optional(RuninatorType::String)),
-            (
-                "title_link",
-                RuninatorField::optional(RuninatorType::String),
-            ),
-            ("text", RuninatorField::optional(RuninatorType::String)),
-            (
-                "fields",
-                RuninatorField::optional(RuninatorType::array(attachment_field_type())),
-            ),
-            ("image_url", RuninatorField::optional(RuninatorType::String)),
-            ("thumb_url", RuninatorField::optional(RuninatorType::String)),
-            ("footer", RuninatorField::optional(RuninatorType::String)),
-            (
-                "footer_icon",
-                RuninatorField::optional(RuninatorType::String),
-            ),
-            ("ts", RuninatorField::optional(RuninatorType::Integer)),
-            (
-                "mrkdwn_in",
-                RuninatorField::optional(RuninatorType::array(RuninatorType::String)),
-            ),
-        ],
-        RuninatorType::Any,
-    )
-}
-
-fn attachment_field_type() -> RuninatorType {
-    RuninatorType::open_typed_structure(
-        [
-            ("title", RuninatorField::optional(RuninatorType::String)),
-            ("value", RuninatorField::optional(RuninatorType::String)),
-            ("short", RuninatorField::optional(RuninatorType::Boolean)),
-        ],
-        RuninatorType::Any,
-    )
-}
-
-fn slack_results() -> Vec<ResultMetadata> {
-    vec![
-        ResultMetadata::new("ok", RuninatorType::Boolean),
-        ResultMetadata::new("channel", RuninatorType::String),
-        ResultMetadata::new("ts", RuninatorType::String),
-        ResultMetadata::new("message", RuninatorType::map(RuninatorType::Any)),
-    ]
-}
 
 #[cfg(test)]
 mod lib_tests;
@@ -249,3 +163,8 @@ use attachment_field::AttachmentField;
 
 mod slack_provider;
 pub use slack_provider::SlackProvider;
+
+#[allow(unused_imports)]
+pub(crate) use runinator_provider_metadata::slack::{
+    attachment_field_type, attachment_type, slack_results, token_param,
+};

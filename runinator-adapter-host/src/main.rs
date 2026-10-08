@@ -1,3 +1,4 @@
+use runinator_platform::plugin_ffi::{call_symbol, find_marker};
 mod builtins;
 use std::{
     collections::BTreeMap,
@@ -17,8 +18,8 @@ use runinator_adapter_contract::{
     ADAPTER_ABI_VERSION, AdapterImmediateResponse, AdapterMetadataEnvelope, AdapterPollRequest,
     AdapterPollResponse, AdapterRequest, AdapterResponse, AdapterValidationRequest,
     AdapterValidationResponse, FileOperationFn, HANDLE_SYMBOL, MARKER_SYMBOL, METADATA_SYMBOL,
-    MarkerFn, NAME_SYMBOL, NameFn, POLL_SYMBOL, StreamCheckpoints, VALIDATE_SYMBOL, call_symbol,
-    cstr_to_rust_string, find_marker, invoke_file_operation, verify_bearer, verify_hmac_sha256,
+    MarkerFn, NAME_SYMBOL, NameFn, POLL_SYMBOL, StreamCheckpoints, VALIDATE_SYMBOL,
+    cstr_to_rust_string, invoke_file_operation, verify_bearer, verify_hmac_sha256,
 };
 use runinator_github::{AsyncGitHubClient, GitHubOperation};
 use runinator_jira::{AsyncJiraClient, JiraCredentials, JiraOperation};

@@ -10,15 +10,7 @@ use std::{
 
 use reqwest::{Method, Url, redirect};
 use runinator_models::json;
-use runinator_models::providers::ActionAuthenticationAlternative;
-use runinator_models::providers::ActionAuthenticationMetadata;
-use runinator_models::providers::ActionMetadata;
-use runinator_models::providers::ExecutionProfileSupport;
-use runinator_models::providers::ParameterMetadata;
 use runinator_models::providers::ProviderMetadata;
-use runinator_models::providers::ProviderRuntimeMetadata;
-use runinator_models::providers::ResultMetadata;
-use runinator_models::providers::RuninatorType;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_models::value::Value;
@@ -34,7 +26,6 @@ use errors::{
     FORBIDDEN_TARGET, INVALID_PARAMS, INVALID_RESPONSE, REQUEST_FAILED, UNEXPECTED_STATUS,
 };
 
-const ALLOWED_METHODS: &[&str] = &["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"];
 const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 
 fn default_body_format() -> String {
@@ -284,3 +275,6 @@ pub use http_provider::HttpProvider;
 
 mod request_params;
 use request_params::RequestParams;
+
+#[allow(unused_imports)]
+pub(crate) use runinator_provider_metadata::http::ALLOWED_METHODS;

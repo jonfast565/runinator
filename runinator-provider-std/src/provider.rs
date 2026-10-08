@@ -1,20 +1,13 @@
 use std::sync::Arc;
 
-use runinator_compute::{PureIntrinsics, WorkflowValidationError, effectful_signatures};
-use runinator_models::foreign_languages::ForeignLanguage;
-use runinator_models::providers::ActionMetadata;
-use runinator_models::providers::ParameterMetadata;
+use runinator_compute::WorkflowValidationError;
 use runinator_models::providers::ProviderMetadata;
-use runinator_models::providers::ProviderRuntimeMetadata;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
-use runinator_models::types::RuninatorField;
-use runinator_models::types::RuninatorType;
-use runinator_models::value::Value;
 use runinator_platform::errors::SendableError;
 use runinator_plugin::provider::{Provider, ProviderEventSink};
 
-use crate::code::{EXPECTED_OUTPUT_TYPE_KEY, execute_code};
+use crate::code::execute_code;
 use crate::errors::{HTTP_ERROR, INTRINSIC_FAILED};
 use crate::intrinsics::FullIntrinsics;
 
@@ -28,10 +21,6 @@ fn map_run_error(err: WorkflowValidationError) -> SendableError {
     }
 }
 
-const LANGUAGE_KEY: &str = "language";
-const SOURCE_KEY: &str = "source";
-const RUNTIME_KEY: &str = "runtime";
-const CONTEXT_KEY: &str = "context";
 const CODE_FUNCTION: &str = "code";
 
 #[derive(Clone)]
@@ -43,32 +32,7 @@ impl Provider for StdProvider {
     }
 
     fn metadata(&self) -> ProviderMetadata {
-        let mut actions = vec![
-            ActionMetadata::new("code", "execute foreign compute code in a docker container")
-                .with_parameters(vec![
-                    ParameterMetadata::required(LANGUAGE_KEY, foreign_language_type())
-                        .with_description("Language used to compile or run the source code."),
-                    ParameterMetadata::required(SOURCE_KEY, RuninatorType::String)
-                        .with_description("Source code executed inside the configured container."),
-                    ParameterMetadata::required(RUNTIME_KEY, code_runtime_type()).with_description(
-                        "Container image, optional toolchain overrides, environment, and limits.",
-                    ),
-                    ParameterMetadata::optional(CONTEXT_KEY, RuninatorType::Any).with_description(
-                        "JSON value exposed to the foreign program as its input context.",
-                    ),
-                    ParameterMetadata::optional(EXPECTED_OUTPUT_TYPE_KEY, RuninatorType::Any)
-                        .with_description(
-                            "Optional Runinator type used to validate the returned JSON value.",
-                        ),
-                ]),
-        ];
-        actions.extend(PureIntrinsics::signatures());
-        actions.extend(effectful_signatures());
-        ProviderMetadata {
-            name: self.name(),
-            actions,
-            metadata: ProviderRuntimeMetadata::default(),
-        }
+        runinator_provider_metadata::std::metadata()
     }
 
     fn execute_service(
@@ -104,67 +68,6 @@ impl Provider for StdProvider {
     }
 }
 
-fn foreign_language_type() -> RuninatorType {
-    RuninatorType::Enum(
-        ForeignLanguage::ALL
-            .iter()
-            .map(|language| Value::from(language.canonical()))
-            .collect(),
-    )
-}
-
-fn positive_integer() -> RuninatorType {
-    RuninatorType::Range {
-        base: Box::new(RuninatorType::Integer),
-        min: Some(Value::from(1)),
-        max: None,
-    }
-}
-
-fn code_runtime_type() -> RuninatorType {
-    RuninatorType::typed_structure([
-        ("image", RuninatorField::required(RuninatorType::String)),
-        (
-            "setup_script",
-            RuninatorField::optional(RuninatorType::String),
-        ),
-        (
-            "environment",
-            RuninatorField::optional(RuninatorType::map(RuninatorType::String)),
-        ),
-        (
-            "toolchain",
-            RuninatorField::optional(RuninatorType::typed_structure([
-                (
-                    "executable",
-                    RuninatorField::optional(RuninatorType::String),
-                ),
-                (
-                    "build_args",
-                    RuninatorField::optional(RuninatorType::array(RuninatorType::String)),
-                ),
-                (
-                    "run_args",
-                    RuninatorField::optional(RuninatorType::array(RuninatorType::String)),
-                ),
-            ])),
-        ),
-        (
-            "limits",
-            RuninatorField::optional(RuninatorType::typed_structure([
-                ("memory_mb", RuninatorField::optional(positive_integer())),
-                ("cpu_millis", RuninatorField::optional(positive_integer())),
-                ("pids", RuninatorField::optional(positive_integer())),
-                ("tmpfs_mb", RuninatorField::optional(positive_integer())),
-                (
-                    "max_output_bytes",
-                    RuninatorField::optional(positive_integer()),
-                ),
-            ])),
-        ),
-    ])
-}
-
 /// run one named intrinsic against the arguments an invocation call carried.
 ///
 /// arguments arrive under the parameter names this action's metadata declares, because the worker
@@ -198,3 +101,8 @@ fn execute_intrinsic(
         artifacts: Vec::new(),
     })
 }
+
+#[allow(unused_imports)]
+pub(crate) use runinator_provider_metadata::std::{
+    code_runtime_type, foreign_language_type, positive_integer,
+};

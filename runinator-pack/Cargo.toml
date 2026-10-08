@@ -23,4 +23,5 @@ db-postgres = ["runinator-provider-catalog/db-postgres"]
 db-mariadb = ["runinator-provider-catalog/db-mariadb"]
 
 [dev-dependencies]
+tempfile = "3"
 runinator-workflows = { path = "../runinator-workflows" }

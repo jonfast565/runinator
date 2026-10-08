@@ -264,10 +264,19 @@ fn pack_settings_path(path: &Path) -> Result<Option<PathBuf>> {
 ///
 /// one struct rather than two parameters because the two travel together everywhere and a compile
 /// given only one of them silently loses the ability to resolve half its calls.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct PackCatalog {
     pub providers: Vec<ProviderMetadata>,
     pub functions: Vec<FunctionCatalogEntry>,
+}
+
+impl Default for PackCatalog {
+    fn default() -> Self {
+        Self {
+            providers: runinator_provider_catalog::metadata(),
+            functions: Vec::new(),
+        }
+    }
 }
 
 impl PackCatalog {
@@ -373,7 +382,7 @@ fn compile_options(
         enabled: true,
         default_version,
         source_dir: path.parent().map(Path::to_path_buf),
-        providers: compile_providers(&catalog.providers),
+        providers: catalog.providers.clone(),
         functions: catalog.functions.clone(),
         workflow_signatures: workflow_signatures.to_vec(),
         ..runinator_rexrap::CompileOptions::default()
@@ -549,17 +558,6 @@ pub fn rexrap_context_workflow_signatures(
         paths.sort();
     }
     collect_workflow_signatures_with_current(&paths, Some(path), current_source)
-}
-
-fn compile_providers(providers: &[ProviderMetadata]) -> Vec<ProviderMetadata> {
-    let mut merged = std::collections::BTreeMap::new();
-    for provider in runinator_provider_catalog::metadata() {
-        merged.insert(provider.name.clone(), provider);
-    }
-    for provider in providers {
-        merged.insert(provider.name.clone(), provider.clone());
-    }
-    merged.into_values().collect()
 }
 
 // compile every unified `.rrx` source in a directory (sorted for deterministic ids) into one bundle.

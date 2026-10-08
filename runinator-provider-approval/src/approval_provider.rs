@@ -1,12 +1,6 @@
 use std::sync::Arc;
 
-use runinator_models::json;
-use runinator_models::providers::ActionMetadata;
-use runinator_models::providers::ParameterMetadata;
 use runinator_models::providers::ProviderMetadata;
-use runinator_models::providers::ProviderRuntimeMetadata;
-use runinator_models::providers::ResultMetadata;
-use runinator_models::providers::RuninatorType;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_models::value::Value;
@@ -28,24 +22,7 @@ impl Provider for ApprovalProvider {
     }
 
     fn metadata(&self) -> ProviderMetadata {
-        ProviderMetadata {
-            name: self.name(),
-            actions: vec![
-                ActionMetadata::new("request", "Request manual approval to proceed")
-                    .with_parameters(vec![
-                        ParameterMetadata::optional("approval_type", RuninatorType::String)
-                            .with_default(json!(DEFAULT_APPROVAL_TYPE)),
-                        ParameterMetadata::optional("prompt", RuninatorType::String)
-                            .with_default(json!(DEFAULT_PROMPT)),
-                    ])
-                    .with_results(vec![
-                        ResultMetadata::new("approval_type", RuninatorType::String),
-                        ResultMetadata::new("prompt", RuninatorType::String),
-                        ResultMetadata::new("metadata", RuninatorType::map(RuninatorType::Any)),
-                    ]),
-            ],
-            metadata: ProviderRuntimeMetadata::default(),
-        }
+        runinator_provider_metadata::approval::metadata()
     }
 
     fn execute_service(

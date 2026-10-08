@@ -22,9 +22,9 @@ pub const VALIDATE_SYMBOL: &[u8] = b"runinator_adapter_validate\0";
 mod authentication;
 pub use authentication::{verify_bearer, verify_hmac_sha256};
 
-pub use runinator_plugin::ffi::{
-    FileOperationError, FileOperationFn, MarkerFn, NameFn, call_symbol, cstr_to_rust_string,
-    find_marker, invoke_file_operation, path_to_cstring,
+pub use runinator_platform::plugin_ffi::{
+    FileOperationError, FileOperationFn, MarkerFn, NameFn, cstr_to_rust_string,
+    invoke_file_operation, path_to_cstring,
 };
 
 mod adapter_validation_severity;

@@ -1,4 +1,5 @@
 use super::*;
+use runinator_models::providers::{ActionAuthenticationAlternative, ExecutionProfileSupport};
 
 #[test]
 fn metadata_accepts_a_github_secret_or_execution_profile() {

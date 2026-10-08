@@ -4,6 +4,7 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+runinator-provider-metadata = { path = "../runinator-provider-metadata" }
 runinator-platform = { path = "../runinator-platform" }
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
@@ -32,9 +33,9 @@ runinator-provider-support = { path = "../runinator-provider-support" }
 
 [features]
 default = ["sqlite", "postgres", "mariadb"]
-sqlite = ["sqlx/sqlite"]
-postgres = ["sqlx/postgres"]
-mariadb = ["sqlx/mysql"]
+sqlite = ["runinator-provider-metadata/sqlite", "sqlx/sqlite"]
+postgres = ["runinator-provider-metadata/postgres", "sqlx/postgres"]
+mariadb = ["runinator-provider-metadata/mariadb", "sqlx/mysql"]
 
 [dev-dependencies]
 tempfile = "3"

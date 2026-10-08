@@ -4,12 +4,9 @@ pub mod errors {
     pub use runinator_models::errors::WORKSPACE_DICTIONARY as DICTIONARY;
     pub use runinator_models::errors::WORKSPACE_INVALID;
 }
-use runinator_models::providers::ActionMetadata;
-use runinator_models::providers::ParameterMetadata;
 use runinator_models::providers::ProviderMetadata;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
-use runinator_models::types::RuninatorType;
 use runinator_platform::errors::SendableError;
 use runinator_plugin::provider::{Provider, ProviderEventSink};
 use std::sync::Arc;
@@ -20,20 +17,7 @@ impl Provider for WorkspaceProvider {
         "workspace".into()
     }
     fn metadata(&self) -> ProviderMetadata {
-        ProviderMetadata {
-            name: self.name(),
-            metadata: Default::default(),
-            actions: vec![
-                ActionMetadata::new(
-                    "checkpoint",
-                    "save the attached workspace and structured result",
-                )
-                .with_parameters(vec![ParameterMetadata::optional(
-                    "value",
-                    RuninatorType::Any,
-                )]),
-            ],
-        }
+        runinator_provider_metadata::workspace::metadata()
     }
     fn execute_service(
         &self,

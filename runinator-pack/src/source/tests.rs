@@ -1,7 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use super::{
-    load_pack_settings, load_workflow_bundle, pack_source_files, rexrap_context_workflow_signatures,
+    PackCatalog, load_pack_settings, load_workflow_bundle, load_workflow_bundle_with_catalog,
+    pack_source_files, rexrap_context_workflow_signatures,
 };
 
 fn repo_root() -> &'static Path {
@@ -439,4 +440,22 @@ fn manifest_without_settings_entry_yields_none() {
         settings.is_none(),
         "a manifest without a settings entry should not seed settings"
     );
+}
+
+#[test]
+fn supplied_provider_catalog_is_authoritative() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("test.rrx");
+    std::fs::write(
+        &path,
+        "language rexrap-1\nnamespace test { workflow \"Test\" v1 { key test do { let go = console.run(command: \"hello\") } } }\n",
+    )
+    .unwrap();
+    load_workflow_bundle(&path).expect("default catalog accepts the built-in console action");
+    let catalog = PackCatalog::with_providers(&[runinator_models::providers::ProviderMetadata {
+        name: "custom".into(),
+        actions: Vec::new(),
+        metadata: Default::default(),
+    }]);
+    assert!(load_workflow_bundle_with_catalog(&path, &catalog).is_err());
 }

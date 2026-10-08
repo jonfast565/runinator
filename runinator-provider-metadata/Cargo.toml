@@ -1,0 +1,14 @@
+[package]
+name = "runinator-provider-metadata"
+version.workspace = true
+edition = "2024"
+
+[dependencies]
+runinator-models = { path = "../runinator-models" }
+runinator-compute = { path = "../runinator-compute" }
+
+[features]
+default = []
+sqlite = []
+postgres = []
+mariadb = []

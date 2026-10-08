@@ -14,7 +14,6 @@ utoipa = { version = "5", features = ["axum_extras", "uuid", "chrono"] }
 uuid = { version = "1.26", features = ["v4"] }
 runinator-broker-core = { path = "../runinator-broker-core" }
 runinator-comm = { path = "../runinator-comm" }
-runinator-database = { path = "../runinator-database", default-features = false }
 runinator-models = { path = "../runinator-models" }
 runinator-compute = { path = "../runinator-compute" }
 

@@ -2,13 +2,7 @@ use runinator_platform::process_runner::{NativeProcessRunner, ProcessRunner};
 use std::{fs, path::Path, sync::Arc};
 
 use runinator_models::json;
-use runinator_models::orchestration::DeliverySemantics;
-use runinator_models::providers::ActionMetadata;
-use runinator_models::providers::ParameterMetadata;
 use runinator_models::providers::ProviderMetadata;
-use runinator_models::providers::ProviderRuntimeMetadata;
-use runinator_models::providers::ResultMetadata;
-use runinator_models::providers::RuninatorType;
 use runinator_models::runs::EffectArtifact;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
@@ -239,46 +233,6 @@ pub(crate) fn sanitize_artifact_name(name: &str) -> String {
     }
 }
 
-fn git_results() -> Vec<ResultMetadata> {
-    vec![
-        ResultMetadata::new("stdout", RuninatorType::String),
-        ResultMetadata::new("action", RuninatorType::String),
-    ]
-}
-
-fn worktree_results() -> Vec<ResultMetadata> {
-    let mut results = git_results();
-    results.push(ResultMetadata::new("workspace", RuninatorType::String));
-    results
-}
-
-fn revision_results() -> Vec<ResultMetadata> {
-    vec![
-        ResultMetadata::new("sha", RuninatorType::String),
-        ResultMetadata::new("branch", RuninatorType::String),
-        ResultMetadata::new("dirty", RuninatorType::Boolean),
-        ResultMetadata::new("action", RuninatorType::String),
-    ]
-}
-
-fn archive_results() -> Vec<ResultMetadata> {
-    vec![
-        ResultMetadata::new("sha", RuninatorType::String),
-        ResultMetadata::new("dirty", RuninatorType::Boolean),
-        ResultMetadata::new("patch_path", RuninatorType::String),
-        ResultMetadata::new("size_bytes", RuninatorType::Integer),
-    ]
-}
-
-fn promotion_results() -> Vec<ResultMetadata> {
-    vec![
-        ResultMetadata::new("candidate_sha", RuninatorType::String),
-        ResultMetadata::new("target_ref", RuninatorType::String),
-        ResultMetadata::new("previous_target_sha", RuninatorType::String),
-        ResultMetadata::new("pushed", RuninatorType::Boolean),
-    ]
-}
-
 mod git_result;
 use git_result::GitResult;
 
@@ -287,3 +241,8 @@ use prepared_checkout_result::PreparedCheckoutResult;
 
 mod git_provider;
 pub use git_provider::GitProvider;
+
+#[allow(unused_imports)]
+pub(crate) use runinator_provider_metadata::git::{
+    archive_results, git_results, promotion_results, revision_results, worktree_results,
+};

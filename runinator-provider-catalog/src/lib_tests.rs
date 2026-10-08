@@ -2,9 +2,9 @@ use super::*;
 
 #[test]
 fn built_in_provider_names_stay_in_runtime_registration_order() {
-    let names = built_in_providers()
+    let names = metadata()
         .iter()
-        .map(|provider| provider.name())
+        .map(|provider| provider.name.clone())
         .collect::<Vec<_>>();
 
     let mut expected = vec!["console"];
@@ -28,6 +28,7 @@ fn built_in_provider_names_stay_in_runtime_registration_order() {
     assert_eq!(names, expected);
 }
 
+#[cfg(feature = "runtime")]
 #[test]
 fn metadata_matches_registered_provider_names() {
     let provider_names = built_in_providers()
@@ -40,4 +41,16 @@ fn metadata_matches_registered_provider_names() {
         .collect::<Vec<_>>();
 
     assert_eq!(metadata_names, provider_names);
+}
+
+#[cfg(feature = "runtime")]
+#[test]
+fn metadata_matches_execution_contracts() {
+    assert_eq!(
+        metadata(),
+        built_in_providers()
+            .into_iter()
+            .map(|provider| provider.metadata())
+            .collect::<Vec<_>>()
+    );
 }

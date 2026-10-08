@@ -1,7 +1,4 @@
 use runinator_github::{GitHubClient, GitHubOperation};
-use runinator_models::providers::ParameterMetadata;
-use runinator_models::providers::ResultMetadata;
-use runinator_models::providers::RuninatorType;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::errors::SendableError;
@@ -124,47 +121,6 @@ pub(crate) fn json_response(output: Value) -> Result<TaskExecutionResult, Sendab
     })
 }
 
-pub(crate) fn auth_param() -> ParameterMetadata {
-    ParameterMetadata::optional("token", RuninatorType::String).secret()
-}
-
-pub(crate) fn repo_owner_param() -> ParameterMetadata {
-    ParameterMetadata::required("owner", RuninatorType::String)
-}
-
-pub(crate) fn repo_param() -> ParameterMetadata {
-    ParameterMetadata::required("repo", RuninatorType::String)
-}
-
-pub(crate) fn json_results() -> Vec<ResultMetadata> {
-    vec![
-        ResultMetadata::new("response", RuninatorType::Any)
-            .with_description("Raw GitHub API response body."),
-    ]
-}
-
-pub(crate) fn pull_request_results() -> Vec<ResultMetadata> {
-    vec![
-        ResultMetadata::new("number", RuninatorType::Integer)
-            .with_description("Pull request number."),
-        ResultMetadata::new("html_url", RuninatorType::String)
-            .with_description("Pull request web URL."),
-        ResultMetadata::new(
-            "head",
-            RuninatorType::open_structure(
-                [
-                    ("sha", RuninatorType::String),
-                    ("ref", RuninatorType::String),
-                ],
-                RuninatorType::Any,
-            ),
-        )
-        .with_description("Pull request head reference."),
-        ResultMetadata::new("response", RuninatorType::Any)
-            .with_description("Raw GitHub API response body."),
-    ]
-}
-
 pub(crate) fn operation_key(
     explicit: Option<String>,
     request: &ProviderExecutionRequest,
@@ -216,3 +172,8 @@ pub(crate) fn read_all_comments(
 #[cfg(test)]
 #[path = "helpers_tests.rs"]
 mod tests;
+
+#[allow(unused_imports)]
+pub(crate) use runinator_provider_metadata::github::{
+    auth_param, json_results, pull_request_results, repo_owner_param, repo_param,
+};

@@ -34,7 +34,7 @@ runinator-api = { path = "../runinator-api" }
 runinator-broker = { path = "../runinator-broker", default-features = false }
 runinator-broker-core = { path = "../runinator-broker-core" }
 runinator-service-bootstrap = { path = "../runinator-service-bootstrap", default-features = false }
-runinator-provider-catalog = { path = "../runinator-provider-catalog", default-features = false }
+runinator-provider-catalog = { path = "../runinator-provider-catalog", default-features = false, features = ["runtime"] }
 
 [features]
 default = ["http", "tcp", "ws", "provider-aws", "db-sqlite", "db-postgres", "db-mariadb"]

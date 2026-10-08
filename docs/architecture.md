@@ -270,3 +270,9 @@ separate from byte representation. It routes restore, staging and sealing, versi
 transfers, and storage retention through the internal `WorkspaceStorageProvider` boundary. The
 object-graph provider is the sole implementation until another representation is deliberately
 registered; changing providers must not fork receipt or effect-atomic publication semantics.
+
+Built-in descriptions live in `runinator-provider-metadata`, shared by authoring and executable
+providers. `runinator-provider-catalog` constructs implementations only with its `runtime` feature.
+Pack compilation uses the supplied catalog as authoritative; its default catalog contains built-ins.
+Generic plugin ABI helpers live in platform; dynamic-library loading is an explicit feature selected
+by native hosts, not by the adapter contract.

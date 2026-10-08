@@ -34,3 +34,5 @@ pub mod process_capture;
 #[cfg(feature = "native")]
 pub mod process_runner;
 pub mod strings;
+
+pub mod plugin_ffi;

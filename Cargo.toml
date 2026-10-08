@@ -56,6 +56,7 @@ members = [
     "runinator-provider-jira",
     "runinator-provider-local-files",
     "runinator-provider-catalog",
+    "runinator-provider-metadata",
     "runinator-provider-functions",
     "runinator-provider-slack",
     "runinator-provider-db",
@@ -88,7 +89,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.51.956"
+version = "0.52.957"
 
 [profile.release]
 strip = "symbols"

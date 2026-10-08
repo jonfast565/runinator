@@ -1,7 +1,7 @@
 #[allow(unused_imports)]
 use super::*;
 
-pub(crate) struct ReadParam {
+pub struct ReadParam {
     pub name: &'static str,
     pub kind: ParamKind,
     pub required: bool,

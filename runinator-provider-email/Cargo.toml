@@ -4,6 +4,7 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+runinator-provider-metadata = { path = "../runinator-provider-metadata" }
 lettre = { version = "0.11", default-features = false, features = [
     "smtp-transport",
     "rustls-tls",

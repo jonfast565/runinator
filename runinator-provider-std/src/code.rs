@@ -23,11 +23,6 @@ use uuid::Uuid;
 use crate::errors::{CODE_FAILED, INVALID_CODE};
 use crate::foreign_languages::{ForeignLanguageAdapter, ToolchainConfig, adapter_for};
 
-const LANGUAGE_KEY: &str = "language";
-const SOURCE_KEY: &str = "source";
-const CONTEXT_KEY: &str = "context";
-const RUNTIME_KEY: &str = "runtime";
-pub(crate) const EXPECTED_OUTPUT_TYPE_KEY: &str = "expected_output_type";
 const SETUP_FILE: &str = "setup.sh";
 const CONTEXT_FILE: &str = "context.json";
 const OUTPUT_FILE: &str = "output.json";
@@ -383,3 +378,8 @@ use event_line_sink::EventLineSink;
 #[cfg(test)]
 #[path = "code_tests.rs"]
 mod tests;
+
+#[allow(unused_imports)]
+pub(crate) use runinator_provider_metadata::std::{
+    CONTEXT_KEY, EXPECTED_OUTPUT_TYPE_KEY, LANGUAGE_KEY, RUNTIME_KEY, SOURCE_KEY,
+};
