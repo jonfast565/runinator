@@ -963,7 +963,7 @@ impl Env {
                         element = Some(item_ty);
                         continue;
                     };
-                    if let Some(common) = common_type(existing, &item_ty) {
+                    if let Some(common) = existing.common_type(&item_ty) {
                         element = Some(common);
                         continue;
                     }
@@ -1104,7 +1104,7 @@ impl Env {
                     other => RuninatorType::array(other),
                 }
             }
-            "filter" => {
+            "filter" | "find" | "any" | "all" => {
                 let body_type = self.infer_lambda_type(
                     name,
                     args.get(1),
@@ -1112,35 +1112,6 @@ impl Env {
                     span,
                     diagnostics,
                 );
-                check_assignable(
-                    &body_type,
-                    &RuninatorType::Boolean,
-                    "'filter' lambda",
-                    args.get(1).map(|arg| arg.span).unwrap_or(span),
-                    diagnostics,
-                );
-                RuninatorType::array(item_type)
-            }
-            "find" => {
-                let body_type = self.infer_lambda_type(
-                    name,
-                    args.get(1),
-                    &[(0, item_type.clone())],
-                    span,
-                    diagnostics,
-                );
-                check_assignable(
-                    &body_type,
-                    &RuninatorType::Boolean,
-                    "'find' lambda",
-                    args.get(1).map(|arg| arg.span).unwrap_or(span),
-                    diagnostics,
-                );
-                RuninatorType::Union(vec![item_type, RuninatorType::Null])
-            }
-            "any" | "all" => {
-                let body_type =
-                    self.infer_lambda_type(name, args.get(1), &[(0, item_type)], span, diagnostics);
                 check_assignable(
                     &body_type,
                     &RuninatorType::Boolean,
@@ -1148,7 +1119,11 @@ impl Env {
                     args.get(1).map(|arg| arg.span).unwrap_or(span),
                     diagnostics,
                 );
-                RuninatorType::Boolean
+                match name {
+                    "filter" => RuninatorType::array(item_type),
+                    "find" => RuninatorType::Union(vec![item_type, RuninatorType::Null]),
+                    _ => RuninatorType::Boolean,
+                }
             }
             "sort_by" => {
                 let body_type = self.infer_lambda_type(
@@ -1183,7 +1158,7 @@ impl Env {
                     span,
                     diagnostics,
                 );
-                if let Some(result_type) = common_type(&accumulator_type, &body_type) {
+                if let Some(result_type) = accumulator_type.common_type(&body_type) {
                     return result_type;
                 }
                 check_assignable(
@@ -1216,10 +1191,6 @@ fn collection_item_type(
             RuninatorType::Any
         }),
     }
-}
-
-fn common_type(left: &RuninatorType, right: &RuninatorType) -> Option<RuninatorType> {
-    left.common_type(right)
 }
 
 impl Env {
@@ -1484,3 +1455,7 @@ fn is_composite(ty: &RuninatorType) -> bool {
         RuninatorType::Array(_) | RuninatorType::Map(_) | RuninatorType::Struct { .. }
     )
 }
+
+#[cfg(test)]
+#[path = "types_tests.rs"]
+mod types_tests;

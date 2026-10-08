@@ -252,33 +252,14 @@ fn build_scope(
                     format!("workflow import '{}' requires an alias", import.path),
                 )
             })?;
-            if RESERVED_ROOTS.contains(&alias.as_str()) {
-                return Err(RexRapError::semantic(
-                    import.span,
-                    format!("import alias '{alias}' is reserved"),
-                ));
-            }
-            if !claimed_aliases.insert(alias.clone()) {
-                return Err(RexRapError::semantic(
-                    import.span,
-                    format!("duplicate import alias '{alias}'"),
-                ));
-            }
-            if workflow_aliases
-                .insert(
-                    alias.clone(),
-                    WorkflowImport {
-                        path: import.path.clone(),
-                        revision: import.revision,
-                    },
-                )
-                .is_some()
-            {
-                return Err(RexRapError::semantic(
-                    import.span,
-                    format!("duplicate import alias '{alias}'"),
-                ));
-            }
+            claim_import_alias(alias, import.span, &mut claimed_aliases)?;
+            workflow_aliases.insert(
+                alias.clone(),
+                WorkflowImport {
+                    path: import.path.clone(),
+                    revision: import.revision,
+                },
+            );
             continue;
         }
         if import.kind == Some(ImportKind::Functions) {
@@ -288,18 +269,7 @@ fn build_scope(
                     format!("functions import '{}' requires an alias", import.path),
                 )
             })?;
-            if RESERVED_ROOTS.contains(&alias.as_str()) {
-                return Err(RexRapError::semantic(
-                    import.span,
-                    format!("import alias '{alias}' is reserved"),
-                ));
-            }
-            if !claimed_aliases.insert(alias.clone()) {
-                return Err(RexRapError::semantic(
-                    import.span,
-                    format!("duplicate import alias '{alias}'"),
-                ));
-            }
+            claim_import_alias(alias, import.span, &mut claimed_aliases)?;
             function_aliases.insert(alias.clone(), import.path.clone());
             continue;
         }
@@ -314,18 +284,7 @@ fn build_scope(
                     ),
                 )
             })?;
-            if RESERVED_ROOTS.contains(&alias.as_str()) {
-                return Err(RexRapError::semantic(
-                    import.span,
-                    format!("import alias '{alias}' is reserved"),
-                ));
-            }
-            if !claimed_aliases.insert(alias.clone()) {
-                return Err(RexRapError::semantic(
-                    import.span,
-                    format!("duplicate import alias '{alias}'"),
-                ));
-            }
+            claim_import_alias(alias, import.span, &mut claimed_aliases)?;
             if import.kind == Some(ImportKind::Settings) {
                 settings_aliases.insert(alias.clone(), import.path.clone());
             } else {
@@ -363,51 +322,33 @@ fn build_scope(
             }
             continue;
         }
-        let is_std = segments.first() == Some(&STD_NAMESPACE);
-        if is_std {
-            // `import std.<module>` opens a single builtin module.
-            let [_, module] = segments.as_slice() else {
-                return Err(RexRapError::semantic(
-                    import.span,
-                    format!(
-                        "import a specific std module (e.g. std.strings), not '{}'",
-                        import.path
-                    ),
-                ));
-            };
-            if !STD_MODULES.contains(module) {
-                return Err(RexRapError::semantic(
-                    import.span,
-                    format!("unknown std module 'std.{module}'"),
-                ));
-            }
+        // `import std.<module>` opens a single builtin module.
+        let [_, module] = segments.as_slice() else {
+            return Err(RexRapError::semantic(
+                import.span,
+                format!(
+                    "import a specific std module (e.g. std.strings), not '{}'",
+                    import.path
+                ),
+            ));
+        };
+        if !STD_MODULES.contains(module) {
+            return Err(RexRapError::semantic(
+                import.span,
+                format!("unknown std module 'std.{module}'"),
+            ));
         }
         match &import.alias {
             Some(alias) => {
-                if RESERVED_ROOTS.contains(&alias.as_str()) {
-                    return Err(RexRapError::semantic(
-                        import.span,
-                        format!("import alias '{alias}' is reserved"),
-                    ));
-                }
-                if !claimed_aliases.insert(alias.clone()) {
-                    return Err(RexRapError::semantic(
-                        import.span,
-                        format!("duplicate import alias '{alias}'"),
-                    ));
-                }
+                claim_import_alias(alias, import.span, &mut claimed_aliases)?;
                 aliases.insert(alias.clone(), import.path.clone());
             }
-            None if is_std => {
+            None => {
                 // bring every leaf of the imported module into bare scope.
-                let module = segments[1];
                 for leaf in intrinsics_in_module(module) {
                     bare_intrinsics.insert(leaf);
                 }
             }
-            // a bare (un-aliased) non-std import names a workflow namespace used only by subflow
-            // resolution; it contributes no bare compute names here.
-            None => {}
         }
     }
     Ok(Scope {
@@ -420,6 +361,27 @@ fn build_scope(
         module_aliases,
         function_renames: HashMap::new(),
     })
+}
+
+// aliases of every import kind share the same reserved names and uniqueness constraint.
+fn claim_import_alias(
+    alias: &str,
+    span: Span,
+    claimed: &mut HashSet<String>,
+) -> Result<(), RexRapError> {
+    if RESERVED_ROOTS.contains(&alias) {
+        return Err(RexRapError::semantic(
+            span,
+            format!("import alias '{alias}' is reserved"),
+        ));
+    }
+    if !claimed.insert(alias.to_string()) {
+        return Err(RexRapError::semantic(
+            span,
+            format!("duplicate import alias '{alias}'"),
+        ));
+    }
+    Ok(())
 }
 
 /// every known intrinsic leaf (pure, effectful, and higher-order).
@@ -459,12 +421,7 @@ fn resolve_stmt(stmt: &mut Stmt, scope: &Scope) -> Result<(), RexRapError> {
             // `imported` also records the parser's bare-alias surface for formatting. Namespace
             // resolution proves that spelling against the actual typed-import table each time.
             subflow.imported = false;
-            if let Some(import) = scope.workflow_aliases.get(&subflow.workflow_name) {
-                subflow.workflow_name = import.path.clone();
-                subflow.revision = import.revision;
-                subflow.imported = true;
-            }
-            if !subflow.imported {
+            let Some(import) = scope.workflow_aliases.get(&subflow.workflow_name) else {
                 return Err(RexRapError::semantic(
                     stmt.span,
                     format!(
@@ -472,7 +429,10 @@ fn resolve_stmt(stmt: &mut Stmt, scope: &Scope) -> Result<(), RexRapError> {
                         subflow.workflow_name
                     ),
                 ));
-            }
+            };
+            subflow.workflow_name = import.path.clone();
+            subflow.revision = import.revision;
+            subflow.imported = true;
             if let Some(run_name) = subflow.run_name.as_mut() {
                 resolve_expr(run_name, scope)?;
             }
@@ -1012,3 +972,7 @@ use scope::Scope;
 
 mod workflow_import;
 use workflow_import::WorkflowImport;
+
+#[cfg(test)]
+#[path = "namespace_tests.rs"]
+mod namespace_tests;
