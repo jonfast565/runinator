@@ -1,6 +1,7 @@
 //! pluggable node provisioning: a `Provisioner` trait with supervisor (local process) and
 //! kubernetes (deployment scale) backends, plus a registry that WS/ctl drive over the API.
 
+#[cfg(any(feature = "backends", test))]
 mod labels;
 
 pub mod errors;
