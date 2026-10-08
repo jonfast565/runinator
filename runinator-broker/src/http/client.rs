@@ -11,7 +11,8 @@ use crate::{
     EventDelivery, EventMessage, IngressDelivery, IngressMessage, WakeDelivery, WakeMessage,
 };
 use async_trait::async_trait;
-use reqwest::{Client, StatusCode, Url};
+use reqwest::{Client, Response, StatusCode, Url};
+use serde::de::DeserializeOwned;
 use uuid::Uuid;
 
 #[derive(Clone)]
@@ -67,16 +68,9 @@ impl HttpBroker {
             .send()
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
-        match response.status() {
-            StatusCode::OK => response
-                .json::<ReceiveAgentResponse>()
-                .await
-                .map(|payload| payload.delivery)
-                .map_err(|err| BrokerError::Internal(err.to_string())),
-            status => Err(BrokerError::Internal(format!(
-                "unexpected agent receive status: {status}"
-            ))),
-        }
+        decode_receive::<ReceiveAgentResponse>(response, "agent receive")
+            .await
+            .map(|payload| payload.delivery)
     }
 
     async fn receive_effect_request(
@@ -95,16 +89,9 @@ impl HttpBroker {
             .send()
             .await
             .map_err(|error| BrokerError::Internal(error.to_string()))?;
-        match response.status() {
-            StatusCode::OK => response
-                .json::<ReceiveEffectResponse>()
-                .await
-                .map(|payload| payload.delivery)
-                .map_err(|error| BrokerError::Internal(error.to_string())),
-            status => Err(BrokerError::Internal(format!(
-                "unexpected effect receive status: {status}"
-            ))),
-        }
+        decode_receive::<ReceiveEffectResponse>(response, "effect receive")
+            .await
+            .map(|payload| payload.delivery)
     }
 }
 
@@ -143,12 +130,7 @@ impl Broker for HttpBroker {
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
-        match response.status() {
-            StatusCode::OK | StatusCode::CREATED => Ok(()),
-            status => Err(BrokerError::Internal(format!(
-                "unexpected control publish status: {status}"
-            ))),
-        }
+        publish_status(response.status(), "control publish", None)
     }
 
     async fn receive_control(&self, consumer: &str) -> Result<ControlDelivery, BrokerError> {
@@ -164,18 +146,9 @@ impl Broker for HttpBroker {
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
-        match response.status() {
-            StatusCode::OK => {
-                let payload = response
-                    .json::<ReceiveControlResponse>()
-                    .await
-                    .map_err(|err| BrokerError::Internal(err.to_string()))?;
-                Ok(payload.delivery)
-            }
-            status => Err(BrokerError::Internal(format!(
-                "unexpected control receive status: {status}"
-            ))),
-        }
+        decode_receive::<ReceiveControlResponse>(response, "control receive")
+            .await
+            .map(|payload| payload.delivery)
     }
 
     async fn receive_control_for(
@@ -194,18 +167,9 @@ impl Broker for HttpBroker {
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
-        match response.status() {
-            StatusCode::OK => {
-                let payload = response
-                    .json::<ReceiveControlResponse>()
-                    .await
-                    .map_err(|err| BrokerError::Internal(err.to_string()))?;
-                Ok(payload.delivery)
-            }
-            status => Err(BrokerError::Internal(format!(
-                "unexpected control receive status: {status}"
-            ))),
-        }
+        decode_receive::<ReceiveControlResponse>(response, "control receive")
+            .await
+            .map(|payload| payload.delivery)
     }
 
     async fn ack_control(&self, consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
@@ -224,12 +188,7 @@ impl Broker for HttpBroker {
             .send()
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
-        match response.status() {
-            StatusCode::OK | StatusCode::CREATED => Ok(()),
-            status => Err(BrokerError::Internal(format!(
-                "unexpected agent publish status: {status}"
-            ))),
-        }
+        publish_status(response.status(), "agent publish", None)
     }
 
     async fn receive_agent(&self, consumer: &str) -> Result<AgentDelivery, BrokerError> {
@@ -267,12 +226,7 @@ impl Broker for HttpBroker {
             .send()
             .await
             .map_err(|error| BrokerError::Internal(error.to_string()))?;
-        match response.status() {
-            StatusCode::OK | StatusCode::CREATED => Ok(()),
-            status => Err(BrokerError::Internal(format!(
-                "unexpected effect publish status: {status}"
-            ))),
-        }
+        publish_status(response.status(), "effect publish", None)
     }
 
     async fn receive_effect(&self, consumer: &str) -> Result<EffectDelivery, BrokerError> {
@@ -312,12 +266,7 @@ impl Broker for HttpBroker {
             .send()
             .await
             .map_err(|error| BrokerError::Internal(error.to_string()))?;
-        match response.status() {
-            StatusCode::OK | StatusCode::CREATED => Ok(()),
-            status => Err(BrokerError::Internal(format!(
-                "unexpected effect-result publish status: {status}"
-            ))),
-        }
+        publish_status(response.status(), "effect-result publish", None)
     }
 
     async fn receive_effect_result(
@@ -334,16 +283,9 @@ impl Broker for HttpBroker {
             .send()
             .await
             .map_err(|error| BrokerError::Internal(error.to_string()))?;
-        match response.status() {
-            StatusCode::OK => response
-                .json::<ReceiveEffectResultResponse>()
-                .await
-                .map(|payload| payload.delivery)
-                .map_err(|error| BrokerError::Internal(error.to_string())),
-            status => Err(BrokerError::Internal(format!(
-                "unexpected effect-result receive status: {status}"
-            ))),
-        }
+        decode_receive::<ReceiveEffectResultResponse>(response, "effect-result receive")
+            .await
+            .map(|payload| payload.delivery)
     }
 
     async fn ack_effect_result(
@@ -375,13 +317,7 @@ impl Broker for HttpBroker {
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
-        match response.status() {
-            StatusCode::OK | StatusCode::CREATED => Ok(()),
-            StatusCode::CONFLICT => Err(BrokerError::Duplicate(dedupe_key)),
-            status => Err(BrokerError::Internal(format!(
-                "unexpected wake publish status: {status}"
-            ))),
-        }
+        publish_status(response.status(), "wake publish", Some(dedupe_key))
     }
 
     async fn receive_wake(&self, consumer: &str) -> Result<WakeDelivery, BrokerError> {
@@ -397,18 +333,9 @@ impl Broker for HttpBroker {
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
-        match response.status() {
-            StatusCode::OK => {
-                let payload = response
-                    .json::<ReceiveWakeResponse>()
-                    .await
-                    .map_err(|err| BrokerError::Internal(err.to_string()))?;
-                Ok(payload.delivery)
-            }
-            status => Err(BrokerError::Internal(format!(
-                "unexpected wake receive status: {status}"
-            ))),
-        }
+        decode_receive::<ReceiveWakeResponse>(response, "wake receive")
+            .await
+            .map(|payload| payload.delivery)
     }
 
     async fn ack_wake(&self, consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
@@ -430,13 +357,7 @@ impl Broker for HttpBroker {
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
-        match response.status() {
-            StatusCode::OK | StatusCode::CREATED => Ok(()),
-            StatusCode::CONFLICT => Err(BrokerError::Duplicate(dedupe_key)),
-            status => Err(BrokerError::Internal(format!(
-                "unexpected ingress publish status: {status}"
-            ))),
-        }
+        publish_status(response.status(), "ingress publish", Some(dedupe_key))
     }
 
     async fn receive_ingress(&self, consumer: &str) -> Result<IngressDelivery, BrokerError> {
@@ -452,18 +373,9 @@ impl Broker for HttpBroker {
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
-        match response.status() {
-            StatusCode::OK => {
-                let payload = response
-                    .json::<ReceiveIngressResponse>()
-                    .await
-                    .map_err(|err| BrokerError::Internal(err.to_string()))?;
-                Ok(payload.delivery)
-            }
-            status => Err(BrokerError::Internal(format!(
-                "unexpected ingress receive status: {status}"
-            ))),
-        }
+        decode_receive::<ReceiveIngressResponse>(response, "ingress receive")
+            .await
+            .map(|payload| payload.delivery)
     }
 
     async fn ack_ingress(&self, consumer: &str, delivery_id: Uuid) -> Result<(), BrokerError> {
@@ -484,12 +396,7 @@ impl Broker for HttpBroker {
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
-        match response.status() {
-            StatusCode::OK | StatusCode::CREATED => Ok(()),
-            status => Err(BrokerError::Internal(format!(
-                "unexpected event publish status: {status}"
-            ))),
-        }
+        publish_status(response.status(), "event publish", None)
     }
 
     async fn receive_event(&self, consumer: &str) -> Result<EventDelivery, BrokerError> {
@@ -505,17 +412,46 @@ impl Broker for HttpBroker {
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
-        match response.status() {
-            StatusCode::OK => {
-                let payload = response
-                    .json::<ReceiveEventResponse>()
-                    .await
-                    .map_err(|err| BrokerError::Internal(err.to_string()))?;
-                Ok(payload.delivery)
-            }
-            status => Err(BrokerError::Internal(format!(
-                "unexpected event receive status: {status}"
-            ))),
-        }
+        decode_receive::<ReceiveEventResponse>(response, "event receive")
+            .await
+            .map(|payload| payload.delivery)
     }
 }
+
+async fn decode_receive<T>(response: Response, operation: &str) -> Result<T, BrokerError>
+where
+    T: DeserializeOwned,
+{
+    let status = response.status();
+    if status != StatusCode::OK {
+        return Err(BrokerError::Internal(format!(
+            "unexpected {operation} status: {status}"
+        )));
+    }
+    response
+        .json()
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))
+}
+
+fn publish_status(
+    status: StatusCode,
+    operation: &str,
+    dedupe_key: Option<String>,
+) -> Result<(), BrokerError> {
+    if matches!(status, StatusCode::OK | StatusCode::CREATED) {
+        return Ok(());
+    }
+    if status == StatusCode::CONFLICT {
+        if let Some(key) = dedupe_key {
+            return Err(BrokerError::Duplicate(key));
+        }
+    }
+    Err(BrokerError::Internal(format!(
+        "unexpected {operation} status: {status}"
+    )))
+}
+
+#[cfg(test)]
+#[path = "client_tests.rs"]
+mod tests;
