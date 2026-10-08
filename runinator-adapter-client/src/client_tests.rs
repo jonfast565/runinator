@@ -49,3 +49,22 @@ fn clones_share_circuit_state_but_independent_clients_do_not() {
         });
     server.join().unwrap();
 }
+
+#[test]
+fn configuration_errors_precede_request_building_for_get_and_post() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut client = HttpAdapterHostClient::new("invalid url".into(), None);
+            client.http = Err("client setup failed".into());
+            for error in [client.health().await.unwrap_err(), client.reload().await.unwrap_err()] {
+                assert!(matches!(error, AdapterClientError::Configuration(message) if message == "client setup failed"));
+            }
+            client.http = Ok(reqwest::Client::new());
+            for error in [client.health().await.unwrap_err(), client.reload().await.unwrap_err()] {
+                assert!(matches!(error, AdapterClientError::Configuration(message) if message == HOST_TOKEN_NOT_CONFIGURED));
+            }
+        });
+}

@@ -46,16 +46,17 @@ fn transient_failures_fast_fail_then_a_successful_probe_closes_the_adapter_circu
         let circuit = AdapterCircuit::new(true, 2, Duration::from_millis(1));
         let http = reqwest::Client::new();
         for _ in 0..2 {
-            let response =
-                send_with_circuit(&http, &circuit, http.get(format!("{base_url}/failing")))
-                    .await
-                    .unwrap();
+            let response = circuit
+                .send(&http, http.get(format!("{base_url}/failing")))
+                .await
+                .unwrap();
             assert_eq!(
                 response.status(),
                 reqwest::StatusCode::INTERNAL_SERVER_ERROR
             );
         }
-        let error = send_with_circuit(&http, &circuit, http.get(format!("{base_url}/skipped")))
+        let error = circuit
+            .send(&http, http.get(format!("{base_url}/skipped")))
             .await
             .unwrap_err();
         assert!(matches!(
@@ -67,7 +68,8 @@ fn transient_failures_fast_fail_then_a_successful_probe_closes_the_adapter_circu
         assert_eq!(calls.load(Ordering::SeqCst), 2);
 
         tokio::time::sleep(Duration::from_millis(5)).await;
-        let response = send_with_circuit(&http, &circuit, http.get(format!("{base_url}/probe")))
+        let response = circuit
+            .send(&http, http.get(format!("{base_url}/probe")))
             .await
             .unwrap();
         assert_eq!(response.status(), reqwest::StatusCode::OK);
@@ -87,13 +89,10 @@ fn normal_4xx_responses_do_not_open_the_adapter_circuit() {
         let circuit = AdapterCircuit::new(true, 2, Duration::from_secs(1));
         let http = reqwest::Client::new();
         for _ in 0..3 {
-            let response = send_with_circuit(
-                &http,
-                &circuit,
-                http.get(format!("{base_url}/client-error")),
-            )
-            .await
-            .unwrap();
+            let response = circuit
+                .send(&http, http.get(format!("{base_url}/client-error")))
+                .await
+                .unwrap();
             assert_eq!(response.status(), reqwest::StatusCode::BAD_REQUEST);
         }
         assert_eq!(calls.load(Ordering::SeqCst), 3);

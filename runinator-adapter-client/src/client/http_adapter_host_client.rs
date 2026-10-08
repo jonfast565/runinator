@@ -34,22 +34,17 @@ impl HttpAdapterHostClient {
     }
 
     pub(super) fn token(&self) -> Result<&str> {
-        self.token.as_deref().ok_or_else(|| {
-            AdapterClientError::Configuration(
-                "RUNINATOR_ADAPTER_HOST_TOKEN is not configured".into(),
-            )
-        })
+        self.token
+            .as_deref()
+            .ok_or_else(|| AdapterClientError::Configuration(HOST_TOKEN_NOT_CONFIGURED.into()))
     }
     pub(super) async fn get_json<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
-        let response = send_with_circuit(
-            self.http()?,
-            &self.circuit,
-            self.http()?
-                .get(format!("{}{path}", self.base_url))
-                .bearer_auth(self.token()?)
-                .timeout(VERIFY_TIMEOUT),
-        )
-        .await?;
+        let http = self.http()?;
+        let request = http
+            .get(format!("{}{path}", self.base_url))
+            .bearer_auth(self.token()?)
+            .timeout(VERIFY_TIMEOUT);
+        let response = self.circuit.send(http, request).await?;
         decode(response).await
     }
 
@@ -59,16 +54,13 @@ impl HttpAdapterHostClient {
         body: serde_json::Value,
         timeout: Duration,
     ) -> Result<T> {
-        let response = send_with_circuit(
-            self.http()?,
-            &self.circuit,
-            self.http()?
-                .post(format!("{}{path}", self.base_url))
-                .bearer_auth(self.token()?)
-                .timeout(timeout)
-                .json(&body),
-        )
-        .await?;
+        let http = self.http()?;
+        let request = http
+            .post(format!("{}{path}", self.base_url))
+            .bearer_auth(self.token()?)
+            .timeout(timeout)
+            .json(&body);
+        let response = self.circuit.send(http, request).await?;
         decode(response).await
     }
 }

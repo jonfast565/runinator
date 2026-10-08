@@ -19,92 +19,21 @@ use runinator_models::orchestration::AdapterKindCatalogEntry;
 use runinator_platform::env;
 use serde::de::DeserializeOwned;
 use thiserror::Error;
-use tower::{ServiceExt, service_fn};
-use tower_resilience_circuitbreaker::{CircuitBreakerError, CircuitBreakerLayer, FnClassifier};
 
 /// The adapter host runs a dynamically loaded adapter in a disposable child process, so a call can
 /// legitimately outlast an ordinary control-plane request. Verification is interactive and stays
 /// short; a poll enumerates an upstream provider and is given the longer budget.
 const VERIFY_TIMEOUT: Duration = Duration::from_secs(30);
 pub const POLL_TIMEOUT: Duration = Duration::from_secs(120);
-const DEFAULT_CIRCUIT_FAILURE_THRESHOLD: usize = 5;
-const DEFAULT_CIRCUIT_COOLDOWN_SECONDS: u64 = 30;
+const HOST_TOKEN_NOT_CONFIGURED: &str = "RUNINATOR_ADAPTER_HOST_TOKEN is not configured";
 
 mod adapter_client_error;
 pub use self::adapter_client_error::AdapterClientError;
 
 pub type Result<T> = std::result::Result<T, AdapterClientError>;
 
-type HttpResult = std::result::Result<reqwest::Response, reqwest::Error>;
-type HttpClassifier = fn(&HttpResult) -> bool;
-type HttpCircuitLayer = CircuitBreakerLayer<FnClassifier<HttpClassifier>>;
-
-#[derive(Clone)]
-struct AdapterCircuit {
-    enabled: bool,
-    cooldown: Duration,
-    layer: HttpCircuitLayer,
-}
-
-impl AdapterCircuit {
-    fn from_env() -> Self {
-        let enabled = env::flag_or("RUNINATOR_ADAPTER_CLIENT_CIRCUIT_BREAKER_ENABLED", true);
-        let failures = env::parse_positive_or(
-            "RUNINATOR_ADAPTER_CLIENT_CIRCUIT_BREAKER_FAILURE_THRESHOLD",
-            DEFAULT_CIRCUIT_FAILURE_THRESHOLD,
-        );
-        let cooldown = Duration::from_secs(env::parse_positive_or(
-            "RUNINATOR_ADAPTER_CLIENT_CIRCUIT_BREAKER_COOLDOWN_SECONDS",
-            DEFAULT_CIRCUIT_COOLDOWN_SECONDS,
-        ));
-        Self::new(enabled, failures, cooldown)
-    }
-
-    fn new(enabled: bool, failures: usize, cooldown: Duration) -> Self {
-        let (layer, _) = CircuitBreakerLayer::builder()
-            .name("adapter_host")
-            .consecutive_failures(failures.max(1))
-            .wait_duration_in_open(cooldown)
-            .permitted_calls_in_half_open(1)
-            .failure_classifier(adapter_host_failure as HttpClassifier)
-            .on_state_transition(|from, to| {
-                log::warn!("adapter-host circuit transitioned from {from:?} to {to:?}");
-                metrics::counter!(
-                    "runinator_adapter_host_circuit_breaker_transitions_total",
-                    "target" => "adapter_host",
-                    "from" => format!("{from:?}"),
-                    "to" => format!("{to:?}"),
-                )
-                .increment(1);
-            })
-            .on_call_rejected(|| {
-                log::warn!("adapter-host request rejected because the local circuit is open");
-                metrics::counter!(
-                    "runinator_adapter_host_circuit_breaker_rejections_total",
-                    "target" => "adapter_host",
-                )
-                .increment(1);
-            })
-            .build_with_handle()
-            .expect("adapter-host circuit breaker uses a validated static configuration");
-        Self {
-            enabled,
-            cooldown,
-            layer,
-        }
-    }
-}
-
-fn adapter_host_failure(result: &HttpResult) -> bool {
-    match result {
-        Ok(response) => {
-            response.status() == reqwest::StatusCode::REQUEST_TIMEOUT
-                || response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS
-                || response.status().is_server_error()
-        }
-        Err(_) => true,
-    }
-}
+mod adapter_circuit;
+use adapter_circuit::AdapterCircuit;
 
 /// The configured adapter-host base url, for diagnostics that report what this process will call.
 pub fn host_url() -> String {
@@ -117,35 +46,8 @@ pub fn host_url() -> String {
 /// The configured adapter-host credential. Exposed so a health endpoint can report whether one is
 /// present without ever rendering its value.
 pub fn host_token() -> Result<String> {
-    env::string("RUNINATOR_ADAPTER_HOST_TOKEN").ok_or_else(|| {
-        AdapterClientError::Configuration("RUNINATOR_ADAPTER_HOST_TOKEN is not configured".into())
-    })
-}
-
-async fn send_with_circuit(
-    client: &reqwest::Client,
-    circuit: &AdapterCircuit,
-    builder: reqwest::RequestBuilder,
-) -> Result<reqwest::Response> {
-    let request = builder.build().map_err(AdapterClientError::Request)?;
-    let client = client.clone();
-    if !circuit.enabled {
-        return client
-            .execute(request)
-            .await
-            .map_err(AdapterClientError::Request);
-    }
-    let service = service_fn(move |request| {
-        let client = client.clone();
-        async move { client.execute(request).await }
-    });
-    match circuit.layer.layer_fn(service).oneshot(request).await {
-        Ok(response) => Ok(response),
-        Err(CircuitBreakerError::OpenCircuit) => Err(AdapterClientError::CircuitOpen {
-            retry_after_seconds: circuit.cooldown.as_secs().max(1),
-        }),
-        Err(CircuitBreakerError::Inner(error)) => Err(AdapterClientError::Request(error)),
-    }
+    env::string("RUNINATOR_ADAPTER_HOST_TOKEN")
+        .ok_or_else(|| AdapterClientError::Configuration(HOST_TOKEN_NOT_CONFIGURED.into()))
 }
 
 async fn decode<T: DeserializeOwned>(response: reqwest::Response) -> Result<T> {
@@ -156,6 +58,3 @@ async fn decode<T: DeserializeOwned>(response: reqwest::Response) -> Result<T> {
     }
     response.json().await.map_err(AdapterClientError::Decode)
 }
-
-#[cfg(test)]
-mod resilience_tests;
