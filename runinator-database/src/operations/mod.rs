@@ -103,7 +103,7 @@ use runinator_models::settings::SettingRecord;
 use runinator_models::telemetry::ReplicaSample;
 use runinator_models::value::{Map, Value};
 use runinator_models::workflow_vm::{
-    WORKFLOW_JOURNAL_VERSION, WorkflowContinuation, WorkflowJournalEntry, WorkflowModule,
+    WORKFLOW_JOURNAL_VERSION, WorkflowContinuation, WorkflowJournalEntry,
 };
 use runinator_models::workflows::WorkflowDefinition;
 use runinator_models::workflows::WorkflowRun;

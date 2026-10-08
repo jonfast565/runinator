@@ -2581,7 +2581,8 @@ pub async fn run_trigger_loop<
         let policy = settings.current();
         let started = std::time::Instant::now();
         let mut succeeded = true;
-        match repository::claim_due_workflow_trigger_firings(
+        match repository::claim_due_workflow_trigger_firings_with_cipher(
+            settings.cipher(),
             db.as_ref(),
             instance_id.clone(),
             policy.orchestration.claim_batch_size as i64,

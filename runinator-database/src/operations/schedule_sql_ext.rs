@@ -47,9 +47,8 @@ pub(super) trait ScheduleSqlExt: SqlBackend {
         &self,
         conn: &mut <Self::Db as Database>::Connection,
         trigger: &WorkflowTrigger,
-        snapshot: &WorkflowDefinition,
+        workflow_vm: &ScheduledWorkflowVm,
         context: TriggerRunContext<'_>,
-        module: &WorkflowModule,
     ) -> Result<WorkflowRun, SendableError>;
 }
 
@@ -196,13 +195,14 @@ where
         &self,
         conn: &mut <Self::Db as Database>::Connection,
         trigger: &WorkflowTrigger,
-        snapshot: &WorkflowDefinition,
+        workflow_vm: &ScheduledWorkflowVm,
         context: TriggerRunContext<'_>,
-        module: &WorkflowModule,
     ) -> Result<WorkflowRun, SendableError> {
         let Some(trigger_id) = trigger.id else {
             return Err(crate::errors::TRIGGER_MISSING_ID.bare());
         };
+        let snapshot = &workflow_vm.snapshot;
+        let module = &workflow_vm.module;
         let new_run_id = Uuid::now_v7();
         let snapshot_json = serde_json::to_string(snapshot)?;
         if !module.is_supported() || module.instructions.is_empty() {
@@ -225,8 +225,12 @@ where
             .bind(trigger.metadata.to_string())
             .execute(&mut *conn)
             .await?;
-        let mut continuation = WorkflowContinuation::start(new_run_id, module.version);
-        continuation.locals.insert("input".into(), parameter_value);
+        let continuation = WorkflowContinuation::start_with_inputs(
+            new_run_id,
+            module.version,
+            parameter_value,
+            workflow_vm.config.clone(),
+        );
         sqlx::query(&self.render(
             "INSERT INTO workflow_vm_modules (workflow_run_id, version, module_json, created_at) VALUES (?, ?, ?, ?)",
         ))

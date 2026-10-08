@@ -70,6 +70,19 @@ impl WorkflowContinuation {
         }
     }
 
+    /// Seed the run inputs identically for manual, scheduled, and backfilled launches.
+    pub fn start_with_inputs(
+        workflow_run_id: Uuid,
+        module_version: u32,
+        input: Value,
+        config: Value,
+    ) -> Self {
+        let mut continuation = Self::start(workflow_run_id, module_version);
+        continuation.locals.insert("input".into(), input);
+        continuation.locals.insert("config".into(), config);
+        continuation
+    }
+
     pub fn ensure_supported(&self) -> Result<(), UnsupportedWorkflowVmVersion> {
         ensure_vm_version(
             WorkflowVmRecordKind::Continuation,

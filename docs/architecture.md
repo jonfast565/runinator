@@ -314,3 +314,7 @@ transitions before serving requests. Profile, admission pause, and progress publ
 The dependency guard uses Cargo metadata for canonical package and target edges, then resolves
 normal-dependency features independently for each protected root. Development and build edges
 are excluded. Metadata-only catalog checks therefore stay isolated from host runtime features.
+
+Cron and backfill launches receive the same admitted configuration input as manual runs. The
+engine resolves it with its cipher before passing the compiled snapshot to the store; SQL only
+persists the supplied input. All launch paths use the shared continuation input initializer.

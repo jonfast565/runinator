@@ -1920,6 +1920,7 @@ pub(crate) async fn assert_skipped_firing_history<T: DatabaseImpl>(db: &T) {
             std::collections::HashMap::from([(
                 workflow_id,
                 runinator_store::roles::ScheduledWorkflowVm {
+                    config: json!({ "scheduled": "frozen" }),
                     snapshot: workflow.clone(),
                     module: module.clone(),
                 },
@@ -1941,6 +1942,7 @@ pub(crate) async fn assert_skipped_firing_history<T: DatabaseImpl>(db: &T) {
             std::collections::HashMap::from([(
                 workflow_id,
                 runinator_store::roles::ScheduledWorkflowVm {
+                    config: json!({ "scheduled": "frozen" }),
                     snapshot: workflow.clone(),
                     module: module.clone(),
                 }
@@ -1972,6 +1974,7 @@ pub(crate) async fn assert_skipped_firing_history<T: DatabaseImpl>(db: &T) {
             std::collections::HashMap::from([(
                 workflow_id,
                 runinator_store::roles::ScheduledWorkflowVm {
+                    config: json!({ "scheduled": "frozen" }),
                     snapshot: workflow.clone(),
                     module: module.clone(),
                 },
@@ -1980,6 +1983,15 @@ pub(crate) async fn assert_skipped_firing_history<T: DatabaseImpl>(db: &T) {
         .await
         .unwrap();
     assert_eq!(claimed.runs.len(), 1);
+    let continuation = db
+        .fetch_workflow_continuations(claimed.runs[0].id)
+        .await
+        .unwrap()
+        .remove(0);
+    assert_eq!(
+        continuation.locals.get("config"),
+        Some(&json!({ "scheduled": "frozen" }))
+    );
     let rows = db.list_workflow_trigger_firings(id, None, 3).await.unwrap();
     assert_eq!(rows.len(), 2);
     assert!(
@@ -2014,6 +2026,7 @@ pub(crate) async fn assert_skipped_firing_history<T: DatabaseImpl>(db: &T) {
             std::collections::HashMap::from([(
                 workflow_id,
                 runinator_store::roles::ScheduledWorkflowVm {
+                    config: json!({ "scheduled": "frozen" }),
                     snapshot: workflow,
                     module,
                 },
@@ -2160,6 +2173,7 @@ async fn assert_due_set_skips_disabled_workflow<T: DatabaseImpl>(
             std::collections::HashMap::from([(
                 workflow_id,
                 runinator_store::roles::ScheduledWorkflowVm {
+                    config: json!({ "scheduled": "frozen" }),
                     snapshot: workflow.clone(),
                     module: WorkflowModule::new(vec![WorkflowInstruction::Return]),
                 },

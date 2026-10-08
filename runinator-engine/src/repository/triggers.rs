@@ -62,18 +62,30 @@ pub async fn claim_due_workflow_trigger_firings<T: ScheduleStore + EngineStore>(
     scheduler_id: String,
     limit: i64,
 ) -> Result<TriggerFiringBatch<WorkflowRun>, SendableError> {
+    claim_due_workflow_trigger_firings_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        scheduler_id,
+        limit,
+    )
+    .await
+}
+
+pub async fn claim_due_workflow_trigger_firings_with_cipher<T: ScheduleStore + EngineStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    scheduler_id: String,
+    limit: i64,
+) -> Result<TriggerFiringBatch<WorkflowRun>, SendableError> {
     db.refresh_freeze_windows(Utc::now()).await?;
     let mut modules = std::collections::HashMap::new();
     for trigger in db.fetch_due_workflow_triggers(Utc::now()).await? {
         if modules.contains_key(&trigger.workflow_id) {
             continue;
         }
-        let snapshot = support::fetch_workflow_snapshot(db, trigger.workflow_id).await?;
-        let module = runinator_workflows::compile_workflow_module(&snapshot)
-            .map_err(|error| -> SendableError { Box::new(error) })?;
         modules.insert(
             trigger.workflow_id,
-            ScheduledWorkflowVm { snapshot, module },
+            prepare_scheduled_workflow(cipher, db, trigger.workflow_id).await?,
         );
     }
     db.claim_due_workflow_trigger_firings(scheduler_id, Utc::now(), limit, modules)
@@ -87,19 +99,28 @@ pub async fn backfill_workflow_trigger<T: ScheduleStore + EngineStore>(
     trigger_id: Uuid,
     request: &BackfillRequest,
 ) -> Result<(BackfillResponse, Vec<WorkflowRun>), SendableError> {
+    backfill_workflow_trigger_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        trigger_id,
+        request,
+    )
+    .await
+}
+
+pub async fn backfill_workflow_trigger_with_cipher<T: ScheduleStore + EngineStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    trigger_id: Uuid,
+    request: &BackfillRequest,
+) -> Result<(BackfillResponse, Vec<WorkflowRun>), SendableError> {
     let trigger = db
         .fetch_workflow_trigger(trigger_id)
         .await?
         .ok_or_else(|| runinator_runtime::errors::WORKFLOW_TRIGGER_NOT_FOUND.error(trigger_id))?;
-    let snapshot = support::fetch_workflow_snapshot(db, trigger.workflow_id).await?;
-    let module = runinator_workflows::compile_workflow_module(&snapshot)
-        .map_err(|error| -> SendableError { Box::new(error) })?;
-    db.backfill_workflow_trigger(
-        trigger_id,
-        request,
-        ScheduledWorkflowVm { snapshot, module },
-    )
-    .await
+    let workflow_vm = prepare_scheduled_workflow(cipher, db, trigger.workflow_id).await?;
+    db.backfill_workflow_trigger(trigger_id, request, workflow_vm)
+        .await
 }
 
 pub async fn fetch_freeze_windows<T: ScheduleStore>(
@@ -253,3 +274,24 @@ pub async fn create_workflow_run_for_trigger_with_cipher<
     )
     .await
 }
+
+async fn prepare_scheduled_workflow<T: EngineStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    workflow_id: Uuid,
+) -> Result<ScheduledWorkflowVm, SendableError> {
+    let snapshot = support::fetch_workflow_snapshot(db, workflow_id).await?;
+    let module = runinator_workflows::compile_workflow_module(&snapshot)
+        .map_err(|error| -> SendableError { Box::new(error) })?;
+    let config =
+        runinator_settings::config_tree_for_workflow_with_cipher(cipher, db, &snapshot).await;
+    Ok(ScheduledWorkflowVm {
+        snapshot,
+        module,
+        config,
+    })
+}
+
+#[cfg(test)]
+#[path = "triggers_config_tests.rs"]
+mod config_tests;

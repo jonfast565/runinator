@@ -673,7 +673,6 @@ where
                     .error("scheduled module snapshot names a different workflow"));
             }
             let workflow_snapshot = &workflow_vm.snapshot;
-            let module = &workflow_vm.module;
             // the concurrency limit rides in the definition, so it versions with the workflow the
             // same way its triggers and alert policies do. the count is taken once per trigger and
             // then tracked locally as this pass creates runs.
@@ -755,13 +754,12 @@ where
                     .insert_trigger_run(
                         &mut tx,
                         &trigger,
-                        workflow_snapshot,
+                        workflow_vm,
                         TriggerRunContext {
                             scheduler_id: &scheduler_id,
                             slot,
                             now,
                         },
-                        module,
                     )
                     .await?;
                 active += 1;
@@ -853,8 +851,6 @@ where
             return Err(crate::errors::WORKFLOW_VM_CORRUPT_STATE
                 .error("backfill module snapshot names a different workflow"));
         }
-        let workflow_snapshot = &workflow_vm.snapshot;
-
         let mut runs = Vec::new();
         for slot in &slots {
             // a slot the loop already fired keeps its original run: the firing row is the same
@@ -877,13 +873,12 @@ where
                 .insert_trigger_run(
                     &mut tx,
                     &trigger,
-                    workflow_snapshot,
+                    &workflow_vm,
                     TriggerRunContext {
                         scheduler_id: "backfill",
                         slot: *slot,
                         now,
                     },
-                    &workflow_vm.module,
                 )
                 .await?;
             response.fired += 1;

@@ -35,6 +35,7 @@ use crate::repository;
 #[derive(Clone)]
 pub struct SchedulingOperations<T> {
     store: Arc<T>,
+    cipher: runinator_secrets::secret_cipher::SecretCipher,
     events: UiEventPublisher,
     signals: Option<EmbeddedEngineSignals>,
 }
@@ -47,9 +48,15 @@ impl<T> SchedulingOperations<T> {
     ) -> Self {
         Self {
             store,
+            cipher: runinator_secrets::secret_cipher::SecretCipher::process_default(),
             events,
             signals,
         }
+    }
+
+    pub fn with_cipher(mut self, cipher: runinator_secrets::secret_cipher::SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
     }
 
     fn schedules_changed(&self) {
@@ -242,8 +249,13 @@ impl<T: EngineStore + DefinitionStore + ScheduleStore> SchedulingOperations<T> {
         trigger_id: Uuid,
         request: &BackfillRequest,
     ) -> Result<BackfillResponse, SendableError> {
-        let (response, runs) =
-            repository::backfill_workflow_trigger(self.store.as_ref(), trigger_id, request).await?;
+        let (response, runs) = repository::backfill_workflow_trigger_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            trigger_id,
+            request,
+        )
+        .await?;
         for run in &runs {
             let org_id = repository::org_id_for_workflow_run(self.store.as_ref(), run.id).await;
             emit_workflow_run(&self.events, run.id, org_id);

@@ -330,7 +330,12 @@ where
         }
 
         let now = Utc::now().timestamp();
-        let mut continuation = WorkflowContinuation::start(run_id, module.version);
+        let mut continuation = WorkflowContinuation::start_with_inputs(
+            run_id,
+            module.version,
+            parameters.clone(),
+            config,
+        );
         if debug {
             // Every debug launch stops before its first node. This gives the operator a stable
             // chance to place breakpoints before Continue lets the run advance.
@@ -349,10 +354,6 @@ where
             ));
         }
         continuation.instruction_pointer = instruction_pointer;
-        continuation
-            .locals
-            .insert("input".into(), parameters.clone());
-        continuation.locals.insert("config".into(), config);
         if let Some(seed) = replay_seed {
             continuation.locals = seed.locals;
             continuation.stack = seed.stack;
