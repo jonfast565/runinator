@@ -37,3 +37,8 @@ pub use server_resources_builder::ServerResourcesBuilder;
 
 mod server_bootstrap_error;
 pub use server_bootstrap_error::ServerBootstrapError;
+
+#[cfg(feature = "cli")]
+mod workspace_limits_args;
+#[cfg(feature = "cli")]
+pub use workspace_limits_args::WorkspaceLimitsArgs;

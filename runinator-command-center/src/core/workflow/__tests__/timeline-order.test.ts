@@ -49,8 +49,9 @@ it("satisfies reflexivity, antisymmetry, and transitivity", () => {
       ).toBe(0);
 
       for (const c of entries) {
-        if (compareTimelineEntries(a, b) <= 0 && compareTimelineEntries(b, c) <= 0)
-          {expect(compareTimelineEntries(a, c)).toBeLessThanOrEqual(0);}
+        if (compareTimelineEntries(a, b) <= 0 && compareTimelineEntries(b, c) <= 0) {
+          expect(compareTimelineEntries(a, c)).toBeLessThanOrEqual(0);
+        }
       }
     }
   }

@@ -5,6 +5,8 @@ edition = "2024"
 license-file = "../LICENSE"
 
 [dependencies]
+clap = { version = "4", features = ["derive", "env"], optional = true }
+runinator-models = { path = "../runinator-models", optional = true }
 runinator-observability = { path = "../runinator-observability" }
 runinator-blob = { path = "../runinator-blob", default-features = false, features = ["client"] }
 runinator-blob-core = { path = "../runinator-blob-core" }
@@ -14,6 +16,7 @@ runinator-db-cli = { path = "../runinator-db-cli", default-features = false }
 runinator-platform = { path = "../runinator-platform", features = ["native"] }
 
 [features]
+cli = ["dep:clap", "dep:runinator-models"]
 default = ["sqlite", "http", "tcp"]
 sqlite = ["runinator-db-cli/sqlite"]
 postgres = ["runinator-db-cli/postgres"]
