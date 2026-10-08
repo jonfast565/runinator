@@ -282,6 +282,7 @@ async function revokeSubscription() {
   if (!calendarSubscriptionId.value) {
     return;
   }
+
   calendarBusy.value = true;
 
   try {

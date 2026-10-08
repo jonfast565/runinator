@@ -67,6 +67,7 @@ const latestAttempts = computed(() => {
 
   for (const attempt of props.detail?.attempts ?? []) {
     const prior = latest.get(attempt.member_key);
+
     if (!prior || attempt.attempt > prior.attempt) {
       latest.set(attempt.member_key, attempt);
     }
@@ -79,10 +80,13 @@ function duration(started: string | null, finished: string | null): string | und
   if (!started) {
     return undefined;
   }
+
   const milliseconds = new Date(finished ?? Date.now()).getTime() - new Date(started).getTime();
+
   if (!Number.isFinite(milliseconds) || milliseconds < 0) {
     return undefined;
   }
+
   return milliseconds < 60_000
     ? `${String(Math.round(milliseconds / 1000))}s`
     : `${String(Math.round(milliseconds / 60_000))}m`;
@@ -90,9 +94,11 @@ function duration(started: string | null, finished: string | null): string | und
 
 const displayNodes = computed<PipelineNodeModel[]>(() => {
   const snapshot = props.detail?.run.pipeline_snapshot;
+
   if (!snapshot) {
     return pipeline.nodes;
   }
+
   return snapshot.graph.members.map((member, index) => {
     const attempt = latestAttempts.value.get(member.key);
     const envelope = attempt?.result as { result?: unknown; artifacts?: unknown[] } | null;
@@ -124,9 +130,11 @@ const displayNodes = computed<PipelineNodeModel[]>(() => {
 const displayEdges = computed<PipelineEdgeModel[]>(() => {
   const detail = props.detail;
   const snapshot = detail?.run.pipeline_snapshot;
+
   if (!snapshot) {
     return pipeline.edges;
   }
+
   const states = new Map(detail.edges.map((edge) => [edge.link_id, edge.state]));
   return snapshot.graph.links.map((link) => {
     const state = states.get(link.id) ?? "pending";
@@ -168,6 +176,7 @@ function onEdgeClick(event: EdgeMouseEvent) {
   if (readonly.value) {
     return;
   }
+
   pipeline.selectEdge(event.edge.id);
 }
 
@@ -175,6 +184,7 @@ function onNodeClick(event: NodeMouseEvent) {
   if (readonly.value) {
     return;
   }
+
   pipeline.selectNode(event.node.id);
 }
 

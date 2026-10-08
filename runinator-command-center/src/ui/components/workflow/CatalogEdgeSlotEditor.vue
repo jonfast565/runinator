@@ -177,6 +177,7 @@ function buildBranchList(value: unknown): BranchDraft[] {
   if (!Array.isArray(value)) {
     return [];
   }
+
   return value.map((item) => {
     const rec = toRec(item);
     return {
@@ -192,9 +193,11 @@ function emitBranches() {
     branchList.value.map((b) => {
       const when = parseRequiredJson(b.when_json) ?? {};
       const result: Record<string, unknown> = { when };
+
       if (b.target) {
         result.target = makeNodeRef(b.target);
       }
+
       return result;
     }),
   );
@@ -231,6 +234,7 @@ function buildSwitchCaseList(value: unknown): SwitchCaseDraft[] {
   if (!Array.isArray(value)) {
     return [];
   }
+
   return value.map((item) => {
     const rec = toRec(item);
     const target = nodeRefId(rec.target) ?? "";
@@ -301,6 +305,7 @@ function buildBucketList(value: unknown): BucketDraft[] {
   if (!Array.isArray(value)) {
     return [];
   }
+
   return value.map((item) => {
     const rec = toRec(item);
     return {
@@ -323,9 +328,11 @@ function emitBuckets() {
 function bucketShare(index: number): string {
   const total = bucketList.value.reduce((sum, b) => sum + (b.weight || 0), 0);
   const weight = bucketList.value[index]?.weight || 0;
+
   if (total <= 0) {
     return "—";
   }
+
   return `${String(Math.round((weight / total) * 100))}%`;
 }
 
@@ -354,6 +361,7 @@ function buildNodeRefList(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return [];
   }
+
   return value.map((item) => nodeRefId(item) ?? "").filter(Boolean);
 }
 

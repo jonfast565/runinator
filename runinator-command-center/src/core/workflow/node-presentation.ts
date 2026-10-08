@@ -139,9 +139,11 @@ export function nodeSummary(node: JsonRecord, subflowNames?: Map<string, string>
   if (kind === "start") {
     return "Start";
   }
+
   if (kind === "end") {
     return "Success";
   }
+
   if (kind === "fail") {
     return "Workflow failure";
   }

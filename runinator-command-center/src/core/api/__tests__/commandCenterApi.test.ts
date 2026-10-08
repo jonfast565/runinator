@@ -196,6 +196,7 @@ describe("command center catalog metadata API", () => {
           },
         ],
       };
+
       if (name === "fetch_workflow_run") {
         return Promise.resolve({
           ...(responses.fetch_workflow_run as Record<string, unknown>),
@@ -206,6 +207,7 @@ describe("command center catalog metadata API", () => {
           effect_output: responses.fetch_workflow_effect_output,
         });
       }
+
       return Promise.resolve(responses[name]);
     });
 

@@ -67,6 +67,7 @@ export function cursorLabel(cursor: WorkflowVmCursor, index: number): string {
   if (cursor.stop_reason === "failure") {
     return `failure ${String(index + 1)}`;
   }
+
   return index === 0 ? "main" : `branch ${String(index + 1)}`;
 }
 
@@ -79,6 +80,7 @@ export function buildCursorMarkers(
     if (!cursor.node_id) {
       return [];
     }
+
     return [
       {
         id: cursor.continuation_id,
@@ -123,13 +125,16 @@ export function buildTerminalCursorMarker(
 
 export function cursorsByNode(markers: CursorMarker[]): Map<string, CursorMarker[]> {
   const byNode = new Map<string, CursorMarker[]>();
+
   for (const marker of markers) {
     const list = byNode.get(marker.nodeId);
+
     if (list) {
       list.push(marker);
     } else {
       byNode.set(marker.nodeId, [marker]);
     }
   }
+
   return byNode;
 }

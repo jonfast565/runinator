@@ -41,12 +41,15 @@ export function validateSchedule(schedule: ScheduleSpec, window = false): string
   if (!schedule.timezone.trim()) {
     return "Choose an IANA timezone.";
   }
+
   if (window && schedule.duration_seconds <= 0) {
     return "A window needs a positive duration.";
   }
+
   if (!window && schedule.duration_seconds !== 0) {
     return "A firing schedule cannot have a duration.";
   }
+
   const recurrence = schedule.recurrence;
 
   if (recurrence.kind === "once") {
@@ -77,6 +80,7 @@ export function validateSchedule(schedule: ScheduleSpec, window = false): string
   if (Number.isNaN(Date.parse(recurrence.dtstart))) {
     return "Choose a valid DTSTART.";
   }
+
   const rule = recurrence.rule.trim().replace(/^RRULE:/i, "");
 
   if (!/^FREQ=(SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(;|$)/i.test(rule)) {
@@ -113,6 +117,7 @@ export function previewSchedule(schedule: ScheduleSpec, count = 4, from = new Da
   if (validateSchedule(schedule, schedule.duration_seconds > 0)) {
     return [];
   }
+
   const recurrence = schedule.recurrence;
 
   if (recurrence.kind === "once") {
@@ -191,6 +196,7 @@ function previewWeekdays(schedule: ScheduleSpec, count: number, from: Date): Dat
   if (schedule.recurrence.kind !== "weekdays") {
     return [];
   }
+
   const wanted = new Set(schedule.recurrence.days);
   const results: Date[] = [];
   const cursor = new Date(from.getTime());
@@ -257,8 +263,10 @@ function formatDuration(seconds: number): string {
   if (seconds % 3_600 === 0) {
     return `${String(seconds / 3_600)}h`;
   }
+
   if (seconds % 60 === 0) {
     return `${String(seconds / 60)}m`;
   }
+
   return `${String(seconds)}s`;
 }

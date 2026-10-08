@@ -163,9 +163,11 @@ export function vmTimelineEntries(
   const cursors = new Map(detail.cursors.map((cursor) => [cursor.continuation_id, cursor]));
   const entered = detail.journal.flatMap((record): WorkflowTimelineEntry[] => {
     const entry = asJsonRecord(record.entry);
+
     if (entry.type !== "node_entered" || typeof entry.node_id !== "string") {
       return [];
     }
+
     const failure = failures.byNodeEntryId.get(record.id);
     const timestamp = new Date(record.created_at * 1000).toISOString();
     return [
@@ -188,9 +190,11 @@ export function vmTimelineEntries(
   });
   const effects = detail.effects.flatMap((effect): WorkflowTimelineEntry[] => {
     const nodeId = effect.node_id ?? cursors.get(effect.continuation_id)?.node_id;
+
     if (!nodeId) {
       return [];
     }
+
     const request = asJsonRecord(effect.request);
     const requestType = typeof request.type === "string" ? request.type : "";
     const status = ["requested", "running", "input_required"].includes(effect.status)

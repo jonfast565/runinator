@@ -111,6 +111,7 @@ export function nodeOutputReferences(
         if (!scopedLoops.has(nodeId) && !["count", "results"].includes(name)) {
           continue;
         }
+
         collectTypedReferences(nodeId, [nodeId, name], [nodeId, name], field.ty, references);
       }
 
@@ -144,6 +145,7 @@ function upstreamNodeIds(nodes: JsonRecord[], currentNodeId: string | null): Set
       if (backEdges.has(`${source}->${target}`)) {
         continue;
       }
+
       const predecessors = reverse.get(target) ?? new Set<string>();
       predecessors.add(source);
       reverse.set(target, predecessors);
@@ -155,9 +157,11 @@ function upstreamNodeIds(nodes: JsonRecord[], currentNodeId: string | null): Set
 
   while (stack.length > 0) {
     const id = stack.pop();
+
     if (!id || upstream.has(id)) {
       continue;
     }
+
     upstream.add(id);
     stack.push(...(reverse.get(id) ?? []));
   }
@@ -174,19 +178,24 @@ function loopRegions(nodes: JsonRecord[]): { loopId: string; nodes: Set<string> 
       const transitions = (loop.transitions ?? {}) as JsonRecord;
       const exit = nodeRefId(transitions.on_success);
       const body = nodeRefId(transitions.next);
+
       if (!body) {
         return [];
       }
+
       const region = new Set<string>();
       const stack = [body];
 
       while (stack.length > 0) {
         const id = stack.pop();
+
         if (!id || id === loopId || id === exit || region.has(id)) {
           continue;
         }
+
         region.add(id);
         const node = byId.get(id);
+
         if (node) {
           stack.push(...nodeTargets(node));
         }

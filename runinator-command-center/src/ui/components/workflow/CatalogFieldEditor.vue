@@ -219,6 +219,7 @@ const subflowTargetId = computed(() => {
   ) {
     return "";
   }
+
   const id = (props.modelValue as Record<string, unknown>).id;
   return typeof id === "string" ? id : "";
 });
@@ -314,6 +315,7 @@ function emitSubflow(id: string) {
     emit("update:modelValue", undefined);
     return;
   }
+
   const workflow = props.workflows.find((candidate) => candidate.id === id);
   const key = workflow?.key ?? workflow?.name;
   emit("update:modelValue", {
