@@ -183,3 +183,56 @@ impl<T: RunStore + AuthStore + RbacStore + OrgStore + ExecutionProfileStore>
         })
     }
 }
+
+#[async_trait::async_trait]
+impl<
+    T: EngineStore
+        + AuthStore
+        + RbacStore
+        + ReplicaStore
+        + RunStore
+        + SettingStore
+        + OrgStore
+        + ExecutionProfileStore,
+> super::ProfileTransitionActions for OperatingProfileOperations<T>
+{
+    async fn load_transition(&self) -> Result<Option<ProfileTransition>, SendableError> {
+        crate::settings::load_profile_transition_with_cipher(&self.cipher, self.store.as_ref())
+            .await
+    }
+    async fn user_count(&self) -> Result<i64, SendableError> {
+        Self::user_count(self).await
+    }
+    async fn create_platform_admin(
+        &self,
+        username: String,
+        password_hash: String,
+    ) -> Result<User, SendableError> {
+        Self::create_platform_admin(self, username, password_hash).await
+    }
+    async fn active_run_count(&self) -> Result<usize, SendableError> {
+        Self::active_run_count(self).await
+    }
+    async fn persist_profile(&self, profile: OperatingProfile) -> Result<(), SendableError> {
+        Self::persist_profile(self, profile).await
+    }
+    async fn revoke_all_sessions(&self) -> Result<(), SendableError> {
+        Self::revoke_all_sessions(self).await
+    }
+    async fn disable_remote_agents(&self) -> Result<usize, SendableError> {
+        Self::disable_remote_agents(self).await
+    }
+    async fn persist_transition(
+        &self,
+        transition: &ProfileTransition,
+    ) -> Result<(), SendableError> {
+        Self::persist_transition(self, transition).await
+    }
+    async fn preflight(
+        &self,
+        source: OperatingProfile,
+        target: OperatingProfile,
+    ) -> Result<ProfileTransitionPreflight, SendableError> {
+        Self::preflight(self, source, target).await
+    }
+}

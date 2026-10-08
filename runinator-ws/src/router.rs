@@ -51,6 +51,25 @@ use runinator_ws_middleware::{
 pub const DEFAULT_CORS_ALLOWED_ORIGINS: &str = "tauri://localhost,http://tauri.localhost,https://tauri.localhost,http://localhost:5173,http://127.0.0.1:5173";
 
 pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Router {
+    let coordinator = Arc::new(
+        runinator_engine::services::ProfileTransitionCoordinator::new(
+            Arc::new(runinator_engine::services::OperatingProfileOperations::new(
+                dependencies.pool.clone(),
+            )),
+            Arc::new(
+                runinator_ws_runtime::profile_policy_adapter::ProfilePolicyAdapter(
+                    dependencies.policy.clone(),
+                ),
+            ),
+        ),
+    );
+    build_router_with_profile_transitions(dependencies, coordinator)
+}
+
+pub(crate) fn build_router_with_profile_transitions<T: DatabaseImpl>(
+    dependencies: RouterDependencies<T>,
+    coordinator: Arc<runinator_engine::services::ProfileTransitionCoordinator>,
+) -> Router {
     let RouterDependencies {
         local_runtime_status,
         policy,
@@ -172,6 +191,7 @@ pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Rou
             pool.clone(),
             license_verifier,
         ))
+        .layer(Extension(coordinator))
         .merge(capability_routes(
             auth::identity_routes(pool.clone()),
             policy.clone(),

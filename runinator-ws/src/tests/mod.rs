@@ -20,6 +20,7 @@ mod revisions;
 mod rexrap;
 mod runs;
 mod schedules;
+mod system_profiles;
 mod users;
 mod validation;
 mod workspaces;

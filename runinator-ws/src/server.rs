@@ -18,7 +18,7 @@ use runinator_engine::{EngineConfig, run_background_engine, services::ReplicaReg
 use crate::event_consumer::{instance_id, run_event_consumer};
 use crate::events::{AppEvent, EventBus};
 use crate::handlers::catalog::seed_builtin_catalog;
-use crate::router::{RouterDependencies, build_router};
+use crate::router::{RouterDependencies, build_router_with_profile_transitions};
 
 mod http_edge;
 
@@ -121,25 +121,17 @@ pub async fn run_webserver<T: DatabaseImpl>(
         profile,
         license_status,
     ));
-    if let Some(mut transition) =
-        runinator_engine::settings::load_profile_transition(pool.as_ref()).await?
-    {
-        if matches!(
-            transition.state,
-            runinator_models::operating_profile::ProfileTransitionState::Requested
-                | runinator_models::operating_profile::ProfileTransitionState::Preflight
-                | runinator_models::operating_profile::ProfileTransitionState::Draining
-                | runinator_models::operating_profile::ProfileTransitionState::ReconfiguringEdge
-        ) {
-            transition.state = runinator_models::operating_profile::ProfileTransitionState::Failed;
-            transition.message = Some(format!(
-                "the previous transition was interrupted; {} resumed safely",
-                profile.as_str()
-            ));
-            runinator_engine::settings::save_profile_transition(pool.as_ref(), &transition).await?;
-        }
-        policy.set_transition(Some(transition));
-    }
+    let profile_transitions = Arc::new(
+        runinator_engine::services::ProfileTransitionCoordinator::new(
+            Arc::new(runinator_engine::services::OperatingProfileOperations::new(
+                pool.clone(),
+            )),
+            Arc::new(
+                runinator_ws_runtime::profile_policy_adapter::ProfilePolicyAdapter(policy.clone()),
+            ),
+        ),
+    );
+    profile_transitions.recover().await?;
     let (events_tx, _) = broadcast::channel::<AppEvent>(1024);
     let instance = advertisement
         .instance_id
@@ -180,6 +172,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
     // every long-lived loop runs in this set so an unexpected exit (panic or early return) is
     // observed at the join below instead of silently leaving a dead loop behind.
     let mut background: JoinSet<()> = JoinSet::new();
+    background.spawn(profile_transitions.clone().run(notify.clone()));
     background.spawn(async move {
         let mut ticker = tokio::time::interval(std::time::Duration::from_secs(10));
         loop {
@@ -307,24 +300,28 @@ pub async fn run_webserver<T: DatabaseImpl>(
         info!("on-demand node provisioning is ENABLED");
     }
     let _ = runinator_secrets::secret_cipher::SecretCipher::process_default();
-    let app = build_router(RouterDependencies {
-        local_runtime_status: Arc::new(
-            crate::file_runtime_status_source::FileRuntimeStatusSource::from_env(),
-        ),
-        policy: policy.clone(),
-        license_verifier,
-        workspace_limits,
-        pool,
-        events: bus,
-        broker,
-        blobs,
-        provisioner,
-        auth: auth_config,
-        cors,
-        rate_limit,
-        circuit_breaker,
-        overload,
-    });
+    let profile_shutdown = profile_transitions.clone();
+    let app = build_router_with_profile_transitions(
+        RouterDependencies {
+            local_runtime_status: Arc::new(
+                crate::file_runtime_status_source::FileRuntimeStatusSource::from_env(),
+            ),
+            policy: policy.clone(),
+            license_verifier,
+            workspace_limits,
+            pool,
+            events: bus,
+            broker,
+            blobs,
+            provisioner,
+            auth: auth_config,
+            cors,
+            rate_limit,
+            circuit_breaker,
+            overload,
+        },
+        profile_transitions,
+    );
     let edge = http_edge::serve(listener, port, app, policy);
 
     tokio::select! {
@@ -333,10 +330,12 @@ pub async fn run_webserver<T: DatabaseImpl>(
         biased;
         _ = notify.notified() => {
             info!("Shutting down web server...");
+            profile_shutdown.shutdown().await;
             background.shutdown().await;
             Ok(())
         }
         result = edge => {
+            profile_shutdown.shutdown().await;
             background.shutdown().await;
             if let Err(err) = result {
                 error!("webserver error: {}", err);
@@ -361,6 +360,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
             }
             crate::stability::record_background_loop_failure();
             notify.notify_waiters();
+            profile_shutdown.shutdown().await;
             background.shutdown().await;
             Err(runinator_engine::errors::BACKGROUND_LOOP_EXITED.bare())
         }

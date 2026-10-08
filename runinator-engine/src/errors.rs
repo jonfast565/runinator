@@ -271,6 +271,7 @@ pub const CONSOLE_CELL_NOT_FOUND: ErrorDescriptor = ErrorDescriptor::new(
 );
 
 pub const DICTIONARY: &[ErrorDescriptor] = &[
+    PROFILE_TRANSITION_FAILED,
     ADAPTER_EVENT_REJECTED,
     ADAPTER_EVENT_UNAVAILABLE,
     CONTRACT_PUBLICATION,
@@ -361,4 +362,10 @@ pub const ADAPTER_EVENT_UNAVAILABLE: ErrorDescriptor = ErrorDescriptor::new(
     "RUNI189",
     "adapter.event.unavailable",
     "Adapter event processing unavailable",
+);
+
+pub const PROFILE_TRANSITION_FAILED: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI190",
+    "profile.transition.failed",
+    "Profile transition failed",
 );

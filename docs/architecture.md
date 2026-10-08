@@ -305,3 +305,7 @@ an explicit context with `SecretCipher::with_secondaries` for an embedded instan
 Settings codecs and cipher-bound readers live in `runinator-settings`; engine and runtime retain
 compatibility exports. Models own secret URI parsing and workflows owns authored reference traversal.
 Encrypted settings and admitted resource UUIDs retain their existing persistence contracts.
+
+Profile transitions are serialized by the engine `ProfileTransitionCoordinator`. The HTTP host
+supplies durable actions and a policy port, supervises the drain loop, and reconciles interrupted
+transitions before serving requests. Profile, admission pause, and progress publish atomically.

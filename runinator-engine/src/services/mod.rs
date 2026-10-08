@@ -117,3 +117,9 @@ mod workspace_cursor;
 
 #[cfg(test)]
 mod workspace_directory_benchmark;
+
+mod profile_transitions;
+pub use profile_transitions::{
+    ProfilePolicyPort, ProfileTransitionActions, ProfileTransitionCoordinator,
+    ProfileTransitionError, ProfileTransitionOutcome,
+};

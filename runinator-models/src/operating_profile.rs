@@ -160,3 +160,6 @@ impl FromStr for OperatingProfile {
 #[cfg(test)]
 #[path = "operating_profile_tests.rs"]
 mod tests;
+
+mod runtime_policy_snapshot;
+pub use runtime_policy_snapshot::RuntimePolicySnapshot;

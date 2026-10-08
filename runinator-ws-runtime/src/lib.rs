@@ -12,3 +12,5 @@ pub mod handlers;
 pub(crate) use runinator_engine::stability;
 
 pub mod local_runtime_status_source;
+
+pub mod profile_policy_adapter;

@@ -1,4 +1,4 @@
-use runinator_models::{
+use crate::{
     licensing::LicenseStatus,
     operating_profile::{OperatingProfile, ProfileTransition},
 };

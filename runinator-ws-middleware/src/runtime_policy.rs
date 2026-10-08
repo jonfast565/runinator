@@ -9,8 +9,7 @@ use runinator_models::{
     },
 };
 
-mod runtime_policy_snapshot;
-pub use runtime_policy_snapshot::RuntimePolicySnapshot;
+pub use runinator_models::operating_profile::RuntimePolicySnapshot;
 
 /// Live product-boundary state shared by middleware, handlers, and control surfaces.
 pub struct RuntimePolicy {
@@ -60,6 +59,25 @@ impl RuntimePolicy {
 
     pub fn paid_mutations_allowed(&self) -> bool {
         license_allows_mutations(self.snapshot().license.state)
+    }
+
+    pub fn publish_profile_state(
+        &self,
+        profile: OperatingProfile,
+        paused: bool,
+        transition: Option<ProfileTransition>,
+    ) {
+        let changed = {
+            let mut snapshot = self.write();
+            let changed = snapshot.profile != profile;
+            snapshot.profile = profile;
+            snapshot.admissions_paused = paused;
+            snapshot.transition = transition;
+            changed
+        };
+        if changed {
+            self.profile_tx.send_replace(profile);
+        }
     }
 
     pub fn set_profile(&self, profile: OperatingProfile) {
