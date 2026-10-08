@@ -6,7 +6,6 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use chrono::Utc;
 use runinator_broker_core::{Broker, BrokerError, IngressMessage};
 use runinator_comm::WsIngressCommand;
 use runinator_models::replicas::{ReplicaKind, ReplicaRegistrationRequest};
@@ -109,11 +108,7 @@ async fn mark_offline(
 ) {
     let command = WsIngressCommand::replica_offline(replica_id, runtime_id);
     if let Err(err) = broker
-        .publish_ingress(IngressMessage {
-            dedupe_key: Some(command.dedupe_key()),
-            command,
-            enqueued_at: Utc::now(),
-        })
+        .publish_ingress(IngressMessage::deduplicated(command))
         .await
     {
         reporter.record_error(format!("failed to mark replica offline: {err}"));
@@ -167,11 +162,7 @@ async fn publish_agent_availability(
         providers,
     );
     broker
-        .publish_ingress(IngressMessage {
-            dedupe_key: Some(command.dedupe_key()),
-            command,
-            enqueued_at: Utc::now(),
-        })
+        .publish_ingress(IngressMessage::deduplicated(command))
         .await
 }
 

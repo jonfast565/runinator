@@ -100,11 +100,7 @@ pub async fn publish_replica_availability(
     };
     let command = WsIngressCommand::replica_available(registration, Vec::new());
     broker
-        .publish_ingress(IngressMessage {
-            dedupe_key: Some(command.dedupe_key()),
-            command,
-            enqueued_at: Utc::now(),
-        })
+        .publish_ingress(IngressMessage::deduplicated(command))
         .await
 }
 
@@ -128,11 +124,7 @@ pub fn spawn_replica_heartbeat(
             tokio::select! {
                 _ = shutdown.notified() => {
                     let command = WsIngressCommand::replica_offline(replica_id, runtime_id.clone());
-                    if let Err(err) = broker.publish_ingress(IngressMessage {
-                        dedupe_key: Some(command.dedupe_key()),
-                        command,
-                        enqueued_at: Utc::now(),
-                    }).await {
+                    if let Err(err) = broker.publish_ingress(IngressMessage::deduplicated(command)).await {
                         error!(error_code = error_code_or_unknown(&err), "failed to announce waker shutdown: {err}");
                     }
                     return;

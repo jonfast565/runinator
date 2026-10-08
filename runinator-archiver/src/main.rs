@@ -211,11 +211,7 @@ async fn publish_replica_availability(
         Vec::new(),
     );
     broker
-        .publish_ingress(IngressMessage {
-            dedupe_key: Some(command.dedupe_key()),
-            command,
-            enqueued_at: Utc::now(),
-        })
+        .publish_ingress(IngressMessage::deduplicated(command))
         .await
 }
 
@@ -235,11 +231,7 @@ fn spawn_replica_heartbeat(
             tokio::select! {
                 _ = shutdown.notified() => {
                     let command = WsIngressCommand::replica_offline(replica_id, runtime_id.clone());
-                    let _ = broker.publish_ingress(IngressMessage {
-                        dedupe_key: Some(command.dedupe_key()),
-                        command,
-                        enqueued_at: Utc::now(),
-                    }).await;
+                    let _ = broker.publish_ingress(IngressMessage::deduplicated(command)).await;
                     return;
                 }
                 _ = ticker.tick() => {

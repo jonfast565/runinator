@@ -113,11 +113,7 @@ async fn handle_delivery(
         message: response.message,
     };
     let ingress = WsIngressCommand::AgentDirectiveResult { result };
-    let message = IngressMessage {
-        dedupe_key: Some(ingress.dedupe_key()),
-        command: ingress,
-        enqueued_at: Utc::now(),
-    };
+    let message = IngressMessage::deduplicated(ingress);
     if let Err(err) = broker.publish_ingress(message).await {
         broker
             .nack_agent(consumer_id, delivery.delivery_id)

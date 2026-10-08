@@ -322,3 +322,5 @@ persists the supplied input. All launch paths use the shared continuation input 
 Managed workflow and pipeline force controls share web-service authorization and input gating; the engine records their unique audit intent before control may proceed. Provider catalog decoding and sorting are engine-owned and re-exported to authoring handlers.
 
 Command Center shares canonical JSON comparison across pack diffs, orchestration setup and profile grouping, and typed enum selection/validation. Object key insertion order does not change equality; arrays retain their order and optional undefined object fields follow wire serialization.
+
+Outgoing lifecycle and directive observations use `IngressMessage::deduplicated` to stamp the command-owned identity and enqueue time. Hosts retain their shutdown, telemetry, and publication failure policies.

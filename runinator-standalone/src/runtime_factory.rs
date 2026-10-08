@@ -1,7 +1,6 @@
 use std::{collections::BTreeMap, future::Future, pin::Pin, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
-use chrono::Utc;
 use runinator_adapter_client::AdapterPoller;
 use runinator_broker_core::{Broker, BrokerError, IngressMessage, UiEventPublisher};
 use runinator_comm::WsIngressCommand;
@@ -271,11 +270,7 @@ async fn publish_engine_presence(
         )
     };
     broker
-        .publish_ingress(IngressMessage {
-            dedupe_key: Some(command.dedupe_key()),
-            command,
-            enqueued_at: Utc::now(),
-        })
+        .publish_ingress(IngressMessage::deduplicated(command))
         .await
 }
 

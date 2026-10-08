@@ -193,11 +193,7 @@ async fn run_engine_with_replica<T: DatabaseImpl>(
             tokio::select! {
                 _ = hb_shutdown.notified() => {
                     let command = WsIngressCommand::replica_offline(hb_replica_id, hb_runtime_id.clone());
-                    let _ = hb_broker.publish_ingress(IngressMessage {
-                        dedupe_key: Some(command.dedupe_key()),
-                        command,
-                        enqueued_at: chrono::Utc::now(),
-                    }).await;
+                    let _ = hb_broker.publish_ingress(IngressMessage::deduplicated(command)).await;
                     return;
                 }
                 _ = ticker.tick() => {
@@ -316,22 +312,14 @@ async fn publish_replica_availability(
         Vec::new(),
     );
     broker
-        .publish_ingress(IngressMessage {
-            dedupe_key: Some(command.dedupe_key()),
-            command,
-            enqueued_at: chrono::Utc::now(),
-        })
+        .publish_ingress(IngressMessage::deduplicated(command))
         .await
 }
 
 async fn publish_replica_offline(broker: &dyn Broker, replica_id: Uuid, runtime_id: &str) {
     let command = WsIngressCommand::replica_offline(replica_id, runtime_id);
     if let Err(err) = broker
-        .publish_ingress(IngressMessage {
-            dedupe_key: Some(command.dedupe_key()),
-            command,
-            enqueued_at: chrono::Utc::now(),
-        })
+        .publish_ingress(IngressMessage::deduplicated(command))
         .await
     {
         log::warn!("failed to announce background engine shutdown: {err}");

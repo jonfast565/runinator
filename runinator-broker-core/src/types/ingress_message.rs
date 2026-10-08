@@ -11,6 +11,15 @@ pub struct IngressMessage {
 }
 
 impl IngressMessage {
+    /// Stamp an outgoing observation with its command-owned deduplication identity.
+    pub fn deduplicated(command: WsIngressCommand) -> Self {
+        Self {
+            dedupe_key: Some(command.dedupe_key()),
+            command,
+            enqueued_at: Utc::now(),
+        }
+    }
+
     pub fn dedupe_key_or_hash(&self) -> String {
         self.dedupe_key
             .clone()
