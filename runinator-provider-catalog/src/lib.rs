@@ -15,33 +15,33 @@ use runinator_provider_http::HttpProvider;
 use runinator_provider_jira::JiraProvider;
 use runinator_provider_slack::SlackProvider;
 use runinator_provider_std::StdProvider;
+use runinator_provider_workspace::WorkspaceProvider;
 
 pub type StaticProvider = Box<dyn Provider + Send + Sync>;
 
 /// build the built-in providers used by local runtimes.
 pub fn built_in_providers() -> Vec<StaticProvider> {
-    let mut providers = vec![Box::new(ConsoleProvider {}) as StaticProvider];
-    #[cfg(feature = "aws")]
-    providers.push(Box::new(AwsProvider {}) as StaticProvider);
-    providers.extend([
-        Box::new(DbProvider {}) as StaticProvider,
-        Box::new(JiraProvider {}) as StaticProvider,
-        Box::new(GitHubProvider {}) as StaticProvider,
-        Box::new(GitHubCliProvider) as StaticProvider,
-        Box::new(HttpProvider) as StaticProvider,
-        Box::new(SlackProvider {}) as StaticProvider,
-        Box::new(GitProvider) as StaticProvider,
-        Box::new(AiCommandProvider) as StaticProvider,
-        Box::new(ApprovalProvider {}) as StaticProvider,
-        Box::new(EmailProvider {}) as StaticProvider,
-        Box::new(StdProvider {}) as StaticProvider,
+    vec![
+        Box::new(ConsoleProvider {}),
+        #[cfg(feature = "aws")]
+        Box::new(AwsProvider {}),
+        Box::new(DbProvider {}),
+        Box::new(JiraProvider {}),
+        Box::new(GitHubProvider {}),
+        Box::new(GitHubCliProvider),
+        Box::new(HttpProvider),
+        Box::new(SlackProvider {}),
+        Box::new(GitProvider),
+        Box::new(AiCommandProvider),
+        Box::new(ApprovalProvider {}),
+        Box::new(EmailProvider {}),
+        Box::new(StdProvider {}),
         // packaged functions. present on every worker so the action is always routable; a worker
         // with no container runtime fails the invocation with a clear reason rather than the
         // dispatch failing to resolve a provider at all.
-        Box::new(FunctionsProvider::new()) as StaticProvider,
-        Box::new(runinator_provider_workspace::WorkspaceProvider) as StaticProvider,
-    ]);
-    providers
+        Box::new(FunctionsProvider::new()),
+        Box::new(WorkspaceProvider),
+    ]
 }
 
 /// build the metadata list for the built-in providers.
@@ -53,4 +53,4 @@ pub fn metadata() -> Vec<ProviderMetadata> {
 }
 
 #[cfg(test)]
-mod tests;
+mod lib_tests;

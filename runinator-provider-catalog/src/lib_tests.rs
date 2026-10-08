@@ -1,4 +1,4 @@
-use crate::{built_in_providers, metadata};
+use super::*;
 
 #[test]
 fn built_in_provider_names_stay_in_runtime_registration_order() {
