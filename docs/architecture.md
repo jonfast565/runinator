@@ -309,3 +309,7 @@ Encrypted settings and admitted resource UUIDs retain their existing persistence
 Profile transitions are serialized by the engine `ProfileTransitionCoordinator`. The HTTP host
 supplies durable actions and a policy port, supervises the drain loop, and reconciles interrupted
 transitions before serving requests. Profile, admission pause, and progress publish atomically.
+
+The dependency guard uses Cargo metadata for canonical package and target edges, then resolves
+normal-dependency features independently for each protected root. Development and build edges
+are excluded. Metadata-only catalog checks therefore stay isolated from host runtime features.
