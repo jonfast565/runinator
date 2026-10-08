@@ -220,9 +220,14 @@ fn weekday(date: NaiveDate) -> ScheduleWeekday {
     }
 }
 
+fn rrule_body(rule: &str) -> &str {
+    let trimmed = rule.trim();
+    trimmed.strip_prefix("RRULE:").unwrap_or(trimmed)
+}
+
 fn rrule_set(rule: &str, dtstart: DateTime<Utc>, spec: &ScheduleSpec) -> Result<RRuleSet> {
     let zone: rrule::Tz = timezone(spec)?.into();
-    let raw = rule.trim().strip_prefix("RRULE:").unwrap_or(rule.trim());
+    let raw = rrule_body(rule);
     let parsed: RRule<Unvalidated> = raw
         .parse()
         .map_err(|error: rrule::RRuleError| ScheduleError::Rrule(error.to_string()))?;

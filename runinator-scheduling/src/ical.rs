@@ -3,7 +3,7 @@
 use chrono::{DateTime, Duration, SecondsFormat, Utc};
 use runinator_models::schedules::{ScheduleRecurrence, ScheduleSpec, ScheduleWeekday};
 
-use crate::{ScheduleError, between, is_excluded, next_after};
+use crate::{ScheduleError, between, is_excluded, next_after, rrule_body};
 
 #[derive(Debug, Clone)]
 pub struct CalendarEntry {
@@ -35,12 +35,7 @@ pub fn render(
     for entry in entries {
         match &entry.schedule.recurrence {
             ScheduleRecurrence::Cron { .. } => {
-                let (dates, _) = between(
-                    &entry.schedule,
-                    now - Duration::minutes(1),
-                    now + Duration::days(horizon_days.clamp(1, 366)),
-                    2_000,
-                )?;
+                let dates = horizon_dates(&entry.schedule, now, horizon_days)?;
                 for date in dates {
                     if excluded(entry, date)? {
                         continue;
@@ -55,10 +50,12 @@ pub fn render(
                     );
                 }
             }
-            ScheduleRecurrence::Once { at } if !excluded(entry, *at)? => {
+            ScheduleRecurrence::Once { at } => {
+                if excluded(entry, *at)? {
+                    continue;
+                }
                 event(&mut lines, &entry.uid, entry, *at, None, &[])
             }
-            ScheduleRecurrence::Once { .. } => {}
             ScheduleRecurrence::Weekdays { days, .. } => {
                 let start = next_after(&entry.schedule, now - Duration::minutes(1))?;
                 let exdates = exclusion_dates(entry, now, horizon_days)?;
@@ -81,12 +78,7 @@ pub fn render(
                     &entry.uid,
                     entry,
                     *dtstart,
-                    Some(
-                        rule.trim()
-                            .strip_prefix("RRULE:")
-                            .unwrap_or(rule.trim())
-                            .to_string(),
-                    ),
+                    Some(rrule_body(rule).to_string()),
                     &exdates,
                 )
             }
@@ -114,34 +106,20 @@ fn event(
     lines.push(format!("DTSTAMP:{}", utc(Utc::now())));
     lines.push(format!("SUMMARY:{}", escape(&entry.summary)));
     lines.push(format!("DESCRIPTION:{}", escape(&entry.description)));
-    if rrule.is_some() && entry.schedule.timezone != "UTC" {
-        if let Ok(zone) = entry.schedule.timezone.parse::<chrono_tz::Tz>() {
-            lines.push(format!(
-                "DTSTART;TZID={}:{}",
-                entry.schedule.timezone,
-                start.with_timezone(&zone).format("%Y%m%dT%H%M%S")
-            ));
-        } else {
-            lines.push(format!("DTSTART:{}", utc(start)));
-        }
-    } else {
-        lines.push(format!("DTSTART:{}", utc(start)));
-    }
+    lines.push(date_property(
+        "DTSTART",
+        start,
+        rrule.is_some().then_some(entry.schedule.timezone.as_str()),
+    ));
     if let Some(rrule) = rrule {
         lines.push(format!("RRULE:{rrule}"));
     }
     for date in exdates {
-        if entry.schedule.timezone != "UTC"
-            && let Ok(zone) = entry.schedule.timezone.parse::<chrono_tz::Tz>()
-        {
-            lines.push(format!(
-                "EXDATE;TZID={}:{}",
-                entry.schedule.timezone,
-                date.with_timezone(&zone).format("%Y%m%dT%H%M%S")
-            ));
-        } else {
-            lines.push(format!("EXDATE:{}", utc(*date)));
-        }
+        lines.push(date_property(
+            "EXDATE",
+            *date,
+            Some(&entry.schedule.timezone),
+        ));
     }
     lines.push(format!(
         "DURATION:{}",
@@ -166,12 +144,7 @@ fn exclusion_dates(
     now: DateTime<Utc>,
     horizon_days: i64,
 ) -> Result<Vec<DateTime<Utc>>, ScheduleError> {
-    let (dates, _) = between(
-        &entry.schedule,
-        now - Duration::minutes(1),
-        now + Duration::days(horizon_days.clamp(1, 366)),
-        2_000,
-    )?;
+    let dates = horizon_dates(&entry.schedule, now, horizon_days)?;
     let mut excluded_dates = Vec::new();
     for date in dates {
         if excluded(entry, date)? {
@@ -179,6 +152,33 @@ fn exclusion_dates(
         }
     }
     Ok(excluded_dates)
+}
+
+fn horizon_dates(
+    schedule: &ScheduleSpec,
+    now: DateTime<Utc>,
+    horizon_days: i64,
+) -> Result<Vec<DateTime<Utc>>, ScheduleError> {
+    let (dates, _) = between(
+        schedule,
+        now - Duration::minutes(1),
+        now + Duration::days(horizon_days.clamp(1, 366)),
+        2_000,
+    )?;
+    Ok(dates)
+}
+
+fn date_property(name: &str, date: DateTime<Utc>, timezone: Option<&str>) -> String {
+    let Some(timezone) = timezone.filter(|zone| *zone != "UTC") else {
+        return format!("{name}:{}", utc(date));
+    };
+    let Ok(zone) = timezone.parse::<chrono_tz::Tz>() else {
+        return format!("{name}:{}", utc(date));
+    };
+    format!(
+        "{name};TZID={timezone}:{}",
+        date.with_timezone(&zone).format("%Y%m%dT%H%M%S")
+    )
 }
 
 fn utc(value: DateTime<Utc>) -> String {
@@ -231,3 +231,7 @@ fn fold(line: &str) -> String {
     }
     out
 }
+
+#[cfg(test)]
+#[path = "ical_tests.rs"]
+mod tests;
