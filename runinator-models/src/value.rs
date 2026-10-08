@@ -150,3 +150,7 @@ use value_visitor::ValueVisitor;
 
 mod map_visitor;
 use map_visitor::MapVisitor;
+
+#[cfg(test)]
+#[path = "value_overlay_tests.rs"]
+mod overlay_tests;

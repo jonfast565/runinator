@@ -324,3 +324,5 @@ Managed workflow and pipeline force controls share web-service authorization and
 Command Center shares canonical JSON comparison across pack diffs, orchestration setup and profile grouping, and typed enum selection/validation. Object key insertion order does not change equality; arrays retain their order and optional undefined object fields follow wire serialization.
 
 Outgoing lifecycle and directive observations use `IngressMessage::deduplicated` to stamp the command-owned identity and enqueue time. Hosts retain their shutdown, telemetry, and publication failure policies.
+
+`Value::merge_overlay` owns recursive object overlays used by model deserialization and workflow reference expansion. Arrays, scalars, and null replace the target; null never implies deletion. Reference resolution and graph validation keep their own error policies.

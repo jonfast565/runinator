@@ -38,7 +38,7 @@ fn expand_refs_in_value(
                     }
                 }
                 if let Some(with) = map.get("with") {
-                    merge_overlay(&mut replacement, with.clone());
+                    replacement.merge_overlay(with.clone());
                 }
                 *value = replacement;
                 return Ok(());
@@ -55,22 +55,6 @@ fn expand_refs_in_value(
         _ => {}
     }
     Ok(())
-}
-
-fn merge_overlay(target: &mut Value, overlay: Value) {
-    match (target, overlay) {
-        (Value::Object(target), Value::Object(overlay)) => {
-            for (key, value) in overlay {
-                match target.get_mut(&key) {
-                    Some(existing) => merge_overlay(existing, value),
-                    None => {
-                        target.insert(key, value);
-                    }
-                }
-            }
-        }
-        (target, overlay) => *target = overlay,
-    }
 }
 
 // note: raw json workflow bundles use an explicit client method because the server requires

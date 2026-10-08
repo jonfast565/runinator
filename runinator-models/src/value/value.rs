@@ -14,6 +14,24 @@ pub enum Value {
 }
 
 impl Value {
+    /// Recursively merge object members; arrays, scalars, and null replace the target.
+    /// This is an overlay operation, so null is retained rather than deleting an object member.
+    pub fn merge_overlay(&mut self, overlay: Value) {
+        match (self, overlay) {
+            (Value::Object(target), Value::Object(overlay)) => {
+                for (key, value) in overlay {
+                    match target.get_mut(&key) {
+                        Some(existing) => existing.merge_overlay(value),
+                        None => {
+                            target.insert(key, value);
+                        }
+                    }
+                }
+            }
+            (target, overlay) => *target = overlay,
+        }
+    }
+
     /// look an entry up by string key (objects) or numeric index (arrays).
     pub fn get<I: Index>(&self, index: I) -> Option<&Value> {
         index.index_into(self)
