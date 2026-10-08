@@ -96,8 +96,10 @@ jobs:
             cargo run --quiet -p runinator-ctl -- rexrap format --check "$source"
           done
 
-      - name: Check Rust type layout
-        run: python3 scripts/check-rust-type-layout.py
+      - name: Check Rust source layout
+        run: |
+          python3 scripts/test-rust-source-layout.py
+          python3 scripts/check-rust-type-layout.py
 
       - name: Check dependency boundaries
         run: |

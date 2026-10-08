@@ -163,6 +163,8 @@ Authorization is deny-by-default and hierarchical; `docs/permissions.md` is the 
   `<subject>_tests/` directory whose child modules start with `use super::*;` and a `//!` subject
   description. Do not add generic unit-test `tests.rs` files/directories; Cargo integration tests
   remain in top-level `tests/`.
+- `scripts/check-rust-type-layout.py` also rejects inline `#[cfg(test)]` modules. Its lexer and
+  generated-directory pruning are covered by `scripts/test-rust-source-layout.py`.
 - Keep changes scoped to the crate that owns the behavior. Avoid broad refactors and new workspace
   dependencies for small conveniences; do not move shared structs between crates casually.
 - Update documentation and configuration examples in the same change as behavior.
