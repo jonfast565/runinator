@@ -4,7 +4,7 @@
 //! `SqlBackend`; see `super` for the shared helpers they call.
 
 use super::*;
-use runinator_models::rbac::PlatformRole;
+use runinator_models::{auth::PrincipalKind, rbac::PlatformRole};
 
 // the bound list is repeated verbatim in every role impl in this directory. it stays spelled out
 // rather than hidden behind a macro so that type errors inside the query bodies — the part that
@@ -297,37 +297,11 @@ where
         let now = Utc::now().timestamp();
         let mut tx = self.pool().begin().await?;
         if disabled && !current.disabled {
-            if self.dialect() == SqlDialect::Sqlite {
-                sqlx::query(&self.render(
-                    "UPDATE role_assignments SET updated_at = updated_at WHERE scope_key IN (\
-                     SELECT scope_key FROM role_assignments WHERE principal_kind = 'user' AND principal_id = ?)",
-                ))
-                .bind(id)
-                .execute(&mut *tx)
+            self.lock_principal_scopes(&mut tx, PrincipalKind::User, id)
                 .await?;
-            } else {
-                sqlx::query(&self.render(
-                    "SELECT principal_id FROM role_assignments WHERE scope_key IN (\
-                     SELECT scope_key FROM role_assignments WHERE principal_kind = 'user' AND principal_id = ?) FOR UPDATE",
-                ))
-                .bind(id)
-                .fetch_all(&mut *tx)
+            let orphaned_scopes = self
+                .orphaned_role_scopes(&mut tx, PrincipalKind::User, id)
                 .await?;
-            }
-            let orphaned_scopes: i64 = sqlx::query_scalar(&self.render(
-                "SELECT COUNT(*) FROM role_assignments target WHERE target.principal_kind = 'user' AND target.principal_id = ? \
-                 AND ((target.scope_key = 'platform' AND target.role = 'admin') OR (target.scope_key <> 'platform' AND target.role = 'owner')) \
-                 AND NOT EXISTS (SELECT 1 FROM role_assignments other WHERE other.scope_key = target.scope_key \
-                   AND other.role = target.role AND (target.scope_key <> 'platform' OR other.principal_kind = 'user') \
-                   AND (other.principal_kind <> target.principal_kind OR other.principal_id <> target.principal_id) AND (\
-                     (other.principal_kind = 'user' AND EXISTS (SELECT 1 FROM users u WHERE u.id = other.principal_id AND u.disabled = ?)) OR \
-                     (other.principal_kind = 'service' AND EXISTS (SELECT 1 FROM service_accounts s WHERE s.id = other.principal_id AND s.disabled = ?))))",
-            ))
-            .bind(id)
-            .bind(false)
-            .bind(false)
-            .fetch_one(&mut *tx)
-            .await?;
             if orphaned_scopes > 0 {
                 return Err(Box::new(std::io::Error::new(
                     std::io::ErrorKind::PermissionDenied,
@@ -394,37 +368,11 @@ where
     async fn delete_user(&self, id: Uuid) -> Result<(), SendableError> {
         retry_delete(|| async {
             let mut tx = self.pool().begin().await?;
-            if self.dialect() == SqlDialect::Sqlite {
-                sqlx::query(&self.render(
-                    "UPDATE role_assignments SET updated_at = updated_at WHERE scope_key IN (\
-                     SELECT scope_key FROM role_assignments WHERE principal_kind = 'user' AND principal_id = ?)",
-                ))
-                .bind(id)
-                .execute(&mut *tx)
+            self.lock_principal_scopes(&mut tx, PrincipalKind::User, id)
                 .await?;
-            } else {
-                sqlx::query(&self.render(
-                    "SELECT principal_id FROM role_assignments WHERE scope_key IN (\
-                     SELECT scope_key FROM role_assignments WHERE principal_kind = 'user' AND principal_id = ?) FOR UPDATE",
-                ))
-                .bind(id)
-                .fetch_all(&mut *tx)
+            let orphaned_scopes = self
+                .orphaned_role_scopes(&mut tx, PrincipalKind::User, id)
                 .await?;
-            }
-            let orphaned_scopes: i64 = sqlx::query_scalar(&self.render(
-                "SELECT COUNT(*) FROM role_assignments target WHERE target.principal_kind = 'user' AND target.principal_id = ? \
-                 AND ((target.scope_key = 'platform' AND target.role = 'admin') OR (target.scope_key <> 'platform' AND target.role = 'owner')) \
-                 AND NOT EXISTS (SELECT 1 FROM role_assignments other WHERE other.scope_key = target.scope_key \
-                   AND other.role = target.role AND (target.scope_key <> 'platform' OR other.principal_kind = 'user') \
-                   AND (other.principal_kind <> target.principal_kind OR other.principal_id <> target.principal_id) AND (\
-                     (other.principal_kind = 'user' AND EXISTS (SELECT 1 FROM users u WHERE u.id = other.principal_id AND u.disabled = ?)) OR \
-                     (other.principal_kind = 'service' AND EXISTS (SELECT 1 FROM service_accounts s WHERE s.id = other.principal_id AND s.disabled = ?))))",
-            ))
-            .bind(id)
-            .bind(false)
-            .bind(false)
-            .fetch_one(&mut *tx)
-            .await?;
             if orphaned_scopes > 0 {
                 return Err(sqlx::Error::Protocol(
                     "the last enabled platform administrator or scope owner cannot be deleted"

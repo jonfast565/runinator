@@ -610,14 +610,7 @@ where
         &self,
         org_id: Option<Uuid>,
     ) -> Result<Vec<SettingRecord>, SendableError> {
-        let rows = sqlx::query(&self.render(
-            "SELECT id, org_id, kind, scope, name, value, updated_at FROM settings WHERE (org_id = ? OR (org_id IS NULL AND ? IS NULL)) ORDER BY kind, scope, name",
-        ))
-        .bind(org_id)
-        .bind(org_id)
-        .fetch_all(self.pool())
-        .await?;
-        Ok(rows.iter().map(mappers::row_to_setting).collect())
+        SettingStore::list_stored_settings(self, org_id).await
     }
 
     async fn list_all_settings(&self) -> Result<Vec<SettingRecord>, SendableError> {

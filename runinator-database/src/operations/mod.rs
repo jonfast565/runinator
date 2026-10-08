@@ -339,3 +339,6 @@ pub(crate) use archive_column::ArchiveColumn;
 
 mod archive_table_sql;
 pub(crate) use archive_table_sql::ArchiveTableSql;
+
+mod role_safety_sql_ext;
+use role_safety_sql_ext::{RoleSafetySqlExt, protected_role};

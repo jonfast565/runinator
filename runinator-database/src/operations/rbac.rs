@@ -97,37 +97,11 @@ where
             .ok_or_else(|| invalid_rbac("service account not found"))?;
         let mut tx = self.pool().begin().await?;
         if disabled && !current.disabled {
-            if self.dialect() == SqlDialect::Sqlite {
-                sqlx::query(&self.render(
-                    "UPDATE role_assignments SET updated_at = updated_at WHERE scope_key IN (\
-                     SELECT scope_key FROM role_assignments WHERE principal_kind = 'service' AND principal_id = ?)",
-                ))
-                .bind(id)
-                .execute(&mut *tx)
+            self.lock_principal_scopes(&mut tx, PrincipalKind::Service, id)
                 .await?;
-            } else {
-                sqlx::query(&self.render(
-                    "SELECT principal_id FROM role_assignments WHERE scope_key IN (\
-                     SELECT scope_key FROM role_assignments WHERE principal_kind = 'service' AND principal_id = ?) FOR UPDATE",
-                ))
-                .bind(id)
-                .fetch_all(&mut *tx)
+            let orphaned_scopes = self
+                .orphaned_role_scopes(&mut tx, PrincipalKind::Service, id)
                 .await?;
-            }
-            let orphaned_scopes: i64 = sqlx::query_scalar(&self.render(
-                "SELECT COUNT(*) FROM role_assignments target WHERE target.principal_kind = 'service' AND target.principal_id = ? \
-                 AND ((target.scope_key = 'platform' AND target.role = 'admin') OR (target.scope_key <> 'platform' AND target.role = 'owner')) \
-                 AND NOT EXISTS (SELECT 1 FROM role_assignments other WHERE other.scope_key = target.scope_key \
-                   AND other.role = target.role \
-                   AND (other.principal_kind <> target.principal_kind OR other.principal_id <> target.principal_id) AND (\
-                     (other.principal_kind = 'user' AND EXISTS (SELECT 1 FROM users u WHERE u.id = other.principal_id AND u.disabled = ?)) OR \
-                     (other.principal_kind = 'service' AND EXISTS (SELECT 1 FROM service_accounts s WHERE s.id = other.principal_id AND s.disabled = ?))))",
-            ))
-            .bind(id)
-            .bind(false)
-            .bind(false)
-            .fetch_one(&mut *tx)
-            .await?;
             if orphaned_scopes > 0 {
                 return Err(invalid_rbac(
                     "the last enabled platform administrator or scope owner cannot be disabled",
@@ -176,23 +150,7 @@ where
         let now = Utc::now().timestamp();
         let key = scope_key(scope);
         let mut tx = self.pool().begin().await?;
-        if self.dialect() == SqlDialect::Sqlite {
-            sqlx::query(
-                &self.render(
-                    "UPDATE role_assignments SET updated_at = updated_at WHERE scope_key = ?",
-                ),
-            )
-            .bind(&key)
-            .execute(&mut *tx)
-            .await?;
-        } else {
-            sqlx::query(&self.render(
-                "SELECT principal_id FROM role_assignments WHERE scope_key = ? FOR UPDATE",
-            ))
-            .bind(&key)
-            .fetch_all(&mut *tx)
-            .await?;
-        }
+        self.lock_role_scope(&mut tx, &key).await?;
         let current = sqlx::query(&self.render(
             "SELECT role FROM role_assignments WHERE principal_kind = ? AND principal_id = ? AND scope_key = ?",
         ))
@@ -203,21 +161,11 @@ where
         .await?;
         if let Some(row) = current {
             let old_role: String = row.try_get("role")?;
-            let was_protected = (key == "platform" && old_role == "admin")
-                || (key != "platform" && old_role == "owner");
+            let was_protected = protected_role(&key, &old_role);
             if was_protected && old_role != role.as_str() {
-                let count: i64 = sqlx::query_scalar(&self.render(
-                    "SELECT COUNT(*) FROM role_assignments r WHERE scope_key = ? AND role = ? AND (? = false OR r.principal_kind = 'user') AND (\
-                     (r.principal_kind = 'user' AND EXISTS (SELECT 1 FROM users u WHERE u.id = r.principal_id AND u.disabled = ?)) OR \
-                     (r.principal_kind = 'service' AND EXISTS (SELECT 1 FROM service_accounts s WHERE s.id = r.principal_id AND s.disabled = ?)))",
-                ))
-                .bind(&key)
-                .bind(&old_role)
-                .bind(key == "platform" && principal_kind == PrincipalKind::User)
-                .bind(false)
-                .bind(false)
-                .fetch_one(&mut *tx)
-                .await?;
+                let count = self
+                    .enabled_role_holders(&mut tx, &key, &old_role, principal_kind)
+                    .await?;
                 if count <= 1 {
                     return Err(invalid_rbac(
                         "the last platform administrator or scope owner cannot be demoted",
@@ -265,23 +213,7 @@ where
     ) -> Result<(), SendableError> {
         let key = scope_key(scope);
         let mut tx = self.pool().begin().await?;
-        if self.dialect() == SqlDialect::Sqlite {
-            sqlx::query(
-                &self.render(
-                    "UPDATE role_assignments SET updated_at = updated_at WHERE scope_key = ?",
-                ),
-            )
-            .bind(&key)
-            .execute(&mut *tx)
-            .await?;
-        } else {
-            sqlx::query(&self.render(
-                "SELECT principal_id FROM role_assignments WHERE scope_key = ? FOR UPDATE",
-            ))
-            .bind(&key)
-            .fetch_all(&mut *tx)
-            .await?;
-        }
+        self.lock_role_scope(&mut tx, &key).await?;
         let current = sqlx::query(&self.render(
             "SELECT role FROM role_assignments WHERE principal_kind = ? AND principal_id = ? AND scope_key = ?",
         ))
@@ -292,21 +224,11 @@ where
         .await?;
         if let Some(row) = current {
             let role: String = row.try_get("role")?;
-            let protected =
-                (key == "platform" && role == "admin") || (key != "platform" && role == "owner");
+            let protected = protected_role(&key, &role);
             if protected {
-                let count: i64 = sqlx::query_scalar(&self.render(
-                    "SELECT COUNT(*) FROM role_assignments r WHERE scope_key = ? AND role = ? AND (? = false OR r.principal_kind = 'user') AND (\
-                     (r.principal_kind = 'user' AND EXISTS (SELECT 1 FROM users u WHERE u.id = r.principal_id AND u.disabled = ?)) OR \
-                     (r.principal_kind = 'service' AND EXISTS (SELECT 1 FROM service_accounts s WHERE s.id = r.principal_id AND s.disabled = ?)))",
-                ))
-                .bind(&key)
-                .bind(&role)
-                .bind(key == "platform" && principal_kind == PrincipalKind::User)
-                .bind(false)
-                .bind(false)
-                .fetch_one(&mut *tx)
-                .await?;
+                let count = self
+                    .enabled_role_holders(&mut tx, &key, &role, principal_kind)
+                    .await?;
                 if count <= 1 {
                     return Err(invalid_rbac(
                         "the last platform administrator or scope owner cannot be removed",

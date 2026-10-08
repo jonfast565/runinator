@@ -129,6 +129,7 @@ pub(crate) async fn assert_dialect_parity<T: DatabaseImpl + WorkflowVmStore>(db:
     adapter_control_tests::reducer_pause_step_and_resume(db).await;
     adapter_control_tests::poll_publication_recovers_and_retains_fenced_attempts(db).await;
     assert_implicit_platform_identity(db).await;
+    role_safety_tests::enabled_owner_quorum(db).await;
     assert_workflow_upsert(db).await;
     let after = db.fetch_workflows().await.unwrap().remove(0);
     let id = after.id.expect("the upserted workflow has an id");
@@ -3412,3 +3413,5 @@ async fn assert_policy_insert_parity<T: DatabaseImpl>(db: &T, workflow_id: Uuid)
         rows.iter().map(|row| row.id).collect()
     );
 }
+
+mod role_safety_tests;
