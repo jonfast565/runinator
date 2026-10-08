@@ -10,15 +10,7 @@ use crate::{
 use async_trait::async_trait;
 use uuid::Uuid;
 
-const DEFAULT_CONTROL_TOPIC: &str = "runinator.control";
-const DEFAULT_AGENT_TOPIC: &str = "runinator.agent";
-const DEFAULT_EFFECT_TOPIC: &str = "runinator.effects";
-const DEFAULT_INFRASTRUCTURE_EFFECT_TOPIC: &str = "runinator.effects.infrastructure";
-const DEFAULT_EFFECT_RESULT_TOPIC: &str = "runinator.effect-results";
-const DEFAULT_WAKE_TOPIC: &str = "runinator.wake";
-const DEFAULT_INGRESS_TOPIC: &str = "runinator.ingress";
-const DEFAULT_EVENT_TOPIC: &str = "runinator.events";
-const DEFAULT_CLIENT_ID: &str = "runinator";
+use crate::defaults::*;
 
 #[cfg(feature = "kafka")]
 use parking_lot::Mutex;

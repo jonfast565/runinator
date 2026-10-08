@@ -17,6 +17,10 @@ fn defaults_and_host_channel_opt_ins_are_preserved() {
         BrokerConsumerProfile::IngressPublisher,
     ] {
         let config = args.client_config("host-client", profile);
+        assert_eq!(
+            config,
+            BrokerClientConfig::for_profile("host-client", profile)
+        );
         assert_eq!(config.backend, "tcp");
         assert_eq!(config.endpoint, "127.0.0.1:7070");
         assert_eq!(config.client_id, "host-client");

@@ -192,7 +192,7 @@ pub(super) fn registration_attributes(config: &AgentRuntimeConfig) -> Value {
         object.insert("exclusive".to_string(), Value::Bool(config.exclusive));
         object.insert(
             "broker_backend".to_string(),
-            Value::String(config.broker.broker_backend.clone()),
+            Value::String(config.broker.backend.clone()),
         );
         object.insert(
             "broker_connection".to_string(),

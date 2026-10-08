@@ -86,18 +86,20 @@ where
     }
 
     fn worker_config(&self, node_id: &str, labels: BTreeMap<String, String>) -> WorkerConfig {
-        let broker_args = runinator_broker::BrokerArgs {
-            broker_endpoint: format!("127.0.0.1:{}", self.config.broker_port),
-            api_key: Some("localdev.runinator-local-dev-service-key".into()),
-            ..Default::default()
+        let broker = runinator_broker::BrokerClientConfig {
+            endpoint: format!("127.0.0.1:{}", self.config.broker_port),
+            relay_credential: Some("localdev.runinator-local-dev-service-key".into()),
+            ..runinator_broker::BrokerClientConfig::for_profile(
+                node_id,
+                runinator_broker::BrokerConsumerProfile::Worker,
+            )
         };
         WorkerConfig {
             tui: false,
             dll_paths: Vec::new(),
             broker_mode: BrokerMode::Direct,
-            broker: broker_args
-                .client_config(node_id, runinator_broker::BrokerConsumerProfile::Worker),
-            broker_relay_path: broker_args.broker_relay_path,
+            broker,
+            broker_relay_path: runinator_broker::DEFAULT_BROKER_RELAY_PATH.into(),
             broker_consumer_id: node_id.into(),
             max_concurrent_actions: self.config.worker_concurrency,
             shutdown_grace_seconds: 30,

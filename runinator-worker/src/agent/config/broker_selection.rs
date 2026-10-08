@@ -26,6 +26,6 @@ impl BrokerSelection {
         let client = connection.client_config()?;
         let description = connection.description()?;
 
-        Ok((client.into(), description))
+        Ok((client, description))
     }
 }

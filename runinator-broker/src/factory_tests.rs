@@ -75,3 +75,55 @@ async fn workflow_profile_rejects_blank_direct_effect_channel_before_connecting(
         Err(BrokerBuildError::Capability { .. })
     ));
 }
+
+#[test]
+fn native_defaults_match_direct_adapter_channel_names() {
+    let config =
+        BrokerClientConfig::for_profile("embedded-host", BrokerConsumerProfile::WorkflowRuntime);
+    let kafka = KafkaBrokerConfig::new("kafka:9092");
+    let rabbit = RabbitMqBrokerConfig::new("amqp://rabbitmq");
+    assert_eq!(config.backend, "tcp");
+    assert_eq!(config.endpoint, "127.0.0.1:7070");
+    assert_eq!(config.client_id, "embedded-host");
+    assert_eq!(config.relay_credential, None);
+    for (native, topic, queue) in [
+        (
+            config.control_topic.as_str(),
+            kafka.control_topic.as_str(),
+            rabbit.control_queue.as_str(),
+        ),
+        (
+            config.effect_topic.as_str(),
+            kafka.effect_topic.as_str(),
+            rabbit.effect_queue.as_str(),
+        ),
+        (
+            config.infrastructure_effect_topic.as_str(),
+            kafka.infrastructure_effect_topic.as_str(),
+            rabbit.infrastructure_effect_queue.as_str(),
+        ),
+        (
+            config.effect_result_topic.as_str(),
+            kafka.effect_result_topic.as_str(),
+            rabbit.effect_result_queue.as_str(),
+        ),
+        (
+            config.agent_topic.as_deref().unwrap(),
+            kafka.agent_topic.as_str(),
+            rabbit.agent_queue_prefix.as_str(),
+        ),
+        (
+            config.wake_topic.as_deref().unwrap(),
+            kafka.wake_topic.as_str(),
+            rabbit.wake_queue.as_str(),
+        ),
+        (
+            config.ingress_topic.as_deref().unwrap(),
+            kafka.ingress_topic.as_str(),
+            rabbit.ingress_queue.as_str(),
+        ),
+    ] {
+        assert_eq!(native, topic);
+        assert_eq!(native, queue);
+    }
+}

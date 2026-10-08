@@ -50,14 +50,6 @@ const MAX_LOG_LINES: usize = 10_000;
 /// The local dashboard keeps one minute of telemetry, matching the terminal dashboard. This is
 /// presentation-only state; durable history remains the replica heartbeat's job.
 pub(crate) const RESOURCE_HISTORY_CAPACITY: usize = 60;
-// broker channel names/client id; fixed rather than exposed in the GUI — an advanced operator who
-// needs to match a non-default cluster naming scheme can still edit the persisted config JSON.
-const DEFAULT_CONTROL_TOPIC: &str = "runinator.control";
-const DEFAULT_AGENT_TOPIC: &str = "runinator.agent";
-const DEFAULT_EFFECT_TOPIC: &str = "runinator.effects";
-const DEFAULT_INFRASTRUCTURE_EFFECT_TOPIC: &str = "runinator.effects.infrastructure";
-const DEFAULT_EFFECT_RESULT_TOPIC: &str = "runinator.effect-results";
-const DEFAULT_INGRESS_TOPIC: &str = "runinator.ingress";
 const DEFAULT_BROKER_CLIENT_ID: &str = "runinator-desktop-agent";
 // how long to wait for in-flight work to drain when the operator stops the agent.
 const STOP_GRACE: Duration = Duration::from_secs(15);
@@ -308,15 +300,11 @@ pub fn runtime_config(config: &AgentConfig) -> Result<AgentRuntimeConfig, Sendab
         client: runinator_worker::agent::BrokerClientConfig {
             backend: config.direct_broker_backend.clone(),
             endpoint: config.direct_broker_endpoint.clone(),
-            effect_topic: DEFAULT_EFFECT_TOPIC.to_string(),
-            infrastructure_effect_topic: DEFAULT_INFRASTRUCTURE_EFFECT_TOPIC.to_string(),
-            control_topic: DEFAULT_CONTROL_TOPIC.to_string(),
-            agent_topic: Some(DEFAULT_AGENT_TOPIC.to_string()),
-            effect_result_topic: DEFAULT_EFFECT_RESULT_TOPIC.to_string(),
-            ingress_topic: Some(DEFAULT_INGRESS_TOPIC.to_string()),
-            client_id: DEFAULT_BROKER_CLIENT_ID.to_string(),
             relay_credential: config.api_key.clone(),
-            wake_topic: None,
+            ..runinator_worker::agent::BrokerClientConfig::for_profile(
+                DEFAULT_BROKER_CLIENT_ID,
+                runinator_worker::agent::BrokerConsumerProfile::Worker,
+            )
         },
     }
     .resolve()?;

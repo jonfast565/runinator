@@ -34,4 +34,4 @@ pub use runtime::{AgentHandle, AgentRuntime};
 pub use shutdown::Shutdown;
 pub use status::{AgentConnection, AgentMetrics, AgentStatus, CompletedAction, short_id};
 
-pub use runinator_broker::BrokerClientConfig;
+pub use runinator_broker::{BrokerClientConfig, BrokerConsumerProfile};

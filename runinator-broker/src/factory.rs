@@ -6,25 +6,7 @@ use crate::{
     Broker, BrokerError,
 };
 
-/// Transport-independent settings used by long-running Runinator processes.
-///
-/// The channel fields are only consumed by direct Kafka/RabbitMQ connections; the wire
-/// transports intentionally ignore them. `wake_topic` and `ingress_topic` opt a client into the
-/// orchestration channels used by the waker.
-#[derive(Debug, Clone)]
-pub struct BrokerClientConfig {
-    pub backend: String,
-    pub endpoint: String,
-    pub control_topic: String,
-    pub agent_topic: Option<String>,
-    pub effect_topic: String,
-    pub infrastructure_effect_topic: String,
-    pub effect_result_topic: String,
-    pub client_id: String,
-    pub relay_credential: Option<String>,
-    pub wake_topic: Option<String>,
-    pub ingress_topic: Option<String>,
-}
+use crate::BrokerClientConfig;
 
 mod broker_consumer_profile;
 pub use self::broker_consumer_profile::BrokerConsumerProfile;

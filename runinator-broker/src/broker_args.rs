@@ -5,16 +5,9 @@ use crate::{
 };
 use clap::Args;
 
-const DEFAULT_BACKEND: &str = "tcp";
-const DEFAULT_ENDPOINT: &str = "127.0.0.1:7070";
+use crate::defaults::*;
+
 const DEFAULT_MODE: &str = "direct";
-const DEFAULT_EFFECT_TOPIC: &str = "runinator.effects";
-const DEFAULT_INFRASTRUCTURE_EFFECT_TOPIC: &str = "runinator.effects.infrastructure";
-const DEFAULT_CONTROL_TOPIC: &str = "runinator.control";
-const DEFAULT_AGENT_TOPIC: &str = "runinator.agent";
-const DEFAULT_EFFECT_RESULT_TOPIC: &str = "runinator.effect-results";
-const DEFAULT_WAKE_TOPIC: &str = "runinator.wake";
-const DEFAULT_INGRESS_TOPIC: &str = "runinator.ingress";
 
 #[derive(Debug, Clone, Args)]
 pub struct BrokerArgs {
@@ -123,18 +116,12 @@ impl BrokerArgs {
             infrastructure_effect_topic: self.broker_infrastructure_effect_topic.clone(),
             control_topic: self.broker_control_topic.clone(),
             effect_result_topic: self.broker_effect_result_topic.clone(),
-            agent_topic: matches!(
-                profile,
-                BrokerConsumerProfile::WorkflowRuntime | BrokerConsumerProfile::Worker
-            )
-            .then(|| self.broker_agent_topic.clone()),
-            wake_topic: matches!(
-                profile,
-                BrokerConsumerProfile::WorkflowRuntime
-                    | BrokerConsumerProfile::Waker
-                    | BrokerConsumerProfile::IngressPublisher
-            )
-            .then(|| self.broker_wake_topic.clone()),
+            agent_topic: profile
+                .needs_agent_channel()
+                .then(|| self.broker_agent_topic.clone()),
+            wake_topic: profile
+                .needs_wake_channel()
+                .then(|| self.broker_wake_topic.clone()),
             ingress_topic: Some(self.broker_ingress_topic.clone()),
             client_id: client_id.into(),
             relay_credential: self.api_key.clone(),

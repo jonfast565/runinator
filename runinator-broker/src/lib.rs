@@ -9,9 +9,12 @@
 //! `runinator-broker-core` directly instead.
 
 pub mod adapters;
+mod broker_client_config;
 pub mod connection;
+mod defaults;
 pub mod dispatch;
 mod factory;
+pub use broker_client_config::BrokerClientConfig;
 #[cfg(feature = "http")]
 pub mod http;
 pub mod tcp;
@@ -23,7 +26,7 @@ pub use connection::{
 };
 pub use factory::{
     build_broker_client, build_kafka_broker, build_rabbitmq_broker, BrokerBuildError,
-    BrokerClientConfig, BrokerConsumerProfile,
+    BrokerConsumerProfile,
 };
 
 #[cfg(feature = "ws")]

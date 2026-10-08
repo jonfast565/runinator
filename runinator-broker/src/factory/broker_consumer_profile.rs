@@ -13,6 +13,14 @@ pub enum BrokerConsumerProfile {
 }
 
 impl BrokerConsumerProfile {
+    pub(crate) fn needs_agent_channel(self) -> bool {
+        matches!(self, Self::WorkflowRuntime | Self::Worker)
+    }
+
+    pub(crate) fn needs_wake_channel(self) -> bool {
+        !matches!(self, Self::Worker)
+    }
+
     pub(super) fn needs_workflow_effect_channels(self) -> bool {
         matches!(self, Self::WorkflowRuntime | Self::Worker)
     }

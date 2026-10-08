@@ -45,11 +45,10 @@ pub async fn prepare_agent_credentials(
         };
         apply(config, stored);
         if let Some(relay_path) = relay_path
-            && config.broker.broker_backend == "ws"
+            && config.broker.backend == "ws"
         {
-            config.broker.broker_endpoint =
-                derive_relay_url_with_path(&config.service_url, &relay_path)?;
-            config.broker_description = format!("relay via {}", config.broker.broker_endpoint);
+            config.broker.endpoint = derive_relay_url_with_path(&config.service_url, &relay_path)?;
+            config.broker_description = format!("relay via {}", config.broker.endpoint);
         }
         return Ok(());
     }
@@ -70,10 +69,10 @@ pub async fn prepare_agent_credentials(
         if token.spki_pin.is_none() {
             token.spki_pin = service.spki_pin.clone();
         }
-        if config.broker.broker_backend == "ws" {
-            config.broker.broker_endpoint =
+        if config.broker.backend == "ws" {
+            config.broker.endpoint =
                 derive_relay_url_with_path(&config.service_url, &service.relay_path)?;
-            config.broker_description = format!("relay via {}", config.broker.broker_endpoint);
+            config.broker_description = format!("relay via {}", config.broker.endpoint);
         }
     }
     let body = AgentEnrollmentRequestBody {
@@ -185,15 +184,15 @@ fn apply(config: &mut AgentRuntimeConfig, stored: StoredAgentCredential) {
     config.api_key = Some(stored.api_key.clone());
     config.instance_id = stored.instance_id;
     config.labels = stored.labels;
-    if config.broker.broker_backend != "ws" {
+    if config.broker.backend != "ws" {
         return;
     }
 
     if let Ok(endpoint) = derive_relay_url(&config.service_url) {
-        config.broker.broker_endpoint = endpoint;
+        config.broker.endpoint = endpoint;
     }
-    config.broker.api_key = Some(stored.api_key);
-    config.broker_description = format!("relay via {}", config.broker.broker_endpoint);
+    config.broker.relay_credential = Some(stored.api_key);
+    config.broker_description = format!("relay via {}", config.broker.endpoint);
 }
 
 #[cfg(test)]

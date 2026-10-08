@@ -26,20 +26,17 @@ fn selection(mode: BrokerMode) -> BrokerSelection {
 #[test]
 fn relay_mode_targets_the_web_service_and_ignores_the_direct_endpoint() {
     let (config, description) = selection(BrokerMode::Relay).resolve().unwrap();
-    assert_eq!(config.broker_backend, "ws");
-    assert_eq!(
-        config.broker_endpoint,
-        "wss://runinator.example.com/ws/broker"
-    );
-    assert_eq!(config.api_key.as_deref(), Some("secret"));
+    assert_eq!(config.backend, "ws");
+    assert_eq!(config.endpoint, "wss://runinator.example.com/ws/broker");
+    assert_eq!(config.relay_credential.as_deref(), Some("secret"));
     assert!(description.starts_with("relay via wss://"), "{description}");
 }
 
 #[test]
 fn direct_mode_passes_the_backend_through_untouched() {
     let (config, description) = selection(BrokerMode::Direct).resolve().unwrap();
-    assert_eq!(config.broker_backend, "tcp");
-    assert_eq!(config.broker_endpoint, "10.0.0.4:7070");
+    assert_eq!(config.backend, "tcp");
+    assert_eq!(config.endpoint, "10.0.0.4:7070");
     assert_eq!(description, "direct tcp @ 10.0.0.4:7070");
 }
 
@@ -73,8 +70,21 @@ fn relay_path_override_reaches_the_shared_transport() {
     let mut selection = selection(BrokerMode::Relay);
     selection.relay_path = Some("custom/broker".into());
     let (config, _) = selection.resolve().unwrap();
-    assert_eq!(
-        config.broker_endpoint,
-        "wss://runinator.example.com/custom/broker"
-    );
+    assert_eq!(config.endpoint, "wss://runinator.example.com/custom/broker");
+}
+
+#[test]
+fn selection_preserves_optional_channels_without_a_worker_conversion() {
+    for mode in [BrokerMode::Direct, BrokerMode::Relay] {
+        let mut selection = selection(mode);
+        selection.client.agent_topic = None;
+        selection.client.ingress_topic = None;
+        selection.client.wake_topic = Some("custom.wake".into());
+        let (config, _) = selection.resolve().unwrap();
+        assert_eq!(config.agent_topic, None);
+        assert_eq!(config.ingress_topic, None);
+        assert_eq!(config.wake_topic.as_deref(), Some("custom.wake"));
+        assert_eq!(config.client_id, "test-agent");
+        assert_eq!(config.relay_credential.as_deref(), Some("secret"));
+    }
 }

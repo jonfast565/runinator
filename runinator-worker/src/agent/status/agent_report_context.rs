@@ -19,7 +19,7 @@ impl AgentReportContext {
         provider_count: usize,
         outbox: std::sync::Arc<dyn ResultOutbox>,
     ) -> Self {
-        let broker_mode = if config.broker.broker_backend == "ws" {
+        let broker_mode = if config.broker.backend == "ws" {
             "relay"
         } else {
             "direct"
@@ -27,7 +27,7 @@ impl AgentReportContext {
         Self {
             started_at: Instant::now(),
             broker_mode: broker_mode.to_string(),
-            broker_endpoint: config.broker.broker_endpoint.clone(),
+            broker_endpoint: config.broker.endpoint.clone(),
             agent_version: config.version.clone(),
             worker_settings: RwLock::new(active_worker_settings(
                 config,

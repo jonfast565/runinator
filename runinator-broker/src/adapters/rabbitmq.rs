@@ -12,15 +12,14 @@ use crate::{
 use async_trait::async_trait;
 use uuid::Uuid;
 
-const DEFAULT_CONTROL_QUEUE: &str = "runinator.control";
-const DEFAULT_AGENT_QUEUE_PREFIX: &str = "runinator.agent";
-const DEFAULT_EFFECT_QUEUE: &str = "runinator.effects";
-const DEFAULT_INFRASTRUCTURE_EFFECT_QUEUE: &str = "runinator.effects.infrastructure";
-const DEFAULT_EFFECT_RESULT_QUEUE: &str = "runinator.effect-results";
-const DEFAULT_WAKE_QUEUE: &str = "runinator.wake";
-const DEFAULT_INGRESS_QUEUE: &str = "runinator.ingress";
-const DEFAULT_EVENT_EXCHANGE: &str = "runinator.events";
-const DEFAULT_CLIENT_ID: &str = "runinator";
+use crate::defaults::{
+    DEFAULT_AGENT_TOPIC as DEFAULT_AGENT_QUEUE_PREFIX, DEFAULT_CLIENT_ID,
+    DEFAULT_CONTROL_TOPIC as DEFAULT_CONTROL_QUEUE,
+    DEFAULT_EFFECT_RESULT_TOPIC as DEFAULT_EFFECT_RESULT_QUEUE,
+    DEFAULT_EFFECT_TOPIC as DEFAULT_EFFECT_QUEUE, DEFAULT_EVENT_TOPIC as DEFAULT_EVENT_EXCHANGE,
+    DEFAULT_INFRASTRUCTURE_EFFECT_TOPIC as DEFAULT_INFRASTRUCTURE_EFFECT_QUEUE,
+    DEFAULT_INGRESS_TOPIC as DEFAULT_INGRESS_QUEUE, DEFAULT_WAKE_TOPIC as DEFAULT_WAKE_QUEUE,
+};
 // bounds unacked deliveries per consumer so a queue backlog is spread across consumers instead of
 // being pushed wholesale to whichever subscribed first.
 const DEFAULT_PREFETCH_COUNT: u16 = 64;
