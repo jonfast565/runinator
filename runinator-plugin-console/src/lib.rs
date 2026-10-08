@@ -1,6 +1,5 @@
 mod ffi;
 mod linux;
-mod model;
 mod runner;
 mod windows;
 

@@ -58,7 +58,7 @@ pub(crate) fn execute_request(
         artifacts: Vec::new(),
     };
     std::fs::write(response_path, serde_json::to_vec_pretty(&response)?)?;
-    Ok(if exit_code == 0 { 0 } else { exit_code })
+    Ok(exit_code)
 }
 
 fn execute_command(
@@ -121,21 +121,8 @@ fn spawn_output_thread<R: std::io::Read + Send + 'static>(
             if stop_flag.load(Ordering::Relaxed) {
                 break;
             }
-            match line {
-                Ok(l) => {
-                    if is_stderr {
-                        error!("{}", l);
-                    } else {
-                        info!("{}", l);
-                    }
-                    if !events_jsonl_path.is_empty() {
-                        let event = ProviderExecutionEvent::Chunk {
-                            stream: if is_stderr { "stderr" } else { "stdout" }.into(),
-                            content: l,
-                        };
-                        append_event(&events_jsonl_path, &event);
-                    }
-                }
+            let line = match line {
+                Ok(line) => line,
                 Err(e) => {
                     error!(
                         "Error reading {}: {}",
@@ -144,9 +131,28 @@ fn spawn_output_thread<R: std::io::Read + Send + 'static>(
                     );
                     break;
                 }
-            }
+            };
+            report_output_line(line, is_stderr, &events_jsonl_path);
         }
     })
+}
+
+fn report_output_line(line: String, is_stderr: bool, events_jsonl_path: &str) {
+    if is_stderr {
+        error!("{}", line);
+    } else {
+        info!("{}", line);
+    }
+
+    if events_jsonl_path.is_empty() {
+        return;
+    }
+
+    let event = ProviderExecutionEvent::Chunk {
+        stream: if is_stderr { "stderr" } else { "stdout" }.into(),
+        content: line,
+    };
+    append_event(events_jsonl_path, &event);
 }
 
 fn append_event(path: &str, event: &ProviderExecutionEvent) {
@@ -171,18 +177,17 @@ fn wait_for_child(
     start: Instant,
 ) -> Result<ExitStatus, Box<dyn std::error::Error>> {
     loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return Ok(status),
-            Ok(None) => {
-                if start.elapsed() >= timeout {
-                    warn!("Child exceeded timeout! Killing process.");
-                    kill_child_process(child);
-                    // wait for the process to exit after the kill attempt.
-                    return child.wait().map_err(|e| e.into());
-                }
-            }
-            Err(e) => return Err(e.into()),
+        if let Some(status) = child.try_wait()? {
+            return Ok(status);
         }
+
+        if start.elapsed() >= timeout {
+            warn!("Child exceeded timeout! Killing process.");
+            kill_child_process(child);
+            // wait for the process to exit after the kill attempt.
+            return child.wait().map_err(|e| e.into());
+        }
+
         thread::sleep(Duration::from_millis(100));
     }
 }
@@ -197,3 +202,7 @@ fn kill_child_process(child: &mut Child) {
         linux::kill_console_other(child);
     }
 }
+
+#[cfg(test)]
+#[path = "runner_tests.rs"]
+mod runner_tests;
