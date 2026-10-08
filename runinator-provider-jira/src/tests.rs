@@ -46,7 +46,7 @@ fn renders_adf_comment_body_with_image() {
             }
         ]
     });
-    let rendered = crate::comments::render_comment_body(Some(&body));
+    let rendered = runinator_jira::render_comment_body(Some(&body));
     assert!(rendered.contains("Please fix the layout, see this screenshot:"));
     assert!(rendered.contains("[image: broken-button.png]"));
 }
@@ -54,7 +54,7 @@ fn renders_adf_comment_body_with_image() {
 #[test]
 fn rejects_plain_string_comment_body() {
     let body = serde_json::json!("legacy comment");
-    assert!(crate::comments::render_comment_body(Some(&body)).is_empty());
+    assert!(runinator_jira::render_comment_body(Some(&body)).is_empty());
 }
 
 #[test]

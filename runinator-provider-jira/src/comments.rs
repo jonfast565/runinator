@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use runinator_jira::{JiraClient, JiraOperation};
+use runinator_jira::{JiraClient, JiraOperation, render_comment_body};
 use runinator_models::{
     errors::SendableError,
     runs::{EffectArtifact, TaskExecutionResult},
@@ -213,7 +213,19 @@ fn sanitize_filename(name: &str) -> String {
     }
 }
 
-// renders an atlassian document format comment body into plain text.
-pub(crate) fn render_comment_body(body: Option<&Value>) -> String {
-    runinator_jira::render_comment_body(body)
+pub(crate) fn comment_payload(text: &str) -> Value {
+    json!({
+        "body": {
+            "type": "doc",
+            "version": 1,
+            "content": [{
+                "type": "paragraph",
+                "content": [{ "type": "text", "text": text }]
+            }]
+        }
+    })
 }
+
+#[cfg(test)]
+#[path = "comments_tests.rs"]
+mod tests;
