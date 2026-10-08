@@ -147,13 +147,7 @@ fn runtime_param(request: &ProviderExecutionRequest) -> Result<CodeRuntime, Send
         .get(RUNTIME_KEY)
         .and_then(Value::as_object)
         .ok_or_else(|| INVALID_CODE.error("missing runtime config"))?;
-    let image = runtime
-        .get("image")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|image| !image.is_empty())
-        .map(str::to_string)
-        .ok_or_else(|| INVALID_CODE.error("runtime.image must be a non-empty string"))?;
+    let image = non_empty_string(runtime.get("image"), "runtime.image")?;
     let setup_script = runtime
         .get("setup_script")
         .and_then(Value::as_str)
@@ -161,19 +155,7 @@ fn runtime_param(request: &ProviderExecutionRequest) -> Result<CodeRuntime, Send
         .to_string();
     let environment = parse_environment(runtime.get("environment"))?;
     let toolchain = optional_object(runtime.get("toolchain"), "runtime.toolchain")?;
-    let executable = toolchain
-        .and_then(|value| value.get("executable"))
-        .map(|value| {
-            value
-                .as_str()
-                .map(str::trim)
-                .filter(|value| !value.is_empty())
-                .map(str::to_string)
-                .ok_or_else(|| {
-                    INVALID_CODE.error("runtime.toolchain.executable must be a non-empty string")
-                })
-        })
-        .transpose()?;
+    let executable = optional_executable(toolchain)?;
     let build_args = parse_string_array(
         toolchain.and_then(|value| value.get("build_args")),
         "runtime.toolchain.build_args",
@@ -182,16 +164,7 @@ fn runtime_param(request: &ProviderExecutionRequest) -> Result<CodeRuntime, Send
         toolchain.and_then(|value| value.get("run_args")),
         "runtime.toolchain.run_args",
     )?;
-    let limits_object = optional_object(runtime.get("limits"), "runtime.limits")?;
-    let limits = RuntimeLimits {
-        memory_mb: positive_i64(limits_object, "memory_mb", 2048)?,
-        cpu_millis: positive_i64(limits_object, "cpu_millis", 2000)?,
-        pids: positive_i64(limits_object, "pids", 256)?,
-        tmpfs_mb: positive_i64(limits_object, "tmpfs_mb", 512)?,
-        max_output_bytes: positive_i64(limits_object, "max_output_bytes", 1024 * 1024)?
-            .try_into()
-            .map_err(|_| INVALID_CODE.error("runtime.limits.max_output_bytes is too large"))?,
-    };
+    let limits = RuntimeLimits::parse(runtime.get("limits"))?;
     Ok(CodeRuntime {
         image,
         setup_script,
@@ -203,17 +176,35 @@ fn runtime_param(request: &ProviderExecutionRequest) -> Result<CodeRuntime, Send
     })
 }
 
+fn non_empty_string(value: Option<&Value>, field: &str) -> Result<String, SendableError> {
+    value
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| INVALID_CODE.error(format!("{field} must be a non-empty string")))
+}
+
+fn optional_executable(
+    toolchain: Option<&runinator_models::value::Map>,
+) -> Result<Option<String>, SendableError> {
+    let Some(value) = toolchain.and_then(|value| value.get("executable")) else {
+        return Ok(None);
+    };
+    non_empty_string(Some(value), "runtime.toolchain.executable").map(Some)
+}
+
 fn optional_object<'a>(
     value: Option<&'a Value>,
     field: &str,
 ) -> Result<Option<&'a runinator_models::value::Map>, SendableError> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
     value
-        .map(|value| {
-            value
-                .as_object()
-                .ok_or_else(|| INVALID_CODE.error(format!("{field} must be an object")))
-        })
-        .transpose()
+        .as_object()
+        .map(Some)
+        .ok_or_else(|| INVALID_CODE.error(format!("{field} must be an object")))
 }
 
 fn parse_environment(value: Option<&Value>) -> Result<BTreeMap<String, String>, SendableError> {
@@ -265,19 +256,6 @@ fn parse_string_array(value: Option<&Value>, field: &str) -> Result<Vec<String>,
                 .ok_or_else(|| INVALID_CODE.error(format!("{field} must contain only strings")))
         })
         .collect()
-}
-
-fn positive_i64(
-    object: Option<&runinator_models::value::Map>,
-    name: &str,
-    default: i64,
-) -> Result<i64, SendableError> {
-    let Some(value) = object.and_then(|object| object.get(name)) else {
-        return Ok(default);
-    };
-    value.as_i64().filter(|value| *value > 0).ok_or_else(|| {
-        INVALID_CODE.error(format!("runtime.limits.{name} must be a positive integer"))
-    })
 }
 
 fn run_command(execute: &str) -> Vec<String> {
@@ -406,3 +384,7 @@ use docker_output::DockerOutput;
 
 mod event_line_sink;
 use event_line_sink::EventLineSink;
+
+#[cfg(test)]
+#[path = "code_tests.rs"]
+mod tests;
