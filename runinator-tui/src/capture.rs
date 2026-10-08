@@ -10,25 +10,11 @@
 use std::fs::File;
 use std::io::{self, Read};
 use std::sync::Arc;
-use std::{
-    sync::mpsc::{self, Receiver},
-    thread::{self, JoinHandle},
-    time::Duration,
-};
+use std::{sync::mpsc, thread, time::Duration};
 
 use super::Dashboard;
 
-#[cfg(unix)]
-#[path = "capture/unix.rs"]
-mod platform;
-
-#[cfg(windows)]
-#[path = "capture/windows.rs"]
-mod platform;
-
-#[cfg(not(any(unix, windows)))]
-#[path = "capture/unsupported.rs"]
-mod platform;
+use crate::console::capture::{Reader, StreamCapture};
 
 /// The handle the dashboard uses to draw after stdout has been redirected.
 pub(super) type Screen = File;
@@ -82,6 +68,3 @@ fn flush_line(dashboard: &Dashboard, line: &mut Vec<u8>) {
 
 mod capture;
 pub(super) use capture::Capture;
-
-mod reader;
-use reader::Reader;

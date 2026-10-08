@@ -531,8 +531,7 @@ mod tests;
 
 mod acp_session;
 use acp_session::AcpSession;
-mod child_guard;
-use child_guard::ChildGuard;
+use runinator_platform::process_runner::ChildGuard;
 mod completed_prompt;
 use completed_prompt::CompletedPrompt;
 mod copilot_home;

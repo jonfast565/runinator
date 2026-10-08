@@ -105,7 +105,7 @@ without publishing a successful output binding.
 - `runinator-ws-middleware` owns authentication, authorization, rate limiting, and overload protection.
 - `runinator-ws-identity`, `runinator-ws-authoring`, and `runinator-ws-runtime` own their domain handlers and route registrations.
 
-The Tauri command center presents the web service; it does not host a worker or execute provider actions. `runinatorctl` is the terminal control client, and its console and MCP server dispatch through the same command surface as its normal command-line interface. `runinator-tui` owns terminal capture, ANSI rendering, console presentation, supervisor views, specialized runtime controls, and the shared local/remote operations console; host crates provide actions and snapshots without taking presentation ownership back.
+The Tauri command center presents the web service; it does not host a worker or execute provider actions. `runinatorctl` is the terminal control client, and its console and MCP server dispatch through the same command surface as its normal command-line interface. `runinator-tui` owns terminal capture, ANSI rendering, console presentation, supervisor views, specialized runtime controls, and the shared local/remote operations console; host crates provide actions and snapshots without taking presentation ownership back. Console and dashboard capture share one process-stream rollback guard; each retains its own transcript or log reader.
 
 ### Injectable client capabilities
 
@@ -195,7 +195,7 @@ The `effect`, `control`, and `agent` paths are target-routed. `events` is the ex
 `runinator-platform` owns portable generic errors, validation, codecs, strings, time, and optional
 native/runtime/HTTP mechanics. It has no dependency on models, observability, or services.
 `runinator-hash` independently owns hashing, digest encodings, and authentication primitives.
-Telemetry startup belongs to `runinator-observability`; generic shutdown belongs to platform.
+Telemetry startup belongs to `runinator-observability`; generic shutdown belongs to platform. Native child-process cleanup is owned by `process_runner::ChildGuard`, shared by runners and interactive AI providers.
 See [shared utility ownership](utility-consolidation.md) and the
 [84-crate migration inventory](utility-migration-inventory.md).
 

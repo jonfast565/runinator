@@ -64,3 +64,6 @@ impl std::error::Error for ProcessFailure {
         }
     }
 }
+
+mod child_guard;
+pub use child_guard::ChildGuard;

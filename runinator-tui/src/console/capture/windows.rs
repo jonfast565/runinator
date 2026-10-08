@@ -37,111 +37,42 @@ use windows_sys::Win32::System::Console::{
 use windows_sys::Win32::System::Pipes::CreatePipe;
 use windows_sys::Win32::System::Threading::GetCurrentProcess;
 
-use super::super::{Result, err};
-use super::{Reader, Screen, Shared, spawn_reader};
-
 /// the win32 `BOOL` a failed call returns.
 const FAILED: i32 = 0;
 
-pub(super) struct Redirect {
-    /// what `GetStdHandle` returned before the swap. borrowed rather than owned — `SetStdHandle`
-    /// does not close what it replaces, so there is nothing here to close on the way out.
-    stdout: HANDLE,
-    stderr: HANDLE,
-    /// this process's copy of the pipe's write end. the standard streams point at it but do not own
-    /// it, so this is the last reference and dropping it is what ends the reader.
-    write: Option<File>,
-    /// the console's output code page before it was put into utf-8, when it had to be changed.
-    code_page: Option<u32>,
-    reader: Option<Reader>,
-}
+#[path = "windows/redirect.rs"]
+mod redirect;
+pub(crate) use redirect::Redirect;
 
-// `HANDLE` is a raw pointer, which is not `Send` by default. these are process-wide kernel objects
-// rather than thread-owned state, and the console moves the whole `Capture` between turns.
-unsafe impl Send for Redirect {}
-
-impl Redirect {
-    pub(super) fn restore(mut self) {
-        // whatever is still buffered belongs in the transcript, not in the next thing written to the
-        // restored terminal.
-        let _ = io::stdout().flush();
-        let _ = io::stderr().flush();
-        unsafe {
-            SetStdHandle(STD_OUTPUT_HANDLE, self.stdout);
-            SetStdHandle(STD_ERROR_HANDLE, self.stderr);
-        }
-        if let Some(code_page) = self.code_page.take() {
-            unsafe { SetConsoleOutputCP(code_page) };
-        }
-        // the standard streams no longer reference the write end, so this is the last handle to it.
-        // closing it is what turns the reader's next read into a broken pipe, which is its
-        // end-of-file — the same moment the unix half reaches by closing descriptors 1 and 2.
-        drop(self.write.take());
-        if let Some(reader) = self.reader.take() {
-            reader.finish();
-        }
-    }
-}
-
-pub(super) fn install(limit: usize) -> Result<(Redirect, Screen, Shared)> {
-    // anything already buffered was written for the terminal, so it goes there before the pipe takes
-    // the stream.
+pub(crate) fn install() -> io::Result<(Redirect, File, File)> {
     io::stdout().flush()?;
-
+    io::stderr().flush()?;
     let stdout = std_handle(STD_OUTPUT_HANDLE)?;
     let stderr = std_handle(STD_ERROR_HANDLE)?;
     let screen = console_screen().or_else(|_| duplicate(stdout))?;
-    let code_page = utf8_output();
-
-    let (read_end, write_end) = pipe()?;
-    let sink = write_end.as_raw_handle() as HANDLE;
-    for stream in [STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
-        if unsafe { SetStdHandle(stream, sink) } == FAILED {
-            let failure = io::Error::last_os_error();
-            undo(stdout, stderr, code_page);
-            return Err(err(format!("cannot redirect output: {failure}")));
-        }
-    }
-
-    // a reader that never started would leave the streams pointing into a pipe nothing drains, which
-    // blocks the first command that fills it.
-    let (reader, transcript) = match spawn_reader(read_end, limit) {
-        Ok(started) => started,
-        Err(failure) => {
-            undo(stdout, stderr, code_page);
-            return Err(failure);
-        }
+    let (source, sink) = pipe()?;
+    let handle = sink.as_raw_handle() as HANDLE;
+    let redirect = Redirect {
+        stdout,
+        stderr,
+        write: Some(sink),
+        code_page: utf8_output(),
     };
-
-    Ok((
-        Redirect {
-            stdout,
-            stderr,
-            write: Some(write_end),
-            code_page,
-            reader: Some(reader),
-        },
-        screen,
-        transcript,
-    ))
-}
-
-// put back whatever a failed install had already changed, so the process is left as it was found.
-fn undo(stdout: HANDLE, stderr: HANDLE, code_page: Option<u32>) {
-    unsafe {
-        SetStdHandle(STD_OUTPUT_HANDLE, stdout);
-        SetStdHandle(STD_ERROR_HANDLE, stderr);
+    for stream in [STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+        if unsafe { SetStdHandle(stream, handle) } == FAILED {
+            return Err(io::Error::last_os_error());
+        }
     }
-    if let Some(code_page) = code_page {
-        unsafe { SetConsoleOutputCP(code_page) };
-    }
+    Ok((redirect, screen, source))
 }
 
 /// the handle one of the standard streams currently points at.
-fn std_handle(stream: STD_HANDLE) -> Result<HANDLE> {
+fn std_handle(stream: STD_HANDLE) -> io::Result<HANDLE> {
     let handle = unsafe { GetStdHandle(stream) };
     if handle.is_null() || handle == INVALID_HANDLE_VALUE {
-        return Err(err("this process has no standard output to redirect"));
+        return Err(io::Error::other(
+            "this process has no standard output to redirect",
+        ));
     }
     Ok(handle)
 }
@@ -156,7 +87,7 @@ fn std_handle(stream: STD_HANDLE) -> Result<HANDLE> {
 /// duplicate of stdout — the unix arrangement exactly. deciding whether what is there is a usable
 /// terminal is `console.rs`'s job, and it makes that call with `is_terminal` before it ever gets
 /// here; a second opinion in this module could only disagree with it.
-fn console_screen() -> Result<File> {
+fn console_screen() -> io::Result<File> {
     let name: Vec<u16> = "CONOUT$\0".encode_utf16().collect();
     let handle = unsafe {
         CreateFileW(
@@ -170,7 +101,7 @@ fn console_screen() -> Result<File> {
         )
     };
     if handle.is_null() || handle == INVALID_HANDLE_VALUE {
-        return Err(err(format!(
+        return Err(io::Error::other(format!(
             "cannot open the console to draw on: {}",
             io::Error::last_os_error()
         )));
@@ -193,14 +124,14 @@ fn utf8_output() -> Option<u32> {
     }
 }
 
-fn pipe() -> Result<(File, File)> {
+fn pipe() -> io::Result<(File, File)> {
     let mut read: HANDLE = std::ptr::null_mut();
     let mut write: HANDLE = std::ptr::null_mut();
     // no security attributes, so neither end is inheritable. nothing in ctl spawns a child process;
     // one that did would keep its output on the real terminal rather than in the pane, where the
     // unix half would have captured it.
     if unsafe { CreatePipe(&mut read, &mut write, std::ptr::null(), 0) } == FAILED {
-        return Err(err(format!(
+        return Err(io::Error::other(format!(
             "cannot open an output pipe: {}",
             io::Error::last_os_error()
         )));
@@ -214,7 +145,7 @@ fn pipe() -> Result<(File, File)> {
 }
 
 /// an owned duplicate of `handle`, for the fallback when there is no console to name.
-fn duplicate(handle: HANDLE) -> Result<File> {
+fn duplicate(handle: HANDLE) -> io::Result<File> {
     let process = unsafe { GetCurrentProcess() };
     let mut copy: HANDLE = std::ptr::null_mut();
     let made = unsafe {
@@ -229,7 +160,7 @@ fn duplicate(handle: HANDLE) -> Result<File> {
         )
     };
     if made == FAILED {
-        return Err(err(format!(
+        return Err(io::Error::other(format!(
             "cannot duplicate the terminal: {}",
             io::Error::last_os_error()
         )));

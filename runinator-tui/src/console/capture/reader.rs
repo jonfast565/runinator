@@ -2,8 +2,8 @@
 use super::*;
 
 pub(crate) struct Reader {
-    pub(super) handle: JoinHandle<()>,
-    pub(super) done: Receiver<()>,
+    pub(crate) handle: JoinHandle<()>,
+    pub(crate) done: Receiver<()>,
 }
 
 impl Reader {

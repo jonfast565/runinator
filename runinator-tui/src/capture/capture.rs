@@ -1,31 +1,18 @@
-#[allow(unused_imports)]
 use super::*;
 
 pub(crate) struct Capture {
-    pub(super) redirect: Option<platform::Redirect>,
+    inner: StreamCapture,
 }
 
 impl Capture {
     pub(crate) fn install(dashboard: Arc<Dashboard>) -> io::Result<(Self, Screen)> {
-        let (redirect, screen) = platform::install(dashboard)?;
-        Ok((
-            Self {
-                redirect: Some(redirect),
-            },
-            screen,
-        ))
+        let (inner, screen, ()) = StreamCapture::install(|source| {
+            spawn_reader(source, dashboard).map(|reader| (reader, ()))
+        })?;
+        Ok((Self { inner }, screen))
     }
 
-    /// Restore stdout/stderr and wait for the reader to finish draining their final writes.
     pub(crate) fn restore(&mut self) {
-        if let Some(redirect) = self.redirect.take() {
-            redirect.restore();
-        }
-    }
-}
-
-impl Drop for Capture {
-    fn drop(&mut self) {
-        self.restore();
+        self.inner.restore();
     }
 }

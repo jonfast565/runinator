@@ -1,38 +1,17 @@
-#[allow(unused_imports)]
-use super::*;
+use super::{Result, Screen, Shared, StreamCapture, spawn_reader};
 
 pub(crate) struct Capture {
-    pub(super) inner: Option<platform::Redirect>,
+    inner: StreamCapture,
 }
 
 impl Capture {
-    /// redirect stdout and stderr into a fresh transcript.
-    ///
-    /// returns the log, and the terminal to draw on.
     pub(crate) fn install(limit: usize) -> Result<(Self, Screen, Shared)> {
-        let (redirect, screen, transcript) = platform::install(limit)?;
-        Ok((
-            Self {
-                inner: Some(redirect),
-            },
-            screen,
-            transcript,
-        ))
+        let (inner, screen, transcript) =
+            StreamCapture::install(|source| spawn_reader(source, limit))?;
+        Ok((Self { inner }, screen, transcript))
     }
 
-    /// put the streams back and finish reading whatever was still in flight.
-    ///
-    /// separate from `Drop` because the console replays the transcript to the real terminal
-    /// afterwards, and that has to happen with stdout pointing at the terminal again.
     pub(crate) fn restore(&mut self) {
-        if let Some(redirect) = self.inner.take() {
-            redirect.restore();
-        }
-    }
-}
-
-impl Drop for Capture {
-    fn drop(&mut self) {
-        self.restore();
+        self.inner.restore();
     }
 }

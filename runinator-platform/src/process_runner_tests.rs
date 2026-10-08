@@ -76,3 +76,21 @@ fn cancellation_during_execution_terminates_a_blocked_process() {
     assert!(matches!(result, Err(ProcessFailure::Canceled)));
     assert!(started.elapsed() < Duration::from_secs(2));
 }
+
+#[cfg(unix)]
+#[test]
+fn dropping_child_guard_terminates_and_reaps_the_child() {
+    let child = Command::new("sleep").arg("30").spawn().unwrap();
+    let id = child.id();
+    drop(ChildGuard(child));
+    let still_exists = Command::new("kill")
+        .args(["-0", &id.to_string()])
+        .stderr(Stdio::null())
+        .status()
+        .unwrap()
+        .success();
+    assert!(
+        !still_exists,
+        "child survived or remained a zombie after drop"
+    );
+}

@@ -1,7 +1,5 @@
-#[allow(unused_imports)]
-use super::*;
-
-pub(super) struct ChildGuard(pub(super) std::process::Child);
+/// Kills and reaps an owned child on every exit path.
+pub struct ChildGuard(pub std::process::Child);
 
 impl std::ops::Deref for ChildGuard {
     type Target = std::process::Child;
@@ -16,9 +14,15 @@ impl std::ops::DerefMut for ChildGuard {
     }
 }
 
-impl Drop for ChildGuard {
-    fn drop(&mut self) {
+impl ChildGuard {
+    pub fn terminate(&mut self) {
         let _ = self.0.kill();
         let _ = self.0.wait();
+    }
+}
+
+impl Drop for ChildGuard {
+    fn drop(&mut self) {
+        self.terminate();
     }
 }

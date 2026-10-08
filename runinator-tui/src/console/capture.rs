@@ -117,7 +117,7 @@ fn pump(mut source: File, sink: Shared) {
 
 /// start the reader thread over a pipe's read end.
 
-fn spawn_reader(source: File, limit: usize) -> Result<(Reader, Shared)> {
+fn spawn_reader(source: File, limit: usize) -> io::Result<(Reader, Shared)> {
     let transcript: Shared = Arc::new(Mutex::new(Transcript::with_limit(limit)));
     let sink = Arc::clone(&transcript);
     let (done_tx, done) = mpsc::sync_channel(1);
@@ -138,4 +138,7 @@ mod capture;
 pub(crate) use capture::Capture;
 
 mod reader;
-pub(super) use reader::Reader;
+pub(crate) use reader::Reader;
+
+mod stream_capture;
+pub(crate) use stream_capture::StreamCapture;

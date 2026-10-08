@@ -36,7 +36,7 @@ fn err(message: impl Into<String>) -> Box<dyn std::error::Error + Send + Sync> {
     Box::new(io::Error::other(message.into()))
 }
 
-mod capture;
+pub(crate) mod capture;
 mod editor;
 mod render;
 mod transcript;

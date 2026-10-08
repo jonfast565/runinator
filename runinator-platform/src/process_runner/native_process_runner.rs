@@ -10,22 +10,23 @@ impl ProcessRunner for NativeProcessRunner {
             return Err(ProcessFailure::Canceled);
         }
         let started = Instant::now();
-        let mut child = request
-            .command
-            .stdin(if request.input.is_some() {
-                Stdio::piped()
-            } else {
-                Stdio::null()
-            })
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(ProcessFailure::Spawn)?;
+        let mut child = ChildGuard(
+            request
+                .command
+                .stdin(if request.input.is_some() {
+                    Stdio::piped()
+                } else {
+                    Stdio::null()
+                })
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .map_err(ProcessFailure::Spawn)?,
+        );
         let pump = match ProcessOutputPump::start(&mut child, request.sink) {
             Ok(pump) => pump,
             Err(error) => {
-                let _ = child.kill();
-                let _ = child.wait();
+                child.terminate();
                 return Err(ProcessFailure::Io(error));
             }
         };
@@ -49,8 +50,7 @@ impl ProcessRunner for NativeProcessRunner {
             }
         };
         if status.is_err() {
-            let _ = child.kill();
-            let _ = child.wait();
+            child.terminate();
         }
         let input_result = writer
             .map(|writer| {

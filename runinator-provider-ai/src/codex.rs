@@ -453,8 +453,7 @@ use exec_result::ExecResult;
 mod completed_turn;
 use completed_turn::CompletedTurn;
 
-mod child_guard;
-use child_guard::ChildGuard;
+use runinator_platform::process_runner::ChildGuard;
 
 mod codex_home;
 use codex_home::CodexHome;

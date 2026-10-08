@@ -224,3 +224,44 @@ fn what_is_printed_first_is_what_the_pane_shows_first() {
         "the banner is above the work: {captured:?}"
     );
 }
+
+#[test]
+fn failed_reader_start_restores_both_streams() {
+    let _guard = exclusive();
+    #[cfg(unix)]
+    let before = (identify(libc::STDOUT_FILENO), identify(libc::STDERR_FILENO));
+    #[cfg(windows)]
+    let before = unsafe {
+        use windows_sys::Win32::System::Console::*;
+        (
+            GetStdHandle(STD_OUTPUT_HANDLE),
+            GetStdHandle(STD_ERROR_HANDLE),
+            GetConsoleOutputCP(),
+        )
+    };
+    let result =
+        StreamCapture::install::<()>(|_source| Err(io::Error::other("reader unavailable")));
+    assert!(matches!(result, Err(error) if error.to_string() == "reader unavailable"));
+    #[cfg(unix)]
+    assert_eq!(
+        before,
+        (identify(libc::STDOUT_FILENO), identify(libc::STDERR_FILENO))
+    );
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::System::Console::*;
+        assert_eq!(
+            before,
+            (
+                GetStdHandle(STD_OUTPUT_HANDLE),
+                GetStdHandle(STD_ERROR_HANDLE),
+                GetConsoleOutputCP()
+            )
+        );
+    }
+    let (capture, screen, transcript) = Capture::install(100).unwrap();
+    writeln!(std::io::stdout(), "capture-after-start-failure").unwrap();
+    drop(capture);
+    drop(screen);
+    assert!(holding(&lines(&transcript), "capture-after-start-failure"));
+}
