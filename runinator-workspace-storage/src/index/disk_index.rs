@@ -63,18 +63,7 @@ impl DiskIndex {
             &mut b,
             self.entries_offset + i * ENTRY_BYTES,
         )?;
-        let slot = u32::from_le_bytes(b[32..36].try_into().unwrap()) as usize;
-        let pack = *self
-            .packs
-            .get(slot)
-            .ok_or_else(|| corrupt("unknown compact pack slot"))?;
-        Ok(Location {
-            id: Id(b[..32].try_into().unwrap()),
-            pack,
-            offset: u64::from_le_bytes(b[36..44].try_into().unwrap()),
-            length: u32::from_le_bytes(b[44..48].try_into().unwrap()) as u64,
-            member: u32::from_le_bytes(b[48..52].try_into().unwrap()),
-        })
+        decode_compact(b, &self.packs)
     }
     pub fn lookup(&self, id: Id) -> Result<Option<Location>> {
         let (mut lo, mut hi) = (0, self.count);

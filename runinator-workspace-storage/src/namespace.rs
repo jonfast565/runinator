@@ -112,13 +112,8 @@ pub fn parent_ref<S: ReadStore + ?Sized>(
     w: &Workspace,
     path: &str,
 ) -> Result<(u64, String)> {
-    let parts = components(path)?;
-    let (name, parents) = parts
-        .split_last()
-        .ok_or_else(|| invalid("operation on root is not allowed"))?;
-    let p = resolve_parts(s, w, parents)?;
-    dir_root(&inode(s, w, p)?)?;
-    Ok((p, (*name).to_owned()))
+    let (p, name) = parent(s, w, path)?;
+    Ok((p, name.to_owned()))
 }
 fn parent<'p, S: ReadStore + ?Sized>(
     s: &S,

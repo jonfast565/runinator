@@ -267,11 +267,15 @@ pub fn member(raw: &[u8], slot: u32, expected: Id) -> Result<Member> {
     if x.id != expected {
         return Err(corrupt("chunk block member ID mismatch"));
     }
+    decode_member(&dict, &m, x)
+}
+
+fn decode_member(dict: &[u8], members: &[Meta<'_>], x: &Meta<'_>) -> Result<Member> {
     let bytes = match x.codec {
         RAW => x.payload.to_vec(),
-        ZSTD_DICT => zdecompress(&dict, x.payload, x.raw_len)?,
+        ZSTD_DICT => zdecompress(dict, x.payload, x.raw_len)?,
         DELTA_DICT => {
-            let b = m
+            let b = members
                 .get(x.base as usize)
                 .ok_or_else(|| corrupt("missing chunk delta base"))?;
             if b.codec == DELTA_DICT {
@@ -279,13 +283,13 @@ pub fn member(raw: &[u8], slot: u32, expected: Id) -> Result<Member> {
             }
             let base = match b.codec {
                 RAW => b.payload.to_vec(),
-                ZSTD_DICT => zdecompress(&dict, b.payload, b.raw_len)?,
+                ZSTD_DICT => zdecompress(dict, b.payload, b.raw_len)?,
                 _ => unreachable!(),
             };
             if base.len() != b.raw_len || Id::object(crate::model::Kind::Chunk, &base) != b.id {
                 return Err(corrupt("chunk delta base identity mismatch"));
             }
-            let d = zdecompress(&dict, x.payload, x.raw_len.saturating_add(8))?;
+            let d = zdecompress(dict, x.payload, x.raw_len.saturating_add(8))?;
             apply_delta(&base, &d, x.raw_len)?
         }
         _ => unreachable!(),
@@ -302,9 +306,10 @@ pub fn member(raw: &[u8], slot: u32, expected: Id) -> Result<Member> {
 }
 
 pub fn table(raw: &[u8]) -> Result<Vec<Member>> {
-    let (_, m) = parse(raw)?;
-    (0..m.len())
-        .map(|i| member(raw, i as u32, m[i].id))
+    let (dict, members) = parse(raw)?;
+    members
+        .iter()
+        .map(|member| decode_member(&dict, &members, member))
         .collect()
 }
 
