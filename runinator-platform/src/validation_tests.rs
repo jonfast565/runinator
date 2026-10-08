@@ -77,3 +77,25 @@ fn dynamic_values_reject_excessive_nesting() {
         "payload: must be nested at most 64 levels"
     );
 }
+
+#[test]
+fn lexical_paths_environment_names_and_value_paths_preserve_contracts() {
+    assert!(validate_relative_path("assets/é.png").is_ok());
+    for path in ["", "/root", "a/../b", "a//b", "a\\b"] {
+        assert!(validate_relative_path(path).is_err());
+    }
+    assert!(is_portable_environment_name("_NAME_1"));
+    assert!(!is_portable_environment_name("1NAME"));
+    let error = required_text("nested.field", "", 4).unwrap_err();
+    assert_eq!(error.path, "nested.field");
+}
+
+#[test]
+fn node_budget_includes_the_root_and_keeps_the_field_path() {
+    let mut children = vec![Value::Null; DYNAMIC_VALUE_MAX_NODES - 1];
+    assert!(dynamic_value("input", &Value::Array(children.clone())).is_ok());
+    children.push(Value::Null);
+    let error = dynamic_value("input", &Value::Array(children)).unwrap_err();
+    assert_eq!(error.path, "input");
+    assert_eq!(error.message, "must contain at most 100000 values");
+}

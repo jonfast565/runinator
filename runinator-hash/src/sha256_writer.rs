@@ -1,21 +1,21 @@
-#[allow(unused_imports)]
-use super::*;
+use crate::Sha256Hasher as Sha256;
+use std::io::Write;
 
-pub(super) struct Sha256Writer<W> {
-    pub(super) inner: W,
-    pub(super) hasher: Sha256,
+pub struct Sha256Writer<W> {
+    pub inner: W,
+    pub hasher: Sha256,
 }
 
 impl<W> Sha256Writer<W> {
-    pub(super) fn new(inner: W) -> Self {
+    pub fn new(inner: W) -> Self {
         Self {
             inner,
             hasher: Sha256::new(),
         }
     }
 
-    pub(super) fn digest(self) -> Id {
-        Id(self.hasher.finalize().into())
+    pub fn digest(self) -> [u8; 32] {
+        self.hasher.finalize()
     }
 }
 

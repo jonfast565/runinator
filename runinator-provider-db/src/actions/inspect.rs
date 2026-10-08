@@ -1,12 +1,13 @@
 use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::errors::SendableError;
+use runinator_platform::errors::to_sendable;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::actions::{check_cancelled, open};
 use crate::engine::Engine;
-use crate::helpers::{build_runtime, to_sendable};
+use crate::helpers::build_runtime;
 
 #[derive(Deserialize)]
 pub struct InspectRequest {

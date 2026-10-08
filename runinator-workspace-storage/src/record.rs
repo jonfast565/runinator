@@ -38,7 +38,7 @@ pub fn read(file: &File, offset: u64, expected: Option<Id>) -> Result<(Header, O
     Ok((h, object))
 }
 fn decode_payload(h: Header, encoded: Vec<u8>) -> Result<Object> {
-    if blake3::hash(&encoded).as_bytes() != &h.checksum {
+    if runinator_hash::blake3(&encoded).as_bytes() != &h.checksum {
         return Err(corrupt("encoded payload checksum mismatch"));
     }
     let raw = match h.codec {
@@ -270,7 +270,7 @@ pub fn write<W: Write>(writer: &mut W, kind: Kind, raw: &[u8]) -> Result<(Id, u6
         codec,
         raw_len: raw.len() as u64,
         encoded_len: payload.len() as u64,
-        checksum: *blake3::hash(payload).as_bytes(),
+        checksum: *runinator_hash::blake3(payload).as_bytes(),
     };
     writer.write_all(&h.encode())?;
     writer.write_all(payload)?;

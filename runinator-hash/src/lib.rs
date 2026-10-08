@@ -87,10 +87,16 @@ mod tests;
 mod sha256_hasher;
 pub use sha256_hasher::Sha256Hasher;
 mod stream;
-pub use stream::sha256_reader;
+pub use stream::{sha256_reader, sha256_reader_bounded};
 mod authentication;
 pub use authentication::{constant_time_eq, hmac_sha256, verify_hmac_sha256_hex};
 mod noncryptographic;
-pub use noncryptographic::fnv1a_63;
+pub use noncryptographic::{fnv1a_63, polynomial64};
 mod digest_encoding;
 pub use digest_encoding::{sha256_from_checksum_header, sha256_hex_to_base64};
+
+mod hmac_sha256;
+pub use hmac_sha256::HmacSha256;
+mod sha256_writer;
+pub use blake3::{Hasher as Blake3Hasher, hash as blake3};
+pub use sha256_writer::Sha256Writer;

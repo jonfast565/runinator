@@ -1,5 +1,5 @@
+use runinator_platform::errors::to_sendable;
 use std::collections::HashMap;
-use std::error::Error;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -315,13 +315,6 @@ fn export_results(
 
 fn sanitize_limit(limit: Option<i32>) -> Option<i32> {
     limit.filter(|value| *value > 0)
-}
-
-fn to_sendable<E>(err: E) -> SendableError
-where
-    E: Error + Send + Sync + 'static,
-{
-    Box::new(err)
 }
 
 mod dump_format;

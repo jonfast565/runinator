@@ -101,3 +101,19 @@ fn advance_cursor<C: Clone + Eq>(
 #[cfg(test)]
 #[path = "polling_tests.rs"]
 mod tests;
+
+#[cfg(feature = "native")]
+pub fn poll_until(
+    timeout: std::time::Duration,
+    interval: std::time::Duration,
+    mut ready: impl FnMut() -> bool,
+) -> bool {
+    let started = std::time::Instant::now();
+    while started.elapsed() < timeout {
+        if ready() {
+            return true;
+        }
+        std::thread::sleep(interval.min(timeout.saturating_sub(started.elapsed())));
+    }
+    false
+}

@@ -8,8 +8,6 @@ mod snapshot;
 mod supervisor;
 mod types;
 
-pub use runinator_supervisor::os;
-
 use std::collections::BTreeMap;
 
 use clap::Parser;

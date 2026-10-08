@@ -113,7 +113,7 @@ pub(super) async fn missions(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(
+                runinator_platform::formatting::table(
                     &[
                         "ID", "SCOPE", "MISSION", "STATUS", "PHASE", "EPOCH", "UPDATED"
                     ],
@@ -127,7 +127,7 @@ pub(super) async fn missions(
             if json_output {
                 return output::json(&binding);
             }
-            print!("{}", output::value_table(&binding)?);
+            print!("{}", runinator_platform::formatting::value_table(&binding)?);
             Ok(())
         }
         MissionCommands::Evidence { id } => {
@@ -152,7 +152,10 @@ pub(super) async fn missions(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(&["ID", "EPOCH", "KIND", "REVISION", "CREATED"], &rows)
+                runinator_platform::formatting::table(
+                    &["ID", "EPOCH", "KIND", "REVISION", "CREATED"],
+                    &rows
+                )
             );
             Ok(())
         }

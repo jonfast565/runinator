@@ -77,7 +77,10 @@ pub(super) async fn replicas(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(&["provider", "actions", "credential_scopes"], &rows)
+                runinator_platform::formatting::table(
+                    &["provider", "actions", "credential_scopes"],
+                    &rows
+                )
             );
             Ok(())
         }
@@ -123,7 +126,7 @@ fn print_replicas(replicas: &[ReplicaRecord]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["id", "kind", "status", "name", "endpoint", "last_heartbeat"],
             &rows
         )
@@ -131,7 +134,7 @@ fn print_replicas(replicas: &[ReplicaRecord]) {
 }
 
 fn print_replica(replica: &ReplicaRecord) -> Result<()> {
-    print!("{}", output::value_table(replica)?);
+    print!("{}", runinator_platform::formatting::value_table(replica)?);
     Ok(())
 }
 
@@ -154,7 +157,7 @@ fn print_samples(samples: &[ReplicaSample]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &[
                 "sampled_at",
                 "cpu%",
@@ -185,12 +188,11 @@ fn endpoint(replica: &ReplicaRecord) -> String {
 }
 
 fn bytes(value: u64) -> String {
-    const UNITS: [&str; 4] = ["B", "KiB", "MiB", "GiB"];
-    let mut size = value as f64;
-    let mut unit = 0;
-    while size >= 1024.0 && unit + 1 < UNITS.len() {
-        size /= 1024.0;
-        unit += 1;
-    }
-    format!("{size:.1}{}", UNITS[unit])
+    runinator_platform::formatting::format_bytes(
+        value as f64,
+        &["B", "KiB", "MiB", "GiB"],
+        "",
+        1,
+        1,
+    )
 }

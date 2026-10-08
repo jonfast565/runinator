@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use regex::Regex;
 
-use crate::fsutil::copy_dir_recursive;
 use crate::paths::ensure_dir;
+use runinator_platform::filesystem::copy_dir_recursive;
 
 pub struct ImageRef {
     pub name: String,

@@ -30,7 +30,7 @@ pub(super) fn workflow_table(
         "workflow run {} [{}]\n{}",
         run.id,
         run.status.as_str(),
-        output::table(
+        runinator_platform::formatting::table(
             &["SEQ", "TIME", "EVENT", "NODE / DETAIL", "CONTINUATION"],
             &rows
         )
@@ -286,7 +286,7 @@ pub(super) fn pipeline_table(detail: &PipelineRunDetail) -> String {
         "pipeline run {} [{}]\n{}",
         detail.run.id,
         detail.run.status.as_str(),
-        output::table(
+        runinator_platform::formatting::table(
             &[
                 "SEQ",
                 "MEMBER",

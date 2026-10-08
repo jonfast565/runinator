@@ -20,7 +20,6 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use base64::Engine;
 use runinator_api::{AsyncApiClient, StaticLocator};
 use runinator_comm::{AgentDirectiveKind, ControlKind};
 use runinator_models::replicas::ReplicaKind;

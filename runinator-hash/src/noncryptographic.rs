@@ -7,3 +7,11 @@ pub fn fnv1a_63(text: &str) -> i64 {
     }
     (hash & i64::MAX as u64) as i64
 }
+
+/// Polynomial byte hashing with a zero seed and wrapping 64-bit arithmetic.
+/// Callers retain their existing multiplier and partition/bucket policy.
+pub fn polynomial64(bytes: &[u8], multiplier: u64) -> u64 {
+    bytes.iter().fold(0u64, |hash, byte| {
+        hash.wrapping_mul(multiplier).wrapping_add(*byte as u64)
+    })
+}

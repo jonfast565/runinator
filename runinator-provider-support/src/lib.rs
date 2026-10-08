@@ -1,11 +1,10 @@
 //! shared helpers for runinator provider crates.
 
-pub mod process;
-pub mod process_runner;
+pub mod process_events;
 pub mod terminal;
 
 pub use runinator_models::runs::ProviderExecutionRequest;
-pub use runinator_platform::errors::SendableError;
+use runinator_platform::errors::SendableError;
 pub use serde::de::DeserializeOwned;
 
 use runinator_platform::errors::ErrorDescriptor;
@@ -59,8 +58,6 @@ pub fn resolve_working_dir(
     Ok(Some(candidate))
 }
 
-/// sanitize a provider-generated filename stem for portable filesystem exports.
-
 /// deserialize a provider request's parameters into `T`, tagging failures with the
 /// caller's invalid-params error descriptor so each provider keeps its own error code.
 pub fn parse_params<T: DeserializeOwned>(
@@ -78,7 +75,7 @@ macro_rules! provider_parse_params {
     ($invalid:path) => {
         pub(crate) fn parse_params<T: $crate::DeserializeOwned>(
             request: &$crate::ProviderExecutionRequest,
-        ) -> ::core::result::Result<T, $crate::SendableError> {
+        ) -> ::core::result::Result<T, ::runinator_platform::errors::SendableError> {
             $crate::parse_params(request, &$invalid)
         }
     };

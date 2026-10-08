@@ -1,14 +1,9 @@
-//! concurrent child-process output capture and provider-event streaming.
+//! concurrent child-process output capture and generic event streaming.
 
 use std::io::{BufRead, BufReader, Read};
 use std::process::Child;
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
-
-use runinator_models::runs::ProviderExecutionEvent;
-use runinator_plugin::provider::ProviderEventSink;
-
-/// Concurrent drains for one child's piped stdout and stderr.
 
 fn join_stream(handle: Option<JoinHandle<String>>) -> String {
     handle
@@ -19,7 +14,7 @@ fn join_stream(handle: Option<JoinHandle<String>>) -> String {
 fn spawn_stream<R>(
     reader: R,
     stream: &'static str,
-    sink: Option<Arc<dyn ProviderEventSink>>,
+    sink: Option<Arc<dyn ProcessEventSink>>,
     retain: bool,
 ) -> JoinHandle<String>
 where
@@ -31,7 +26,7 @@ where
 fn drain_stream<R>(
     reader: R,
     stream: &'static str,
-    sink: Option<&Arc<dyn ProviderEventSink>>,
+    sink: Option<&Arc<dyn ProcessEventSink>>,
     retain: bool,
 ) -> String
 where
@@ -57,21 +52,20 @@ where
     retained
 }
 
-fn emit(sink: Option<&Arc<dyn ProviderEventSink>>, stream: &str, content: String) {
+fn emit(sink: Option<&Arc<dyn ProcessEventSink>>, stream: &str, content: String) {
     let Some(sink) = sink else {
         return;
     };
 
-    sink.emit(ProviderExecutionEvent::Chunk {
-        stream: stream.to_string(),
-        content,
-    });
+    sink.chunk(stream, content);
 }
 
 #[cfg(test)]
-#[path = "process_tests.rs"]
+#[path = "process_capture_tests.rs"]
 mod tests;
 
+mod process_event_sink;
+pub use process_event_sink::ProcessEventSink;
 mod process_output;
 pub use process_output::ProcessOutput;
 

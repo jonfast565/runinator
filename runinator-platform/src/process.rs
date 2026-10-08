@@ -1,9 +1,9 @@
 //! Native daemon detachment, process probes, and termination.
 
-use std::{
-    io,
-    process::{Command, Stdio},
-};
+use std::{io, process::Command};
+
+#[cfg(unix)]
+use std::process::Stdio;
 
 use crate::errors::SendableError;
 
@@ -112,3 +112,23 @@ fn signal_process(pid: u32, force: bool) -> Result<(), SendableError> {
     };
     Err(io::Error::other(format!("Failed to {action} PID {pid}")).into())
 }
+
+pub fn find_executable(name: &str) -> Option<std::path::PathBuf> {
+    let path_var = std::env::var_os("PATH")?;
+    let exe_suffix = if cfg!(target_os = "windows") {
+        ".exe"
+    } else {
+        ""
+    };
+    std::env::split_paths(&path_var).find_map(|dir| {
+        let candidate = dir.join(format!("{name}{exe_suffix}"));
+        candidate.is_file().then_some(candidate)
+    })
+}
+pub fn tool_available(name: &str) -> bool {
+    find_executable(name).is_some()
+}
+
+#[cfg(all(test, unix))]
+#[path = "process_tests.rs"]
+mod tests;

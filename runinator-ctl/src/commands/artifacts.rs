@@ -51,6 +51,6 @@ pub(super) fn print_artifacts(events: &[WorkflowEffectOutputEvent]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(&["effect_id", "artifact", "created_at"], &rows)
+        runinator_platform::formatting::table(&["effect_id", "artifact", "created_at"], &rows)
     );
 }

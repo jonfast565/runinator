@@ -1390,11 +1390,9 @@ async fn materialize_workflow_triggers<T: ScheduleStore + EngineStore>(
 }
 
 fn parse_trigger_datetime(value: &str) -> Result<DateTime<Utc>, SendableError> {
-    DateTime::parse_from_rfc3339(value)
-        .map(|value| value.with_timezone(&Utc))
-        .map_err(|err| {
-            crate::errors::IMPORT_INVALID_TRIGGER_BLACKOUT.error(format!("'{value}': {err}"))
-        })
+    runinator_platform::time::parse_rfc3339(value).map_err(|err| {
+        crate::errors::IMPORT_INVALID_TRIGGER_BLACKOUT.error(format!("'{value}': {err}"))
+    })
 }
 
 pub async fn export_workflow_bundle<T: DefinitionStore + EngineStore + ScheduleStore>(

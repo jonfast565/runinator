@@ -13,10 +13,6 @@ pub mod revision;
 pub use results::{has_result_references, resolve_results};
 pub use runinator_workspace_storage as storage;
 
-pub fn digest(bytes: &[u8]) -> String {
-    runinator_hash::sha256_hex(bytes)
-}
-
 fn validate_path(path: &Path) -> Result<(), SendableError> {
     if path.as_os_str().is_empty()
         || path

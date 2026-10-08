@@ -65,8 +65,7 @@ impl TerminalProtocolParser {
     }
 
     pub(super) fn decode(&mut self, encoded: &[u8]) -> Result<Option<TerminalInteraction>, String> {
-        let decoded = URL_SAFE_NO_PAD
-            .decode(encoded)
+        let decoded = runinator_platform::encoding::base64_url_decode(encoded)
             .map_err(|_| "invalid terminal marker encoding".to_string())?;
         if decoded.len() > MAX_PROTOCOL_PAYLOAD {
             return Err("terminal marker payload exceeds 16 KiB".into());

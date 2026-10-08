@@ -2,7 +2,7 @@
 use super::*;
 use std::sync::Mutex;
 
-use runinator_provider_support::process_runner::ProcessResult;
+use runinator_platform::process_runner::ProcessResult;
 
 #[test]
 fn preserves_timeout_descriptor() {

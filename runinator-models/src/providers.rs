@@ -1,3 +1,4 @@
+use runinator_platform::validation::valid_header_name;
 use serde::{Deserialize, Serialize};
 
 use crate::orchestration::DeliverySemantics;
@@ -241,7 +242,7 @@ fn validate_credential_injection(
             (format!("parameter:{name}"), vec![template.as_str()])
         }
         CredentialInjection::Environment { name, template } => {
-            if !crate::execution_profiles::is_portable_environment_name(name) {
+            if !runinator_platform::validation::is_portable_environment_name(name) {
                 return Err(format!(
                     "provider '{}.{}' credential environment target '{}' is invalid",
                     provider.name, action.function_name, name
@@ -294,30 +295,6 @@ fn validate_credential_injection(
         ));
     }
     Ok(())
-}
-
-fn valid_header_name(name: &str) -> bool {
-    !name.is_empty()
-        && name.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric()
-                || matches!(
-                    byte,
-                    b'!' | b'#'
-                        | b'$'
-                        | b'%'
-                        | b'&'
-                        | b'\''
-                        | b'*'
-                        | b'+'
-                        | b'-'
-                        | b'.'
-                        | b'^'
-                        | b'_'
-                        | b'`'
-                        | b'|'
-                        | b'~'
-                )
-        })
 }
 
 mod provider_metadata;

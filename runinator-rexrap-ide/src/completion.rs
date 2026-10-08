@@ -14,7 +14,7 @@ use runinator_rexrap::{
     parse_document,
 };
 
-use crate::cursor::{Cursor, clamp_to_char_boundary};
+use crate::cursor::Cursor;
 use crate::documentation::{TYPE_COMPLETION_WORDS, keyword_documentation, type_documentation};
 
 const PIPELINE_ORCHESTRATION_KEYWORDS: &[&str] = &[
@@ -76,7 +76,7 @@ const PIPELINE_ORCHESTRATION_KEYWORDS: &[&str] = &[
 /// complete rexrap at a byte cursor using provider metadata and local type context.
 pub fn complete_source(request: RexRapCompletionRequest) -> RexRapCompletionResponse {
     let source = request.source;
-    let pos = clamp_to_char_boundary(&source, request.cursor_byte);
+    let pos = runinator_platform::strings::prefix_bytes(&source, request.cursor_byte).len();
     let cursor = Cursor::new(&source, pos);
     let word = cursor.current_word();
 

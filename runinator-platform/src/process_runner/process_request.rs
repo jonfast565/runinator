@@ -6,5 +6,5 @@ pub struct ProcessRequest<'a> {
     pub input: Option<Vec<u8>>,
     pub timeout: Duration,
     pub cancellation: &'a CancellationToken,
-    pub sink: Option<Arc<dyn ProviderEventSink>>,
+    pub sink: Option<Arc<dyn ProcessEventSink>>,
 }

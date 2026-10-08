@@ -29,7 +29,7 @@ pub(super) async fn settings(
                 }
                 print!(
                     "{}",
-                    output::value_table(&json!({
+                    runinator_platform::formatting::value_table(&json!({
                         "scope": scope,
                         "name": name,
                         "kind": "secret",
@@ -46,7 +46,7 @@ pub(super) async fn settings(
             }
             print!(
                 "{}",
-                output::value_table(&json!({
+                runinator_platform::formatting::value_table(&json!({
                     "scope": scope,
                     "name": name,
                     "kind": "config",
@@ -175,5 +175,8 @@ fn print_settings(entries: &[runinator_models::settings::SettingSummary]) {
             ]
         })
         .collect::<Vec<_>>();
-    print!("{}", output::table(&["kind", "scope", "name", "id"], &rows));
+    print!(
+        "{}",
+        runinator_platform::formatting::table(&["kind", "scope", "name", "id"], &rows)
+    );
 }

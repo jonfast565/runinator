@@ -23,8 +23,8 @@ fn proof_covers_the_exact_request() {
 fn discovery_binding_authenticates_the_service_metadata() {
     let token = EnrollToken::generate("https://runi.example/", None);
     let encoded = token.encode();
-    let replacement = base64::engine::general_purpose::URL_SAFE_NO_PAD
-        .encode("https://attacker.example/".as_bytes());
+    let replacement =
+        runinator_platform::encoding::base64_url_encode("https://attacker.example/".as_bytes());
     let mut parts = encoded.split('.').map(str::to_string).collect::<Vec<_>>();
     parts[3] = replacement;
     assert_eq!(

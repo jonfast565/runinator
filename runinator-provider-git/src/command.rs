@@ -2,8 +2,8 @@ use std::{process::Command, sync::Arc, time::Duration};
 
 use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::errors::SendableError;
+use runinator_platform::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
 use runinator_plugin::provider::ProviderEventSink;
-use runinator_provider_support::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
 
 use crate::errors::{CANCELED, NONZERO_EXIT, TIMEOUT};
 
@@ -45,7 +45,7 @@ pub(crate) fn run_command_output(
             input: None,
             timeout,
             cancellation: token,
-            sink: sink.cloned(),
+            sink: runinator_provider_support::process_events::adapt(sink.cloned()),
         })
         .map_err(|error| match error {
             ProcessFailure::Canceled => CANCELED.error(format!("{program} command canceled")),

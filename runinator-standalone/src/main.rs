@@ -106,7 +106,7 @@ fn start_daemon(config: &StandaloneConfig) -> Result<(), DynError> {
     fs::create_dir_all(&config.state_dir)?;
     let pid_path = config.state_dir.join("standalone.pid");
     if let Some(pid) = read_pid(&pid_path)?
-        && runinator_supervisor::os::is_process_running(pid)
+        && runinator_platform::process::is_process_running(pid)
     {
         println!("Runinator standalone is already running (PID {pid}).");
         return Ok(());
@@ -121,7 +121,7 @@ fn start_daemon(config: &StandaloneConfig) -> Result<(), DynError> {
         .open(&log_path)?;
     let stderr = stdout.try_clone()?;
     let mut child = ProcessCommand::new(std::env::current_exe()?);
-    runinator_supervisor::os::detach_daemon(&mut child);
+    runinator_platform::process::detach_daemon(&mut child);
     child
         .arg("--config-json")
         .arg(config_path)
@@ -154,7 +154,7 @@ async fn serve(config: StandaloneConfig, tui: bool) -> Result<(), DynError> {
     let pid_path = config.state_dir.join("standalone.pid");
     if let Some(pid) = read_pid(&pid_path)?
         && pid != std::process::id()
-        && runinator_supervisor::os::is_process_running(pid)
+        && runinator_platform::process::is_process_running(pid)
     {
         return Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
@@ -201,7 +201,7 @@ fn stop(config: &StandaloneConfig) -> Result<(), DynError> {
     fs::create_dir_all(&config.state_dir)?;
     fs::write(config.state_dir.join("stop"), b"stop\n")?;
     if wait_for(
-        || !runinator_supervisor::os::is_process_running(pid),
+        || !runinator_platform::process::is_process_running(pid),
         Duration::from_secs(20),
     ) {
         remove_if_exists(&pid_path)?;
@@ -209,12 +209,12 @@ fn stop(config: &StandaloneConfig) -> Result<(), DynError> {
         return Ok(());
     }
     eprintln!("Graceful shutdown timed out. Attempting forced termination...");
-    runinator_supervisor::os::send_terminate(pid)?;
+    runinator_platform::process::send_terminate(pid)?;
     if !wait_for(
-        || !runinator_supervisor::os::is_process_running(pid),
+        || !runinator_platform::process::is_process_running(pid),
         Duration::from_secs(2),
     ) {
-        runinator_supervisor::os::send_kill(pid)?;
+        runinator_platform::process::send_kill(pid)?;
     }
     remove_if_exists(&pid_path)?;
     Ok(())

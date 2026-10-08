@@ -28,14 +28,15 @@ pub async fn save_pipeline_rexrap(
     source: String,
 ) -> CommandResult<Pipeline> {
     let url = build_state_url(&state, &format!("pipelines/{pipeline_id}/rexrap")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .put(url.clone())
-        .json(&serde_json::json!({ "source": source }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .put(url.clone())
+            .json(&serde_json::json!({ "source": source })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Pipeline>().await?)
 }
@@ -48,26 +49,18 @@ pub async fn save_pipeline(
     let response = match pipeline.id {
         Some(id) => {
             let url = build_state_url(&state, &format!("pipelines/{id}")).await?;
-            let response = state
-                .client
-                .read()
-                .await
-                .patch(url.clone())
-                .json(&pipeline)
-                .send()
-                .await?;
+            let response = runinator_platform::http::send_async_builder(
+                state.client.read().await.patch(url.clone()).json(&pipeline),
+            )
+            .await?;
             handle_response(url, response).await?
         }
         None => {
             let url = build_state_url(&state, "pipelines").await?;
-            let response = state
-                .client
-                .read()
-                .await
-                .post(url.clone())
-                .json(&pipeline)
-                .send()
-                .await?;
+            let response = runinator_platform::http::send_async_builder(
+                state.client.read().await.post(url.clone()).json(&pipeline),
+            )
+            .await?;
             handle_response(url, response).await?
         }
     };
@@ -80,7 +73,9 @@ pub async fn delete_pipeline(
     pipeline_id: Uuid,
 ) -> CommandResult<TaskResponse> {
     let url = build_state_url(&state, &format!("pipelines/{pipeline_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }
@@ -109,23 +104,15 @@ pub async fn save_pipeline_trigger(
     };
     let url = build_state_url(&state, &path).await?;
     let response = if creating {
-        state
-            .client
-            .read()
-            .await
-            .post(url.clone())
-            .json(&trigger)
-            .send()
-            .await?
+        runinator_platform::http::send_async_builder(
+            state.client.read().await.post(url.clone()).json(&trigger),
+        )
+        .await?
     } else {
-        state
-            .client
-            .read()
-            .await
-            .patch(url.clone())
-            .json(&trigger)
-            .send()
-            .await?
+        runinator_platform::http::send_async_builder(
+            state.client.read().await.patch(url.clone()).json(&trigger),
+        )
+        .await?
     };
     let response = handle_response(url, response).await?;
     Ok(response.json::<PipelineTrigger>().await?)
@@ -137,7 +124,9 @@ pub async fn delete_pipeline_trigger(
     trigger_id: Uuid,
 ) -> CommandResult<TaskResponse> {
     let url = build_state_url(&state, &format!("pipeline_triggers/{trigger_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }
@@ -149,14 +138,15 @@ pub async fn create_pipeline_run(
     parameters: Option<Value>,
 ) -> CommandResult<PipelineRun> {
     let url = build_state_url(&state, &format!("pipelines/{pipeline_id}/runs")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({ "parameters": parameters.unwrap_or_else(|| json!({})) }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .post(url.clone())
+            .json(&json!({ "parameters": parameters.unwrap_or_else(|| json!({})) })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<PipelineRun>().await?)
 }
@@ -286,18 +276,14 @@ pub async fn retry_pipeline_member(
         .map_err(|_| CommandError::Unexpected("pipeline retry URL cannot be a base URL".into()))?
         .push(&member_key)
         .push("retry");
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(&json!({
             "parameters": parameters.unwrap_or_else(|| json!({})),
             "override_reason": override_reason,
             "idempotency_key": idempotency_key,
-        }))
-        .send()
-        .await?;
+        })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<PipelineMemberAttempt>().await?)
 }
@@ -312,18 +298,14 @@ pub async fn resolve_pipeline_run(
     message: Option<String>,
 ) -> CommandResult<PipelineRun> {
     let url = build_state_url(&state, &format!("pipeline_runs/{pipeline_run_id}/resolve")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(&json!({
             "decision": decision,
             "resolved_by": resolved_by,
             "message": message,
-        }))
-        .send()
-        .await?;
+        })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<PipelineRun>().await?)
 }

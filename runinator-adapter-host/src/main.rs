@@ -1059,8 +1059,10 @@ fn poll_secret<'a>(request: &'a AdapterPollRequest, name: &str) -> Result<&'a st
 }
 
 fn canonical_poll_timestamp(value: &str) -> String {
-    chrono::DateTime::parse_from_rfc3339(value)
-        .or_else(|_| chrono::DateTime::parse_from_str(value, "%Y-%m-%dT%H:%M:%S%.f%z"))
+    runinator_platform::time::parse_rfc3339(value)
+        .or_else(|_| {
+            runinator_platform::time::parse_offset_pattern(value, "%Y-%m-%dT%H:%M:%S%.f%z")
+        })
         .map(|value| value.with_timezone(&chrono::Utc).to_rfc3339())
         .unwrap_or_else(|_| value.to_owned())
 }
@@ -1712,9 +1714,7 @@ fn decode_body(request: &AdapterRequest, body_limit: usize) -> Result<(Vec<u8>, 
 }
 
 fn decode_body_bytes(request: &AdapterRequest, body_limit: usize) -> Result<Vec<u8>, String> {
-    use base64::Engine;
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(&request.body_base64)
+    let bytes = runinator_platform::encoding::base64_decode(&request.body_base64)
         .map_err(|_| "request body is not valid base64".to_string())?;
     if bytes.len() > body_limit {
         return Err("request body exceeds limit".into());
@@ -1783,7 +1783,7 @@ fn parse_occurred_at(value: &Value) -> Result<chrono::DateTime<chrono::Utc>, Str
     use chrono::Utc;
 
     if let Some(value) = value.as_str() {
-        if let Ok(parsed) = chrono::DateTime::parse_from_rfc3339(value) {
+        if let Ok(parsed) = runinator_platform::time::parse_rfc3339(value) {
             return Ok(parsed.with_timezone(&Utc));
         }
         if let Ok(timestamp) = value.parse::<i64>() {

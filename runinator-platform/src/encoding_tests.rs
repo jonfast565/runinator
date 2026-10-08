@@ -20,3 +20,24 @@ fn strict_and_tolerant_base64_keep_their_contracts() {
         "'!' is not base64"
     );
 }
+
+#[test]
+fn standard_codec_retains_the_http_providers_legacy_contract() {
+    use base64_legacy::Engine;
+    for length in 0..128 {
+        let bytes = (0..length).map(|index| index as u8).collect::<Vec<_>>();
+        let legacy = base64_legacy::engine::general_purpose::STANDARD.encode(&bytes);
+        assert_eq!(base64_encode(&bytes), legacy);
+        assert_eq!(base64_decode(&legacy).unwrap(), bytes);
+    }
+    for text in ["a", "abc", "a===", "a b=", "_w==", "!!!!", "Zh=="] {
+        let legacy = base64_legacy::engine::general_purpose::STANDARD
+            .decode(text)
+            .unwrap_err()
+            .to_string();
+        assert_eq!(
+            base64_error_legacy(&base64_decode(text).unwrap_err()),
+            legacy
+        );
+    }
+}

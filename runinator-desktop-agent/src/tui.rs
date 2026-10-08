@@ -427,7 +427,7 @@ fn execution_profile_details(
         ),
         format!(
             "config {} · collection {}",
-            &profile.config_digest[..profile.config_digest.len().min(12)],
+            runinator_platform::strings::prefix_bytes(&profile.config_digest, 12),
             profile.message
         ),
         "Profiles:".to_string(),

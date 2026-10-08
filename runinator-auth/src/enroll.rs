@@ -1,9 +1,6 @@
 //! self-contained, single-use agent enrollment tokens and request proofs.
 
-use base64::Engine;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use hmac::{Hmac, KeyInit, Mac};
-use sha2::Sha256;
+use runinator_hash::HmacSha256;
 use uuid::Uuid;
 
 const TOKEN_PREFIX: &str = "runi1";
@@ -25,7 +22,9 @@ impl EnrollToken {
     pub fn generate(service_url: impl Into<String>, spki_pin: Option<String>) -> Self {
         let service_url = service_url.into();
         Self {
-            token_id: URL_SAFE_NO_PAD.encode(crate::random_secret(TOKEN_ID_BYTES)),
+            token_id: runinator_platform::encoding::base64_url_encode(crate::random_secret(
+                TOKEN_ID_BYTES,
+            )),
             secret: crate::random_secret(TOKEN_SECRET_BYTES),
             cluster_id: Uuid::new_v5(
                 &Uuid::NAMESPACE_URL,
@@ -40,19 +39,19 @@ impl EnrollToken {
         let mut parts = vec![
             TOKEN_PREFIX.to_string(),
             self.token_id.clone(),
-            URL_SAFE_NO_PAD.encode(&self.secret),
-            URL_SAFE_NO_PAD.encode(self.service_url.as_bytes()),
+            runinator_platform::encoding::base64_url_encode(&self.secret),
+            runinator_platform::encoding::base64_url_encode(self.service_url.as_bytes()),
         ];
         parts.push(
             self.spki_pin
                 .as_deref()
-                .map(|pin| URL_SAFE_NO_PAD.encode(pin.as_bytes()))
+                .map(|pin| runinator_platform::encoding::base64_url_encode(pin.as_bytes()))
                 .unwrap_or_default(),
         );
         let mut binding = Vec::with_capacity(48);
         binding.extend_from_slice(self.cluster_id.as_bytes());
         binding.extend_from_slice(&self.binding_proof(self.cluster_id));
-        parts.push(URL_SAFE_NO_PAD.encode(binding));
+        parts.push(runinator_platform::encoding::base64_url_encode(binding));
         parts.join(".")
     }
 
@@ -61,27 +60,23 @@ impl EnrollToken {
         if parts.len() != 6 || parts[0] != TOKEN_PREFIX {
             return Err("invalid enrollment token".to_string());
         }
-        let token_id_bytes = URL_SAFE_NO_PAD
-            .decode(parts[1])
+        let token_id_bytes = runinator_platform::encoding::base64_url_decode(parts[1])
             .map_err(|_| "invalid enrollment token")?;
-        let secret = URL_SAFE_NO_PAD
-            .decode(parts[2])
+        let secret = runinator_platform::encoding::base64_url_decode(parts[2])
             .map_err(|_| "invalid enrollment token")?;
-        let service_url = URL_SAFE_NO_PAD
-            .decode(parts[3])
+        let service_url = runinator_platform::encoding::base64_url_decode(parts[3])
             .ok()
             .and_then(|bytes| String::from_utf8(bytes).ok())
             .ok_or_else(|| "invalid enrollment token".to_string())?;
         let spki_pin = parts
             .get(4)
             .filter(|encoded| !encoded.is_empty())
-            .map(|encoded| URL_SAFE_NO_PAD.decode(encoded))
+            .map(|encoded| runinator_platform::encoding::base64_url_decode(encoded))
             .transpose()
             .ok()
             .flatten()
             .and_then(|bytes| String::from_utf8(bytes).ok());
-        let binding = URL_SAFE_NO_PAD
-            .decode(parts[5])
+        let binding = runinator_platform::encoding::base64_url_decode(parts[5])
             .map_err(|_| "invalid enrollment token")?;
         if binding.len() != 48 {
             return Err("invalid enrollment token".to_string());
@@ -110,29 +105,23 @@ impl EnrollToken {
     /// authenticate the exact serialized enrollment request. the secret itself never crosses the
     /// wire; changing even one requested label invalidates the proof.
     pub fn proof(&self, canonical_request: &[u8]) -> Vec<u8> {
-        let mut mac = Hmac::<Sha256>::new_from_slice(&self.secret)
-            .expect("hmac accepts enrollment secrets of any length");
+        let mut mac = HmacSha256::new(&self.secret);
         mac.update(canonical_request);
-        mac.finalize().into_bytes().to_vec()
+        mac.finalize().to_vec()
     }
 
     pub fn verify_proof(&self, canonical_request: &[u8], proof: &[u8]) -> bool {
-        let mut mac = Hmac::<Sha256>::new_from_slice(&self.secret)
-            .expect("hmac accepts enrollment secrets of any length");
+        let mut mac = HmacSha256::new(&self.secret);
         mac.update(canonical_request);
-        mac.verify_slice(proof).is_ok()
+        mac.verify(proof)
     }
 
     fn binding_proof(&self, cluster_id: Uuid) -> Vec<u8> {
-        self.binding_mac(cluster_id)
-            .finalize()
-            .into_bytes()
-            .to_vec()
+        self.binding_mac(cluster_id).finalize().to_vec()
     }
 
-    fn binding_mac(&self, cluster_id: Uuid) -> Hmac<Sha256> {
-        let mut mac = Hmac::<Sha256>::new_from_slice(&self.secret)
-            .expect("hmac accepts enrollment secrets of any length");
+    fn binding_mac(&self, cluster_id: Uuid) -> HmacSha256 {
+        let mut mac = HmacSha256::new(&self.secret);
         mac.update(b"runinator-enrollment-binding-v1\0");
         mac.update(cluster_id.as_bytes());
         mac.update(self.service_url.as_bytes());
@@ -144,7 +133,7 @@ impl EnrollToken {
     }
 
     fn verify_binding(&self, cluster_id: Uuid, proof: &[u8]) -> bool {
-        self.binding_mac(cluster_id).verify_slice(proof).is_ok()
+        self.binding_mac(cluster_id).verify(proof)
     }
 }
 

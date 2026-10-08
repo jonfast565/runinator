@@ -10,3 +10,13 @@ fn byte_limits_preserve_ascii_and_never_split_unicode() {
     assert_eq!(truncate("é🙂abcd", 5), "é🙂...");
     assert_eq!(sanitize_file_stem(" ..a/b:*.. "), "a_b__");
 }
+
+#[test]
+fn borrowed_prefixes_and_bounded_appends_use_the_same_unicode_boundary() {
+    assert_eq!(prefix_bytes("abé", 3), "ab");
+    let mut output = "ab".to_string();
+    append_bounded(&mut output, "éz", 3);
+    assert_eq!(output, "ab");
+    append_bounded(&mut output, "éz", 5);
+    assert_eq!(output, "abéz");
+}

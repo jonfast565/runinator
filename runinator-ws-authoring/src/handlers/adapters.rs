@@ -1459,11 +1459,10 @@ pub async fn webhook<
         Ok(value) => value,
         Err(error) => return api_error(error.to_string()),
     };
-    use base64::Engine;
     let request = AdapterRequest {
         method: "POST".into(),
         headers: allowed_webhook_headers(&headers),
-        body_base64: base64::engine::general_purpose::STANDARD.encode(body),
+        body_base64: runinator_platform::encoding::base64_encode(body),
         configuration: serde_json::to_value(revision.configuration.clone()).unwrap_or_default(),
         secrets,
     };

@@ -67,7 +67,10 @@ pub(super) fn help(topic: Option<&str>) -> Result<String> {
             "a bare line is REXRAP; a `:` line is a command. `:help <command>` for arguments.\n\
              every command also takes `--json` to print the raw payload.\n\n",
         );
-        text.push_str(&output::table(&["command", "what it does"], &rows));
+        text.push_str(&runinator_platform::formatting::table(
+            &["command", "what it does"],
+            &rows,
+        ));
         return Ok(text);
     };
 
@@ -87,7 +90,10 @@ pub(super) fn help(topic: Option<&str>) -> Result<String> {
                 .map(|(label, help)| vec![label, help])
                 .collect();
             text.push('\n');
-            text.push_str(&output::table(&["argument", "what it is"], &rows));
+            text.push_str(&runinator_platform::formatting::table(
+                &["argument", "what it is"],
+                &rows,
+            ));
         }
         return Ok(text);
     }
@@ -102,7 +108,10 @@ pub(super) fn help(topic: Option<&str>) -> Result<String> {
             ]
         })
         .collect();
-    Ok(output::table(&["usage", "what it does"], &rows))
+    Ok(runinator_platform::formatting::table(
+        &["usage", "what it does"],
+        &rows,
+    ))
 }
 
 fn column_width<'a>(values: impl Iterator<Item = &'a str>) -> usize {

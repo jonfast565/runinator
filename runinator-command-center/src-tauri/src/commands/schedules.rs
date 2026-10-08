@@ -96,7 +96,9 @@ pub async fn delete_calendar_subscription(
         &format!("schedules/calendar-subscriptions/{subscription_id}"),
     )
     .await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     handle_response(url, response).await?;
     Ok(())
 }

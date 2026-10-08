@@ -5,7 +5,6 @@ use super::*;
 use std::{collections::BTreeMap, net::SocketAddr};
 
 use axum::extract::ConnectInfo;
-use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{Duration as ChronoDuration, Utc};
 use runinator_auth::enroll::EnrollToken;
 use runinator_engine::services::ReplicaRegistry;
@@ -525,7 +524,7 @@ fn enrollment_request(token: &EnrollToken, labels: BTreeMap<String, String>) -> 
     EnrollAgentRequest {
         token_id: token.token_id.clone(),
         request_body,
-        proof: URL_SAFE_NO_PAD.encode(token.proof(&canonical)),
+        proof: runinator_platform::encoding::base64_url_encode(token.proof(&canonical)),
     }
 }
 
@@ -799,7 +798,7 @@ async fn agent_enrollment_rejections_are_uniform_and_labels_cannot_be_widened() 
     )
     .await;
     let mut wrong_proof = enrollment_request(&wrong_proof_token, allowed.clone());
-    wrong_proof.proof = URL_SAFE_NO_PAD.encode([0_u8; 32]);
+    wrong_proof.proof = runinator_platform::encoding::base64_url_encode([0_u8; 32]);
 
     let expired_token = store_enrollment_token(
         db.as_ref(),
@@ -832,7 +831,7 @@ async fn agent_enrollment_rejections_are_uniform_and_labels_cannot_be_widened() 
             display_name: None,
             labels: BTreeMap::new(),
         },
-        proof: URL_SAFE_NO_PAD.encode([0_u8; 32]),
+        proof: runinator_platform::encoding::base64_url_encode([0_u8; 32]),
     };
 
     let failures = [

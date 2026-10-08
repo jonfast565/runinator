@@ -1,3 +1,4 @@
+use runinator_platform::errors::to_sendable;
 use std::collections::HashMap;
 use std::env;
 use std::sync::Arc;
@@ -588,10 +589,6 @@ fn has_value(key: &str) -> bool {
 fn env_flag_true(key: &str) -> bool {
     env::var(key)
         .is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true"))
-}
-
-fn to_sendable<E: std::error::Error + Send + Sync + 'static>(err: E) -> SendableError {
-    Box::new(err)
 }
 
 /// w3c trace-context carried as a serde-friendly string map across broker messages. backend-neutral

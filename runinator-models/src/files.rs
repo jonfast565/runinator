@@ -3,6 +3,7 @@
 //! The descriptor is the only file shape that may cross a workflow/worker boundary. Storage
 //! locations stay server-side so an action never gains authority to read arbitrary blob keys.
 
+use runinator_platform::validation::validate_relative_path;
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
@@ -38,22 +39,6 @@ impl FileScope {
             _ => None,
         }
     }
-}
-
-/// Reject host paths and traversal before a user-provided folder name reaches an object key or a
-/// worker workspace. Backslashes are normalized by the UI before upload; accepting them here
-/// would make behavior differ by host platform.
-pub fn validate_relative_path(path: &str) -> Result<(), String> {
-    if path.is_empty()
-        || path.starts_with('/')
-        || path.contains('\\')
-        || path
-            .split('/')
-            .any(|part| part.is_empty() || part == "." || part == "..")
-    {
-        return Err("file path must be a safe, non-empty relative path".into());
-    }
-    Ok(())
 }
 
 /// Add the transient local materialization path used by worker-side providers. It is intentionally

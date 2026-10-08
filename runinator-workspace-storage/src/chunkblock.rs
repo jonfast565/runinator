@@ -49,7 +49,7 @@ fn sketch(raw: &[u8]) -> u64 {
     }
     let step = 64usize;
     for (i, s) in raw.chunks(step).enumerate() {
-        let h = blake3::hash(s);
+        let h = runinator_hash::blake3(s);
         let b = h.as_bytes();
         let lane = i & 3;
         let v = u16::from_le_bytes([b[lane * 2], b[lane * 2 + 1]]);

@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::os::{is_process_running, send_kill, send_terminate};
+use super::*;
 
 #[test]
 fn lifecycle_helpers_probe_and_stop_children() {

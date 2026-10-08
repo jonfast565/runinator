@@ -185,7 +185,7 @@ pub async fn post_runtime_logs<T: DeliveryStore + EngineStore + WorkflowVmStore>
     let mut records = Vec::with_capacity(batch.records.len());
     for mut record in batch.records {
         bind_runtime_log_identity(&mut record, ctx.system_role, ctx.principal_id);
-        record.message.truncate(16 * 1024);
+        runinator_platform::strings::truncate_bytes(&mut record.message, 16 * 1024);
         records.push(record);
     }
     if let Err(error) = operations.record(records).await {

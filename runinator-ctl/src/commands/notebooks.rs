@@ -112,7 +112,10 @@ fn print_sessions(sessions: &[ConsoleSession], json_output: bool) -> Result<()> 
             ]
         })
         .collect::<Vec<_>>();
-    print!("{}", output::table(&["ID", "NAME", "UPDATED"], &rows));
+    print!(
+        "{}",
+        runinator_platform::formatting::table(&["ID", "NAME", "UPDATED"], &rows)
+    );
     Ok(())
 }
 
@@ -138,7 +141,7 @@ fn print_cells(cells: &[ConsoleCell]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(&["ID", "POSITION", "LABEL", "STATUS"], &rows)
+        runinator_platform::formatting::table(&["ID", "POSITION", "LABEL", "STATUS"], &rows)
     );
 }
 

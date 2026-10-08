@@ -194,21 +194,16 @@ fn fetch_image_attachments(client: &JiraClient, key: &str) -> Result<Vec<Value>,
 // keeps a downloaded filename safe to write: strips path separators and control
 // characters, falling back to a generic name.
 fn sanitize_filename(name: &str) -> String {
-    let cleaned: String = name
-        .chars()
-        .map(|c| {
-            if c.is_alphanumeric() || matches!(c, '.' | '-' | '_') {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
+    let cleaned = runinator_platform::strings::replace_disallowed(
+        name,
+        |character| character.is_alphanumeric() || matches!(character, '.' | '-' | '_'),
+        '_',
+    );
     let trimmed = cleaned.trim_matches('_');
     if trimmed.is_empty() {
-        "image".to_string()
+        "image".into()
     } else {
-        trimmed.to_string()
+        trimmed.to_owned()
     }
 }
 

@@ -15,13 +15,13 @@ use crate::completion::{
     CompletionContext, action_signature, completion_context, find_provider, navigate_type,
     root_type, type_fields, workflow_context_type,
 };
-use crate::cursor::{Cursor, clamp_to_char_boundary, identifier_start_before};
+use crate::cursor::{Cursor, identifier_start_before};
 use crate::documentation::{keyword_documentation, type_documentation, type_syntax};
 
 /// resolve editor hover information at a byte cursor using provider metadata and local type context.
 pub fn hover_source(request: RexRapHoverRequest) -> Option<RexRapHoverResponse> {
     let source = request.source;
-    let pos = clamp_to_char_boundary(&source, request.cursor_byte);
+    let pos = runinator_platform::strings::prefix_bytes(&source, request.cursor_byte).len();
     let cursor = Cursor::new(&source, pos);
     let document = parse_document(&source).ok();
     let context = completion_context(&source, pos, &request.providers);

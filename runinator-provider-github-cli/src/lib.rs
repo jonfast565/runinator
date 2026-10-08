@@ -1,6 +1,9 @@
 //! Profile-backed, non-interactive GitHub CLI provider.
 
 use runinator_platform::cancellation_token::CancellationToken;
+use runinator_platform::process_runner::{
+    NativeProcessRunner, ProcessFailure, ProcessRequest, ProcessRunner,
+};
 pub mod errors;
 
 use std::{
@@ -27,10 +30,7 @@ use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::errors::SendableError;
 use runinator_plugin::provider::{Provider, ProviderEventSink};
-use runinator_provider_support::{
-    process_runner::{NativeProcessRunner, ProcessFailure, ProcessRequest, ProcessRunner},
-    resolve_working_dir,
-};
+use runinator_provider_support::resolve_working_dir;
 use serde::Deserialize;
 use serde_json::Value;
 

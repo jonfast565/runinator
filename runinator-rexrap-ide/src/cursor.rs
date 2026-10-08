@@ -9,14 +9,6 @@ use crate::completion::{
 };
 use crate::hover::{HoverPath, WordAt};
 
-pub(crate) fn clamp_to_char_boundary(source: &str, cursor: usize) -> usize {
-    let mut cursor = cursor.min(source.len());
-    while cursor > 0 && !source.is_char_boundary(cursor) {
-        cursor -= 1;
-    }
-    cursor
-}
-
 fn completed_statement_prefix(prefix: &str) -> bool {
     prefix.ends_with(')') || prefix.ends_with('}') || prefix.ends_with('"')
 }

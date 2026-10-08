@@ -7,14 +7,6 @@ use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, bail};
 
-fn display_command(program: &str, args: &[&str]) -> String {
-    if args.is_empty() {
-        program.to_string()
-    } else {
-        format!("{program} {}", args.join(" "))
-    }
-}
-
 /// runs `program args...` in `cwd` with inherited stdio, failing if the exit code is non-zero.
 pub fn run(program: &str, args: &[&str], cwd: &Path) -> Result<()> {
     run_with_env(program, args, cwd, &[])
@@ -22,18 +14,26 @@ pub fn run(program: &str, args: &[&str], cwd: &Path) -> Result<()> {
 
 /// like [`run`], additionally setting `envs` on the child process.
 pub fn run_with_env(program: &str, args: &[&str], cwd: &Path, envs: &[(&str, &str)]) -> Result<()> {
-    println!(">> {}", display_command(program, args));
+    println!(
+        ">> {}",
+        runinator_platform::strings::command_text(program, args)
+    );
     let status = Command::new(program)
         .args(args)
         .current_dir(cwd)
         .envs(envs.iter().copied())
         .status()
-        .with_context(|| format!("failed to spawn '{}'", display_command(program, args)))?;
+        .with_context(|| {
+            format!(
+                "failed to spawn '{}'",
+                runinator_platform::strings::command_text(program, args)
+            )
+        })?;
 
     if !status.success() {
         bail!(
             "command '{}' failed with {status}",
-            display_command(program, args)
+            runinator_platform::strings::command_text(program, args)
         );
     }
     Ok(())
@@ -45,12 +45,17 @@ pub fn capture(program: &str, args: &[&str], cwd: &Path) -> Result<String> {
         .args(args)
         .current_dir(cwd)
         .output()
-        .with_context(|| format!("failed to spawn '{}'", display_command(program, args)))?;
+        .with_context(|| {
+            format!(
+                "failed to spawn '{}'",
+                runinator_platform::strings::command_text(program, args)
+            )
+        })?;
 
     if !output.status.success() {
         bail!(
             "command '{}' failed with {}: {}",
-            display_command(program, args),
+            runinator_platform::strings::command_text(program, args),
             output.status,
             String::from_utf8_lossy(&output.stderr)
         );
@@ -72,13 +77,21 @@ pub fn capture_allow_failure(program: &str, args: &[&str], cwd: &Path) -> String
 /// runs `program args...` in `cwd`, writing `stdin_data` to the child's stdin. used for
 /// `kubectl apply/delete -f -` against a filtered/rendered manifest instead of a file path.
 pub fn run_with_stdin(program: &str, args: &[&str], cwd: &Path, stdin_data: &str) -> Result<()> {
-    println!(">> {}  (piped via stdin)", display_command(program, args));
+    println!(
+        ">> {}  (piped via stdin)",
+        runinator_platform::strings::command_text(program, args)
+    );
     let mut child = Command::new(program)
         .args(args)
         .current_dir(cwd)
         .stdin(Stdio::piped())
         .spawn()
-        .with_context(|| format!("failed to spawn '{}'", display_command(program, args)))?;
+        .with_context(|| {
+            format!(
+                "failed to spawn '{}'",
+                runinator_platform::strings::command_text(program, args)
+            )
+        })?;
 
     child
         .stdin
@@ -90,7 +103,7 @@ pub fn run_with_stdin(program: &str, args: &[&str], cwd: &Path, stdin_data: &str
     if !status.success() {
         bail!(
             "command '{}' failed with {status}",
-            display_command(program, args)
+            runinator_platform::strings::command_text(program, args)
         );
     }
     Ok(())
@@ -104,26 +117,8 @@ pub fn warn_on_err(context: &str, f: impl FnOnce() -> Result<()>) {
     }
 }
 
-/// true if `name` resolves on PATH.
-pub fn tool_available(name: &str) -> bool {
-    which(name).is_some()
-}
-
-fn which(name: &str) -> Option<std::path::PathBuf> {
-    let path_var = std::env::var_os("PATH")?;
-    let exe_suffix = if cfg!(target_os = "windows") {
-        ".exe"
-    } else {
-        ""
-    };
-    std::env::split_paths(&path_var).find_map(|dir| {
-        let candidate = dir.join(format!("{name}{exe_suffix}"));
-        candidate.is_file().then_some(candidate)
-    })
-}
-
 pub fn require_tool(name: &str) -> Result<()> {
-    if tool_available(name) {
+    if runinator_platform::process::tool_available(name) {
         Ok(())
     } else {
         bail!("required tool '{name}' was not found on PATH")

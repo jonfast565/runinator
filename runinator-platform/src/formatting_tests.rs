@@ -36,3 +36,14 @@ fn empty_lists_keep_a_table_header() {
 
     assert_eq!(table, "value\n");
 }
+
+#[test]
+fn byte_formatting_keeps_caller_labels_spacing_precision_and_unit_limits() {
+    assert_eq!(format_bytes(10.0, &["B", "KiB"], "", 1, 1), "10.0B");
+    assert_eq!(format_bytes(1536.0, &["B", "KiB"], " ", 1, 0), "1.5 KiB");
+    assert_eq!(
+        format_bytes(1048576.0, &["B", "KiB"], " ", 1, 0),
+        "1024.0 KiB"
+    );
+    assert_eq!(format_bytes(-5.0, &["B", "KB"], " ", 1, 0), "0 B");
+}

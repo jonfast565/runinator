@@ -3,13 +3,13 @@ use base64::{
     Engine,
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
 };
-pub fn base64_encode(bytes: &[u8]) -> String {
+pub fn base64_encode(bytes: impl AsRef<[u8]>) -> String {
     STANDARD.encode(bytes)
 }
 pub fn base64_decode(text: impl AsRef<[u8]>) -> Result<Vec<u8>, base64::DecodeError> {
     STANDARD.decode(text)
 }
-pub fn base64_url_encode(bytes: &[u8]) -> String {
+pub fn base64_url_encode(bytes: impl AsRef<[u8]>) -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 pub fn base64_url_decode(text: impl AsRef<[u8]>) -> Result<Vec<u8>, base64::DecodeError> {
@@ -101,3 +101,13 @@ pub fn base64_decode_tolerant(text: &str) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 #[path = "encoding_tests.rs"]
 mod tests;
+
+/// Preserves the diagnostic format used by callers of base64 0.22.
+pub fn base64_error_legacy(error: &base64::DecodeError) -> String {
+    match error {
+        base64::DecodeError::InvalidLastSymbol { offset, symbol, .. } => {
+            format!("Invalid last symbol {symbol}, offset {offset}.")
+        }
+        error => error.to_string(),
+    }
+}

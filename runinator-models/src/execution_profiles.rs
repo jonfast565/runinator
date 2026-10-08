@@ -4,6 +4,7 @@
 //! exposes one immutable publication to a provider effect. Blob locations and plaintext bytes are
 //! deliberately absent from every public shape in this module.
 
+use runinator_platform::validation::is_portable_environment_name;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
 
@@ -78,16 +79,6 @@ fn validate_profile_command(
         }
     }
     Ok(())
-}
-
-pub fn is_portable_environment_name(value: &str) -> bool {
-    let mut chars = value.chars();
-    matches!(chars.next(), Some('_' | 'A'..='Z' | 'a'..='z'))
-        && chars.all(|ch| matches!(ch, '_' | 'A'..='Z' | 'a'..='z' | '0'..='9'))
-}
-
-pub fn validate_bundle_path(path: &str) -> Result<(), String> {
-    crate::files::validate_relative_path(path)
 }
 
 pub fn validate_environment_template(value: &str) -> Result<(), String> {
@@ -188,8 +179,8 @@ mod tests {
     fn exposure_rejects_uncontrolled_substitutions() {
         assert!(validate_environment_template("${PROFILE_HOME}/.aws").is_ok());
         assert!(validate_environment_template("${HOME}/.aws").is_err());
-        assert!(validate_bundle_path("../credentials").is_err());
-        assert!(validate_bundle_path(".aws/config").is_ok());
+        assert!(runinator_platform::validation::validate_relative_path("../credentials").is_err());
+        assert!(runinator_platform::validation::validate_relative_path(".aws/config").is_ok());
     }
 
     #[test]

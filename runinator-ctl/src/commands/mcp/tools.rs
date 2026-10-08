@@ -14,7 +14,6 @@ use runinator_models::value::Value;
 
 use super::protocol::{object_schema, optional_str, structured_result, text_result};
 use super::schema;
-use crate::output;
 use runinator_ctl_core::console::catalog::{self, CommandEntry};
 
 /// what the server tells a client it is, returned from `initialize`.
@@ -190,7 +189,7 @@ fn listing(entries: &[&CommandEntry]) -> Value {
     let text = format!(
         "pass one of these as `command` to {EXEC_TOOL}, with its arguments appended.\n\
          every command also takes `--json`.\n\n{}",
-        output::table(&["command", "what it does"], &rows)
+        runinator_platform::formatting::table(&["command", "what it does"], &rows)
     );
     structured_result(text, structured, false)
 }
@@ -204,7 +203,10 @@ fn detail(entry: &CommandEntry) -> Value {
             .map(|(label, help)| vec![label.clone(), help.clone()])
             .collect();
         text.push('\n');
-        text.push_str(&output::table(&["argument", "what it is"], &rows));
+        text.push_str(&runinator_platform::formatting::table(
+            &["argument", "what it is"],
+            &rows,
+        ));
     }
     let structured = json!({
         "command": entry.name(),

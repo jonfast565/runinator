@@ -26,7 +26,7 @@ pub(super) async fn files(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(
+                runinator_platform::formatting::table(
                     &["ID", "PATH", "REVISION", "BYTES", "MIME", "ARCHIVED"],
                     &rows,
                 )

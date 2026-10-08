@@ -310,7 +310,7 @@ impl<'a> Cursor<'a> {
     }
 
     pub(crate) fn token_at(&self, allow_dot_and_hyphen: bool) -> Option<WordAt<'a>> {
-        let mut cursor = clamp_to_char_boundary(self.source, self.pos);
+        let mut cursor = runinator_platform::strings::prefix_bytes(self.source, self.pos).len();
         let bytes = self.source.as_bytes();
         if cursor == self.source.len() && cursor > 0 {
             cursor -= 1;

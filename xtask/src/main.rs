@@ -4,7 +4,7 @@
 
 mod credential_tools;
 mod exec;
-mod fsutil;
+
 mod k8s;
 mod local;
 mod paths;

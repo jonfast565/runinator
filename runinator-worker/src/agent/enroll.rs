@@ -2,8 +2,6 @@
 
 use std::{collections::BTreeMap, fmt, sync::Arc, time::Duration};
 
-use base64::Engine;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use runinator_api::{AsyncApiClient, StaticLocator};
 use runinator_auth::enroll::EnrollToken;
 use runinator_models::auth::{AgentEnrollmentRequestBody, EnrollAgentRequest};
@@ -87,7 +85,7 @@ pub async fn prepare_agent_credentials(
     let request = EnrollAgentRequest {
         token_id: token.token_id.clone(),
         request_body: body,
-        proof: URL_SAFE_NO_PAD.encode(token.proof(&canonical)),
+        proof: runinator_platform::encoding::base64_url_encode(token.proof(&canonical)),
     };
     let client = enrollment_client(&token)?;
     let response = client
@@ -160,9 +158,8 @@ fn enrollment_client(token: &EnrollToken) -> Result<AsyncApiClient<StaticLocator
 
 fn decode_spki_pin(raw: &str) -> Result<[u8; 32], SendableError> {
     let encoded = raw.strip_prefix("sha256/").unwrap_or(raw);
-    let decoded = base64::engine::general_purpose::STANDARD
-        .decode(encoded)
-        .or_else(|_| URL_SAFE_NO_PAD.decode(encoded))
+    let decoded = runinator_platform::encoding::base64_decode(encoded)
+        .or_else(|_| runinator_platform::encoding::base64_url_decode(encoded))
         .map_err(|_| crate::errors::API_CLIENT.error("invalid SPKI pin"))?;
     decoded
         .try_into()

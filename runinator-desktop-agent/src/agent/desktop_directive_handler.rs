@@ -54,7 +54,7 @@ impl DirectiveHandler for DesktopDirectiveHandler {
                                 DirectiveResponse::completed(runinator_models::json!({
                                     "size": bytes.len(),
                                     "encoding": "base64",
-                                    "content": base64::engine::general_purpose::STANDARD.encode(bytes),
+                                    "content": runinator_platform::encoding::base64_encode(bytes),
                                 }))
                             }
                             Ok(bytes) => DirectiveResponse::failed(format!(

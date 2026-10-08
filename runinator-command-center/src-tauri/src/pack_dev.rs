@@ -141,15 +141,16 @@ pub async fn apply_dev_pack(
     let mut url = build_state_url(&state, API_PACKS_IMPORT).await?;
     // an explicit dev re-apply is authoritative: update existing items in place.
     url.set_query(Some("overwrite=true"));
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .header(reqwest::header::CONTENT_TYPE, "application/zip")
-        .body(body)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .post(url.clone())
+            .header(reqwest::header::CONTENT_TYPE, "application/zip")
+            .body(body),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(DevPackApplyResult {
         path: source.display().to_string(),

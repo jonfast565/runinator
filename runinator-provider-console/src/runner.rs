@@ -19,8 +19,8 @@ use runinator_models::runs::TerminalInteractionState;
 use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::env;
 use runinator_platform::errors::SendableError;
+use runinator_platform::process_capture::ProcessOutputPump;
 use runinator_plugin::provider::ProviderEventSink;
-use runinator_provider_support::process::ProcessOutputPump;
 use runinator_provider_support::terminal::{self, CommandBuilder, TerminalError};
 
 use crate::errors::{
@@ -102,7 +102,11 @@ pub(crate) fn execute_command(
     let mut command = build_shell_command(&command_text, request)?;
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = command.spawn().map_err(to_runtime_error)?;
-    let output = ProcessOutputPump::start_discarding(&mut child, sink).map_err(|error| {
+    let output = ProcessOutputPump::start_discarding(
+        &mut child,
+        runinator_provider_support::process_events::adapt(sink),
+    )
+    .map_err(|error| {
         if error.to_string().contains("stderr") {
             STDERR_UNAVAILABLE.error(error)
         } else {

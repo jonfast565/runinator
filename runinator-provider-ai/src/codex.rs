@@ -16,8 +16,8 @@ use runinator_platform::errors::SendableError;
 mod protocol;
 
 use protocol::{AppSession, agent_message_text, send_notification, send_request, spawn_reader};
+use runinator_platform::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
 use runinator_plugin::provider::ProviderEventSink;
-use runinator_provider_support::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
 
 use crate::{
     errors::{
@@ -136,7 +136,7 @@ fn run_exec(
             input: None,
             timeout,
             cancellation: &token,
-            sink: sink.clone(),
+            sink: runinator_provider_support::process_events::adapt(sink.clone()),
         })
         .map_err(|error| map_process_error(error, timeout, &params.binary))?;
     let parsed = parse_exec_jsonl(&result.output.stdout);

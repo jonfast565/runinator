@@ -17,8 +17,8 @@ use runinator_models::runs::ProviderTerminalControl;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_models::value::Value;
 use runinator_platform::errors::SendableError;
+use runinator_platform::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
 use runinator_plugin::provider::ProviderEventSink;
-use runinator_provider_support::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
 
 use crate::{
     errors::{
@@ -127,7 +127,7 @@ fn run_once(
             input: None,
             timeout,
             cancellation: &token,
-            sink: sink.clone(),
+            sink: runinator_provider_support::process_events::adapt(sink.clone()),
         })
         .map_err(|error| map_process_error(error, timeout, &params.binary))?;
     let parsed = parse_jsonl(&result.output.stdout, sink.as_ref())?;
@@ -505,8 +505,7 @@ fn read_bounded_line(reader: &mut impl BufRead) -> std::io::Result<Option<(Vec<u
 }
 
 fn append_bounded(output: &mut String, line: &str) {
-    let remaining = MAX_STDERR_BYTES.saturating_sub(output.len());
-    output.extend(line.chars().take(remaining));
+    runinator_platform::strings::append_bounded(output, line, MAX_STDERR_BYTES);
     if output.len() < MAX_STDERR_BYTES {
         output.push('\n');
     }

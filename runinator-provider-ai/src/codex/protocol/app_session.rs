@@ -103,7 +103,11 @@ impl AppSession {
             }
             match receiver.recv_timeout(Duration::from_millis(20)) {
                 Ok(line) if line.stream == "stderr" => {
-                    append_bounded(&mut self.stderr, &line.content, MAX_STDERR_BYTES);
+                    runinator_platform::strings::append_bounded(
+                        &mut self.stderr,
+                        &line.content,
+                        MAX_STDERR_BYTES,
+                    );
                     self.emit_chunk("stderr", line.content);
                 }
                 Ok(line) => {

@@ -182,3 +182,28 @@ pub use validate::Validate;
 
 mod value_tree;
 pub use value_tree::ValueTree;
+
+/// Rejects empty, absolute, backslash-separated, and traversing lexical paths.
+pub fn validate_relative_path(path: &str) -> Result<(), String> {
+    if path.is_empty()
+        || path.starts_with('/')
+        || path.contains('\\')
+        || path
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+    {
+        return Err("file path must be a safe, non-empty relative path".into());
+    }
+    Ok(())
+}
+
+pub fn is_portable_environment_name(value: &str) -> bool {
+    let mut chars = value.chars();
+    matches!(chars.next(), Some('_' | 'A'..='Z' | 'a'..='z'))
+        && chars.all(|ch| matches!(ch, '_' | 'A'..='Z' | 'a'..='z' | '0'..='9'))
+}
+
+#[cfg(feature = "http")]
+pub fn valid_header_name(name: &str) -> bool {
+    ::http::header::HeaderName::from_bytes(name.as_bytes()).is_ok()
+}

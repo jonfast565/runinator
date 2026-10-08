@@ -129,7 +129,10 @@ pub async fn create_function_invocation<
     // an idempotency key replays the run it already started rather than starting a second one. the
     // scope carries the org and the export, so the same key means different things to different
     // callers and cannot leak one org's run id to another.
-    let idempotency_key = header(&headers, IDEMPOTENCY_HEADER);
+    let idempotency_key = runinator_platform::http::header_text(&headers, IDEMPOTENCY_HEADER)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
     if let Some(key) = &idempotency_key {
         let scope = idempotency_scope(ctx.org_id, &package, &export);
         match service.fetch_idempotency(scope, key.clone()).await {
@@ -343,17 +346,11 @@ async fn require_run_access<
 }
 
 fn prefers_async(headers: &HeaderMap) -> bool {
-    header(headers, PREFER_HEADER)
-        .is_some_and(|value| value.to_ascii_lowercase().contains(PREFER_ASYNC))
-}
-
-fn header(headers: &HeaderMap, name: &str) -> Option<String> {
-    headers
-        .get(name)
-        .and_then(|value| value.to_str().ok())
+    runinator_platform::http::header_text(headers, PREFER_HEADER)
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .map(str::to_string)
+        .map(str::to_owned)
+        .is_some_and(|value| value.to_ascii_lowercase().contains(PREFER_ASYNC))
 }
 
 fn idempotency_scope(org_id: Option<Uuid>, package: &str, export: &str) -> String {

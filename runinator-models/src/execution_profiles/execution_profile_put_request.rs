@@ -81,7 +81,7 @@ impl Validate for ExecutionProfilePutRequest {
                     target
                 }
             };
-            validate_bundle_path(target).map_err(|message| {
+            runinator_platform::validation::validate_relative_path(target).map_err(|message| {
                 ValidationError::new(format!("collection.sources[{index}].target"), message)
             })?;
             if !targets.insert(target.trim().to_string()) {

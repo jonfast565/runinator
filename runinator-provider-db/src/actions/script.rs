@@ -1,3 +1,4 @@
+use runinator_platform::errors::to_sendable;
 use std::collections::HashMap;
 
 use runinator_models::runs::TaskExecutionResult;
@@ -10,7 +11,7 @@ use crate::actions::{Shape, check_cancelled, open};
 use crate::engine::Engine;
 use crate::errors::INVALID_ARGUMENT;
 use crate::export::{ExportSpec, export_rows};
-use crate::helpers::{build_runtime, to_sendable};
+use crate::helpers::build_runtime;
 use crate::rowset::StepOutcome;
 use crate::statement::{StatementFields, StatementSpec};
 

@@ -6,7 +6,7 @@ impl ProcessRunner for Runner {
     fn run(
         &self,
         request: ProcessRequest<'_>,
-    ) -> Result<runinator_provider_support::process_runner::ProcessResult, ProcessFailure> {
+    ) -> Result<runinator_platform::process_runner::ProcessResult, ProcessFailure> {
         assert_eq!(request.command.get_program(), "gh");
         assert!(request.sink.is_none());
         let env: BTreeMap<_, _> = request.command.get_envs().collect();

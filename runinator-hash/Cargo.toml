@@ -5,6 +5,7 @@ edition = "2024"
 license-file = "../LICENSE"
 
 [dependencies]
+blake3 = "1.8"
 hex = "0.4"
 sha2 = "0.11"
 

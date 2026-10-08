@@ -104,7 +104,7 @@ pub fn render_snapshot(snapshot: &StateSnapshot) {
                 .last_exit_code
                 .map(|v| v.to_string())
                 .unwrap_or_else(|| "-".to_string()),
-            truncate_cell(&process.command, 52),
+            runinator_platform::strings::truncate(&process.command, 52),
         ]);
     }
 
@@ -172,19 +172,6 @@ fn tail_lines(contents: &str, lines: usize) -> Vec<&str> {
 
 pub fn clear_screen() {
     print!("\x1B[2J\x1B[H");
-}
-
-fn truncate_cell(value: &str, max_chars: usize) -> String {
-    if value.chars().count() <= max_chars {
-        return value.to_string();
-    }
-
-    let mut out = String::new();
-    for ch in value.chars().take(max_chars.saturating_sub(3)) {
-        out.push(ch);
-    }
-    out.push_str("...");
-    out
 }
 
 fn print_table(headers: &[&str], rows: &[Vec<String>]) {

@@ -188,7 +188,10 @@ fn request_body(params: &RequestParams) -> Result<Option<RequestBody>, SendableE
                 .ok_or_else(|| INVALID_PARAMS.error("bytes body must be a base64 string"))?;
             RequestBody::Bytes(
                 runinator_platform::encoding::base64_decode(encoded).map_err(|error| {
-                    INVALID_PARAMS.error(format!("invalid base64 body: {error}"))
+                    INVALID_PARAMS.error(format!(
+                        "invalid base64 body: {}",
+                        runinator_platform::encoding::base64_error_legacy(&error)
+                    ))
                 })?,
             )
         }

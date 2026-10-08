@@ -21,10 +21,6 @@ use runinator_worker::ActionOutcome;
 const LABEL_SUGGESTIONS: &[&str] = &["zone=home", "capability=desktop"];
 const REQUIRED_LABELS: &[&str] = &["pool=desktop", "runner=desktop"];
 
-fn display_duration(duration: Duration) -> String {
-    format_duration(duration)
-}
-
 /// a per-frame copy of the shared agent state the GUI renders from, taken under one short lock.
 
 /// locally persisted approval can be fresher than the background collection status.
@@ -340,18 +336,7 @@ fn status_light(ui: &mut egui::Ui, presentation: &StatusPresentation) {
 }
 
 fn format_bytes(value: f64) -> String {
-    const UNITS: &[&str] = &["B", "KB", "MB", "GB", "TB"];
-    let mut value = value.max(0.0);
-    let mut unit = 0;
-    while value >= 1024.0 && unit + 1 < UNITS.len() {
-        value /= 1024.0;
-        unit += 1;
-    }
-    if unit == 0 {
-        format!("{value:.0} {}", UNITS[unit])
-    } else {
-        format!("{value:.1} {}", UNITS[unit])
-    }
+    runinator_platform::formatting::format_bytes(value, &["B", "KB", "MB", "GB", "TB"], " ", 1, 0)
 }
 
 #[cfg(test)]

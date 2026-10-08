@@ -189,7 +189,7 @@ pub(super) async fn orchestrations(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(
+                runinator_platform::formatting::table(
                     &["ID", "SOURCE", "SCOPE", "CORRELATION", "GENERATION"],
                     &rows,
                 )
@@ -256,7 +256,7 @@ async fn orchestration_adapters(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(
+                runinator_platform::formatting::table(
                     &[
                         "KIND",
                         "VERSION",
@@ -292,7 +292,7 @@ async fn orchestration_adapters(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(
+                runinator_platform::formatting::table(
                     &["ID", "NAME", "KIND", "REVISION", "ENABLED", "ENDPOINT"],
                     &rows,
                 )
@@ -313,8 +313,11 @@ async fn orchestration_adapters(
             if json_output {
                 return output::json(&json!({ "adapter": adapter, "revisions": revisions }));
             }
-            print!("{}", output::value_table(&adapter)?);
-            print!("{}", output::value_table(&revisions)?);
+            print!("{}", runinator_platform::formatting::value_table(&adapter)?);
+            print!(
+                "{}",
+                runinator_platform::formatting::value_table(&revisions)?
+            );
             Ok(())
         }
         OrchestrationAdapterCommands::PollStatus { id } => {
@@ -359,7 +362,7 @@ async fn orchestration_adapters(
             ]];
             print!(
                 "{}",
-                output::table(
+                runinator_platform::formatting::table(
                     &[
                         "ADAPTER",
                         "REVISION",
@@ -403,7 +406,7 @@ async fn orchestration_adapters(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(
+                runinator_platform::formatting::table(
                     &[
                         "DELIVERY", "STATE", "ATTEMPT", "APPROVED", "EVENT", "ERROR", "RECEIVED",
                     ],
@@ -419,7 +422,10 @@ async fn orchestration_adapters(
             if json_output {
                 return output::json(&delivery);
             }
-            print!("{}", output::value_table(&delivery)?);
+            print!(
+                "{}",
+                runinator_platform::formatting::value_table(&delivery)?
+            );
             Ok(())
         }
         OrchestrationAdapterCommands::Attempts { id } => {
@@ -443,7 +449,7 @@ async fn orchestration_adapters(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(
+                runinator_platform::formatting::table(
                     &[
                         "ATTEMPT", "REVISION", "STATE", "DRY RUN", "ERROR", "CREATED", "UPDATED",
                     ],
@@ -457,7 +463,10 @@ async fn orchestration_adapters(
             if json_output {
                 return output::json(&inspection);
             }
-            print!("{}", output::value_table(&inspection)?);
+            print!(
+                "{}",
+                runinator_platform::formatting::value_table(&inspection)?
+            );
             Ok(())
         }
         OrchestrationAdapterCommands::InspectionSet { id, mode } => {
@@ -568,7 +577,7 @@ fn print_bindings(bindings: &[OrchestrationBinding]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &[
                 "ID",
                 "STATUS",
@@ -587,7 +596,7 @@ fn print_bindings(bindings: &[OrchestrationBinding]) {
 fn print_binding(binding: &OrchestrationBinding) {
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &[
                 "id",
                 "status",
@@ -634,7 +643,7 @@ fn print_timeline(events: &[OrchestrationEventReduction]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &[
                 "SEQ",
                 "WINNER",
@@ -656,6 +665,6 @@ fn print_value(value: &Value, json_output: bool) -> Result<()> {
     if json_output {
         return output::json(value);
     }
-    print!("{}", output::value_table(value)?);
+    print!("{}", runinator_platform::formatting::value_table(value)?);
     Ok(())
 }

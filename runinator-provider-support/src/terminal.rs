@@ -9,7 +9,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 pub use portable_pty::CommandBuilder;
 use portable_pty::{PtySize, native_pty_system};
 use runinator_models::runs::{
@@ -198,7 +197,7 @@ pub fn input_accepted_marker(request_id: &str) -> Result<String, serde_json::Err
 }
 
 fn encode_marker(payload: TerminalProtocolPayload) -> Result<String, serde_json::Error> {
-    let encoded = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&payload)?);
+    let encoded = runinator_platform::encoding::base64_url_encode(serde_json::to_vec(&payload)?);
     Ok(format!("\x1b]777;runinator;{encoded}\x1b\\"))
 }
 

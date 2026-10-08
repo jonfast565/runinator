@@ -147,14 +147,10 @@ pub async fn mark_all_notifications_read(
     state: State<'_, CommandCenterState>,
 ) -> CommandResult<TaskResponse> {
     let url = build_state_url(&state, "notifications/mark_all_read").await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({}))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(&json!({})),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }

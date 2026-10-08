@@ -51,7 +51,6 @@ runinator-rexrap = { path = "../runinator-rexrap" }
 
 [dev-dependencies]
 async-trait = "0.1"
-base64 = "0.23"
 tower = { version = "0.5", features = ["util"] }
 runinator-adapter-client = { path = "../runinator-adapter-client" }
 runinator-auth = { path = "../runinator-auth" }

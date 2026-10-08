@@ -258,7 +258,9 @@ pub async fn revoke_resource_grant(
         &format!("authz/resources/{resource_type}/{resource_id}/grants/{grant_id}"),
     )
     .await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -285,7 +287,9 @@ pub async fn delete_notification(
     notification_id: Uuid,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("notifications/{notification_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -296,7 +300,9 @@ pub async fn delete_artifact(
     artifact_id: Uuid,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("artifacts/{artifact_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -307,7 +313,9 @@ pub async fn delete_gate(
     gate_id: Uuid,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("gates/{gate_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -318,7 +326,9 @@ pub async fn delete_automation_event(
     event_id: Uuid,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("automation_events/{event_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -364,14 +374,10 @@ pub async fn update_user(
     request: Value,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("users/{user_id}")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .patch(url.clone())
-        .json(&request)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.patch(url.clone()).json(&request),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -382,7 +388,9 @@ pub async fn delete_user(
     user_id: Uuid,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("users/{user_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -407,14 +415,15 @@ pub async fn update_team(
     name: String,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("teams/{team_id}")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .patch(url.clone())
-        .json(&json!({ "name": name }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .patch(url.clone())
+            .json(&json!({ "name": name })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -425,7 +434,9 @@ pub async fn delete_team(
     team_id: Uuid,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("teams/{team_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -468,7 +479,9 @@ pub async fn remove_team_member(
     user_id: Uuid,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("teams/{team_id}/members/{user_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -493,14 +506,10 @@ pub async fn update_api_key(
     request: Value,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("api_keys/{key_id}")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .patch(url.clone())
-        .json(&request)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.patch(url.clone()).json(&request),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -511,7 +520,9 @@ pub async fn revoke_api_key(
     key_id: Uuid,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("api_keys/{key_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -545,7 +556,9 @@ pub async fn revoke_agent_enrollment_token(
     token_id: String,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("agents/enrollment_tokens/{token_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }

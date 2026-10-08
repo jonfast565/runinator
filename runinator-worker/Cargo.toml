@@ -19,7 +19,6 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 x509-parser = "0.18"
 serde_json = "1.0"
 serde = { version = "1", features = ["derive"] }
-base64 = "0.23"
 runinator-auth = { path = "../runinator-auth" }
 
 runinator-comm = { path = "../runinator-comm" }

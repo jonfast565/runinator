@@ -6,8 +6,6 @@ use axum::{
     extract::{ConnectInfo, Path},
     http::{HeaderMap, StatusCode},
 };
-use base64::Engine;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::{Duration, Utc};
 use runinator_auth::enroll::EnrollToken;
 use runinator_models::auth::{
@@ -1559,9 +1557,8 @@ pub async fn create_agent_enrollment_token<T: AuthStore + RbacStore + EngineStor
     }
     if let Some(pin) = request.spki_pin.as_deref() {
         let encoded = pin.strip_prefix("sha256/").unwrap_or(pin);
-        let valid_pin = base64::engine::general_purpose::STANDARD
-            .decode(encoded)
-            .or_else(|_| URL_SAFE_NO_PAD.decode(encoded))
+        let valid_pin = runinator_platform::encoding::base64_decode(encoded)
+            .or_else(|_| runinator_platform::encoding::base64_url_decode(encoded))
             .is_ok_and(|bytes| bytes.len() == 32);
         if service_url.scheme() != "https" || !valid_pin {
             return bad_request("spki_pin requires an https URL and a base64 SHA-256 digest");
@@ -1696,7 +1693,7 @@ async fn authorize_enrollment<T: AuthStore + RbacStore + EngineStore>(
         return Ok(None);
     };
     let canonical = serde_json::to_vec(&request.request_body)?;
-    let proof = URL_SAFE_NO_PAD.decode(request.proof).unwrap_or_default();
+    let proof = runinator_platform::encoding::base64_url_decode(request.proof).unwrap_or_default();
     let token = EnrollToken {
         token_id: stored.token.token_id.clone(),
         secret,

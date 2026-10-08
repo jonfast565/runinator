@@ -21,7 +21,7 @@ impl Id {
     /// Domain separation prevents a metadata object and a data chunk with the
     /// same payload from being interpreted as one another.
     pub fn object(kind: Kind, raw: &[u8]) -> Self {
-        let mut h = blake3::Hasher::new();
+        let mut h = runinator_hash::Blake3Hasher::new();
         h.update(b"runinator/workspace/object/v1\0");
         h.update(&[kind as u8]);
         h.update(&(raw.len() as u64).to_le_bytes());

@@ -185,7 +185,10 @@ pub(super) async fn pipelines(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(&["REV", "DIGEST", "SOURCE", "NAME", "CREATED"], &rows)
+                runinator_platform::formatting::table(
+                    &["REV", "DIGEST", "SOURCE", "NAME", "CREATED"],
+                    &rows
+                )
             );
             Ok(())
         }
@@ -197,7 +200,7 @@ pub(super) async fn pipelines(
             if json_output {
                 return output::json(&found);
             }
-            print!("{}", output::value_table(&found)?);
+            print!("{}", runinator_platform::formatting::value_table(&found)?);
             Ok(())
         }
         PipelineCommands::Runs {
@@ -231,7 +234,7 @@ pub(super) async fn pipelines(
             }
             print!(
                 "{}",
-                output::table(
+                runinator_platform::formatting::table(
                     &["id", "pipeline", "status", "created", "message"],
                     &[vec![
                         detail.run.id.to_string(),
@@ -256,7 +259,10 @@ pub(super) async fn pipelines(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(&["MEMBER RUN", "WORKFLOW", "STATUS", "CREATED"], &rows)
+                runinator_platform::formatting::table(
+                    &["MEMBER RUN", "WORKFLOW", "STATUS", "CREATED"],
+                    &rows
+                )
             );
             Ok(())
         }
@@ -465,7 +471,7 @@ fn print_pipelines(pipelines: &[Pipeline]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["ID", "PATH", "NAME", "ENABLED", "MEMBERS", "DESCRIPTION"],
             &rows
         )
@@ -475,7 +481,7 @@ fn print_pipelines(pipelines: &[Pipeline]) {
 fn print_pipeline(pipeline: &Pipeline) {
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["id", "path", "name", "enabled", "description"],
             &[vec![
                 pipeline
@@ -503,7 +509,7 @@ fn print_pipeline(pipeline: &Pipeline) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(&["MEMBER", "WORKFLOW", "ON FAILURE"], &rows)
+        runinator_platform::formatting::table(&["MEMBER", "WORKFLOW", "ON FAILURE"], &rows)
     );
 }
 
@@ -522,7 +528,10 @@ fn print_runs(runs: &[PipelineRun]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(&["ID", "PIPELINE", "STATUS", "CREATED", "MESSAGE"], &rows)
+        runinator_platform::formatting::table(
+            &["ID", "PIPELINE", "STATUS", "CREATED", "MESSAGE"],
+            &rows
+        )
     );
 }
 
@@ -530,6 +539,6 @@ fn print_value(value: &Value, json_output: bool) -> Result<()> {
     if json_output {
         return output::json(value);
     }
-    print!("{}", output::value_table(value)?);
+    print!("{}", runinator_platform::formatting::value_table(value)?);
     Ok(())
 }

@@ -50,3 +50,29 @@ fn deadline_interrupts_blocked_stdin() {
     assert!(matches!(result, Err(ProcessFailure::TimedOut)));
     assert!(started.elapsed() < Duration::from_secs(2));
 }
+
+#[cfg(unix)]
+#[test]
+fn cancellation_during_execution_terminates_a_blocked_process() {
+    let token = CancellationToken::new();
+    let cancel = token.clone();
+    let trigger = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(50));
+        cancel.cancel();
+    });
+    let started = Instant::now();
+    let result = NativeProcessRunner.run(ProcessRequest {
+        command: &mut {
+            let mut command = Command::new("sleep");
+            command.arg("10");
+            command
+        },
+        input: Some(vec![b'x'; 1024 * 1024]),
+        timeout: Duration::from_secs(5),
+        cancellation: &token,
+        sink: None,
+    });
+    trigger.join().unwrap();
+    assert!(matches!(result, Err(ProcessFailure::Canceled)));
+    assert!(started.elapsed() < Duration::from_secs(2));
+}

@@ -128,7 +128,7 @@ async fn copy_hashed(
             .checked_add(read as u64)
             .ok_or_else(|| BlobError::BadRequest("blob size overflow".into()))?;
     }
-    Ok((size, hex::encode(hasher.finalize())))
+    Ok((size, hasher.finalize_hex()))
 }
 
 async fn marker_created_at(marker: &Path) -> DateTime<Utc> {

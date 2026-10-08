@@ -16,9 +16,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
 use runinator_blob_core::listing::{BucketSummary, ListRequest, ListResponse, ObjectSummary};
 use runinator_blob_core::multipart::CompletedPart;
-use runinator_blob_core::sigv4::{
-    canonical::payload_hash, sign_request, BlobCredential, CanonicalRequest,
-};
+use runinator_blob_core::sigv4::{sign_request, BlobCredential, CanonicalRequest};
 use runinator_blob_core::store::{BlobStore, ObjectReader, Result};
 use runinator_blob_core::{
     BlobError, ByteRange, ObjectKey, ObjectMeta, PutOptions, DEFAULT_CONTENT_TYPE,
@@ -36,7 +34,7 @@ enum RequestBody {
 impl RequestBody {
     fn sha256(&self) -> String {
         match self {
-            RequestBody::Bytes(bytes) => payload_hash(bytes),
+            RequestBody::Bytes(bytes) => runinator_hash::sha256_hex(bytes),
             RequestBody::Spool(spool) => spool.sha256.clone(),
         }
     }

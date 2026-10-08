@@ -67,7 +67,7 @@ pub async fn ensure_local(app: &AppHandle) -> Result<String, String> {
 }
 
 async fn service_ready(client: &reqwest::Client, url: &str) -> bool {
-    let Ok(response) = client.get(url).send().await else {
+    let Ok(response) = runinator_platform::http::send_async_builder(client.get(url)).await else {
         return false;
     };
     if !response.status().is_success() {

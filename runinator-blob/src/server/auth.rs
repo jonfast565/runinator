@@ -57,7 +57,9 @@ impl PayloadDescriptor {
 
 /// read the payload descriptor a request declared.
 pub fn payload_descriptor(headers: &HeaderMap) -> Result<PayloadDescriptor, BlobError> {
-    let Some(value) = header(headers, CONTENT_SHA_HEADER) else {
+    let Some(value) =
+        runinator_platform::http::header_text(headers, CONTENT_SHA_HEADER).map(str::to_owned)
+    else {
         return Ok(PayloadDescriptor::Unsigned);
     };
     if value == UNSIGNED_PAYLOAD {
@@ -107,11 +109,13 @@ pub fn authenticate(
         .collect();
     let mut canonical_headers = Vec::new();
     for name in &signed {
-        let value = header(headers, name).ok_or_else(|| {
-            BlobError::Unauthorized(format!(
-                "signed header '{name}' is missing from the request"
-            ))
-        })?;
+        let value = runinator_platform::http::header_text(headers, name)
+            .map(str::to_owned)
+            .ok_or_else(|| {
+                BlobError::Unauthorized(format!(
+                    "signed header '{name}' is missing from the request"
+                ))
+            })?;
         canonical_headers.push((name.clone(), value));
     }
 
@@ -137,7 +141,9 @@ fn presented_signature(
     headers: &HeaderMap,
     query: &[(String, String)],
 ) -> Result<Option<PresentedSignature>, BlobError> {
-    if let Some(authorization) = header(headers, "authorization") {
+    if let Some(authorization) =
+        runinator_platform::http::header_text(headers, "authorization").map(str::to_owned)
+    {
         return parse_authorization(&authorization, headers).map(Some);
     }
     let lookup: HashMap<&str, &str> = query
@@ -208,8 +214,9 @@ fn parse_authorization(value: &str, headers: &HeaderMap) -> Result<PresentedSign
         .ok_or_else(|| BlobError::Unauthorized("authorization header has no Credential".into()))?;
     let (access_key_id, credential_scope) = split_credential(&credential)?;
     // sdks send the timestamp in `x-amz-date`, but `date` is the documented fallback.
-    let amz_date = header(headers, "x-amz-date")
-        .or_else(|| header(headers, "date"))
+    let amz_date = runinator_platform::http::header_text(headers, "x-amz-date")
+        .map(str::to_owned)
+        .or_else(|| runinator_platform::http::header_text(headers, "date").map(str::to_owned))
         .ok_or_else(|| BlobError::Unauthorized("request has no x-amz-date".into()))?;
     Ok(PresentedSignature {
         access_key_id,
@@ -239,17 +246,6 @@ pub(super) fn query_param(query: &[(String, String)], name: &str) -> Option<Stri
         .iter()
         .find(|(candidate, _)| candidate == name)
         .map(|(_, value)| value.clone())
-}
-
-/// percent-decode, treating `+` literally. S3 does not form-encode its query strings, so decoding
-/// `+` as a space would corrupt any key containing one.
-
-/// read a header as a string, lowercasing nothing (values are signed as written).
-pub fn header(headers: &HeaderMap, name: &str) -> Option<String> {
-    headers
-        .get(name)
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_string)
 }
 
 /// verify a body against the hash its sender signed. only meaningful for `Signed` payloads; the

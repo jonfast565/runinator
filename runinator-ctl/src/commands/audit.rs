@@ -16,6 +16,6 @@ pub(super) async fn audit(
     if json_output {
         return output::json(&value);
     }
-    print!("{}", output::value_table(&value)?);
+    print!("{}", runinator_platform::formatting::value_table(&value)?);
     Ok(())
 }

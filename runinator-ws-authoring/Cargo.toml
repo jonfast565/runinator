@@ -7,7 +7,6 @@ build = "build.rs"
 [dependencies]
 runinator-hash = { path = "../runinator-hash" }
 axum = { version = "0.8.9", features = ["ws", "multipart"] }
-base64 = "0.23"
 chrono = "0.4"
 log = "0.4"
 serde = { version = "1.0", features = ["derive"] }

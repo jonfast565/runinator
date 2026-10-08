@@ -178,7 +178,7 @@ pub(super) async fn workflows(
             if json_output {
                 return output::json(&found);
             }
-            print!("{}", output::value_table(&found)?);
+            print!("{}", runinator_platform::formatting::value_table(&found)?);
         }
         WorkflowCommands::Rollback { workflow, revision } => {
             let existing = fetch_workflow_ref(client, workflow).await?;
@@ -251,7 +251,7 @@ pub(super) async fn workflows(
             if json_output {
                 return output::json(&value);
             }
-            print!("{}", output::value_table(&value)?);
+            print!("{}", runinator_platform::formatting::value_table(&value)?);
         }
         WorkflowCommands::Transitions { workflow, node } => {
             let definition = fetch_workflow_ref(client, workflow).await?;
@@ -262,7 +262,7 @@ pub(super) async fn workflows(
             if json_output {
                 return output::json(&value);
             }
-            print!("{}", output::value_table(&value)?);
+            print!("{}", runinator_platform::formatting::value_table(&value)?);
         }
         WorkflowCommands::Run {
             workflow,

@@ -239,12 +239,16 @@ fn put_options(
     payload: &auth::PayloadDescriptor,
 ) -> Result<PutOptions, BlobError> {
     let mut options = PutOptions {
-        content_type: auth::header(headers, "content-type"),
-        if_none_match: auth::header(headers, "if-none-match")
+        content_type: runinator_platform::http::header_text(headers, "content-type")
+            .map(str::to_owned),
+        if_none_match: runinator_platform::http::header_text(headers, "if-none-match")
+            .map(str::to_owned)
             .is_some_and(|value| value.trim() == "*"),
         ..PutOptions::default()
     };
-    if let Some(checksum) = auth::header(headers, "x-amz-checksum-sha256") {
+    if let Some(checksum) =
+        runinator_platform::http::header_text(headers, "x-amz-checksum-sha256").map(str::to_owned)
+    {
         // accepted as hex (what runinator's own callers send) or base64 (what an aws sdk sends).
         options.expected_sha256 =
             Some(sha256_from_checksum_header(&checksum).ok_or_else(|| {
@@ -283,7 +287,8 @@ fn decoded_content_length(headers: &HeaderMap, chunked: bool) -> Result<Option<u
     } else {
         "content-length"
     };
-    auth::header(headers, name)
+    runinator_platform::http::header_text(headers, name)
+        .map(str::to_owned)
         .map(|value| {
             value
                 .parse::<u64>()

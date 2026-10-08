@@ -9,14 +9,10 @@ pub async fn workflow_contract_impact(
         .id
         .ok_or_else(|| CommandError::Unexpected("workflow id is required".into()))?;
     let url = build_state_url(&state, &format!("workflows/{id}/contract-impact")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&workflow)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(&workflow),
+    )
+    .await?;
     Ok(handle_response(url, response).await?.json().await?)
 }
 use runinator_models::{api_routes::API_PACKS_IMPORT, bundles::PackImportResult};
@@ -66,7 +62,9 @@ pub async fn restore_workflow_revision(
         url.query_pairs_mut()
             .append_pair("contract_override_reason", &reason);
     }
-    let response = state.client.read().await.post(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.post(url.clone()))
+            .await?;
     Ok(handle_response(url, response).await?.json().await?)
 }
 
@@ -127,14 +125,10 @@ pub async fn save_workflow_rexrap(
     request: WorkflowRexRapSaveRequest,
 ) -> CommandResult<WorkflowBundle> {
     let url = build_state_url(&state, "rexrap/import").await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&request)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(&request),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     let result = response.json::<WorkflowBundle>().await?;
     let Some(workflow_id) = result.workflows.first().and_then(|workflow| workflow.id) else {
@@ -286,7 +280,9 @@ pub async fn delete_workflow(
     workflow_id: Uuid,
 ) -> CommandResult<TaskResponse> {
     let url = build_state_url(&state, &format!("workflows/{workflow_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }
@@ -303,7 +299,9 @@ pub async fn duplicate_workflow(
         &format!("workflows/{workflow_id}/duplicate?bump={bump}"),
     )
     .await?;
-    let response = state.client.read().await.post(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.post(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<WorkflowDefinition>().await?)
 }
@@ -332,23 +330,15 @@ pub async fn save_workflow_trigger(
     };
     let url = build_state_url(&state, &path).await?;
     let response = if creating {
-        state
-            .client
-            .read()
-            .await
-            .post(url.clone())
-            .json(&trigger)
-            .send()
-            .await?
+        runinator_platform::http::send_async_builder(
+            state.client.read().await.post(url.clone()).json(&trigger),
+        )
+        .await?
     } else {
-        state
-            .client
-            .read()
-            .await
-            .patch(url.clone())
-            .json(&trigger)
-            .send()
-            .await?
+        runinator_platform::http::send_async_builder(
+            state.client.read().await.patch(url.clone()).json(&trigger),
+        )
+        .await?
     };
     let response = handle_response(url, response).await?;
     Ok(response.json::<WorkflowTrigger>().await?)
@@ -360,7 +350,9 @@ pub async fn delete_workflow_trigger(
     trigger_id: Uuid,
 ) -> CommandResult<TaskResponse> {
     let url = build_state_url(&state, &format!("workflow_triggers/{trigger_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }

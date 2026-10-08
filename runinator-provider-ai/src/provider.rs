@@ -1,4 +1,4 @@
-use runinator_provider_support::process_runner::{NativeProcessRunner, ProcessRunner};
+use runinator_platform::process_runner::{NativeProcessRunner, ProcessRunner};
 use std::sync::Arc;
 
 use runinator_models::json;

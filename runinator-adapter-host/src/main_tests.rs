@@ -1,6 +1,5 @@
 //! Host authentication, normalization, polling, and lifecycle contracts.
 use super::*;
-use base64::Engine;
 use hmac::{Hmac, KeyInit, Mac};
 
 fn signature(secret: &str, body: &[u8]) -> String {
@@ -44,7 +43,7 @@ fn slack_thread_reply_is_verified_and_normalized_as_an_interaction_response() {
                     slack_signature("secret", timestamp, body),
                 ),
             ]),
-            body_base64: base64::engine::general_purpose::STANDARD.encode(body),
+            body_base64: runinator_platform::encoding::base64_encode(body),
             configuration: json!({ "team_id": "T123" }),
             secrets: json!({ "signing_secret": "secret" }),
         },
@@ -76,7 +75,7 @@ fn generic_webhook_verifies_and_normalizes_configured_identity() {
                 "x-runinator-signature".into(),
                 signature("test-secret", body),
             )]),
-            body_base64: base64::engine::general_purpose::STANDARD.encode(body),
+            body_base64: runinator_platform::encoding::base64_encode(body),
             configuration: json!({
                 "authentication": "hmac_sha256",
                 "delivery_id_pointer": "/delivery",
@@ -125,7 +124,7 @@ fn github_rejects_a_signature_for_different_bytes() {
                 ("x-github-delivery".into(), "delivery".into()),
                 ("x-github-event".into(), "push".into()),
             ]),
-            body_base64: base64::engine::general_purpose::STANDARD.encode(body),
+            body_base64: runinator_platform::encoding::base64_encode(body),
             configuration: Value::Null,
             secrets: json!({ "secret": "secret" }),
         },
@@ -148,7 +147,7 @@ fn github_pr_and_check_events_share_a_correlation() {
                     ("x-github-delivery".into(), format!("{event}-delivery")),
                     ("x-github-event".into(), event.into()),
                 ]),
-                body_base64: base64::engine::general_purpose::STANDARD.encode(body),
+                body_base64: runinator_platform::encoding::base64_encode(body),
                 configuration: Value::Null,
                 secrets: json!({ "secret": "secret" }),
             },
@@ -318,7 +317,7 @@ fn github_review_and_pr_comment_events_route_back_to_the_pull_request() {
                     ("x-github-delivery".into(), format!("{event}-delivery")),
                     ("x-github-event".into(), event.into()),
                 ]),
-                body_base64: base64::engine::general_purpose::STANDARD.encode(body),
+                body_base64: runinator_platform::encoding::base64_encode(body),
                 configuration: Value::Null,
                 secrets: json!({ "secret": "secret" }),
             },
@@ -439,7 +438,7 @@ fn jira_identity_includes_the_instance_and_project() {
                 ("authorization".into(), "Bearer secret".into()),
                 ("x-atlassian-webhook-identifier".into(), "delivery".into()),
             ]),
-            body_base64: base64::engine::general_purpose::STANDARD.encode(body),
+            body_base64: runinator_platform::encoding::base64_encode(body),
             configuration: json!({ "instance_id": "acme.atlassian.net" }),
             secrets: json!({ "secret": "secret" }),
         },
@@ -465,7 +464,7 @@ fn jira_routing_scope_admits_one_mission_per_instance_issue() {
                 ("authorization".into(), "Bearer secret".into()),
                 ("x-atlassian-webhook-identifier".into(), "delivery".into()),
             ]),
-            body_base64: base64::engine::general_purpose::STANDARD.encode(body),
+            body_base64: runinator_platform::encoding::base64_encode(body),
             configuration: json!({
                 "instance_id": "acme.atlassian.net",
                 "routing_scope": "mission.sdlc",
@@ -522,7 +521,7 @@ fn builtins_enforce_the_configured_body_limit() {
         AdapterRequest {
             method: "POST".into(),
             headers: BTreeMap::new(),
-            body_base64: base64::engine::general_purpose::STANDARD.encode(body),
+            body_base64: runinator_platform::encoding::base64_encode(body),
             configuration: Value::Null,
             secrets: Value::Null,
         },

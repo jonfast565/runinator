@@ -17,7 +17,6 @@ use runinator_models::execution_profiles::{
     ExecutionProfileCommand, ExecutionProfileOperation, ExecutionProfileOperationClaimRequest,
     ExecutionProfileOperationCompleteRequest, ExecutionProfileOperationKind,
     ExecutionProfileOperationState, ExecutionProfilePublishRequest, ExecutionProfileSource,
-    validate_bundle_path,
 };
 
 use crate::agent::{ConnectionState, SharedHandle, log_line};
@@ -545,7 +544,8 @@ fn insert(
     target: &str,
     bytes: Vec<u8>,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    validate_bundle_path(target).map_err(|error| format!("invalid target '{target}': {error}"))?;
+    runinator_platform::validation::validate_relative_path(target)
+        .map_err(|error| format!("invalid target '{target}': {error}"))?;
     if target == MANIFEST_PATH || files.insert(target.into(), bytes).is_some() {
         return Err(format!("duplicate or reserved profile target '{target}'").into());
     }
@@ -629,7 +629,8 @@ fn collect_directory(
         }
         Ok(())
     }
-    validate_bundle_path(target).map_err(|error| format!("invalid directory target: {error}"))?;
+    runinator_platform::validation::validate_relative_path(target)
+        .map_err(|error| format!("invalid directory target: {error}"))?;
     walk(files, root, root, target, pattern)
 }
 

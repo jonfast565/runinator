@@ -148,3 +148,22 @@ async fn blocking_and_async_poll_preserve_limit_precedence_and_fetch_counts() {
         assert_eq!(async_calls, expected_calls);
     }
 }
+
+#[cfg(feature = "native")]
+#[test]
+fn readiness_polling_keeps_zero_budget_and_bounds_sleep_by_remaining_time() {
+    use std::time::{Duration, Instant};
+    let mut calls = 0;
+    assert!(!poll_until(Duration::ZERO, Duration::from_secs(60), || {
+        calls += 1;
+        true
+    }));
+    assert_eq!(calls, 0);
+    let start = Instant::now();
+    assert!(!poll_until(
+        Duration::from_millis(5),
+        Duration::from_secs(60),
+        || false
+    ));
+    assert!(start.elapsed() < Duration::from_secs(1));
+}

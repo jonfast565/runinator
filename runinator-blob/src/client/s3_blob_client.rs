@@ -75,7 +75,7 @@ impl S3BlobClient {
         let hash = body
             .as_ref()
             .map(RequestBody::sha256)
-            .unwrap_or_else(|| payload_hash(&[]));
+            .unwrap_or_else(|| runinator_hash::sha256_hex(&[]));
 
         let mut signed_headers = vec![
             ("host".to_string(), host),
@@ -176,7 +176,7 @@ impl S3BlobClient {
             file,
             path,
             size,
-            sha256: hex::encode(hasher.finalize()),
+            sha256: hasher.finalize_hex(),
         })
     }
 

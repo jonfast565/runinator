@@ -33,7 +33,7 @@ pub(super) async fn execution_profiles(
             if json_output {
                 return output::json(&profile);
             }
-            print!("{}", output::value_table(&profile)?);
+            print!("{}", runinator_platform::formatting::value_table(&profile)?);
         }
         ExecutionProfileCommands::Status { id } => {
             let (profiles, mut statuses) = tokio::try_join!(
@@ -226,7 +226,7 @@ fn collection_status_text(
                 })
                 .collect(),
         };
-        text.push_str(&output::table(
+        text.push_str(&runinator_platform::formatting::table(
             &[
                 "desktop agent",
                 "approval",

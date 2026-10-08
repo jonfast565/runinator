@@ -31,10 +31,7 @@ pub fn position_to_byte(text: &str, position: Position) -> usize {
 
 /// resolve a byte offset into `text` to a 0-based utf-16 `Position`.
 pub fn byte_to_position(text: &str, offset: usize) -> Position {
-    let mut offset = offset.min(text.len());
-    while !text.is_char_boundary(offset) {
-        offset -= 1;
-    }
+    let offset = runinator_platform::strings::prefix_bytes(text, offset).len();
     let mut line = 0u32;
     let mut line_start = 0usize;
     for (idx, ch) in text.char_indices() {

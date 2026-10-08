@@ -16,10 +16,10 @@ use crate::{
     config::{LogRetentionConfig, Paths, ProcessConfig, SupervisorConfig, resolve_path},
     control::{ControlCommand, drain as drain_control},
     display::{clear_screen, render_snapshot},
-    os::{is_process_running, send_kill, send_terminate},
     snapshot::{ProcessSnapshot, StateSnapshot, write_snapshot},
     types::DynError,
 };
+use runinator_platform::process::{is_process_running, send_kill, send_terminate};
 use runinator_tui::supervisor::{DashboardAction, DashboardMode, SupervisorTui};
 
 #[derive(Debug, Clone, Copy)]
@@ -73,7 +73,7 @@ pub fn start_daemon(paths: &Paths) -> Result<(), DynError> {
     let stderr = stdout.try_clone()?;
 
     let mut child = Command::new(exe);
-    crate::os::detach_daemon(&mut child);
+    runinator_platform::process::detach_daemon(&mut child);
     child
         .arg("--config")
         .arg(&paths.config_path)
@@ -240,14 +240,9 @@ pub fn stop_supervisor(config: &SupervisorConfig, paths: &Paths) -> Result<(), D
 }
 
 fn wait_for_pid_file(pid_file: &Path, timeout: Duration) -> bool {
-    let start = Instant::now();
-    while start.elapsed() < timeout {
-        if pid_file.exists() {
-            return true;
-        }
-        thread::sleep(Duration::from_millis(100));
-    }
-    false
+    runinator_platform::polling::poll_until(timeout, Duration::from_millis(100), || {
+        pid_file.exists()
+    })
 }
 
 fn build_processes(
@@ -373,18 +368,15 @@ fn stop_one(process: &mut ManagedProcess) {
 }
 
 fn sanitize_name(name: &str) -> String {
-    let mut out = String::with_capacity(name.len());
-    for ch in name.chars() {
-        if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_' {
-            out.push(ch);
-        } else {
-            out.push('_');
-        }
-    }
-    if out.is_empty() {
-        "process".to_string()
+    let sanitized = runinator_platform::strings::replace_disallowed(
+        name,
+        |character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_'),
+        '_',
+    );
+    if sanitized.is_empty() {
+        "process".into()
     } else {
-        out
+        sanitized
     }
 }
 
@@ -409,7 +401,10 @@ fn attempt_start(process: &mut ManagedProcess, restart_delay: Duration) -> Resul
         "----- {} process={} command={} cwd={} -----",
         started_at.to_rfc3339(),
         process.config.name,
-        format_command(&process.command_path, &process.config.args),
+        runinator_platform::strings::command_text(
+            &process.command_path.display().to_string(),
+            &process.config.args
+        ),
         process.cwd_path.display()
     )?;
     let stderr = stdout.try_clone()?;
@@ -606,7 +601,10 @@ fn build_snapshot(
             last_exit_code: process.last_exit_code,
             last_error: process.last_error.clone(),
             started_at: process.started_at_utc.map(|ts| ts.to_rfc3339()),
-            command: format_command(&process.command_path, &process.config.args),
+            command: runinator_platform::strings::command_text(
+                &process.command_path.display().to_string(),
+                &process.config.args,
+            ),
             cwd: process.cwd_path.display().to_string(),
             log_file: process.log_path.display().to_string(),
         })
@@ -619,15 +617,6 @@ fn build_snapshot(
         updated_at: updated_at.to_rfc3339(),
         processes: process_snapshots,
     }
-}
-
-fn format_command(command: &Path, args: &[String]) -> String {
-    let mut out = command.display().to_string();
-    for arg in args {
-        out.push(' ');
-        out.push_str(arg);
-    }
-    out
 }
 
 fn process_log_path(
@@ -784,14 +773,9 @@ fn remove_file_if_exists(path: &Path) -> io::Result<()> {
 }
 
 fn wait_for_process_exit(pid: u32, timeout: Duration) -> bool {
-    let start = Instant::now();
-    while start.elapsed() < timeout {
-        if !is_process_running(pid) {
-            return true;
-        }
-        thread::sleep(Duration::from_millis(100));
-    }
-    !is_process_running(pid)
+    runinator_platform::polling::poll_until(timeout, Duration::from_millis(100), || {
+        !is_process_running(pid)
+    }) || !is_process_running(pid)
 }
 
 #[cfg(test)]

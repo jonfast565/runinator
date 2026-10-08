@@ -31,3 +31,12 @@ fn row_writes_preserve_worksheet_errors() {
     assert!(matches!(err, XlsxError::RowColumnLimitError));
     assert!(write_row(&mut worksheet, 1_048_576, &[]).is_ok());
 }
+
+#[test]
+fn sheet_names_keep_the_byte_budget_without_splitting_utf8() {
+    assert_eq!(
+        sanitize_sheet_name(&format!("{}é", "a".repeat(30))),
+        "a".repeat(30)
+    );
+    assert_eq!(sanitize_sheet_name("/:?*[]"), "______");
+}

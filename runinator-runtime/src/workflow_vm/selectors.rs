@@ -59,9 +59,7 @@ pub(super) fn select_target(
                 return Ok(default);
             }
             let encoded = serde_json::to_vec(&key).map_err(|error| error.to_string())?;
-            let bucket = encoded.iter().fold(0_u64, |hash, byte| {
-                hash.wrapping_mul(1099511628211).wrapping_add(*byte as u64)
-            }) % total as u64;
+            let bucket = runinator_hash::polynomial64(&encoded, 1099511628211) % total as u64;
             let mut edge = 0_u64;
             for (index, entry) in buckets.iter().enumerate() {
                 edge += entry

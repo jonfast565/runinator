@@ -37,7 +37,7 @@ pub(super) async fn nodes(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(&["backend", "available", "kinds"], &rows)
+                runinator_platform::formatting::table(&["backend", "available", "kinds"], &rows)
             );
             print_groups(&groups);
             Ok(())
@@ -130,7 +130,7 @@ fn print_groups(groups: &[ProvisionedGroup]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["backend", "kind", "desired", "live", "managed", "name"],
             &rows,
         )
@@ -141,6 +141,6 @@ fn report_group(group: &ProvisionedGroup, json_output: bool) -> Result<()> {
     if json_output {
         return output::json(group);
     }
-    print!("{}", output::value_table(group)?);
+    print!("{}", runinator_platform::formatting::value_table(group)?);
     Ok(())
 }

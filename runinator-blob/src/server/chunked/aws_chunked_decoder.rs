@@ -71,7 +71,7 @@ impl Decoder for AwsChunkedDecoder {
                     let line = source.split_to(line_end + CRLF.len());
                     if line_end == 0 {
                         if let Some(expected) = self.trailer_checksum.take() {
-                            let actual = hex::encode(self.hasher.clone().finalize());
+                            let actual = self.hasher.clone().finalize_hex();
                             let expected = runinator_hash::sha256_from_checksum_header(&expected)
                                 .ok_or_else(|| {
                                 invalid("aws-chunked checksum trailer is malformed")

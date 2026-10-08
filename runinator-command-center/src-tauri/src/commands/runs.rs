@@ -114,23 +114,15 @@ pub(super) async fn save_workflow_to_service(
             .append_pair("contract_override_reason", reason);
     }
     let response = if workflow.id.is_some() {
-        state
-            .client
-            .read()
-            .await
-            .patch(url.clone())
-            .json(&workflow)
-            .send()
-            .await?
+        runinator_platform::http::send_async_builder(
+            state.client.read().await.patch(url.clone()).json(&workflow),
+        )
+        .await?
     } else {
-        state
-            .client
-            .read()
-            .await
-            .post(url.clone())
-            .json(&workflow)
-            .send()
-            .await?
+        runinator_platform::http::send_async_builder(
+            state.client.read().await.post(url.clone()).json(&workflow),
+        )
+        .await?
     };
     let response = handle_response(url, response).await?;
     Ok(response.json::<WorkflowDefinition>().await?)
@@ -145,18 +137,14 @@ pub async fn create_workflow_run(
     file_ids: Option<Vec<Uuid>>,
 ) -> CommandResult<WorkflowRunCreated> {
     let url = build_state_url(&state, &format!("workflows/{workflow_id}/runs")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(&json!({
             "debug": debug.unwrap_or(false),
             "parameters": parameters.unwrap_or_else(|| json!({})),
             "file_ids": file_ids.unwrap_or_default(),
-        }))
-        .send()
-        .await?;
+        })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     let body = response.json::<Value>().await?;
     let id = body
@@ -179,14 +167,15 @@ pub async fn step_workflow_run(
         &format!("workflow_runs/{workflow_run_id}/debug/step"),
     )
     .await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({ "cursor": cursor }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .post(url.clone())
+            .json(&json!({ "cursor": cursor })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }
@@ -202,14 +191,15 @@ pub async fn continue_workflow_run(
         &format!("workflow_runs/{workflow_run_id}/debug/continue"),
     )
     .await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({ "cursor": cursor }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .post(url.clone())
+            .json(&json!({ "cursor": cursor })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }
@@ -225,14 +215,15 @@ pub async fn set_workflow_run_breakpoints(
         &format!("workflow_runs/{workflow_run_id}/debug/command"),
     )
     .await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({ "verb": "set_breakpoints", "breakpoints": breakpoints }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .post(url.clone())
+            .json(&json!({ "verb": "set_breakpoints", "breakpoints": breakpoints })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }
@@ -275,14 +266,10 @@ pub async fn control_workflow_effect_terminal(
     control: Value,
 ) -> CommandResult<TaskResponse> {
     let url = build_state_url(&state, &format!("workflow_effects/{effect_id}/terminal")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&control)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(&control),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }
@@ -295,14 +282,15 @@ pub async fn cancel_workflow_run(
     idempotency_key: Option<String>,
 ) -> CommandResult<TaskResponse> {
     let url = build_state_url(&state, &format!("workflow_runs/{workflow_run_id}/cancel")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({ "reason": override_reason, "idempotency_key": idempotency_key }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .post(url.clone())
+            .json(&json!({ "reason": override_reason, "idempotency_key": idempotency_key })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }
@@ -315,14 +303,15 @@ pub async fn pause_workflow_run(
     idempotency_key: Option<String>,
 ) -> CommandResult<TaskResponse> {
     let url = build_state_url(&state, &format!("workflow_runs/{workflow_run_id}/pause")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({ "reason": override_reason, "idempotency_key": idempotency_key }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .post(url.clone())
+            .json(&json!({ "reason": override_reason, "idempotency_key": idempotency_key })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }
@@ -335,14 +324,15 @@ pub async fn resume_workflow_run(
     idempotency_key: Option<String>,
 ) -> CommandResult<TaskResponse> {
     let url = build_state_url(&state, &format!("workflow_runs/{workflow_run_id}/resume")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({ "reason": override_reason, "idempotency_key": idempotency_key }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .post(url.clone())
+            .json(&json!({ "reason": override_reason, "idempotency_key": idempotency_key })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }
@@ -350,7 +340,9 @@ pub async fn resume_workflow_run(
 #[tauri::command]
 pub async fn fetch_supervisor_status(state: State<'_, CommandCenterState>) -> CommandResult<Value> {
     let url = build_state_url(&state, "local-runtime/status").await?;
-    let response = state.client.read().await.get(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.get(url.clone()))
+            .await?;
     // accept both 200 (with snapshot) and 404 (configured: false) — both return JSON.
     if response.status().as_u16() == 404 {
         return Ok(response.json::<Value>().await?);
@@ -370,20 +362,16 @@ pub async fn replay_workflow_run(
     acknowledge_review: Option<bool>,
 ) -> CommandResult<WorkflowRunCreated> {
     let url = build_state_url(&state, &format!("workflow_runs/{workflow_run_id}/replay")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(&json!({
             "from_step_id": from_step_id,
             "override_reason": override_reason,
             "idempotency_key": idempotency_key,
             "plan_fingerprint": plan_fingerprint,
             "acknowledge_review": acknowledge_review.unwrap_or(false),
-        }))
-        .send()
-        .await?;
+        })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     let body = response.json::<Value>().await?;
     let id = body
@@ -409,7 +397,9 @@ pub async fn fetch_replay_plan(
     if let Some(node) = from_step_id {
         url.query_pairs_mut().append_pair("from_step_id", &node);
     }
-    let response = state.client.read().await.get(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.get(url.clone()))
+            .await?;
     Ok(handle_response(url, response).await?.json().await?)
 }
 
@@ -420,14 +410,15 @@ pub async fn rename_workflow_run(
     name: Option<String>,
 ) -> CommandResult<TaskResponse> {
     let url = build_state_url(&state, &format!("workflow_runs/{workflow_run_id}/rename")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({ "name": name }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .post(url.clone())
+            .json(&json!({ "name": name })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<TaskResponse>().await?)
 }

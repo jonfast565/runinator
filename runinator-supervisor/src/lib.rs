@@ -4,7 +4,6 @@
 
 pub mod config;
 pub mod control;
-pub mod os;
 pub mod snapshot;
 pub mod types;
 
@@ -14,6 +13,3 @@ mod config_tests;
 mod control_tests;
 #[cfg(test)]
 mod test_support;
-
-#[cfg(all(test, unix))]
-mod os_tests;

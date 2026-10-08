@@ -12,7 +12,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use runinator_hash::Sha256Hasher as Sha256;
+use runinator_hash::{Sha256Hasher as Sha256, Sha256Writer};
 use serde::{Deserialize, Serialize};
 use tempfile::NamedTempFile;
 
@@ -651,7 +651,7 @@ fn install_tar_layer(
     if !nonempty {
         return Ok(None);
     }
-    let diff_id = tar_writer.digest();
+    let diff_id = Id(tar_writer.digest());
     tar_tmp.as_file().sync_all()?;
 
     let mut compressed = NamedTempFile::new_in(blobs)?;
@@ -662,7 +662,7 @@ fn install_tar_layer(
         std::io::copy(&mut std::io::BufReader::new(input), &mut encoder)?;
         encoder.finish()?;
     }
-    let layer_id = compressed_writer.digest();
+    let layer_id = Id(compressed_writer.digest());
     let layer_size = compressed.as_file().metadata()?.len();
     io_util::install_known(compressed, blobs, "", layer_id)?;
     Ok(Some((
@@ -812,7 +812,7 @@ pub fn export_image(
         append_snapshot_tree(snapshot, &mut builder, "", &mut hardlinks)?;
         builder.finish()?;
     }
-    let diff_id = tar_writer.digest();
+    let diff_id = Id(tar_writer.digest());
     tar_tmp.as_file().sync_all()?;
 
     // Compress to the stored OCI layer blob. Descriptor digest hashes compressed bytes.
@@ -824,7 +824,7 @@ pub fn export_image(
         std::io::copy(&mut std::io::BufReader::new(input), &mut encoder)?;
         encoder.finish()?;
     }
-    let layer_id = compressed_writer.digest();
+    let layer_id = Id(compressed_writer.digest());
     let layer_size = compressed.as_file().metadata()?.len();
     io_util::install_known(compressed, &blobs, "", layer_id)?;
 
@@ -1252,9 +1252,6 @@ pub fn import_image_edit<S: WriteStore>(
     }
     Ok(tx)
 }
-
-mod sha256_writer;
-use sha256_writer::Sha256Writer;
 
 mod descriptor;
 pub use descriptor::Descriptor;

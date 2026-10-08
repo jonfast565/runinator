@@ -6,10 +6,10 @@ description = "Paged copy-on-write workspace with FastCDC, Merkle radix maps, im
 license-file = "../LICENSE"
 
 [dependencies]
+runinator-platform = { path = "../runinator-platform", features = ["native"] }
 runinator-models = { path = "../runinator-models" }
 runinator-hash = { path = "../runinator-hash" }
 anyhow = "1"
-blake3 = "1.8"
 fastcdc = "=5.0.0"
 flate2 = "1"
 fs2 = "0.4"

@@ -283,7 +283,7 @@ pub(super) async fn doctor(client: &Client, json_output: bool) -> Result<()> {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["STATUS", "CHECK", "RESOURCE", "DETAIL", "NEXT STEP"],
             &rows,
         )

@@ -1,4 +1,4 @@
-use runinator_provider_support::process_runner::{NativeProcessRunner, ProcessRunner};
+use runinator_platform::process_runner::{NativeProcessRunner, ProcessRunner};
 use std::{fs, path::Path, sync::Arc};
 
 use runinator_models::json;
@@ -227,16 +227,11 @@ fn promote_revision(
 }
 
 pub(crate) fn sanitize_artifact_name(name: &str) -> String {
-    let sanitized: String = name
-        .chars()
-        .map(|character| {
-            if character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '_') {
-                character
-            } else {
-                '_'
-            }
-        })
-        .collect();
+    let sanitized = runinator_platform::strings::replace_disallowed(
+        name,
+        |character| character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '_'),
+        '_',
+    );
     if sanitized.trim_matches(['.', '_']).is_empty() {
         "candidate.patch".into()
     } else {

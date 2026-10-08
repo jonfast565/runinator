@@ -38,7 +38,9 @@ pub async fn delete_org(
     org_id: Uuid,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("orgs/{org_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -92,14 +94,15 @@ pub async fn update_org_member(
     role: String,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("orgs/{org_id}/members/{user_id}")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .patch(url.clone())
-        .json(&serde_json::json!({ "role": role }))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .patch(url.clone())
+            .json(&serde_json::json!({ "role": role })),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -111,7 +114,9 @@ pub async fn remove_org_member(
     user_id: Uuid,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("orgs/{org_id}/members/{user_id}")).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -186,7 +191,9 @@ pub async fn fetch_credential(
         .append_pair("scope", &scope)
         .append_pair("name", &name)
         .append_pair("kind", kind.as_deref().unwrap_or("secret"));
-    let response = state.client.read().await.get(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.get(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -197,14 +204,10 @@ pub async fn save_credential(
     request: CredentialPutRequest,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, "credentials").await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&request)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(&request),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -221,7 +224,9 @@ pub async fn delete_credential(
         .append_pair("scope", &scope)
         .append_pair("name", &name)
         .append_pair("kind", kind.as_deref().unwrap_or("secret"));
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -233,14 +238,10 @@ pub async fn move_credential(
     request: Value,
 ) -> CommandResult<Value> {
     let url = build_state_url(&state, &format!("credentials/{setting_id}")).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .patch(url.clone())
-        .json(&request)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.patch(url.clone()).json(&request),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }

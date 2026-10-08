@@ -13,7 +13,10 @@ pub(super) struct ReplCompleter;
 
 impl Completer for ReplCompleter {
     fn complete(&mut self, line: &str, position: usize) -> CompletionResult {
-        CompletionResult::fresh(suggestions(&line[..position.min(line.len())], position))
+        CompletionResult::fresh(suggestions(
+            runinator_platform::strings::prefix_bytes(line, position),
+            position,
+        ))
     }
 }
 

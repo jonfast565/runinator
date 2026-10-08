@@ -35,7 +35,7 @@ pub(super) async fn runs(client: &Client, command: &RunCommands, json_output: bo
             print_run_summary(&run);
             print!(
                 "{}",
-                output::table(
+                runinator_platform::formatting::table(
                     &["continuations", "effects", "journal_entries"],
                     &[vec![
                         continuations.len().to_string(),
@@ -73,7 +73,7 @@ pub(super) async fn runs(client: &Client, command: &RunCommands, json_output: bo
             if json_output {
                 return output::json(&value);
             }
-            print!("{}", output::value_table(&value)?);
+            print!("{}", runinator_platform::formatting::value_table(&value)?);
         }
         RunCommands::Logs { effect_id } => {
             let chunks = client.fetch_workflow_effect_output(*effect_id).await?;
@@ -242,7 +242,7 @@ pub(super) async fn runs(client: &Client, command: &RunCommands, json_output: bo
             if json_output {
                 return output::json(&plan);
             }
-            print!("{}", output::value_table(&plan)?);
+            print!("{}", runinator_platform::formatting::value_table(&plan)?);
         }
         RunCommands::Replay {
             id,

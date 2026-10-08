@@ -519,7 +519,10 @@ async fn meta_command(
                     ]
                 })
                 .collect::<Vec<_>>();
-            print!("{}", output::table(&["#", "status", "id", "source"], &rows));
+            print!(
+                "{}",
+                runinator_platform::formatting::table(&["#", "status", "id", "source"], &rows)
+            );
         }
         ["bindings"] => {
             let detail = client.console_session(session.id).await?;
@@ -536,7 +539,10 @@ async fn meta_command(
                     ])
                 })
                 .collect::<Result<Vec<_>>>()?;
-            print!("{}", output::table(&["name", "value"], &rows));
+            print!(
+                "{}",
+                runinator_platform::formatting::table(&["name", "value"], &rows)
+            );
         }
         ["functions"] => {
             let detail = client.console_session(session.id).await?;
@@ -554,7 +560,7 @@ async fn meta_command(
                 .collect::<Vec<_>>();
             print!(
                 "{}",
-                output::table(&["name", "kind", "cell", "source"], &rows)
+                runinator_platform::formatting::table(&["name", "kind", "cell", "source"], &rows)
             );
         }
         ["cancel"] => {
@@ -783,7 +789,10 @@ fn print_sessions(sessions: &[ConsoleSession], active: Uuid) {
             ]
         })
         .collect::<Vec<_>>();
-    print!("{}", output::table(&["", "id", "name", "updated"], &rows));
+    print!(
+        "{}",
+        runinator_platform::formatting::table(&["", "id", "name", "updated"], &rows)
+    );
 }
 
 fn print_cell(cell: &ConsoleCell) -> Result<()> {

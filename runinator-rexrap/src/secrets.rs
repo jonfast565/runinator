@@ -234,7 +234,7 @@ fn runinator_engine_profile_validation(
                 ..
             } => target,
         };
-        runinator_models::execution_profiles::validate_bundle_path(target)
+        runinator_platform::validation::validate_relative_path(target)
             .map_err(|message| RexRapError::syntax(span, message))?;
     }
     for value in request.exposure.environment.values() {

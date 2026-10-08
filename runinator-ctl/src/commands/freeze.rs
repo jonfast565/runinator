@@ -130,7 +130,7 @@ fn print_freeze_windows(windows: &[FreezeWindow]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["id", "name", "from", "to", "scope", "state", "reason"],
             &rows,
         )

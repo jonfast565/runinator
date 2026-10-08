@@ -232,7 +232,7 @@ fn print_packages(packages: &[FunctionPackage]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(&["package", "latest", "description"], &rows)
+        runinator_platform::formatting::table(&["package", "latest", "description"], &rows)
     );
 }
 
@@ -245,7 +245,7 @@ fn print_package(detail: &FunctionPackageDetail) {
         .join(", ");
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["package", "description", "versions", "aliases"],
             &[vec![
                 detail.package.qualified_name(),
@@ -273,7 +273,10 @@ fn print_package(detail: &FunctionPackageDetail) {
             ]
         })
         .collect::<Vec<_>>();
-    print!("{}", output::table(&["export", "handler"], &rows));
+    print!(
+        "{}",
+        runinator_platform::formatting::table(&["export", "handler"], &rows)
+    );
 }
 
 fn print_versions(detail: &FunctionPackageDetail) {
@@ -299,7 +302,7 @@ fn print_versions(detail: &FunctionPackageDetail) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["version", "runtime", "digest", "published", "aliases"],
             &rows
         )
@@ -317,5 +320,8 @@ fn print_catalog(entries: &[FunctionCatalogEntry]) {
             ]
         })
         .collect::<Vec<_>>();
-    print!("{}", output::table(&["call", "version", "aliases"], &rows));
+    print!(
+        "{}",
+        runinator_platform::formatting::table(&["call", "version", "aliases"], &rows)
+    );
 }

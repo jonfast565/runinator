@@ -122,15 +122,6 @@ pub(super) fn agent_message_text(item: Option<&Value>) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn append_bounded(output: &mut String, value: &str, max: usize) {
-    let remaining = max.saturating_sub(output.len());
-    let mut copied = remaining.min(value.len());
-    while !value.is_char_boundary(copied) {
-        copied -= 1;
-    }
-    output.push_str(&value[..copied]);
-}
-
 mod app_session;
 pub(super) use app_session::AppSession;
 

@@ -5,7 +5,7 @@ impl ProcessRunner for Canceled {
     fn run(
         &self,
         request: ProcessRequest<'_>,
-    ) -> Result<runinator_provider_support::process_runner::ProcessResult, ProcessFailure> {
+    ) -> Result<runinator_platform::process_runner::ProcessResult, ProcessFailure> {
         assert_eq!(request.command.get_program(), "git");
         Err(ProcessFailure::Canceled)
     }

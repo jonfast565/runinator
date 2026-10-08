@@ -113,7 +113,7 @@ fn harness_completes_against_an_acp_fixture() {
         &request,
         None,
         CancellationToken::new(),
-        &runinator_provider_support::process_runner::NativeProcessRunner,
+        &runinator_platform::process_runner::NativeProcessRunner,
     )
     .unwrap();
     let output = result.output_json.unwrap();
@@ -150,7 +150,7 @@ fn harness_denies_an_unexpected_permission_request() {
         &request,
         None,
         CancellationToken::new(),
-        &runinator_provider_support::process_runner::NativeProcessRunner,
+        &runinator_platform::process_runner::NativeProcessRunner,
     )
     .unwrap();
     assert_eq!(
@@ -210,7 +210,7 @@ fn steering_cancels_the_active_prompt_and_continues_the_session() {
         &request,
         Some(sink),
         CancellationToken::new(),
-        &runinator_provider_support::process_runner::NativeProcessRunner,
+        &runinator_platform::process_runner::NativeProcessRunner,
     )
     .unwrap();
     assert_eq!(
@@ -240,4 +240,12 @@ fn session_slot_persists_only_the_session_identifier() {
         serde_json::from_slice::<Value>(&fs::read(manifest).unwrap()).unwrap(),
         json!({ "session_id": "session-1" })
     );
+}
+
+#[test]
+fn stderr_budget_counts_bytes_and_preserves_unicode_boundaries() {
+    let mut output = "a".repeat(MAX_STDERR_BYTES - 1);
+    append_bounded(&mut output, "é");
+    assert_eq!(output.len(), MAX_STDERR_BYTES);
+    assert!(output.ends_with('\n'));
 }

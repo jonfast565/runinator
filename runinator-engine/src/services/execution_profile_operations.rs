@@ -14,11 +14,10 @@ use runinator_models::execution_profiles::ExecutionProfileOperationCompleteReque
 use runinator_models::execution_profiles::ExecutionProfilePutRequest;
 use runinator_models::execution_profiles::ExecutionProfileRevision;
 use runinator_models::execution_profiles::ExecutionProfileSource;
-use runinator_models::execution_profiles::is_portable_environment_name;
-use runinator_models::execution_profiles::validate_bundle_path;
 use runinator_models::execution_profiles::validate_environment_template;
 use runinator_platform::errors::SendableError;
 use runinator_platform::validation::Validate;
+use runinator_platform::validation::is_portable_environment_name;
 use runinator_store::{
     EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, OrchestrationStore},
@@ -536,7 +535,7 @@ pub fn normalize_profile(
             }
         };
         *target = target.trim().to_string();
-        validate_bundle_path(target)?;
+        runinator_platform::validation::validate_relative_path(target)?;
         if !targets.insert(target.clone()) {
             return Err(format!("duplicate bundle target '{target}'"));
         }

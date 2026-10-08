@@ -24,7 +24,7 @@ fn build_keychain_export(workspace_root: &Path) {
         return;
     }
 
-    if !exec::tool_available("swift") {
+    if !runinator_platform::process::tool_available("swift") {
         eprintln!("warning: swift toolchain not found on PATH; skipping keychain-export build.");
         return;
     }
@@ -54,7 +54,7 @@ fn codesign_keychain_export(swift_dir: &Path) {
         return;
     }
 
-    if !exec::tool_available("codesign") {
+    if !runinator_platform::process::tool_available("codesign") {
         eprintln!("warning: codesign not found on PATH; leaving keychain-export adhoc-signed.");
         return;
     }

@@ -1,13 +1,12 @@
 use std::collections::{BTreeSet, HashMap};
 
 use aws_sdk_dynamodb::{primitives::Blob, types::AttributeValue};
-use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
 use runinator_data_export::data_export::TableData;
 use runinator_platform::errors::SendableError;
 use serde_json::{Map as JsonMap, Value as JsonValue};
 
-use super::to_sendable;
 use crate::errors::INVALID_ATTRIBUTE_VALUE;
+use runinator_platform::errors::to_sendable;
 
 pub(super) fn items_to_table_data(items: &[HashMap<String, AttributeValue>]) -> TableData {
     let mut headers = BTreeSet::new();
@@ -108,7 +107,7 @@ fn object_to_attribute_value(
     if let Some(raw) = normalized.get("B")
         && let Some(value) = raw.as_str()
     {
-        let bytes = BASE64_STANDARD.decode(value).map_err(to_sendable)?;
+        let bytes = runinator_platform::encoding::base64_decode(value).map_err(to_sendable)?;
         return Ok(AttributeValue::B(Blob::new(bytes)));
     }
 
@@ -153,8 +152,7 @@ fn object_to_attribute_value(
                     .as_str()
                     .ok_or_else(|| invalid_attribute_value("BS entries must be base64 strings"))
                     .and_then(|s| {
-                        BASE64_STANDARD
-                            .decode(s)
+                        runinator_platform::encoding::base64_decode(s)
                             .map_err(to_sendable)
                             .map(Blob::new)
                     })
@@ -200,7 +198,7 @@ fn attribute_value_to_json(value: &AttributeValue) -> JsonValue {
         return JsonValue::Null;
     }
     if let Ok(blob) = value.as_b() {
-        return JsonValue::String(BASE64_STANDARD.encode(blob.as_ref()));
+        return JsonValue::String(runinator_platform::encoding::base64_encode(blob.as_ref()));
     }
     if let Ok(values) = value.as_ss() {
         return JsonValue::Array(
@@ -222,7 +220,9 @@ fn attribute_value_to_json(value: &AttributeValue) -> JsonValue {
         return JsonValue::Array(
             values
                 .iter()
-                .map(|blob| JsonValue::String(BASE64_STANDARD.encode(blob.as_ref())))
+                .map(|blob| {
+                    JsonValue::String(runinator_platform::encoding::base64_encode(blob.as_ref()))
+                })
                 .collect(),
         );
     }

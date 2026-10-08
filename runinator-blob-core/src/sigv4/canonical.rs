@@ -100,8 +100,3 @@ fn canonical_path(path: &str) -> &str {
 fn collapse_whitespace(value: &str) -> String {
     value.split_whitespace().collect::<Vec<_>>().join(" ")
 }
-
-/// lowercase hex sha-256 of a payload.
-pub fn payload_hash(body: &[u8]) -> String {
-    sha256_hex(body)
-}

@@ -89,7 +89,7 @@ impl StatusReport {
         let restarts = components.iter().map(|component| component.restarts).sum();
         let state = match &snapshot {
             None => "unavailable",
-            Some(snapshot) if !runinator_supervisor::os::is_process_running(snapshot.pid) => {
+            Some(snapshot) if !runinator_platform::process::is_process_running(snapshot.pid) => {
                 "stopped"
             }
             Some(_) if age.is_none_or(|seconds| seconds > 3) => "stale",

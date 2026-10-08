@@ -5,8 +5,6 @@
 
 use argon2::Argon2;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash};
-use base64::Engine;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::Utc;
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use runinator_models::auth::{AuthContext, Claims, PrincipalKind, ReplicaClaims};
@@ -58,14 +56,14 @@ pub fn random_secret(len: usize) -> Vec<u8> {
 
 /// SHA-256 of a secret, encoded with base64url. Store this for API keys and refresh tokens.
 pub fn hash_secret(secret: &str) -> String {
-    URL_SAFE_NO_PAD.encode(runinator_hash::sha256(secret.as_bytes()))
+    runinator_platform::encoding::base64_url_encode(runinator_hash::sha256(secret.as_bytes()))
 }
 
 /// Create an API key. Its wire form is `<prefix>.<secret>`.
 /// Store the prefix for lookup and the SHA-256 hash for verification.
 pub fn new_api_key() -> NewApiKey {
-    let prefix = URL_SAFE_NO_PAD.encode(random_secret(6));
-    let body = URL_SAFE_NO_PAD.encode(random_secret(32));
+    let prefix = runinator_platform::encoding::base64_url_encode(random_secret(6));
+    let body = runinator_platform::encoding::base64_url_encode(random_secret(32));
     let secret = format!("{prefix}.{body}");
     let key_hash = hash_secret(&secret);
     NewApiKey {
@@ -77,7 +75,7 @@ pub fn new_api_key() -> NewApiKey {
 
 /// a refresh token (returned to the client) and its stored hash.
 pub fn new_refresh_token() -> (String, String) {
-    let token = URL_SAFE_NO_PAD.encode(random_secret(32));
+    let token = runinator_platform::encoding::base64_url_encode(random_secret(32));
     let hash = hash_secret(&token);
     (token, hash)
 }

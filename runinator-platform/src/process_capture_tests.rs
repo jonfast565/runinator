@@ -1,15 +1,15 @@
-//! covers concurrent stream draining, retained output, and provider chunk emission.
+//! covers concurrent stream draining, retained output, and chunk emission.
 
 use super::*;
 
 use std::sync::Mutex;
 
 #[derive(Default)]
-struct RecordingSink(Mutex<Vec<ProviderExecutionEvent>>);
+struct RecordingSink(Mutex<Vec<(String, String)>>);
 
-impl ProviderEventSink for RecordingSink {
-    fn emit(&self, event: ProviderExecutionEvent) {
-        self.0.lock().unwrap().push(event);
+impl ProcessEventSink for RecordingSink {
+    fn chunk(&self, stream: &str, content: String) {
+        self.0.lock().unwrap().push((stream.to_owned(), content));
     }
 }
 
@@ -19,13 +19,13 @@ fn drains_and_emits_every_line_with_its_stream() {
     let stdout = drain_stream(
         std::io::Cursor::new(b"one\ntwo\n"),
         "stdout",
-        Some(&(sink.clone() as Arc<dyn ProviderEventSink>)),
+        Some(&(sink.clone() as Arc<dyn ProcessEventSink>)),
         true,
     );
     let stderr = drain_stream(
         std::io::Cursor::new(b"warning\r\n"),
         "stderr",
-        Some(&(sink.clone() as Arc<dyn ProviderEventSink>)),
+        Some(&(sink.clone() as Arc<dyn ProcessEventSink>)),
         true,
     );
 
@@ -34,12 +34,12 @@ fn drains_and_emits_every_line_with_its_stream() {
     let events = sink.0.lock().unwrap();
     assert!(matches!(
         &events[0],
-        ProviderExecutionEvent::Chunk { stream, content }
+        (stream,content)
             if stream == "stdout" && content == "one"
     ));
     assert!(matches!(
         &events[2],
-        ProviderExecutionEvent::Chunk { stream, content }
+        (stream,content)
             if stream == "stderr" && content == "warning"
     ));
 }

@@ -1,4 +1,3 @@
-use base64::Engine as _;
 use runinator_hash::fnv1a_63;
 use runinator_models::providers::{ActionMetadata, ParameterMetadata, ResultMetadata};
 use runinator_models::types::RuninatorType;
@@ -851,23 +850,19 @@ fn intrinsic_parse_json(args: &[Value]) -> Result<Value, WorkflowValidationError
 
 fn intrinsic_base64_encode(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let text = string_at("base64_encode", args, 0)?;
-    Ok(Value::String(
-        base64::engine::general_purpose::STANDARD.encode(text.as_bytes()),
-    ))
+    Ok(Value::String(runinator_platform::encoding::base64_encode(
+        text.as_bytes(),
+    )))
 }
 
 fn intrinsic_base64_decode(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let text = string_at("base64_decode", args, 0)?;
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(text.as_bytes())
+    let bytes = runinator_platform::encoding::base64_decode(text.as_bytes())
         .map_err(|e| err("base64_decode", e.to_string()))?;
     String::from_utf8(bytes)
         .map(Value::String)
         .map_err(|e| err("base64_decode", e.to_string()))
 }
-
-// fnv-1a 64-bit over `text`, folded to a non-negative 63-bit integer. hand-rolled so the result is
-// stable across processes and releases (unlike std's DefaultHasher), with no extra dependency.
 
 fn intrinsic_hash(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let value = arg("hash", args, 0)?;

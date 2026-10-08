@@ -1,6 +1,6 @@
 //! atomic persistence for issued credentials.
 
-use std::io::{self, Write};
+use std::io;
 use std::path::Path;
 
 /// write a credential through a sibling temporary file, fsync it, apply owner-only permissions on
@@ -11,35 +11,15 @@ pub fn write_secret_file_atomic(path: &Path, secret: &[u8]) -> io::Result<()> {
         .parent()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "secret path has no parent"))?;
     std::fs::create_dir_all(parent)?;
-    let temp = parent.join(format!(
-        ".{}.{}.tmp",
-        path.file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or("secret"),
-        uuid::Uuid::new_v4()
-    ));
-    let result = write_and_replace_secret(&temp, path, secret);
-    if result.is_err() {
-        let _ = std::fs::remove_file(&temp);
-    }
-    result
+    runinator_platform::filesystem::atomic_replace_with_mode(path, secret, Some(0o600)).map_err(
+        |error| match error {
+            runinator_platform::filesystem::FileError::Io(error) => error,
+            error => io::Error::other(error),
+        },
+    )
 }
 
 // keep the fallible write sequence separate so every failure reaches temporary-file cleanup.
-fn write_and_replace_secret(temp: &Path, path: &Path, secret: &[u8]) -> io::Result<()> {
-    let mut options = std::fs::OpenOptions::new();
-    options.create_new(true).write(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let mut file = options.open(temp)?;
-    file.write_all(secret)?;
-    file.sync_all()?;
-    std::fs::rename(temp, path)?;
-    Ok(())
-}
 
 #[cfg(test)]
 #[path = "secret_file_tests.rs"]

@@ -136,3 +136,41 @@ fn digest_encodings_and_stable_fnv_match_existing_contracts() {
     assert_eq!(sha256_from_checksum_header("aGVsbG8="), None);
     assert_eq!(fnv1a_63("hello"), 0x2430_d846_80aa_bd0b);
 }
+
+#[test]
+fn reader_budgets_and_writer_partial_writes_hash_exactly_the_bytes_processed() {
+    let mut reader = std::io::Cursor::new(b"abcdef".to_vec());
+    assert_eq!(crate::sha256_reader_bounded(&mut reader, 3).unwrap(), None);
+    assert_eq!(reader.position(), 4);
+    let mut reader = std::io::Cursor::new(b"abc".to_vec());
+    assert_eq!(
+        crate::sha256_reader_bounded(&mut reader, 3).unwrap(),
+        Some(crate::sha256(b"abc"))
+    );
+    let mut output = [0u8; 2];
+    let mut writer = crate::Sha256Writer::new(&mut output[..]);
+    assert_eq!(std::io::Write::write(&mut writer, b"abc").unwrap(), 2);
+    assert_eq!(writer.digest(), crate::sha256(b"ab"));
+    assert_eq!(&output, b"ab");
+    assert_eq!(
+        crate::blake3(b"abc").to_hex().as_str(),
+        "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+    );
+}
+
+#[test]
+fn polynomial_hash_preserves_the_existing_rollout_vectors() {
+    assert_eq!(crate::polynomial64(b"", 1099511628211), 0);
+    assert_eq!(
+        crate::polynomial64(b"abc", 1099511628211),
+        0x014a08000118b972
+    );
+    assert_eq!(
+        crate::polynomial64("é".as_bytes(), 1099511628211),
+        0x0000c30000014c02
+    );
+    assert_eq!(
+        crate::polynomial64(b"\"alice\"", 1099511628211),
+        0x26d23f6378252900
+    );
+}

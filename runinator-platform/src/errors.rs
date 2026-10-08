@@ -90,6 +90,37 @@ pub const HTTP_RESPONSE_LIMIT: ErrorDescriptor = ErrorDescriptor::new(
     "HTTP response exceeded its limit",
 );
 
+pub const PROCESS_SPAWN: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI609",
+    "utilities.process.spawn",
+    "Could not start process",
+);
+pub const PROCESS_IO: ErrorDescriptor =
+    ErrorDescriptor::new("RUNI610", "utilities.process.io", "Process I/O failed");
+pub const PROCESS_CANCELED: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI611",
+    "utilities.process.canceled",
+    "Process was canceled",
+);
+pub const PROCESS_TIMEOUT: ErrorDescriptor =
+    ErrorDescriptor::new("RUNI612", "utilities.process.timeout", "Process timed out");
+pub const FILE_IO: ErrorDescriptor =
+    ErrorDescriptor::new("RUNI613", "utilities.file.io", "File I/O failed");
+pub const FILE_PARENT: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI614",
+    "utilities.file.parent",
+    "File path has no parent",
+);
+pub const FILE_LIMIT: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI615",
+    "utilities.file.limit",
+    "File exceeded its read limit",
+);
+pub const FILE_TRUNCATED: ErrorDescriptor =
+    ErrorDescriptor::new("RUNI616", "utilities.file.truncated", "File was truncated");
+pub const FILE_OFFSET: ErrorDescriptor =
+    ErrorDescriptor::new("RUNI617", "utilities.file.offset", "File offset overflow");
+
 pub const DICTIONARY: &[ErrorDescriptor] = &[
     FFI_NULL_STRING,
     CWD_EXECUTABLE_PARENT_MISSING,
@@ -99,6 +130,15 @@ pub const DICTIONARY: &[ErrorDescriptor] = &[
     HTTP_REQUEST,
     HTTP_RESPONSE_READ,
     HTTP_RESPONSE_LIMIT,
+    PROCESS_SPAWN,
+    PROCESS_IO,
+    PROCESS_CANCELED,
+    PROCESS_TIMEOUT,
+    FILE_IO,
+    FILE_PARENT,
+    FILE_LIMIT,
+    FILE_TRUNCATED,
+    FILE_OFFSET,
 ];
 
 /// Platform-support error dictionary.

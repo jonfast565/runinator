@@ -47,14 +47,11 @@ fn write_row(worksheet: &mut Worksheet, row_idx: u32, values: &[String]) -> Resu
 }
 
 fn sanitize_sheet_name(name: &str) -> String {
-    let mut sanitized = name
-        .chars()
-        .map(|ch| match ch {
-            ':' | '\\' | '/' | '?' | '*' | '[' | ']' => '_',
-            _ if ch.is_control() => '_',
-            _ => ch,
-        })
-        .collect::<String>();
+    let mut sanitized = runinator_platform::strings::replace_disallowed(
+        name,
+        |ch| !ch.is_control() && !matches!(ch, ':' | '\\' | '/' | '?' | '*' | '[' | ']'),
+        '_',
+    );
 
     sanitized = sanitized.trim().trim_matches('\'').to_string();
 
@@ -63,7 +60,7 @@ fn sanitize_sheet_name(name: &str) -> String {
     }
 
     if sanitized.len() > 31 {
-        sanitized.truncate(31);
+        runinator_platform::strings::truncate_bytes(&mut sanitized, 31);
     }
 
     sanitized

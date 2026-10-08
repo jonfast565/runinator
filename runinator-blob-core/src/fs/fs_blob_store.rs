@@ -528,7 +528,7 @@ impl BlobStore for FsBlobStore {
                     remaining -= read as u64;
                 }
             }
-            let sha256 = hex::encode(hasher.finalize());
+            let sha256 = hasher.finalize_hex();
             verify_digest(manifest.expected_sha256.as_deref(), &sha256)?;
             let meta = ObjectMeta {
                 key: key.as_str().to_string(),

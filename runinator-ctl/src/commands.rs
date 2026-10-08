@@ -296,7 +296,10 @@ fn print_workflows(workflows: &[WorkflowDefinition]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(&["id", "name", "version", "enabled", "updated_at"], &rows)
+        runinator_platform::formatting::table(
+            &["id", "name", "version", "enabled", "updated_at"],
+            &rows
+        )
     );
 }
 
@@ -316,7 +319,7 @@ fn print_workflow_revisions(revisions: &[WorkflowRevision]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["rev", "version", "source", "name", "author", "created_at"],
             &rows,
         )
@@ -332,7 +335,7 @@ fn revision_author_label(revision: &WorkflowRevision) -> String {
 }
 
 fn print_workflow(workflow: &WorkflowDefinition) -> Result<()> {
-    print!("{}", output::value_table(workflow)?);
+    print!("{}", runinator_platform::formatting::value_table(workflow)?);
     Ok(())
 }
 
@@ -351,7 +354,7 @@ fn print_runs(runs: &[WorkflowRun]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["id", "status", "workflow", "created_at", "message"],
             &rows,
         )
@@ -361,7 +364,7 @@ fn print_runs(runs: &[WorkflowRun]) {
 fn print_run_summary(run: &WorkflowRun) {
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["id", "workflow", "status"],
             &[vec![
                 run.id.to_string(),
@@ -405,7 +408,7 @@ fn print_approvals(approvals: &[Value]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(&["id", "status", "run", "node", "prompt"], &rows)
+        runinator_platform::formatting::table(&["id", "status", "run", "node", "prompt"], &rows)
     );
 }
 
@@ -424,7 +427,7 @@ fn print_triggers(triggers: &[WorkflowTrigger]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["id", "workflow", "enabled", "kind", "next_execution"],
             &rows
         )
@@ -444,14 +447,14 @@ fn print_providers(providers: &[ProviderMetadata]) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(&["name", "actions", "credential_scopes"], &rows)
+        runinator_platform::formatting::table(&["name", "actions", "credential_scopes"], &rows)
     );
 }
 
 fn print_provider(provider: &ProviderMetadata) {
     print!(
         "{}",
-        output::table(
+        runinator_platform::formatting::table(
             &["name", "credential_scopes"],
             &[vec![
                 provider.name.clone(),
@@ -487,7 +490,7 @@ fn print_provider(provider: &ProviderMetadata) {
         .collect::<Vec<_>>();
     print!(
         "{}",
-        output::table(&["action", "parameters", "description"], &rows)
+        runinator_platform::formatting::table(&["action", "parameters", "description"], &rows)
     );
 }
 

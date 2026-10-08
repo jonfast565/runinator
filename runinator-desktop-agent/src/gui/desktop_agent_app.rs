@@ -230,7 +230,7 @@ impl DesktopAgentApp {
                                     egui::RichText::new(format!(
                                         "Collection status: {} · config {}",
                                         profile.message,
-                                        &profile.config_digest[..profile.config_digest.len().min(12)]
+                                        runinator_platform::strings::prefix_bytes(&profile.config_digest,12)
                                     ))
                                     .small()
                                     .weak(),
@@ -649,7 +649,7 @@ impl DesktopAgentApp {
         ui.horizontal(|ui| {
             ui.strong("Runtime");
             ui.label(
-                egui::RichText::new(format!("up {}", display_duration(dashboard.uptime)))
+                egui::RichText::new(format!("up {}", format_duration(dashboard.uptime)))
                     .small()
                     .weak(),
             );
@@ -661,7 +661,7 @@ impl DesktopAgentApp {
                     egui::RichText::new(format!(
                         "{} · {}",
                         dashboard.agent_activity,
-                        display_duration(dashboard.agent_activity_age)
+                        format_duration(dashboard.agent_activity_age)
                     ))
                     .small(),
                 );
@@ -671,7 +671,7 @@ impl DesktopAgentApp {
                     egui::RichText::new(format!(
                         "{} · {}",
                         dashboard.worker_activity,
-                        display_duration(dashboard.worker_activity_age)
+                        format_duration(dashboard.worker_activity_age)
                     ))
                     .small(),
                 );

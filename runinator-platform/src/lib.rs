@@ -1,4 +1,4 @@
-//! Filesystem, process-lifecycle, shell, and FFI support shared by binaries and plugins.
+//! Portable shared utilities with opt-in native lifecycle and HTTP execution support.
 
 #[cfg(feature = "native")]
 pub mod app_data;
@@ -23,7 +23,14 @@ pub mod validation;
 
 pub mod cancellation_token;
 pub mod encoding;
+#[cfg(feature = "native")]
+pub mod filesystem;
+pub mod formatting;
 #[cfg(feature = "http")]
 pub mod http;
 pub mod polling;
+#[cfg(feature = "native")]
+pub mod process_capture;
+#[cfg(feature = "native")]
+pub mod process_runner;
 pub mod strings;

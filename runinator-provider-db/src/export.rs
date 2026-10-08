@@ -1,3 +1,4 @@
+use runinator_platform::errors::to_sendable;
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
@@ -10,7 +11,7 @@ use runinator_platform::errors::SendableError;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::helpers::{file_size, next_available_stem, to_sendable};
+use crate::helpers::{file_size, next_available_stem};
 use crate::rowset::RowSet;
 use runinator_platform::strings::sanitize_file_stem;
 

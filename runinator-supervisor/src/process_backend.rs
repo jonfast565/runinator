@@ -1,5 +1,6 @@
 //! native subprocess operations kept outside the supervisor state machine.
-use crate::{os::send_terminate, types::DynError};
+use crate::types::DynError;
+use runinator_platform::process::send_terminate;
 use std::{
     fmt::Debug,
     io,

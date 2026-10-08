@@ -10,7 +10,7 @@ impl ProcessOutputPump {
     /// Take both piped streams from `child` and begin draining them immediately.
     pub fn start(
         child: &mut Child,
-        sink: Option<Arc<dyn ProviderEventSink>>,
+        sink: Option<Arc<dyn ProcessEventSink>>,
     ) -> std::io::Result<Self> {
         Self::start_with_retention(child, sink, true)
     }
@@ -18,14 +18,14 @@ impl ProcessOutputPump {
     /// Begin draining and streaming without retaining a second in-memory copy.
     pub fn start_discarding(
         child: &mut Child,
-        sink: Option<Arc<dyn ProviderEventSink>>,
+        sink: Option<Arc<dyn ProcessEventSink>>,
     ) -> std::io::Result<Self> {
         Self::start_with_retention(child, sink, false)
     }
 
     pub(super) fn start_with_retention(
         child: &mut Child,
-        sink: Option<Arc<dyn ProviderEventSink>>,
+        sink: Option<Arc<dyn ProcessEventSink>>,
         retain: bool,
     ) -> std::io::Result<Self> {
         let stdout = child.stdout.take().ok_or_else(|| {

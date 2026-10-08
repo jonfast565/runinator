@@ -15,7 +15,6 @@ aws-credential-types = "1.3"
 # current HTTPS client. Use only the current client; this removes the vulnerable h2 0.3 and
 # rustls-webpki 0.101 implementations without changing provider behavior.
 aws-sdk-dynamodb = { version = "1.124", default-features = false, features = ["default-https-client", "rt-tokio"] }
-base64 = "0.23"
 
 runinator-plugin = { path = "../runinator-plugin" }
 runinator-data-export = { path = "../runinator-data-export" }

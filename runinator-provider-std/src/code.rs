@@ -214,7 +214,7 @@ fn parse_environment(value: Option<&Value>) -> Result<BTreeMap<String, String>, 
     };
     let mut parsed = BTreeMap::new();
     for (name, value) in environment {
-        if !valid_environment_name(name) {
+        if !runinator_platform::validation::is_portable_environment_name(name) {
             return Err(INVALID_CODE.error(format!(
                 "runtime.environment contains invalid variable name '{name}'"
             )));
@@ -233,12 +233,6 @@ fn parse_environment(value: Option<&Value>) -> Result<BTreeMap<String, String>, 
         parsed.insert(name.clone(), value.to_string());
     }
     Ok(parsed)
-}
-
-fn valid_environment_name(name: &str) -> bool {
-    let mut chars = name.chars();
-    matches!(chars.next(), Some('_' | 'A'..='Z' | 'a'..='z'))
-        && chars.all(|character| matches!(character, '_' | 'A'..='Z' | 'a'..='z' | '0'..='9'))
 }
 
 fn parse_string_array(value: Option<&Value>, field: &str) -> Result<Vec<String>, SendableError> {

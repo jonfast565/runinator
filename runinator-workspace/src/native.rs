@@ -196,7 +196,7 @@ pub(crate) fn json_blob<W: Write>(
     media: &str,
 ) -> Result<serde_json::Value, SendableError> {
     let bytes = serde_json::to_vec(&value)?;
-    let digest = crate::digest(&bytes);
+    let digest = runinator_hash::sha256_hex(&bytes);
     append(
         tar,
         &format!("blobs/sha256/{digest}"),

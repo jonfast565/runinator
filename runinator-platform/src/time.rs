@@ -146,3 +146,10 @@ pub fn timeout_seconds(value: i64, default: Duration) -> Duration {
 pub fn add_seconds(value: DateTime<Utc>, seconds: i64) -> Option<DateTime<Utc>> {
     value.checked_add_signed(chrono::Duration::try_seconds(seconds)?)
 }
+
+pub fn parse_offset_pattern(
+    value: &str,
+    pattern: &str,
+) -> Result<DateTime<Utc>, chrono::ParseError> {
+    DateTime::parse_from_str(value, pattern).map(|value| value.with_timezone(&Utc))
+}
