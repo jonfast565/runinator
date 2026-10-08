@@ -2,17 +2,8 @@ use std::collections::HashMap;
 use std::error::Error;
 use std::fs;
 use std::path::Path;
-use std::time::Duration;
 
 use runinator_platform::errors::SendableError;
-
-pub(crate) fn normalize_timeout(timeout_secs: i64) -> Duration {
-    if timeout_secs <= 0 {
-        Duration::from_secs(30)
-    } else {
-        Duration::from_secs(timeout_secs as u64)
-    }
-}
 
 pub(crate) fn next_available_stem(base: String, counts: &mut HashMap<String, usize>) -> String {
     let counter = counts.entry(base.clone()).or_insert(0usize);

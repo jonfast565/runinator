@@ -1,12 +1,12 @@
 use runinator_models::runs::TaskExecutionResult;
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::cancel::CancellationToken;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::actions::{check_cancelled, open};
 use crate::engine::Engine;
-use crate::helpers::{build_runtime, normalize_timeout, to_sendable};
+use crate::helpers::{build_runtime, to_sendable};
 use crate::statement::{StatementFields, StatementSpec};
 
 #[derive(Deserialize)]
@@ -24,7 +24,8 @@ pub fn run(
     token: CancellationToken,
 ) -> Result<TaskExecutionResult, SendableError> {
     let request: ExecuteRequest = serde_json::from_value(parameters).map_err(to_sendable)?;
-    let timeout = normalize_timeout(timeout_secs);
+    let timeout =
+        runinator_platform::time::timeout_seconds(timeout_secs, std::time::Duration::from_secs(30));
     let statement = StatementSpec::resolve(request.statement, request.engine)?;
 
     check_cancelled(&token)?;

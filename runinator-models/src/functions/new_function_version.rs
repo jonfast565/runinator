@@ -19,7 +19,7 @@ pub struct NewFunctionVersion {
 impl Validate for NewFunctionVersion {
     fn validate(&self) -> Result<(), ValidationError> {
         self.package.validate()?;
-        if !is_valid_digest(&self.artifact_digest) {
+        if !runinator_hash::is_valid_digest(&self.artifact_digest) {
             return Err(ValidationError::new(
                 "artifact_digest",
                 "must be a sha256: digest with 64 hexadecimal characters",

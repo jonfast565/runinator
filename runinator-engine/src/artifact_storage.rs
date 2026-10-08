@@ -143,7 +143,7 @@ pub async fn put_workspace_pack(
     scope: Uuid,
     bytes: Vec<u8>,
 ) -> Result<String, SendableError> {
-    let digest = format!("{scope}/{}", runinator_blob_core::sha256_hex(&bytes));
+    let digest = format!("{scope}/{}", runinator_hash::sha256_hex(&bytes));
     let uri = workspace_pack_uri(workspace, &digest)?;
     let (_, key) =
         parse_blob_uri(&uri).ok_or_else(|| ARTIFACT_STORE_FAILED.error("invalid pack URI"))?;

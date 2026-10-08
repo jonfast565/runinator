@@ -529,7 +529,10 @@ async fn meta_command(
                 .map(|binding| {
                     Ok(vec![
                         binding.name.clone(),
-                        output::truncate(&serde_json::to_string(&binding.value)?, 72),
+                        runinator_platform::strings::truncate(
+                            &serde_json::to_string(&binding.value)?,
+                            72,
+                        ),
                     ])
                 })
                 .collect::<Result<Vec<_>>>()?;
@@ -544,7 +547,7 @@ async fn meta_command(
                     vec![
                         function.name.clone(),
                         if function.is_task { "task fn" } else { "fn" }.to_string(),
-                        output::truncate(&function.cell_id.to_string(), 14),
+                        runinator_platform::strings::truncate(&function.cell_id.to_string(), 14),
                         one_line(&function.source),
                     ]
                 })
@@ -775,7 +778,7 @@ fn print_sessions(sessions: &[ConsoleSession], active: Uuid) {
             vec![
                 if session.id == active { "*" } else { " " }.to_string(),
                 session.id.to_string(),
-                output::truncate(&session.name, 28),
+                runinator_platform::strings::truncate(&session.name, 28),
                 session.updated_at.to_rfc3339(),
             ]
         })
@@ -800,7 +803,10 @@ fn print_cell(cell: &ConsoleCell) -> Result<()> {
 }
 
 fn one_line(source: &str) -> String {
-    output::truncate(&source.split_whitespace().collect::<Vec<_>>().join(" "), 72)
+    runinator_platform::strings::truncate(
+        &source.split_whitespace().collect::<Vec<_>>().join(" "),
+        72,
+    )
 }
 
 #[cfg(test)]

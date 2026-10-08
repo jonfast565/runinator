@@ -1,13 +1,13 @@
 use runinator_models::runs::TaskExecutionResult;
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::cancel::CancellationToken;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::actions::{check_cancelled, open};
 use crate::connector::{ProvisionSpec, SeedSpec};
 use crate::engine::Engine;
-use crate::helpers::{build_runtime, normalize_timeout, to_sendable};
+use crate::helpers::{build_runtime, to_sendable};
 use crate::statement::{StatementFields, StatementSpec};
 
 #[derive(Deserialize)]
@@ -43,7 +43,8 @@ pub fn run(
             crate::errors::INVALID_ARGUMENT.error(format!("unknown provision field '{name}'"))
         );
     }
-    let timeout = normalize_timeout(timeout_secs);
+    let timeout =
+        runinator_platform::time::timeout_seconds(timeout_secs, std::time::Duration::from_secs(30));
 
     let schema = request
         .schema

@@ -16,7 +16,7 @@
 //! ```
 
 use runinator_models::runs::ProviderExecutionRequest;
-use runinator_plugin::cancel::CancellationToken;
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_plugin::provider::Provider;
 use runinator_provider_db::DbProvider;
 use serde_json::{Value, json};

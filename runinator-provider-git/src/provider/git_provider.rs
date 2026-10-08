@@ -15,7 +15,7 @@ impl<R: ProcessRunner> GitProvider<R> {
         &self,
         request: &ProviderExecutionRequest,
         params: &PrepareCheckoutParams,
-        token: &runinator_plugin::cancel::CancellationToken,
+        token: &runinator_platform::cancellation_token::CancellationToken,
         sink: Option<&Arc<dyn ProviderEventSink>>,
     ) -> Result<TaskExecutionResult, SendableError> {
         let timeout = request.timeout_secs;
@@ -244,7 +244,7 @@ impl<R: ProcessRunner + Clone + 'static> Provider for GitProvider<R> {
         &self,
         request: ProviderExecutionRequest,
         sink: Option<Arc<dyn ProviderEventSink>>,
-        token: runinator_plugin::cancel::CancellationToken,
+        token: runinator_platform::cancellation_token::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
         let function = request.action_function.as_str();
         let timeout = request.timeout_secs;

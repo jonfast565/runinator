@@ -12,15 +12,12 @@ pub mod canonical;
 pub mod credentials;
 
 use chrono::{DateTime, Duration, Utc};
-use hmac::{Hmac, KeyInit, Mac};
-use sha2::Sha256;
+use runinator_hash::{constant_time_eq, hmac_sha256 as hmac};
 
 use crate::errors::BlobError;
 
 pub use canonical::{CanonicalRequest, ALGORITHM, UNSIGNED_PAYLOAD};
 pub use credentials::{BlobCredential, CredentialStore, DEFAULT_REGION, SERVICE};
-
-type HmacSha256 = Hmac<Sha256>;
 
 /// how far a request's timestamp may be from ours before it is refused. aws uses the same window;
 /// it bounds replay without demanding tight clock sync.
@@ -136,25 +133,10 @@ fn signing_key(secret: &str, date: DateTime<Utc>, region: &str) -> Vec<u8> {
     let key = hmac(format!("AWS4{secret}").as_bytes(), stamp.as_bytes());
     let key = hmac(&key, region.as_bytes());
     let key = hmac(&key, SERVICE.as_bytes());
-    hmac(&key, b"aws4_request")
-}
-
-fn hmac(key: &[u8], data: &[u8]) -> Vec<u8> {
-    let mut mac = HmacSha256::new_from_slice(key).expect("hmac accepts any key length");
-    mac.update(data);
-    mac.finalize().into_bytes().to_vec()
+    hmac(&key, b"aws4_request").to_vec()
 }
 
 /// compare without leaking where two signatures first differ.
-fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
-    if left.len() != right.len() {
-        return false;
-    }
-    left.iter()
-        .zip(right)
-        .fold(0u8, |accumulator, (a, b)| accumulator | (a ^ b))
-        == 0
-}
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]

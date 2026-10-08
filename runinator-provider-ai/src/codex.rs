@@ -1,3 +1,4 @@
+use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -15,7 +16,7 @@ use runinator_platform::errors::SendableError;
 mod protocol;
 
 use protocol::{AppSession, agent_message_text, send_notification, send_request, spawn_reader};
-use runinator_plugin::{cancel::CancellationToken, provider::ProviderEventSink};
+use runinator_plugin::provider::ProviderEventSink;
 use runinator_provider_support::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
 
 use crate::{

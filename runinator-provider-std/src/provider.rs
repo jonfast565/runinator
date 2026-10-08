@@ -75,7 +75,7 @@ impl Provider for StdProvider {
         &self,
         request: ProviderExecutionRequest,
         _sink: Option<Arc<dyn ProviderEventSink>>,
-        token: runinator_plugin::cancel::CancellationToken,
+        token: runinator_platform::cancellation_token::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
         if request.action_function == CODE_FUNCTION {
             return execute_code(&request, _sink, token);
@@ -175,7 +175,7 @@ fn code_runtime_type() -> RuninatorType {
 fn execute_intrinsic(
     request: &ProviderExecutionRequest,
     declared: &[String],
-    token: runinator_plugin::cancel::CancellationToken,
+    token: runinator_platform::cancellation_token::CancellationToken,
 ) -> Result<TaskExecutionResult, SendableError> {
     let mut args = Vec::new();
     for name in declared {

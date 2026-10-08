@@ -1,6 +1,6 @@
 use super::*;
-use crate::cancel::CancellationToken;
 use runinator_models::runs::ProviderExecutionEvent;
+use runinator_platform::cancellation_token::CancellationToken;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 

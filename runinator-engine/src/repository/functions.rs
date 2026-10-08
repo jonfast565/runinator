@@ -13,13 +13,13 @@ use std::sync::Arc;
 
 use runinator_blob_core::{
     BlobError, BlobStore, ByteRange, FUNCTION_ARTIFACT_BUCKET, ObjectKey, PutOptions, blob_uri,
-    parse_blob_uri, sha256_hex,
+    parse_blob_uri,
 };
-use runinator_hash::hex_part;
+use runinator_hash::{digest_from_hex, hex_part, is_valid_digest, sha256_hex};
 use runinator_models::functions::{
     ARTIFACT_MEDIA_TYPE, DEFAULT_ALIAS, FunctionAlias, FunctionArtifact, FunctionCatalogEntry,
     FunctionExport, FunctionInvocationTarget, FunctionPackage, FunctionPackageDetail,
-    FunctionVersion, FunctionVersionRef, NewFunctionVersion, digest_from_hex, is_valid_digest,
+    FunctionVersion, FunctionVersionRef, NewFunctionVersion,
 };
 use runinator_platform::errors::SendableError;
 use runinator_store::{

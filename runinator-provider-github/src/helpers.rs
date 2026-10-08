@@ -5,7 +5,7 @@ use runinator_models::providers::RuninatorType;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::errors::SendableError;
-use runinator_provider_support::polling::{PollPage, poll_pages};
+use runinator_platform::polling::{PollPage, poll_pages};
 use serde_json::{Value, json};
 
 use crate::errors::REVISION_MISMATCH;

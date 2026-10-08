@@ -91,7 +91,7 @@ impl Provider for EmailProvider {
         &self,
         request: ProviderExecutionRequest,
         _sink: Option<Arc<dyn ProviderEventSink>>,
-        _token: runinator_plugin::cancel::CancellationToken,
+        _token: runinator_platform::cancellation_token::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()

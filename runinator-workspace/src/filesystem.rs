@@ -30,7 +30,7 @@ pub fn export<S: ReadStore, W: Write>(
     }
     let length = layer.stream_position()?;
     layer.seek(SeekFrom::Start(0))?;
-    use sha2::{Digest, Sha256};
+    use runinator_hash::Sha256Hasher as Sha256;
     let mut hash = Sha256::new();
     let mut buffer = [0; 65536];
     loop {

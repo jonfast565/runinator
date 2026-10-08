@@ -53,7 +53,7 @@ pub async fn upload_artifact_content<T: Send + Sync + 'static>(
             Json(ApiResponse::JsonValue(runinator_models::json!({
                 "uri": uri,
                 "size_bytes": bytes.len() as i64,
-                "sha256": runinator_blob_core::sha256_hex(&bytes),
+                "sha256": runinator_hash::sha256_hex(&bytes),
             }))),
         ),
         Err(err) => api_error(err.to_string()),

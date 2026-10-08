@@ -7,9 +7,8 @@
 use std::sync::Arc;
 
 use chrono::Utc;
-use runinator_blob_core::{
-    BlobStore, ObjectKey, PutOptions, WORKFLOW_FILE_BUCKET, blob_uri, sha256_hex,
-};
+use runinator_blob_core::{BlobStore, ObjectKey, PutOptions, WORKFLOW_FILE_BUCKET, blob_uri};
+use runinator_hash::sha256_hex;
 use runinator_models::files::FileDescriptor;
 use runinator_models::files::FileScope;
 use runinator_models::files::StoredFile;

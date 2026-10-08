@@ -26,7 +26,7 @@ fn checkout_validates_affinity_before_empty_repository_and_revision() {
         .execute_service(
             request.clone(),
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .unwrap_err();
     assert!(error.to_string().contains(WORKSPACE_SAFETY.code));
@@ -36,7 +36,7 @@ fn checkout_validates_affinity_before_empty_repository_and_revision() {
         .execute_service(
             request,
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .unwrap_err();
     assert!(error.to_string().contains(INVALID_PARAMS.code));
@@ -55,7 +55,7 @@ fn checkout_rejects_nonempty_workspace_without_changing_contents() {
         .execute_service(
             checkout_request(Some(workspace.to_string_lossy().into_owned())),
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .unwrap_err();
     assert!(error.to_string().contains(WORKSPACE_SAFETY.code));
@@ -80,7 +80,7 @@ fn attempt_worktree_prepares_empty_directory_and_reconciles_existing_branch() {
     fs::create_dir_all(&repo).expect("repository directory");
     fs::create_dir(&workspace).expect("empty workspace");
     let repo_path = repo.to_str().expect("repository path");
-    let token = runinator_plugin::cancel::CancellationToken::new();
+    let token = runinator_platform::cancellation_token::CancellationToken::new();
     for args in [
         vec!["-C", repo_path, "init", "-b", "main"],
         vec![

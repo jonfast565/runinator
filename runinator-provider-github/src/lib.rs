@@ -276,7 +276,7 @@ impl Provider for GitHubProvider {
         &self,
         mut request: ProviderExecutionRequest,
         _sink: Option<Arc<dyn ProviderEventSink>>,
-        _token: runinator_plugin::cancel::CancellationToken,
+        _token: runinator_platform::cancellation_token::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
         let supplied_token = request
             .parameters

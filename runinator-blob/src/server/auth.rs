@@ -4,6 +4,7 @@
 //! signature covers exactly what was sent: the raw path, the decoded query pairs, and the header
 //! values as written. anywhere this normalises differently from the client, verification fails.
 
+use runinator_platform::encoding::percent_decode_lossy as percent_decode;
 use std::collections::HashMap;
 
 use axum::http::{HeaderMap, Method, Uri};
@@ -12,7 +13,8 @@ use runinator_blob_core::sigv4::{
     canonical::{ALGORITHM, UNSIGNED_PAYLOAD},
     verify_request, CanonicalRequest, CredentialStore, PresentedSignature,
 };
-use runinator_blob_core::{meta::sha256_hex, BlobError};
+use runinator_blob_core::BlobError;
+use runinator_hash::sha256_hex;
 
 /// the header carrying the payload hash, and the streaming sentinels a client may put there.
 pub const CONTENT_SHA_HEADER: &str = "x-amz-content-sha256";
@@ -256,23 +258,6 @@ pub(super) fn query_param(query: &[(String, String)], name: &str) -> Option<Stri
 
 /// percent-decode, treating `+` literally. S3 does not form-encode its query strings, so decoding
 /// `+` as a space would corrupt any key containing one.
-fn percent_decode(value: &str) -> String {
-    let bytes = value.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut index = 0;
-    while index < bytes.len() {
-        if bytes[index] == b'%' && index + 2 < bytes.len() {
-            if let Ok(byte) = u8::from_str_radix(&value[index + 1..index + 3], 16) {
-                out.push(byte);
-                index += 3;
-                continue;
-            }
-        }
-        out.push(bytes[index]);
-        index += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
 
 /// read a header as a string, lowercasing nothing (values are signed as written).
 pub fn header(headers: &HeaderMap, name: &str) -> Option<String> {

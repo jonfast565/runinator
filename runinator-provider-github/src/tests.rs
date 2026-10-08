@@ -23,7 +23,7 @@ fn test_github_provider_missing_token() {
     let result = provider.execute_service(
         request,
         None,
-        runinator_plugin::cancel::CancellationToken::new(),
+        runinator_platform::cancellation_token::CancellationToken::new(),
     );
     assert!(result.is_err());
 }
@@ -128,7 +128,7 @@ fn request_reviewers_requires_a_reviewer() {
     let result = provider.execute_service(
         request,
         None,
-        runinator_plugin::cancel::CancellationToken::new(),
+        runinator_platform::cancellation_token::CancellationToken::new(),
     );
     assert!(result.is_err());
 }

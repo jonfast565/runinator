@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::helpers::{file_size, next_available_stem, to_sendable};
 use crate::rowset::RowSet;
-use runinator_provider_support::sanitize_file_stem;
+use runinator_platform::strings::sanitize_file_stem;
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]

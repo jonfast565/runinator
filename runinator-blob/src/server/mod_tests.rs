@@ -102,7 +102,7 @@ async fn round_trips_a_signed_object() {
     assert_eq!(fetched.data, body);
     let meta = harness.client.head(BUCKET, &key("a/b.bin")).await.unwrap();
     assert_eq!(meta.size, body.len() as u64);
-    assert_eq!(meta.sha256, runinator_blob_core::sha256_hex(&body));
+    assert_eq!(meta.sha256, runinator_hash::sha256_hex(&body));
 }
 
 #[tokio::test]
@@ -197,7 +197,7 @@ async fn serves_a_ranged_read_over_http() {
 async fn enforces_write_once_and_digest_verification() {
     let harness = harness(false).await;
     let body = b"immutable artifact".to_vec();
-    let digest = runinator_blob_core::sha256_hex(&body);
+    let digest = runinator_hash::sha256_hex(&body);
     let options = PutOptions::content_addressed(digest);
     harness
         .client

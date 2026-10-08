@@ -14,7 +14,7 @@ use log::info;
 use runinator_models::runs::EffectArtifact;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_platform::errors::SendableError;
-use runinator_provider_support::sanitize_file_stem;
+use runinator_platform::strings::sanitize_file_stem;
 
 use crate::errors::{DYNAMO_TIMEOUT, MISSING_KEY_CONDITION, MISSING_PARTIQL_STATEMENT};
 use runinator_data_export::data_export::{
@@ -29,7 +29,8 @@ pub fn run_dynamo_dump(
 ) -> Result<DynamoDumpResult, SendableError> {
     let mut request: DynamoDumpRequest =
         serde_json::from_value(execution.parameters.into()).map_err(to_sendable)?;
-    let timeout = normalize_timeout(execution.timeout_secs);
+    let timeout =
+        runinator_platform::time::timeout_seconds(execution.timeout_secs, Duration::from_secs(60));
     let credentials = execution
         .execution_profile
         .as_ref()
@@ -314,13 +315,6 @@ fn export_results(
 
 fn sanitize_limit(limit: Option<i32>) -> Option<i32> {
     limit.filter(|value| *value > 0)
-}
-
-fn normalize_timeout(timeout_secs: i64) -> Duration {
-    if timeout_secs <= 0 {
-        return Duration::from_secs(60);
-    }
-    Duration::from_secs(timeout_secs as u64)
 }
 
 fn to_sendable<E>(err: E) -> SendableError

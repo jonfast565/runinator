@@ -40,7 +40,8 @@ async fn routes_receive_the_database_extension() {
 #[tokio::test]
 async fn profile_download_honors_worker_authority_and_run_admission() {
     use axum::{body::to_bytes, extract::Query};
-    use runinator_blob_core::{BlobStore, FsBlobStore, sha256_hex};
+    use runinator_blob_core::{BlobStore, FsBlobStore};
+    use runinator_hash::sha256_hex;
     use runinator_models::{
         execution_profiles::ExecutionProfilePublishRequest, rbac::PlatformRole,
     };
@@ -241,7 +242,8 @@ async fn profile_download_honors_worker_authority_and_run_admission() {
 #[tokio::test]
 async fn org_scoped_profile_bundle_stays_invisible_to_another_organization() {
     use axum::extract::Query;
-    use runinator_blob_core::{BlobStore, FsBlobStore, sha256_hex};
+    use runinator_blob_core::{BlobStore, FsBlobStore};
+    use runinator_hash::sha256_hex;
     use runinator_models::{
         execution_profiles::ExecutionProfilePublishRequest, rbac::PlatformRole,
     };

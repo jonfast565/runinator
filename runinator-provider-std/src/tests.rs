@@ -1,7 +1,7 @@
 use runinator_models::json;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::types::RuninatorType;
-use runinator_plugin::cancel::CancellationToken;
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_plugin::provider::Provider;
 use std::{fs, process::Command};
 use uuid::Uuid;

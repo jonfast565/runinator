@@ -84,17 +84,17 @@ fn binding_carries_enough_to_decompile_without_a_catalog() {
 
 #[test]
 fn validates_artifact_digests() {
-    assert!(artifact::is_valid_digest(&format!(
+    assert!(runinator_hash::is_valid_digest(&format!(
         "sha256:{}",
         "a".repeat(64)
     )));
-    assert!(!artifact::is_valid_digest(&"a".repeat(64)));
-    assert!(!artifact::is_valid_digest("sha256:short"));
-    assert!(!artifact::is_valid_digest(&format!(
+    assert!(!runinator_hash::is_valid_digest(&"a".repeat(64)));
+    assert!(!runinator_hash::is_valid_digest("sha256:short"));
+    assert!(!runinator_hash::is_valid_digest(&format!(
         "sha256:{}",
         "z".repeat(64)
     )));
-    assert_eq!(artifact::digest_from_hex("ABC"), "sha256:abc");
+    assert_eq!(runinator_hash::digest_from_hex("ABC"), "sha256:abc");
 }
 
 #[test]

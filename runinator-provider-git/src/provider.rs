@@ -64,7 +64,7 @@ fn capture_revision(
     action: &str,
     workspace: &str,
     timeout: i64,
-    token: &runinator_plugin::cancel::CancellationToken,
+    token: &runinator_platform::cancellation_token::CancellationToken,
     sink: Option<&Arc<dyn ProviderEventSink>>,
 ) -> Result<TaskExecutionResult, SendableError> {
     let sha = run_command(
@@ -109,7 +109,7 @@ fn promote_revision(
     params: &PromoteRevisionParams,
     workspace: &str,
     timeout: i64,
-    token: &runinator_plugin::cancel::CancellationToken,
+    token: &runinator_platform::cancellation_token::CancellationToken,
     sink: Option<&Arc<dyn ProviderEventSink>>,
 ) -> Result<TaskExecutionResult, SendableError> {
     if !params.target_ref.starts_with("refs/heads/") {

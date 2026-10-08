@@ -3,6 +3,7 @@
 //! A worker executes only durable `EffectCommand`s, whose continuation/effect identities are
 //! settled by the VM effect host.
 
+use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     collections::HashMap,
     sync::{
@@ -19,9 +20,7 @@ use runinator_comm::{ConsumerProfile, ControlAction, ControlKind};
 use runinator_models::runs::ProviderTerminalControl;
 use runinator_platform::errors::SendableError;
 use runinator_platform::errors::error_code_or_unknown;
-use runinator_plugin::{
-    cancel::CancellationToken, load_libraries_from_path, plugin::Plugin, print_libs,
-};
+use runinator_plugin::{load_libraries_from_path, plugin::Plugin, print_libs};
 use tokio::sync::{Mutex, Notify};
 use tracing::{error, info, warn};
 use uuid::Uuid;

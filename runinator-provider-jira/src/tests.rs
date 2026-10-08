@@ -79,7 +79,7 @@ fn test_jira_provider_missing_base_url() {
     let result = provider.execute_service(
         request,
         None,
-        runinator_plugin::cancel::CancellationToken::new(),
+        runinator_platform::cancellation_token::CancellationToken::new(),
     );
     assert!(result.is_err());
 }
@@ -110,7 +110,7 @@ fn test_jira_search_placeholder_base_url_is_clear() {
         .execute_service(
             request,
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .expect_err("placeholder base_url should fail");
     let message = err.to_string();
@@ -144,7 +144,7 @@ fn test_jira_search_empty_base_url_is_clear() {
         .execute_service(
             request,
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .expect_err("empty base_url should fail");
     let message = err.to_string();

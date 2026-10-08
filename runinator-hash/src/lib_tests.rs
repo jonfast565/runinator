@@ -91,3 +91,48 @@ fn formatting_and_prefix_removal_do_not_validate_hex() {
     assert_eq!(hex_part("SHA256:invalid"), "SHA256:invalid");
     assert_eq!(hex_part("sha256:sha256:invalid"), "sha256:invalid");
 }
+
+#[test]
+fn incremental_and_bounded_reader_hashes_match_the_known_vector() {
+    let mut hasher = Sha256Hasher::new();
+    hasher.update(b"he");
+    hasher.update(b"llo");
+    assert_eq!(hasher.finalize(), sha256(b"hello"));
+    let mut reader = std::io::Cursor::new(vec![b'a'; 200_000]);
+    assert_eq!(
+        sha256_reader(&mut reader).unwrap(),
+        sha256(&vec![b'a'; 200_000])
+    );
+    assert_eq!(sha256_reader(&mut std::io::empty()).unwrap(), sha256(b""));
+}
+#[test]
+fn hmac_rfc4231_and_unicode_signature_rejection() {
+    let expected = "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7";
+    let key = [0x0b; 20];
+    assert_eq!(hex::encode(hmac_sha256(&key, b"Hi There")), expected);
+    assert!(verify_hmac_sha256_hex(&key, b"Hi There", expected));
+    assert!(verify_hmac_sha256_hex(
+        &key,
+        b"Hi There",
+        &format!("sha256={}", expected.to_uppercase())
+    ));
+    for signature in ["aéa", "🙂", "a", "", "sha256=invalid"] {
+        assert!(!verify_hmac_sha256_hex(&key, b"Hi There", signature));
+    }
+    assert!(!verify_hmac_sha256_hex(&key, b"different", expected));
+    assert!(constant_time_eq(b"same", b"same"));
+    assert!(!constant_time_eq(b"same", b"samf"));
+    assert!(!constant_time_eq(b"a", b"aa"));
+}
+#[test]
+fn digest_encodings_and_stable_fnv_match_existing_contracts() {
+    let digest = sha256_hex(b"hello");
+    let encoded = sha256_hex_to_base64(&digest).unwrap();
+    assert_eq!(sha256_from_checksum_header(&encoded), Some(digest.clone()));
+    assert_eq!(
+        sha256_from_checksum_header(&digest.to_uppercase()),
+        Some(digest)
+    );
+    assert_eq!(sha256_from_checksum_header("aGVsbG8="), None);
+    assert_eq!(fnv1a_63("hello"), 0x2430_d846_80aa_bd0b);
+}

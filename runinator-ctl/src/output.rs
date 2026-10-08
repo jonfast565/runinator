@@ -156,19 +156,6 @@ pub fn terminal_width() -> usize {
         .max(40)
 }
 
-pub fn truncate(value: &str, max_chars: usize) -> String {
-    if value.chars().count() <= max_chars {
-        return value.into();
-    }
-
-    let mut out = value
-        .chars()
-        .take(max_chars.saturating_sub(3))
-        .collect::<String>();
-    out.push_str("...");
-    out
-}
-
 #[cfg(test)]
 #[path = "output_tests.rs"]
 mod output_tests;

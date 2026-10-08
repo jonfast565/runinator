@@ -12,8 +12,8 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
+use runinator_hash::Sha256Hasher as Sha256;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
 
 use crate::{

@@ -63,3 +63,34 @@ fn duration_errors_preserve_original_input_and_validation_order() {
         assert_eq!(optional.to_string(), expected);
     }
 }
+
+#[test]
+fn shared_parsing_keeps_utc_and_explicit_timeout_defaults() {
+    assert_eq!(
+        parse_rfc3339("2026-10-08T12:00:00-04:00")
+            .unwrap()
+            .to_rfc3339(),
+        "2026-10-08T16:00:00+00:00"
+    );
+    assert_eq!(
+        parse_date_pattern("2026-10-08", "%Y-%m-%d")
+            .unwrap()
+            .format("%H")
+            .to_string(),
+        "00"
+    );
+    assert_eq!(
+        timeout_seconds(-1, Duration::from_secs(30)),
+        Duration::from_secs(30)
+    );
+    assert_eq!(
+        timeout_seconds(0, Duration::from_secs(60)),
+        Duration::from_secs(60)
+    );
+    assert_eq!(
+        timeout_seconds(7, Duration::from_secs(60)),
+        Duration::from_secs(7)
+    );
+    assert!(add_seconds(chrono::DateTime::<Utc>::MAX_UTC, 1).is_none());
+    assert!(add_seconds(Utc::now(), i64::MAX).is_none());
+}

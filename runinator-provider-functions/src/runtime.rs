@@ -13,8 +13,8 @@ use std::time::Duration;
 use std::os::unix::fs::PermissionsExt;
 
 use runinator_models::value::Value;
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::cancel::CancellationToken;
 use runinator_sandbox::{
     ContainerRunner, ContainerSpec, DockerRunner, LineSink, Mount, SandboxError, SandboxLimits,
 };

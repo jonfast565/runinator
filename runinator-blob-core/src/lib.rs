@@ -25,10 +25,7 @@ pub use fs::{
 };
 pub use key::{validate_bucket, ObjectKey, MAX_KEY_BYTES};
 pub use listing::{BucketSummary, ListRequest, ListResponse, ObjectSummary, DEFAULT_MAX_KEYS};
-pub use meta::{
-    sha256_from_checksum_header, sha256_hex, sha256_hex_to_base64, ObjectBytes, ObjectMeta,
-    PutOptions, DEFAULT_CONTENT_TYPE,
-};
+pub use meta::{ObjectBytes, ObjectMeta, PutOptions, DEFAULT_CONTENT_TYPE};
 pub use multipart::{CompletedPart, MultipartUpload, MAX_PART_NUMBER, MIN_PART_NUMBER};
 pub use range::{ByteRange, ResolvedRange};
 pub use sigv4::{BlobCredential, CredentialStore};

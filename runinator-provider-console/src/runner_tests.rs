@@ -1,4 +1,5 @@
 use super::working_dir;
+use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex, mpsc::Receiver},
@@ -9,7 +10,7 @@ use runinator_models::{
     runs::{ProviderExecutionEvent, ProviderExecutionRequest, ProviderTerminalControl},
     value::Value,
 };
-use runinator_plugin::{cancel::CancellationToken, provider::ProviderEventSink};
+use runinator_plugin::provider::ProviderEventSink;
 
 #[cfg(unix)]
 #[test]

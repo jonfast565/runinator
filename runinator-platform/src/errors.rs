@@ -37,11 +37,6 @@ fn is_code_token(token: &str) -> bool {
         && digits.chars().all(|c| c.is_ascii_digit())
 }
 
-/// exposes a provider's full error dictionary for documentation and lookup.
-
-/// exposes an engine crate's full error dictionary for documentation and lookup.
-/// the engine counterpart to [`ProviderErrors`]; entries share the `RUNI` prefix
-/// with per-crate number ranges.
 mod runtime_error;
 pub use runtime_error::RuntimeError;
 mod error_descriptor;

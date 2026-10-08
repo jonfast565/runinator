@@ -6,8 +6,8 @@ pub mod script;
 
 use std::sync::Arc;
 
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::cancel::CancellationToken;
 use serde::Deserialize;
 use tokio::runtime::Runtime;
 

@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use runinator_models::functions::{FunctionResourceLimits, FunctionRuntimeSpec};
 use runinator_models::value::Value;
-use runinator_plugin::cancel::CancellationToken;
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_provider_functions::{DockerInvocationRuntime, InvocationRequest, InvocationRuntime};
 
 fn docker_available() -> bool {

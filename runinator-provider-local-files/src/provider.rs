@@ -8,8 +8,8 @@ use runinator_models::providers::ResultMetadata;
 use runinator_models::providers::RuninatorType;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::cancel::CancellationToken;
 use runinator_plugin::provider::{Provider, ProviderEventSink};
 
 use crate::runner::execute;

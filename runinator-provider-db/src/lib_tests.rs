@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use runinator_plugin::cancel::CancellationToken;
+use runinator_platform::cancellation_token::CancellationToken;
 use serde_json::{Value, json};
 
 use crate::actions::Shape;
@@ -8,10 +8,12 @@ use crate::actions::Shape;
 use crate::connector::sql::ops::sql_returns_rows;
 use crate::engine::Engine;
 use crate::export::{ExportFormat, ExportSpec, export_rows};
-use crate::helpers::{next_available_stem, normalize_timeout};
+use crate::helpers::next_available_stem;
 use crate::rowset::{ColumnInfo, ColumnKind, ExecOutcome, RowSet};
 use crate::statement::{StatementFields, StatementSpec};
-use runinator_provider_support::sanitize_file_stem;
+use runinator_platform::strings::sanitize_file_stem;
+use runinator_platform::time::timeout_seconds;
+use std::time::Duration;
 
 fn fields(value: Value) -> StatementFields {
     serde_json::from_value(value).expect("statement fields should deserialize")
@@ -159,9 +161,9 @@ fn row_returning_statements_are_detected_from_their_leading_keyword() {
 
 #[test]
 fn helpers_normalize_timeouts_and_file_stems() {
-    assert_eq!(normalize_timeout(0).as_secs(), 30);
-    assert_eq!(normalize_timeout(-5).as_secs(), 30);
-    assert_eq!(normalize_timeout(90).as_secs(), 90);
+    assert_eq!(timeout_seconds(0, Duration::from_secs(30)).as_secs(), 30);
+    assert_eq!(timeout_seconds(-5, Duration::from_secs(30)).as_secs(), 30);
+    assert_eq!(timeout_seconds(90, Duration::from_secs(30)).as_secs(), 90);
 
     assert_eq!(sanitize_file_stem("re/port:name"), "re_port_name");
     // trimming runs dots-then-quotes, so a dot outside a quote survives.

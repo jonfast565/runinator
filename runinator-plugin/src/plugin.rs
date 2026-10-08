@@ -10,6 +10,7 @@ use runinator_models::runs::ProviderExecutionEvent;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::ProviderExecutionResponse;
 use runinator_models::runs::TaskExecutionResult;
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::errors::SendableError;
 use runinator_platform::time;
 use std::{
@@ -25,10 +26,7 @@ use std::{
     time::Duration,
 };
 
-use crate::{
-    cancel::CancellationToken,
-    provider::{Provider, ProviderEventSink},
-};
+use crate::provider::{Provider, ProviderEventSink};
 
 const PLUGIN_MARKER_FN_NAME: &str = "runinator_marker\0";
 const PLUGIN_NAME_FN_NAME: &str = "name\0";

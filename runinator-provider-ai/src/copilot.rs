@@ -1,3 +1,4 @@
+use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     collections::VecDeque,
     fs,
@@ -16,7 +17,7 @@ use runinator_models::runs::ProviderTerminalControl;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_models::value::Value;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::{cancel::CancellationToken, provider::ProviderEventSink};
+use runinator_plugin::provider::ProviderEventSink;
 use runinator_provider_support::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
 
 use crate::{

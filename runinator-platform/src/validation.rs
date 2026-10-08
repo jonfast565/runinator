@@ -11,8 +11,6 @@ use serde::Serialize;
 #[cfg(test)]
 use serde_json::Value;
 
-/// Type-owned validation that does not require external state.
-
 pub const SHORT_TEXT_MAX: usize = 256;
 pub const LONG_TEXT_MAX: usize = 16 * 1024;
 pub const URL_MAX: usize = 2 * 1024;

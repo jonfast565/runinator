@@ -29,8 +29,8 @@ use runinator_models::{
     },
     types::{RuninatorField, RuninatorType},
 };
+use runinator_platform::polling::{PollLimit, PollPage, poll_pages_async};
 use runinator_platform::{env, time};
-use runinator_provider_support::polling::{PollLimit, PollPage, poll_pages_async};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::{process::Command, sync::RwLock, time::timeout};

@@ -2,7 +2,7 @@ use crate::{
     Id,
     error::{Result, corrupt},
 };
-use sha2::{Digest, Sha256};
+use runinator_hash::Sha256Hasher as Sha256;
 use std::{
     fs::{self, File},
     io::{Read, Write},

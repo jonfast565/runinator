@@ -123,3 +123,26 @@ pub fn parse_optional_duration(value: &str) -> Result<Option<Duration>, std::io:
 #[cfg(test)]
 #[path = "time_tests.rs"]
 mod tests;
+
+pub fn parse_rfc3339(value: &str) -> Result<DateTime<Utc>, chrono::ParseError> {
+    DateTime::parse_from_rfc3339(value).map(|value| value.with_timezone(&Utc))
+}
+pub fn parse_date_pattern(value: &str, pattern: &str) -> Result<DateTime<Utc>, chrono::ParseError> {
+    if let Ok(value) = chrono::NaiveDateTime::parse_from_str(value, pattern) {
+        return Ok(DateTime::from_naive_utc_and_offset(value, Utc));
+    }
+    let date = chrono::NaiveDate::parse_from_str(value, pattern)?;
+    Ok(DateTime::from_naive_utc_and_offset(
+        date.and_time(chrono::NaiveTime::MIN),
+        Utc,
+    ))
+}
+pub fn timeout_seconds(value: i64, default: Duration) -> Duration {
+    if value <= 0 {
+        return default;
+    }
+    Duration::from_secs(value as u64)
+}
+pub fn add_seconds(value: DateTime<Utc>, seconds: i64) -> Option<DateTime<Utc>> {
+    value.checked_add_signed(chrono::Duration::try_seconds(seconds)?)
+}

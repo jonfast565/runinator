@@ -270,7 +270,7 @@ impl Provider for DbProvider {
         &self,
         request: ProviderExecutionRequest,
         _sink: Option<Arc<dyn ProviderEventSink>>,
-        token: runinator_plugin::cancel::CancellationToken,
+        token: runinator_platform::cancellation_token::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
         let parameters = request.parameters.into();
         let timeout = request.timeout_secs;

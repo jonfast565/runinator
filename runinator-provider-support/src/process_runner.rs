@@ -1,6 +1,7 @@
 //! non-interactive process execution with concurrent output draining.
 use crate::process::{ProcessOutput, ProcessOutputPump};
-use runinator_plugin::{cancel::CancellationToken, provider::ProviderEventSink};
+use runinator_platform::cancellation_token::CancellationToken;
+use runinator_plugin::provider::ProviderEventSink;
 use std::{
     io::{self, Write},
     process::{Command, ExitStatus, Stdio},

@@ -24,7 +24,7 @@ fn missing_token_is_invalid() {
     let result = provider.execute_service(
         request,
         None,
-        runinator_plugin::cancel::CancellationToken::new(),
+        runinator_platform::cancellation_token::CancellationToken::new(),
     );
     assert!(result.is_err());
 }

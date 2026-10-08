@@ -138,7 +138,7 @@ impl<T: ExecutionProfileStore> ExecutionProfileOperations<T> {
         {
             return Ok(existing.clone());
         }
-        let digest = runinator_blob_core::sha256_hex(&serde_json::to_vec(&request)?);
+        let digest = runinator_hash::sha256_hex(&serde_json::to_vec(&request)?);
         let changed = existing
             .as_ref()
             .is_some_and(|profile| profile.config_digest != digest);

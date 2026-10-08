@@ -222,7 +222,7 @@ impl S3BlobClient {
         };
         // the checksum header is base64 on the wire; the etag fallback is already hex.
         let sha256 = text("x-amz-checksum-sha256")
-            .and_then(|value| runinator_blob_core::sha256_from_checksum_header(&value))
+            .and_then(|value| runinator_hash::sha256_from_checksum_header(&value))
             .or_else(|| text("etag").map(|etag| etag.trim_matches('"').to_string()))
             .unwrap_or_default();
         let mut metadata = BTreeMap::new();
@@ -333,15 +333,15 @@ impl BlobStore for S3BlobClient {
             headers.push(("if-none-match".to_string(), "*".to_string()));
         }
         if let Some(expected) = &options.expected_sha256 {
-            let encoded = runinator_blob_core::sha256_hex_to_base64(expected)
-                .unwrap_or_else(|| expected.clone());
+            let encoded =
+                runinator_hash::sha256_hex_to_base64(expected).unwrap_or_else(|| expected.clone());
             headers.push(("x-amz-checksum-sha256".to_string(), encoded));
         }
         for (name, value) in &options.metadata {
             headers.push((format!("x-amz-meta-{name}"), value.clone()));
         }
         let size = body.len() as u64;
-        let sha256 = runinator_blob_core::sha256_hex(&body);
+        let sha256 = runinator_hash::sha256_hex(&body);
         let response = self
             .send(
                 Method::PUT,
@@ -384,7 +384,7 @@ impl BlobStore for S3BlobClient {
         if options.if_none_match {
             headers.push(("if-none-match".to_string(), "*".to_string()));
         }
-        let checksum = runinator_blob_core::sha256_hex_to_base64(&spool.sha256)
+        let checksum = runinator_hash::sha256_hex_to_base64(&spool.sha256)
             .unwrap_or_else(|| spool.sha256.clone());
         headers.push(("x-amz-checksum-sha256".to_string(), checksum));
         for (name, value) in &options.metadata {
@@ -566,7 +566,7 @@ impl BlobStore for S3BlobClient {
     ) -> Result<String> {
         let spool = self.spool(body, content_length).await?;
         spool.verify_digest(options.expected_sha256.as_deref())?;
-        let checksum = runinator_blob_core::sha256_hex_to_base64(&spool.sha256)
+        let checksum = runinator_hash::sha256_hex_to_base64(&spool.sha256)
             .unwrap_or_else(|| spool.sha256.clone());
         let response = self
             .send_body(

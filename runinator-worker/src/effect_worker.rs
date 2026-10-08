@@ -1,5 +1,6 @@
 //! Provider execution for the workflow VM's generic effect protocol.
 
+use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex as StdMutex, mpsc::Receiver},
@@ -23,7 +24,7 @@ use runinator_models::workspaces::WorkspaceAffinity;
 use runinator_platform::env;
 use runinator_platform::errors::SendableError;
 use runinator_platform::errors::error_code_or_unknown;
-use runinator_plugin::{cancel::CancellationToken, plugin::Plugin, provider::ProviderEventSink};
+use runinator_plugin::{plugin::Plugin, provider::ProviderEventSink};
 use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::{
     sync::{Mutex, Notify},

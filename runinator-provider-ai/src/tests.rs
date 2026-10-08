@@ -111,7 +111,7 @@ fn removed_shell_command_function_is_rejected() {
     let result = provider.execute_service(
         request,
         None,
-        runinator_plugin::cancel::CancellationToken::new(),
+        runinator_platform::cancellation_token::CancellationToken::new(),
     );
     assert!(
         result
@@ -150,7 +150,7 @@ fn test_claude_code_stub_binary_passes_argv() {
         .execute_service(
             request,
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .unwrap();
     assert_eq!(result.message.as_deref(), Some("Claude Code completed"));
@@ -220,7 +220,7 @@ fn test_claude_code_nonzero_exit() {
     let result = provider.execute_service(
         request,
         None,
-        runinator_plugin::cancel::CancellationToken::new(),
+        runinator_platform::cancellation_token::CancellationToken::new(),
     );
     assert!(result.is_err());
 }
@@ -261,7 +261,7 @@ fn failed_claude_attempt_still_emits_terminal_usage() {
     let result = provider.execute_service(
         request,
         Some(events.clone()),
-        runinator_plugin::cancel::CancellationToken::new(),
+        runinator_platform::cancellation_token::CancellationToken::new(),
     );
 
     assert!(result.is_err());
@@ -295,7 +295,7 @@ fn test_claude_code_invalid_params_missing_prompt() {
         .execute_service(
             request,
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .err()
         .unwrap();
@@ -332,7 +332,7 @@ fn test_claude_code_json_output_parsed() {
         .execute_service(
             request,
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .unwrap();
     let text = result.output_json.unwrap()["response"]["text"]
@@ -362,7 +362,7 @@ fn an_effort_level_reaches_the_claude_argv_and_omission_uses_the_default() {
             .execute_service(
                 request,
                 None,
-                runinator_plugin::cancel::CancellationToken::new(),
+                runinator_platform::cancellation_token::CancellationToken::new(),
             )
             .unwrap()
             .output_json

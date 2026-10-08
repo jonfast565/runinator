@@ -209,7 +209,7 @@ impl<R: ProcessRunner + Clone + 'static> Provider for AiCommandProvider<R> {
         &self,
         request: ProviderExecutionRequest,
         sink: Option<Arc<dyn ProviderEventSink>>,
-        token: runinator_plugin::cancel::CancellationToken,
+        token: runinator_platform::cancellation_token::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
         match request.action_function.as_str() {
             "claude_code" => run_claude_code(&request, sink, token, &self.runner),

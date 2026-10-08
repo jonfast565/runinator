@@ -1,5 +1,6 @@
 //! Cross-platform PTY/ConPTY execution with Runinator terminal controls.
 
+use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     fmt,
     io::{Read, Write},
@@ -14,7 +15,7 @@ use portable_pty::{PtySize, native_pty_system};
 use runinator_models::runs::{
     ProviderExecutionEvent, ProviderTerminalControl, TerminalInteraction, TerminalInteractionState,
 };
-use runinator_plugin::{cancel::CancellationToken, provider::ProviderEventSink};
+use runinator_plugin::provider::ProviderEventSink;
 use serde::{Deserialize, Serialize};
 
 pub const ALLOW_INTERACTIVE_ENV: &str = "RUNINATOR_CONSOLE_ALLOW_INTERACTIVE";

@@ -11,7 +11,7 @@ use runinator_models::runs::{
 use runinator_models::value::Value;
 use runinator_models::workflows::WorkflowAction;
 use runinator_platform::app_data;
-use runinator_plugin::cancel::CancellationToken;
+use runinator_platform::cancellation_token::CancellationToken;
 use runinator_plugin::plugin::Plugin;
 use runinator_plugin::provider::{Provider, ProviderEventSink};
 use tokio::time;

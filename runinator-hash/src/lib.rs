@@ -83,3 +83,14 @@ pub fn is_valid_digest(digest: &str) -> bool {
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+mod sha256_hasher;
+pub use sha256_hasher::Sha256Hasher;
+mod stream;
+pub use stream::sha256_reader;
+mod authentication;
+pub use authentication::{constant_time_eq, hmac_sha256, verify_hmac_sha256_hex};
+mod noncryptographic;
+pub use noncryptographic::fnv1a_63;
+mod digest_encoding;
+pub use digest_encoding::{sha256_from_checksum_header, sha256_hex_to_base64};

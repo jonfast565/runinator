@@ -19,8 +19,9 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use runinator_api::capabilities::{FunctionArtifactSource, FunctionExportResolver};
+use runinator_hash::is_valid_digest;
 use runinator_hash::{hex_part, sha256_hex};
-use runinator_models::functions::{FunctionBinding, is_valid_digest};
+use runinator_models::functions::FunctionBinding;
 use runinator_models::value::{Map, Value};
 use runinator_platform::app_data;
 use runinator_platform::errors::SendableError;

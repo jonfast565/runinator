@@ -31,14 +31,3 @@ impl FunctionArtifact {
         runinator_hash::hex_part(&self.digest)
     }
 }
-
-/// render a hex sha-256 as a prefixed digest.
-pub fn digest_from_hex(hex: &str) -> String {
-    runinator_hash::digest_from_hex(hex)
-}
-
-/// true when a string is a well-formed artifact digest. checked wherever a digest crosses a trust
-/// boundary, since it is used to build an object key.
-pub fn is_valid_digest(digest: &str) -> bool {
-    runinator_hash::is_valid_digest(digest)
-}

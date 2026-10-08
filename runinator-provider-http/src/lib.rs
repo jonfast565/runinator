@@ -1,3 +1,4 @@
+use runinator_platform::cancellation_token::CancellationToken;
 mod errors;
 
 use std::{
@@ -29,7 +30,7 @@ use runinator_models::runs::TaskExecutionResult;
 use runinator_models::value::Value;
 use runinator_platform::env;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::{cancel::CancellationToken, provider::Provider};
+use runinator_plugin::provider::Provider;
 use serde::Deserialize;
 
 use errors::{

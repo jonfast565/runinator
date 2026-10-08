@@ -11,7 +11,7 @@ use async_trait::async_trait;
 use chrono::Utc;
 use futures_util::TryStreamExt;
 use reqwest::{Client, Method, Response, StatusCode, Url};
-use sha2::{Digest, Sha256};
+use runinator_hash::Sha256Hasher as Sha256;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
 use runinator_blob_core::listing::{BucketSummary, ListRequest, ListResponse, ObjectSummary};

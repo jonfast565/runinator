@@ -1,4 +1,5 @@
 use base64::Engine as _;
+use runinator_hash::fnv1a_63;
 use runinator_models::providers::{ActionMetadata, ParameterMetadata, ResultMetadata};
 use runinator_models::types::RuninatorType;
 use runinator_models::value::{Map, Value};
@@ -867,14 +868,6 @@ fn intrinsic_base64_decode(args: &[Value]) -> Result<Value, WorkflowValidationEr
 
 // fnv-1a 64-bit over `text`, folded to a non-negative 63-bit integer. hand-rolled so the result is
 // stable across processes and releases (unlike std's DefaultHasher), with no extra dependency.
-fn fnv1a_63(text: &str) -> i64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in text.as_bytes() {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    (hash & i64::MAX as u64) as i64
-}
 
 fn intrinsic_hash(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let value = arg("hash", args, 0)?;
@@ -891,9 +884,8 @@ fn parse_rfc3339(
     name: &str,
     text: &str,
 ) -> Result<chrono::DateTime<chrono::Utc>, WorkflowValidationError> {
-    chrono::DateTime::parse_from_rfc3339(text)
-        .map(|dt| dt.with_timezone(&chrono::Utc))
-        .map_err(|e| err(name, format!("invalid RFC 3339 timestamp: {e}")))
+    runinator_platform::time::parse_rfc3339(text)
+        .map_err(|error| err(name, format!("invalid RFC 3339 timestamp: {error}")))
 }
 
 fn intrinsic_format_date(args: &[Value]) -> Result<Value, WorkflowValidationError> {
@@ -915,26 +907,21 @@ fn intrinsic_format_date(args: &[Value]) -> Result<Value, WorkflowValidationErro
 
 fn intrinsic_parse_date(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let text = string_at("parse_date", args, 0)?;
-    let fmt = string_at("parse_date", args, 1)?;
-    // try a full datetime first, then a date-only pattern (assumed midnight UTC).
-    if let Ok(naive) = chrono::NaiveDateTime::parse_from_str(&text, &fmt) {
-        let datetime =
-            chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(naive, chrono::Utc);
-        return Ok(Value::String(datetime.to_rfc3339()));
-    }
-    let date = chrono::NaiveDate::parse_from_str(&text, &fmt)
-        .map_err(|e| err("parse_date", format!("could not parse with pattern: {e}")))?;
-    let naive = date
-        .and_hms_opt(0, 0, 0)
-        .ok_or_else(|| err("parse_date", "invalid time"))?;
-    let datetime = chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(naive, chrono::Utc);
-    Ok(Value::String(datetime.to_rfc3339()))
+    let pattern = string_at("parse_date", args, 1)?;
+    let value = runinator_platform::time::parse_date_pattern(&text, &pattern).map_err(|error| {
+        err(
+            "parse_date",
+            format!("could not parse with pattern: {error}"),
+        )
+    })?;
+    Ok(Value::String(value.to_rfc3339()))
 }
 
 fn intrinsic_add_duration(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let datetime = parse_rfc3339("add_duration", &string_at("add_duration", args, 0)?)?;
     let seconds = int_at("add_duration", args, 1)?;
-    let shifted = datetime + chrono::Duration::seconds(seconds);
+    let shifted = runinator_platform::time::add_seconds(datetime, seconds)
+        .ok_or_else(|| err("add_duration", "timestamp out of range"))?;
     Ok(Value::String(shifted.to_rfc3339()))
 }
 

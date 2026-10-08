@@ -287,7 +287,7 @@ fn print_workflows(workflows: &[WorkflowDefinition]) {
         .map(|workflow| {
             vec![
                 workflow.id.unwrap_or_default().to_string(),
-                output::truncate(&workflow.name, 36),
+                runinator_platform::strings::truncate(&workflow.name, 36),
                 workflow.version.to_string(),
                 workflow.enabled.to_string(),
                 output::time(workflow.updated_at),
@@ -308,8 +308,8 @@ fn print_workflow_revisions(revisions: &[WorkflowRevision]) {
                 revision.revision.to_string(),
                 revision.version.to_string(),
                 revision.source.to_string(),
-                output::truncate(&revision.name, 38),
-                output::truncate(&revision_author_label(revision), 28),
+                runinator_platform::strings::truncate(&revision.name, 38),
+                runinator_platform::strings::truncate(&revision_author_label(revision), 28),
                 output::time(revision.created_at),
             ]
         })
@@ -345,7 +345,7 @@ fn print_runs(runs: &[WorkflowRun]) {
                 run.status.as_str().to_string(),
                 run.workflow_id.to_string(),
                 output::time(Some(run.created_at)),
-                output::truncate(run.message.as_deref().unwrap_or(""), 48),
+                runinator_platform::strings::truncate(run.message.as_deref().unwrap_or(""), 48),
             ]
         })
         .collect::<Vec<_>>();
@@ -392,8 +392,14 @@ fn print_approvals(approvals: &[Value]) {
                 value_display(approval, "id"),
                 value_str(approval, "status").unwrap_or("-").to_string(),
                 value_display(approval, "workflow_run_id"),
-                output::truncate(value_str(approval, "node_id").unwrap_or("-"), 24),
-                output::truncate(value_str(approval, "prompt").unwrap_or(""), 64),
+                runinator_platform::strings::truncate(
+                    value_str(approval, "node_id").unwrap_or("-"),
+                    24,
+                ),
+                runinator_platform::strings::truncate(
+                    value_str(approval, "prompt").unwrap_or(""),
+                    64,
+                ),
             ]
         })
         .collect::<Vec<_>>();
@@ -430,7 +436,7 @@ fn print_providers(providers: &[ProviderMetadata]) {
         .iter()
         .map(|provider| {
             vec![
-                output::truncate(&provider.name, 28),
+                runinator_platform::strings::truncate(&provider.name, 28),
                 provider.actions.len().to_string(),
                 provider.metadata.credential_scopes.join(","),
             ]
@@ -470,9 +476,12 @@ fn print_provider(provider: &ProviderMetadata) {
                 .collect::<Vec<_>>()
                 .join(",");
             vec![
-                output::truncate(&action.function_name, 32),
+                runinator_platform::strings::truncate(&action.function_name, 32),
                 parameters,
-                output::truncate(action.description.as_deref().unwrap_or("-"), 96),
+                runinator_platform::strings::truncate(
+                    action.description.as_deref().unwrap_or("-"),
+                    96,
+                ),
             ]
         })
         .collect::<Vec<_>>();

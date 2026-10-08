@@ -1,5 +1,6 @@
 //! Profile-backed, non-interactive GitHub CLI provider.
 
+use runinator_platform::cancellation_token::CancellationToken;
 pub mod errors;
 
 use std::{
@@ -25,10 +26,7 @@ use runinator_models::providers::RuninatorType;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::{
-    cancel::CancellationToken,
-    provider::{Provider, ProviderEventSink},
-};
+use runinator_plugin::provider::{Provider, ProviderEventSink};
 use runinator_provider_support::{
     process_runner::{NativeProcessRunner, ProcessFailure, ProcessRequest, ProcessRunner},
     resolve_working_dir,

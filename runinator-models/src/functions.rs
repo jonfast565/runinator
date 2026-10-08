@@ -37,9 +37,7 @@ mod package;
 mod version;
 
 pub use alias::FunctionAlias;
-pub use artifact::{
-    ARTIFACT_MEDIA_TYPE, DIGEST_PREFIX, FunctionArtifact, digest_from_hex, is_valid_digest,
-};
+pub use artifact::{ARTIFACT_MEDIA_TYPE, DIGEST_PREFIX, FunctionArtifact};
 pub use binding::FunctionBinding;
 pub use export::{FunctionExport, FunctionResourceLimits, FunctionRuntimeSpec};
 pub use package::FunctionPackage;

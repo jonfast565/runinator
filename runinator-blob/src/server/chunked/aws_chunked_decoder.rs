@@ -72,11 +72,10 @@ impl Decoder for AwsChunkedDecoder {
                     if line_end == 0 {
                         if let Some(expected) = self.trailer_checksum.take() {
                             let actual = hex::encode(self.hasher.clone().finalize());
-                            let expected =
-                                runinator_blob_core::sha256_from_checksum_header(&expected)
-                                    .ok_or_else(|| {
-                                        invalid("aws-chunked checksum trailer is malformed")
-                                    })?;
+                            let expected = runinator_hash::sha256_from_checksum_header(&expected)
+                                .ok_or_else(|| {
+                                invalid("aws-chunked checksum trailer is malformed")
+                            })?;
                             if !expected.eq_ignore_ascii_case(&actual) {
                                 return Err(invalid(&format!(
                                     "aws-chunked checksum mismatch: expected {expected}, computed {actual}"

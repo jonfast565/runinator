@@ -7,7 +7,7 @@ use runinator_models::runs::ProviderTerminalControl;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::errors::SendableError;
 
-use crate::cancel::CancellationToken;
+use runinator_platform::cancellation_token::CancellationToken;
 
 mod provider_event_sink;
 pub use provider_event_sink::ProviderEventSink;

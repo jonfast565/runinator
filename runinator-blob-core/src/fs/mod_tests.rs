@@ -38,7 +38,7 @@ async fn round_trips_an_object() {
         .await
         .unwrap();
     assert_eq!(meta.size, body.len() as u64);
-    assert_eq!(meta.sha256, crate::meta::sha256_hex(&body));
+    assert_eq!(meta.sha256, runinator_hash::sha256_hex(&body));
     assert_eq!(meta.content_type, DEFAULT_CONTENT_TYPE);
 
     let fetched = fixture
@@ -197,7 +197,10 @@ async fn replacement_updates_cached_metadata_and_concurrent_writes_stay_consiste
     }
     let fetched = fixture.store.get(BUCKET, &target, None).await.unwrap();
     assert_eq!(fetched.meta.size, fetched.data.len() as u64);
-    assert_eq!(fetched.meta.sha256, crate::sha256_hex(&fetched.data));
+    assert_eq!(
+        fetched.meta.sha256,
+        runinator_hash::sha256_hex(&fetched.data)
+    );
 }
 
 #[tokio::test]
@@ -275,7 +278,7 @@ async fn reads_a_byte_range() {
 async fn write_once_refuses_a_second_write() {
     let fixture = fixture().await;
     let body = b"immutable".to_vec();
-    let digest = crate::meta::sha256_hex(&body);
+    let digest = runinator_hash::sha256_hex(&body);
     let options = PutOptions::content_addressed(digest.clone());
     fixture
         .store
@@ -587,7 +590,9 @@ async fn multipart_conflict_preserves_object_and_upload_for_retry() {
         .create_multipart(
             BUCKET,
             &target,
-            PutOptions::content_addressed(crate::sha256_hex(b"replacement").to_uppercase()),
+            PutOptions::content_addressed(
+                runinator_hash::sha256_hex(b"replacement").to_uppercase(),
+            ),
         )
         .await
         .unwrap();

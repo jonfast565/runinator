@@ -152,7 +152,7 @@ pub fn functions_validate(path: &Path, json_output: bool) -> Result<()> {
     for export in source.manifest.sorted_exports() {
         println!(
             "{:<24} {}",
-            output::truncate(&export.name, 24),
+            runinator_platform::strings::truncate(&export.name, 24),
             export.handler
         );
     }
@@ -218,12 +218,15 @@ fn print_packages(packages: &[FunctionPackage]) {
         .iter()
         .map(|package| {
             vec![
-                output::truncate(&package.qualified_name(), 32),
+                runinator_platform::strings::truncate(&package.qualified_name(), 32),
                 package
                     .latest_version
                     .map(|version| version.to_string())
                     .unwrap_or_else(|| "-".into()),
-                output::truncate(package.description.as_deref().unwrap_or("-"), 40),
+                runinator_platform::strings::truncate(
+                    package.description.as_deref().unwrap_or("-"),
+                    40,
+                ),
             ]
         })
         .collect::<Vec<_>>();
@@ -263,7 +266,12 @@ fn print_package(detail: &FunctionPackageDetail) {
     let rows = detail
         .exports
         .iter()
-        .map(|export| vec![output::truncate(&export.name, 24), export.handler.clone()])
+        .map(|export| {
+            vec![
+                runinator_platform::strings::truncate(&export.name, 24),
+                export.handler.clone(),
+            ]
+        })
         .collect::<Vec<_>>();
     print!("{}", output::table(&["export", "handler"], &rows));
 }
@@ -282,8 +290,8 @@ fn print_versions(detail: &FunctionPackageDetail) {
                 .join(",");
             vec![
                 version.version.to_string(),
-                output::truncate(&version.runtime.runtime, 20),
-                output::truncate(&version.artifact_digest, 28),
+                runinator_platform::strings::truncate(&version.runtime.runtime, 20),
+                runinator_platform::strings::truncate(&version.artifact_digest, 28),
                 output::time(Some(version.created_at)),
                 aliases,
             ]
@@ -303,7 +311,7 @@ fn print_catalog(entries: &[FunctionCatalogEntry]) {
         .iter()
         .map(|entry| {
             vec![
-                output::truncate(&entry.binding().call_path(), 40),
+                runinator_platform::strings::truncate(&entry.binding().call_path(), 40),
                 entry.version.to_string(),
                 entry.aliases.join(","),
             ]

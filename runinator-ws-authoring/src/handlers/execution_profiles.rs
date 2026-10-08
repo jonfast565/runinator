@@ -1,5 +1,6 @@
 //! Centrally configured, encrypted execution profiles.
 
+use runinator_hash::sha256_hex;
 use std::sync::Arc;
 
 use axum::{
@@ -12,7 +13,7 @@ use axum::{
 use chrono::{Duration, Utc};
 use runinator_blob_core::{
     BlobStore, EXECUTION_PROFILE_BUCKET, ListRequest, ObjectKey, PutOptions, blob_uri,
-    parse_blob_uri, sha256_hex,
+    parse_blob_uri,
 };
 use runinator_engine::services::ExecutionProfileOperations;
 use runinator_models::{

@@ -102,7 +102,7 @@ pub trait BlobStore: Send + Sync + 'static {
             .await
             .map_err(|err| BlobError::Io(format!("reading multipart body: {err}")))?;
         if let Some(expected) = options.expected_sha256 {
-            let actual = crate::meta::sha256_hex(&bytes);
+            let actual = runinator_hash::sha256_hex(&bytes);
             if !expected.eq_ignore_ascii_case(&actual) {
                 return Err(BlobError::DigestMismatch { expected, actual });
             }

@@ -402,7 +402,7 @@ fn validate_definition(
 
 fn adapter_schema_digest(kind: &AdapterKindMetadata) -> String {
     let bytes = serde_json::to_vec(kind).expect("adapter kind metadata must serialize");
-    format!("sha256:{}", runinator_blob_core::sha256_hex(&bytes))
+    format!("sha256:{}", runinator_hash::sha256_hex(&bytes))
 }
 
 fn replica_labels_match(

@@ -57,7 +57,7 @@ impl Provider for SlackProvider {
         &self,
         request: ProviderExecutionRequest,
         _sink: Option<Arc<dyn ProviderEventSink>>,
-        _token: runinator_plugin::cancel::CancellationToken,
+        _token: runinator_platform::cancellation_token::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
         let function = request.action_function.as_str();
         if matches!(function, "send" | "send_message") {

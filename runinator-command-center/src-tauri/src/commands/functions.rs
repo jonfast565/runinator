@@ -182,8 +182,8 @@ pub async fn upload_workflow_file(
         &state,
         &format!(
             "workflow_files?path={}&mime_type={}",
-            percent_encode(&path),
-            percent_encode(&mime_type)
+            runinator_platform::encoding::percent_encode(&path, true),
+            runinator_platform::encoding::percent_encode(&mime_type, true)
         ),
         &mime_type,
         bytes,
@@ -203,8 +203,8 @@ pub async fn stage_workflow_file(
         &state,
         &format!(
             "workflow_files/stage?path={}&mime_type={}",
-            percent_encode(&path),
-            percent_encode(&mime_type)
+            runinator_platform::encoding::percent_encode(&path, true),
+            runinator_platform::encoding::percent_encode(&mime_type, true)
         ),
         &mime_type,
         bytes,
@@ -228,17 +228,6 @@ pub async fn download_workflow_file(
     crate::client::get_bytes(&state, &format!("workflow_files/{file_id}/content")).await
 }
 
-fn percent_encode(text: &str) -> String {
-    text.bytes()
-        .map(|byte| match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                (byte as char).to_string()
-            }
-            other => format!("%{other:02X}"),
-        })
-        .collect()
-}
-
 #[tauri::command]
 pub async fn publish_function_version(
     state: State<'_, CommandCenterState>,
@@ -258,31 +247,7 @@ pub async fn restore_function_package(
 // standard base64, decoded by hand: one call site does not earn a dependency, and the alphabet has
 // not moved since 1987.
 pub(crate) fn decode_base64(text: &str) -> CommandResult<Vec<u8>> {
-    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut bytes = Vec::with_capacity(text.len() / 4 * 3);
-    let mut accumulator: u32 = 0;
-    let mut bits = 0;
-    for character in text.bytes() {
-        if character == b'=' || character.is_ascii_whitespace() {
-            continue;
-        }
-        let Some(value) = ALPHABET
-            .iter()
-            .position(|candidate| *candidate == character)
-        else {
-            return Err(CommandError::Unexpected(format!(
-                "'{}' is not base64",
-                character as char
-            )));
-        };
-        accumulator = (accumulator << 6) | value as u32;
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            bytes.push((accumulator >> bits) as u8);
-        }
-    }
-    Ok(bytes)
+    runinator_platform::encoding::base64_decode_tolerant(text).map_err(CommandError::Unexpected)
 }
 
 #[tauri::command]

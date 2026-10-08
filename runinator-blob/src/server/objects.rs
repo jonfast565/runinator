@@ -12,9 +12,8 @@ use std::sync::Arc;
 
 use futures_util::TryStreamExt;
 
-use runinator_blob_core::{
-    sha256_from_checksum_header, BlobError, ByteRange, ObjectKey, PutOptions,
-};
+use runinator_blob_core::{BlobError, ByteRange, ObjectKey, PutOptions};
+use runinator_hash::sha256_from_checksum_header;
 
 use super::reply::{object_headers, store_response, xml_response};
 use super::{auth, xml, BlobService};

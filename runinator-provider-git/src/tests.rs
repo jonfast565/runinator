@@ -36,7 +36,7 @@ fn test_git_provider_unsupported_action() {
     let result = provider.execute_service(
         request,
         None,
-        runinator_plugin::cancel::CancellationToken::new(),
+        runinator_platform::cancellation_token::CancellationToken::new(),
     );
     assert!(result.is_err());
 }
@@ -81,7 +81,7 @@ fn push_requires_branch_before_execution() {
     let result = provider.execute_service(
         request,
         None,
-        runinator_plugin::cancel::CancellationToken::new(),
+        runinator_platform::cancellation_token::CancellationToken::new(),
     );
     assert!(result.is_err());
 }
@@ -148,7 +148,7 @@ fn prepare_checkout_clones_a_pinned_revision_and_reconciles_dirty_work() {
         .execute_service(
             request.clone(),
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .expect("initial checkout");
     assert_eq!(git(&workspace, &["rev-parse", "HEAD"]), revision);
@@ -157,7 +157,7 @@ fn prepare_checkout_clones_a_pinned_revision_and_reconciles_dirty_work() {
         .execute_service(
             request,
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .expect("replayed checkout");
     assert_eq!(
@@ -224,7 +224,7 @@ fn guarded_promotion_is_atomic_and_reconcilable() {
             .execute_service(
                 request.clone(),
                 None,
-                runinator_plugin::cancel::CancellationToken::new(),
+                runinator_platform::cancellation_token::CancellationToken::new(),
             )
             .expect("promotion and its replay both reconcile");
     }

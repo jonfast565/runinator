@@ -169,7 +169,7 @@ fn print_settings(entries: &[runinator_models::settings::SettingSummary]) {
         .map(|entry| {
             vec![
                 entry.kind.as_str().to_string(),
-                output::truncate(&entry.scope, 20),
+                runinator_platform::strings::truncate(&entry.scope, 20),
                 entry.name.clone(),
                 entry.id.to_string(),
             ]

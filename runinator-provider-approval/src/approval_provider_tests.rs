@@ -14,7 +14,7 @@ fn test_approval_provider_execution() {
         .execute_service(
             request,
             None,
-            runinator_plugin::cancel::CancellationToken::new(),
+            runinator_platform::cancellation_token::CancellationToken::new(),
         )
         .unwrap();
     assert_eq!(result.message.unwrap(), "Approval request prepared");
@@ -43,7 +43,7 @@ fn execute(parameters: Value) -> Result<TaskExecutionResult, SendableError> {
     ApprovalProvider.execute_service(
         request(parameters),
         None,
-        runinator_plugin::cancel::CancellationToken::new(),
+        runinator_platform::cancellation_token::CancellationToken::new(),
     )
 }
 

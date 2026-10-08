@@ -1,5 +1,6 @@
 //! the `functions` provider: one action, `invoke`.
 
+use runinator_platform::cancellation_token::CancellationToken;
 use std::sync::Arc;
 
 use runinator_models::functions::FUNCTIONS_INVOKE;
@@ -9,10 +10,7 @@ use runinator_models::runs::ProviderExecutionEvent;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::{
-    cancel::CancellationToken,
-    provider::{Provider, ProviderEventSink},
-};
+use runinator_plugin::provider::{Provider, ProviderEventSink};
 use runinator_sandbox::{LineSink, Stream};
 
 use crate::errors::INVALID_REQUEST;

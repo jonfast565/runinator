@@ -1,3 +1,4 @@
+use runinator_platform::encoding::percent_decode;
 use std::collections::{BTreeSet, HashMap};
 
 use runinator_api::{ApiError, capabilities::RunSecretReader};
@@ -125,33 +126,6 @@ fn parse_secret_ref(raw: &str) -> Option<SecretRef> {
         scope: percent_decode(scope)?,
         name: percent_decode(name)?,
     })
-}
-
-fn percent_decode(raw: &str) -> Option<String> {
-    let bytes = raw.as_bytes();
-    let mut decoded = Vec::with_capacity(bytes.len());
-    let mut index = 0;
-    while index < bytes.len() {
-        if bytes[index] == b'%' {
-            let hi = hex_value(*bytes.get(index + 1)?)?;
-            let lo = hex_value(*bytes.get(index + 2)?)?;
-            decoded.push((hi << 4) | lo);
-            index += 3;
-            continue;
-        }
-        decoded.push(bytes[index]);
-        index += 1;
-    }
-    String::from_utf8(decoded).ok()
-}
-
-fn hex_value(byte: u8) -> Option<u8> {
-    match byte {
-        b'0'..=b'9' => Some(byte - b'0'),
-        b'a'..=b'f' => Some(byte - b'a' + 10),
-        b'A'..=b'F' => Some(byte - b'A' + 10),
-        _ => None,
-    }
 }
 
 #[cfg(test)]

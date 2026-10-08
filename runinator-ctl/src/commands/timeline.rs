@@ -152,7 +152,7 @@ fn workflow_event_row(
         record.sequence.to_string(),
         unix_time(record.created_at),
         event.into(),
-        output::truncate(&detail, 80),
+        runinator_platform::strings::truncate(&detail, 80),
         continuation.map(short_id).unwrap_or_else(|| "-".into()),
     ])
 }

@@ -1,6 +1,7 @@
+use runinator_hash::{digest_from_hex, sha256_hex};
 use std::{path::PathBuf, sync::Arc};
 
-use runinator_blob_core::{BlobStore, FUNCTION_ARTIFACT_BUCKET, FsBlobStore, sha256_hex};
+use runinator_blob_core::{BlobStore, FUNCTION_ARTIFACT_BUCKET, FsBlobStore};
 use runinator_broker_core::{UiEventPublisher, in_memory::InMemoryBroker};
 use runinator_database::sqlite::SqliteDb;
 use runinator_models::{
@@ -12,7 +13,7 @@ use runinator_models::{
     },
     functions::{
         FunctionBinding, FunctionRuntimeSpec, NewFunctionExport, NewFunctionPackage,
-        NewFunctionVersion, PROVISIONAL_FUNCTION_VERSION, digest_from_hex,
+        NewFunctionVersion, PROVISIONAL_FUNCTION_VERSION,
     },
     json,
     pipelines::{PipelineBundle, PipelineSpec},

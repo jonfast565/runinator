@@ -32,8 +32,7 @@ async fn streams_and_verifies_a_sha256_trailer() {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     let checksum =
-        runinator_blob_core::sha256_hex_to_base64(&runinator_blob_core::sha256_hex(b"hello world"))
-            .unwrap();
+        runinator_hash::sha256_hex_to_base64(&runinator_hash::sha256_hex(b"hello world")).unwrap();
     let framed =
         format!("5\r\nhello\r\n6\r\n world\r\n0\r\nx-amz-checksum-sha256:{checksum}\r\n\r\n");
     let (mut writer, source) = tokio::io::duplex(8);

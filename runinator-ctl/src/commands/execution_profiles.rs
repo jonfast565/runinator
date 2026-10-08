@@ -23,7 +23,7 @@ pub(super) async fn execution_profiles(
                 println!(
                     "{:<36} {:<24} {}",
                     profile.id,
-                    output::truncate(&profile.name, 24),
+                    runinator_platform::strings::truncate(&profile.name, 24),
                     profile.health.as_str()
                 );
             }
@@ -181,7 +181,7 @@ fn collection_status_text(
                 let error = operation
                     .error
                     .as_deref()
-                    .map(|error| format!(" ({})", output::truncate(error, 80)))
+                    .map(|error| format!(" ({})", runinator_platform::strings::truncate(error, 80)))
                     .unwrap_or_default();
                 format!(
                     "{} {}{}",
@@ -220,7 +220,7 @@ fn collection_status_text(
                         agent
                             .last_error
                             .as_deref()
-                            .map(|error| output::truncate(error, 80))
+                            .map(|error| runinator_platform::strings::truncate(error, 80))
                             .unwrap_or_else(|| "-".into()),
                     ]
                 })

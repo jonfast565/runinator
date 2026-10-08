@@ -17,3 +17,20 @@ The old utility exports are removed; update imports rather than introducing comp
 
 The model, platform, and hash unit suites pass, and every workspace crate compiles with all targets.
 This document will also record the subsequent primitive, HTTP, and native migrations.
+
+## Primitive migration
+
+Platform now owns UTF-8-safe byte truncation, character truncation, filename sanitization,
+strict and tolerant percent/base64 codecs, UTC date parsing, checked date arithmetic, explicit
+timeout defaults, cancellation tokens, and bounded synchronous/asynchronous pagination.
+The compatibility codec modes retain their original alphabets, padding, whitespace, and plus
+sign behavior. Filename limits continue to count bytes; display truncation counts characters.
+
+Hash owns incremental SHA-256, fixed-buffer reader hashing, digest/checksum encodings, HMAC
+generation and verification, maintained constant-time comparison, and the stable 63-bit FNV-1a
+compute algorithm. Models and blob-core no longer export duplicate digest helpers. SigV4 and
+webhook/bearer protocol interpretation remain in their domain crates and call these primitives.
+
+Focused platform/hash/model/compute/adapter/blob/provider suites pass, including SQLite and
+optional AWS consumers. Tests cover Unicode boundaries, codec contracts, date limits, HMAC
+vectors and malformed UTF-8 signatures, streaming equivalence, and polling budgets.

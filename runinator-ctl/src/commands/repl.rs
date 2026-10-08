@@ -56,7 +56,12 @@ pub(super) fn help(topic: Option<&str>) -> Result<String> {
         let rows: Vec<Vec<String>> = entries
             .iter()
             .zip(names)
-            .map(|(entry, name)| vec![name, output::truncate(&entry.summary, summary_width(width))])
+            .map(|(entry, name)| {
+                vec![
+                    name,
+                    runinator_platform::strings::truncate(&entry.summary, summary_width(width)),
+                ]
+            })
             .collect();
         let mut text = String::from(
             "a bare line is REXRAP; a `:` line is a command. `:help <command>` for arguments.\n\
@@ -92,8 +97,8 @@ pub(super) fn help(topic: Option<&str>) -> Result<String> {
         .iter()
         .map(|entry| {
             vec![
-                output::truncate(&entry.usage, width),
-                output::truncate(&entry.summary, summary_width(width)),
+                runinator_platform::strings::truncate(&entry.usage, width),
+                runinator_platform::strings::truncate(&entry.summary, summary_width(width)),
             ]
         })
         .collect();

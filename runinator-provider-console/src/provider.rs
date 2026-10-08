@@ -58,7 +58,7 @@ impl Provider for ConsoleProvider {
         &self,
         request: ProviderExecutionRequest,
         sink: Option<Arc<dyn ProviderEventSink>>,
-        token: runinator_plugin::cancel::CancellationToken,
+        token: runinator_platform::cancellation_token::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
         match request.action_function.as_str() {
             "run" => execute_command(&request, sink, token),

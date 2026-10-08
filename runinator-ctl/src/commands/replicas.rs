@@ -66,9 +66,9 @@ pub(super) async fn replicas(
                 .iter()
                 .map(|registration| {
                     vec![
-                        output::truncate(&registration.provider_name, 28),
+                        runinator_platform::strings::truncate(&registration.provider_name, 28),
                         registration.provider.actions.len().to_string(),
-                        output::truncate(
+                        runinator_platform::strings::truncate(
                             &registration.provider.metadata.credential_scopes.join(","),
                             36,
                         ),
@@ -115,8 +115,8 @@ fn print_replicas(replicas: &[ReplicaRecord]) {
                 replica.replica_id.to_string(),
                 replica.replica_type.as_str().to_string(),
                 replica.status.as_str().to_string(),
-                output::truncate(name(replica), 28),
-                output::truncate(&endpoint(replica), 32),
+                runinator_platform::strings::truncate(name(replica), 28),
+                runinator_platform::strings::truncate(&endpoint(replica), 32),
                 replica.last_heartbeat_at.to_rfc3339(),
             ]
         })

@@ -111,7 +111,7 @@ pub fn object_headers(meta: &ObjectMeta, range: Option<ResolvedRange>) -> Header
         // checksum *of the bytes it just received* and fails the transfer when they disagree — so
         // sending the whole-object digest alongside a 206 breaks every ranged download (which is how
         // the sdk fetches anything large), and sending hex breaks every download outright.
-        if let Some(encoded) = runinator_blob_core::sha256_hex_to_base64(&meta.sha256) {
+        if let Some(encoded) = runinator_hash::sha256_hex_to_base64(&meta.sha256) {
             insert(&mut headers, "x-amz-checksum-sha256", &encoded);
         }
     }

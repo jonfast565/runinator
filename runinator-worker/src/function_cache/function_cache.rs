@@ -59,7 +59,7 @@ impl FunctionCache {
         // guarantee, the cache key, "this workflow runs exactly this code" — rests on the bytes
         // matching, and trusting the server to have checked would make this the one place a
         // corrupted or substituted archive could enter execution unnoticed.
-        let actual = runinator_models::functions::digest_from_hex(&sha256_hex(&bytes));
+        let actual = runinator_hash::digest_from_hex(&sha256_hex(&bytes));
         if actual != digest {
             return Err(FUNCTION_UNTRUSTED_ARCHIVE.error(format!(
                 "artifact bytes hash to {actual}, not the requested {digest}"

@@ -13,7 +13,7 @@
 //! ```
 
 use bytes::{Buf, Bytes, BytesMut};
-use sha2::{Digest, Sha256};
+use runinator_hash::Sha256Hasher as Sha256;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 use tokio::io::{AsyncRead, ReadBuf};

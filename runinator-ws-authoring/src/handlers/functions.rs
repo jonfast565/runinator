@@ -18,6 +18,7 @@ use axum::{
     http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
+use runinator_hash::is_valid_digest;
 use runinator_models::auth::AuthContext;
 use runinator_models::auth::Permission;
 use runinator_models::auth::ResourceType;
@@ -25,7 +26,6 @@ use runinator_models::functions::ARTIFACT_MEDIA_TYPE;
 use runinator_models::functions::FunctionPackage;
 use runinator_models::functions::FunctionVersionRef;
 use runinator_models::functions::NewFunctionVersion;
-use runinator_models::functions::is_valid_digest;
 use runinator_models::rbac::Action;
 use runinator_platform::validation::Validate;
 use runinator_platform::validation::ValidationError;

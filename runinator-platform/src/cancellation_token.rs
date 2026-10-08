@@ -19,3 +19,7 @@ impl CancellationToken {
         self.0.load(Ordering::SeqCst)
     }
 }
+
+#[cfg(test)]
+#[path = "cancellation_token_tests.rs"]
+mod tests;

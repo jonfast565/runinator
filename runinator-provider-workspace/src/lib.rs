@@ -1,4 +1,5 @@
 //! Workspace completion checkpoints; the worker owns snapshots and uploads.
+use runinator_platform::cancellation_token::CancellationToken;
 pub mod errors {
     pub use runinator_models::errors::WORKSPACE_DICTIONARY as DICTIONARY;
     pub use runinator_models::errors::WORKSPACE_INVALID;
@@ -10,10 +11,7 @@ use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_models::types::RuninatorType;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::{
-    cancel::CancellationToken,
-    provider::{Provider, ProviderEventSink},
-};
+use runinator_plugin::provider::{Provider, ProviderEventSink};
 use std::sync::Arc;
 
 pub struct WorkspaceProvider;

@@ -1,3 +1,4 @@
+use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     collections::BTreeMap,
     fs,
@@ -12,7 +13,7 @@ use runinator_models::runs::TaskExecutionResult;
 use runinator_models::types::RuninatorType;
 use runinator_models::value::Value;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::{cancel::CancellationToken, provider::ProviderEventSink};
+use runinator_plugin::provider::ProviderEventSink;
 use runinator_sandbox::{
     ContainerRunner, ContainerSpec, DockerRunner, LineSink, Mount, SandboxError, SandboxLimits,
     Stream,
