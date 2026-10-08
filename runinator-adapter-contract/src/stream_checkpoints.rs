@@ -53,7 +53,7 @@ impl StreamCheckpoints {
     pub fn declare(&mut self, prefix: &str, streams: &[&str], now: &str) -> StreamScope {
         let mut scope = StreamScope::new(prefix);
         for stream in streams {
-            let key = format!("{prefix}:{stream}");
+            let key = scope.key(stream);
             if !self.initialize && self.previous.contains_key(&key) {
                 continue;
             }
