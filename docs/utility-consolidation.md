@@ -90,3 +90,5 @@ plus the explicit 57-test platform and 10-test hash feature suites. The operator
 monthly GitHub Actions quota is exhausted and requested that hosted checks be skipped. Native
 Windows compilation is verified; Windows runtime execution and live-server integration tests
 remain unexecuted here. CI configuration includes those checks for a future run.
+
+Portable `BoundedLine` owns draining newline-delimited reads and payload byte limits. Interactive AI providers share it while retaining their own frame parsing, truncation display, and numbered protocol errors. Line terminators do not consume the payload budget; oversized frames are drained before the next frame is read.

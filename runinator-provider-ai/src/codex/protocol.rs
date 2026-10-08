@@ -1,7 +1,8 @@
+use runinator_platform::bounded_line::BoundedLine;
 use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     collections::BTreeMap,
-    io::{BufRead, BufReader, Read, Write},
+    io::{BufReader, Read, Write},
     process::ChildStdin,
     sync::{Arc, mpsc},
     thread,
@@ -25,12 +26,13 @@ pub(super) fn spawn_reader<R: Read + Send + 'static>(
 ) -> thread::JoinHandle<()> {
     thread::spawn(move || {
         let mut reader = BufReader::new(reader);
-        while let Ok(Some((content, truncated))) = read_bounded_line(&mut reader, MAX_LINE_BYTES) {
+        while let Ok(Some(line)) = BoundedLine::read(&mut reader, MAX_LINE_BYTES) {
+            let content = String::from_utf8_lossy(&line.bytes).into_owned();
             if sender
                 .send(Line {
                     stream,
                     content,
-                    truncated,
+                    truncated: line.truncated,
                 })
                 .is_err()
             {
@@ -38,45 +40,6 @@ pub(super) fn spawn_reader<R: Read + Send + 'static>(
             }
         }
     })
-}
-
-fn read_bounded_line<R: BufRead>(
-    reader: &mut R,
-    max: usize,
-) -> std::io::Result<Option<(String, bool)>> {
-    let mut output = Vec::new();
-    let mut seen = false;
-    let mut truncated = false;
-    loop {
-        let available = reader.fill_buf()?;
-        if available.is_empty() {
-            return if seen {
-                Ok(Some((
-                    String::from_utf8_lossy(&output).into_owned(),
-                    truncated,
-                )))
-            } else {
-                Ok(None)
-            };
-        }
-        seen = true;
-        let newline = available.iter().position(|byte| *byte == b'\n');
-        let consumed = newline.map_or(available.len(), |index| index + 1);
-        let content = newline.unwrap_or(available.len());
-        let copied = (max - output.len()).min(content);
-        output.extend_from_slice(&available[..copied]);
-        truncated |= copied < content;
-        reader.consume(consumed);
-        if newline.is_some() {
-            break;
-        }
-    }
-    Ok(Some((
-        String::from_utf8_lossy(&output)
-            .trim_end_matches('\r')
-            .into(),
-        truncated,
-    )))
 }
 
 pub(super) fn send_request(
@@ -127,3 +90,7 @@ pub(super) use app_session::AppSession;
 
 mod line;
 pub(super) use line::Line;
+
+#[cfg(test)]
+#[path = "protocol_tests.rs"]
+mod tests;

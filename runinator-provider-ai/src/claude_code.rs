@@ -1,5 +1,6 @@
+use runinator_platform::bounded_line::BoundedLine;
 use std::{
-    io::{BufRead, BufReader, Write},
+    io::{BufReader, Write},
     process::{Command, Stdio},
     sync::{Arc, mpsc},
     thread,
@@ -425,14 +426,16 @@ where
 {
     thread::spawn(move || {
         let mut reader = BufReader::new(reader);
-        while let Ok(Some((content, truncated))) =
-            read_bounded_line(&mut reader, MAX_HARNESS_LINE_BYTES)
-        {
+        while let Ok(Some(line)) = BoundedLine::read(&mut reader, MAX_HARNESS_LINE_BYTES) {
+            let mut content = String::from_utf8_lossy(&line.bytes).into_owned();
+            if line.truncated {
+                content.push_str("…[truncated]");
+            }
             if sender
                 .send(HarnessLine {
                     stream: stream.into(),
                     content,
-                    truncated,
+                    truncated: line.truncated,
                 })
                 .is_err()
             {
@@ -440,44 +443,6 @@ where
             }
         }
     })
-}
-
-fn read_bounded_line<R: BufRead>(
-    reader: &mut R,
-    max_bytes: usize,
-) -> std::io::Result<Option<(String, bool)>> {
-    let mut output = Vec::with_capacity(max_bytes.min(8 * 1024));
-    let mut saw_bytes = false;
-    let mut truncated = false;
-    loop {
-        let available = reader.fill_buf()?;
-        if available.is_empty() {
-            if !saw_bytes {
-                return Ok(None);
-            }
-            break;
-        }
-        saw_bytes = true;
-        let newline = available.iter().position(|byte| *byte == b'\n');
-        let consumed = newline.map_or(available.len(), |index| index + 1);
-        let content_end = newline.unwrap_or(available.len());
-        let remaining = max_bytes.saturating_sub(output.len());
-        let copied = remaining.min(content_end);
-        output.extend_from_slice(&available[..copied]);
-        truncated |= copied < content_end;
-        reader.consume(consumed);
-        if newline.is_some() {
-            break;
-        }
-    }
-    if output.last() == Some(&b'\r') {
-        output.pop();
-    }
-    let mut output = String::from_utf8_lossy(&output).into_owned();
-    if truncated {
-        output.push_str("…[truncated]");
-    }
-    Ok(Some((output, truncated)))
 }
 
 fn append_bounded_stderr(output: &mut String, line: &str) {

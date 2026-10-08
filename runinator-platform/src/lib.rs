@@ -21,6 +21,7 @@ pub mod time;
 
 pub mod validation;
 
+pub mod bounded_line;
 pub mod cancellation_token;
 pub mod encoding;
 #[cfg(feature = "native")]

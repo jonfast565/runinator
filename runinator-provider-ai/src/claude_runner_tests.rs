@@ -310,16 +310,18 @@ fn accepted_steering_is_retained_even_after_output_budget_is_exhausted() {
 
 #[test]
 fn harness_reader_truncates_a_single_line_without_losing_the_next_line() {
-    let mut reader = BufReader::new("abcdef\nok\n".as_bytes());
-    assert_eq!(
-        read_bounded_line(&mut reader, 3).unwrap(),
-        Some(("abc…[truncated]".into(), true))
-    );
-    assert_eq!(
-        read_bounded_line(&mut reader, 3).unwrap(),
-        Some(("ok".into(), false))
-    );
-    assert_eq!(read_bounded_line(&mut reader, 3).unwrap(), None);
+    let input = format!("{}\nok\n", "x".repeat(MAX_HARNESS_LINE_BYTES + 1));
+    let (sender, receiver) = mpsc::sync_channel(2);
+    let reader = spawn_harness_reader(std::io::Cursor::new(input), "stdout", sender);
+    let first = receiver.recv().unwrap();
+    assert!(first.truncated);
+    assert!(first.content.ends_with("…[truncated]"));
+    assert_eq!(first.stream, "stdout");
+    let next = receiver.recv().unwrap();
+    assert_eq!(next.content, "ok");
+    assert!(!next.truncated);
+    reader.join().unwrap();
+    assert!(receiver.recv().is_err());
 }
 
 #[path = "claude_runner_tests/memory_sink.rs"]

@@ -1,8 +1,9 @@
+use runinator_platform::bounded_line::BoundedLine;
 use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     collections::VecDeque,
     fs,
-    io::{BufRead, BufReader, Read, Write},
+    io::{BufReader, Read, Write},
     path::{Path, PathBuf},
     process::{ChildStdin, Command, Stdio},
     sync::{Arc, mpsc},
@@ -458,15 +459,13 @@ fn spawn_reader(
 ) -> thread::JoinHandle<()> {
     thread::spawn(move || {
         let mut reader = BufReader::new(stream);
-        while let Ok(Some((buffer, truncated))) = read_bounded_line(&mut reader) {
-            let content = String::from_utf8_lossy(&buffer)
-                .trim_end_matches(['\r', '\n'])
-                .to_owned();
+        while let Ok(Some(line)) = BoundedLine::read(&mut reader, MAX_LINE_BYTES) {
+            let content = String::from_utf8_lossy(&line.bytes).into_owned();
             if sender
                 .send(Line {
                     stream: name.into(),
                     content,
-                    truncated,
+                    truncated: line.truncated,
                 })
                 .is_err()
             {
@@ -474,34 +473,6 @@ fn spawn_reader(
             }
         }
     })
-}
-
-fn read_bounded_line(reader: &mut impl BufRead) -> std::io::Result<Option<(Vec<u8>, bool)>> {
-    let mut buffer = Vec::new();
-    let mut truncated = false;
-    loop {
-        let available = reader.fill_buf()?;
-        if available.is_empty() {
-            return if buffer.is_empty() {
-                Ok(None)
-            } else {
-                Ok(Some((buffer, truncated)))
-            };
-        }
-        let line_end = available
-            .iter()
-            .position(|byte| *byte == b'\n')
-            .map_or(available.len(), |index| index + 1);
-        let remaining = MAX_LINE_BYTES.saturating_sub(buffer.len());
-        let copied = remaining.min(line_end);
-        let complete = available[..line_end].ends_with(b"\n");
-        buffer.extend_from_slice(&available[..copied]);
-        truncated |= copied < line_end;
-        reader.consume(line_end);
-        if complete {
-            return Ok(Some((buffer, truncated)));
-        }
-    }
 }
 
 fn append_bounded(output: &mut String, line: &str) {
