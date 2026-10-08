@@ -98,21 +98,8 @@ pub(crate) fn skipped_schedule_range(
     after: DateTime<Utc>,
     until: DateTime<Utc>,
 ) -> Result<Option<(DateTime<Utc>, DateTime<Utc>, i64)>, SendableError> {
-    let mut cursor = after;
-    let mut first = None;
-    let mut count = 0_i64;
-    loop {
-        let (slots, more) = schedule_slots_between(schedule, cursor, until, 1_000)?;
-        if let Some(last) = slots.last().copied() {
-            first.get_or_insert(slots[0]);
-            count = count.saturating_add(slots.len() as i64);
-            cursor = last;
-        }
-        if !more {
-            break;
-        }
-    }
-    Ok(first.map(|first| (first, cursor, count)))
+    runinator_scheduling::summarize_between(schedule, after, until)
+        .map_err(|error| -> SendableError { Box::new(error) })
 }
 
 /// helpers over a workflow trigger's json configuration/blackout window. a local trait since

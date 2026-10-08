@@ -59,6 +59,39 @@ fn rrule_ranges_advance_without_duplicate_slots_and_report_truncation() {
 }
 
 #[test]
+fn backlog_summary_keeps_exclusive_start_and_inclusive_end() {
+    let spec = hourly_rrule();
+    let start = at(2026, 9, 1, 7);
+    let until = start + Duration::hours(3);
+    assert_eq!(
+        summarize_between(&spec, start, until).unwrap(),
+        Some((start + Duration::hours(1), until, 3))
+    );
+    assert_eq!(summarize_between(&spec, until, until).unwrap(), None);
+    assert_eq!(
+        summarize_between(&spec, until, until + Duration::days(1)).unwrap(),
+        None
+    );
+}
+
+#[test]
+fn backlog_summary_counts_across_page_boundaries() {
+    let spec = ScheduleSpec {
+        recurrence: ScheduleRecurrence::Cron {
+            expression: "* * * * *".into(),
+        },
+        timezone: "UTC".into(),
+        duration_seconds: 0,
+    };
+    let start = at(2026, 9, 1, 7);
+    let until = start + Duration::minutes(2_005);
+    assert_eq!(
+        summarize_between(&spec, start, until).unwrap(),
+        Some((start + Duration::minutes(1), until, 2_005))
+    );
+}
+
+#[test]
 fn expired_occurrences_do_not_hide_overlapping_active_windows() {
     for recurrence in [
         ScheduleRecurrence::Cron {

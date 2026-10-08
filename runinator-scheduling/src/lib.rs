@@ -141,6 +141,29 @@ pub fn between(
     }
 }
 
+/// First occurrence, last occurrence, and count in the same interval as [`between`].
+/// Retains at most one page when summarizing a collapsed backlog.
+pub fn summarize_between(
+    spec: &ScheduleSpec,
+    after: DateTime<Utc>,
+    until: DateTime<Utc>,
+) -> Result<Option<(DateTime<Utc>, DateTime<Utc>, i64)>> {
+    let mut cursor = after;
+    let mut first = None;
+    let mut count = 0_i64;
+    loop {
+        let (slots, more) = between(spec, cursor, until, 1_000)?;
+        if let Some(last) = slots.last().copied() {
+            first.get_or_insert(slots[0]);
+            count = count.saturating_add(slots.len() as i64);
+            cursor = last;
+        }
+        if !more {
+            return Ok(first.map(|first| (first, cursor, count)));
+        }
+    }
+}
+
 /// The concrete active occurrence, or the next interval when no occurrence is active.
 pub fn current_or_next_window(
     spec: &ScheduleSpec,
