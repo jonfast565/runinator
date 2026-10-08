@@ -151,3 +151,64 @@ fn bare_runtime_do_is_wrapped_once_and_compute_keyword_is_pure() {
     assert!(!wrapped.contains("do {\n        do {"), "{wrapped}");
     assert_eq!(kind("compute { return 1 + 2 }"), CellKind::Do);
 }
+
+#[test]
+fn empty_cell_check_preserves_line_comment_semantics() {
+    for source in [
+        "",
+        "\r\n\t\u{2003}",
+        "  // note\r\n\t// another\n",
+        "1 // note",
+        "// note\nconsole.run(command: \"go\")",
+        "\"https://example.com\"",
+        "/* note */",
+    ] {
+        let stripped = source
+            .lines()
+            .map(|line| line.find("//").map_or(line, |at| &line[..at]))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert_eq!(
+            is_empty_cell(source),
+            stripped.trim().is_empty(),
+            "{source:?}"
+        );
+    }
+}
+
+#[test]
+fn compute_candidates_keep_keyword_boundaries_and_validation_order() {
+    for source in ["compute{ return 1 }", "  compute \n{ return 1 }"] {
+        let candidates = pure_candidates(source);
+        assert_eq!(candidates.len(), 3);
+        assert_eq!(
+            candidates[0],
+            (RexRapFragmentKind::Expression, source.into())
+        );
+        assert_eq!(
+            candidates[1],
+            (RexRapFragmentKind::Do, "{ return 1 }".into())
+        );
+        assert_eq!(candidates[2], (RexRapFragmentKind::Do, source.into()));
+    }
+    for source in ["compute", "computed", "compute_value", "compute(1)"] {
+        assert_eq!(pure_candidates(source).len(), 2, "{source:?}");
+    }
+}
+
+#[test]
+fn session_function_detection_traverses_nested_lowered_values() {
+    let names = std::collections::HashSet::from(["double"]);
+    let nested = runinator_models::json!({
+        "items": [1, {"argument": {"$call": "double"}}]
+    });
+    assert!(calls_session_function(&nested, &names));
+    assert!(!calls_session_function(
+        &nested,
+        &std::collections::HashSet::new()
+    ));
+    assert!(!calls_session_function(
+        &runinator_models::json!({"$call": "other", "value": "double"}),
+        &names
+    ));
+}

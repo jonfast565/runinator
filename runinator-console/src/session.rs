@@ -69,10 +69,7 @@ impl ConsoleContext {
     /// the context value an expression is resolved against.
     pub fn as_value(&self) -> Value {
         let mut context = Map::new();
-        context.insert(
-            CONTEXT_ROOT.to_string(),
-            Value::Object(self.bindings.clone()),
-        );
+        context.insert(CONTEXT_ROOT.to_string(), self.as_parameters());
         Value::Object(context)
     }
 

@@ -57,8 +57,7 @@ pub fn classify_with_functions(
     options: &CompileOptions,
     functions: &[ConsoleFunction],
 ) -> Result<Classification> {
-    let trimmed = strip_comments(source);
-    if trimmed.trim().is_empty() {
+    if is_empty_cell(source) {
         return Err(ConsoleError::Empty);
     }
 
@@ -102,19 +101,7 @@ pub fn classify_with_functions(
         if let Ok(lowered) = runinator_rexrap::validate_fragment(&fragment, kind, options)
             && !calls_session_function(&lowered, &function_names)
         {
-            return Ok(Classification {
-                kind: match kind {
-                    RexRapFragmentKind::Expression => CellKind::Expression,
-                    RexRapFragmentKind::Do => CellKind::Do,
-                    RexRapFragmentKind::Condition => {
-                        unreachable!("conditions are not console cells")
-                    }
-                },
-                lowered: Some(lowered),
-                pure_source: Some(fragment),
-                uses_function_module: false,
-                workflow_source: None,
-            });
+            return Ok(pure(kind, fragment, lowered, false));
         }
         if runinator_rexrap::validate_fragment_with_functions(
             &fragment,
@@ -124,19 +111,7 @@ pub fn classify_with_functions(
         )
         .is_ok()
         {
-            return Ok(Classification {
-                kind: match kind {
-                    RexRapFragmentKind::Expression => CellKind::Expression,
-                    RexRapFragmentKind::Do => CellKind::Do,
-                    RexRapFragmentKind::Condition => {
-                        unreachable!("conditions are not console cells")
-                    }
-                },
-                lowered: Some(Value::Null),
-                pure_source: Some(fragment),
-                uses_function_module: true,
-                workflow_source: None,
-            });
+            return Ok(pure(kind, fragment, Value::Null, true));
         }
     }
 
@@ -163,6 +138,25 @@ fn calls_session_function(value: &Value, function_names: &std::collections::Hash
     }
 }
 
+fn pure(
+    kind: RexRapFragmentKind,
+    source: String,
+    lowered: Value,
+    uses_function_module: bool,
+) -> Classification {
+    Classification {
+        kind: match kind {
+            RexRapFragmentKind::Expression => CellKind::Expression,
+            RexRapFragmentKind::Do => CellKind::Do,
+            RexRapFragmentKind::Condition => unreachable!("conditions are not console cells"),
+        },
+        lowered: Some(lowered),
+        pure_source: Some(source),
+        uses_function_module,
+        workflow_source: None,
+    }
+}
+
 fn workflow(source: &str) -> Classification {
     Classification {
         kind: CellKind::Workflow,
@@ -175,20 +169,24 @@ fn workflow(source: &str) -> Classification {
 
 fn pure_candidates(source: &str) -> Vec<(RexRapFragmentKind, String)> {
     let mut candidates = vec![(RexRapFragmentKind::Expression, source.to_string())];
-    let compute = source.trim_start();
-    if let Some(body) = compute.strip_prefix("compute") {
-        // The keyword form is a convenient REPL spelling. `parse_do_fragment` deliberately owns
-        // just the pure `{ ... }` body because workflow `compute` statements live elsewhere.
-        if body
-            .chars()
-            .next()
-            .is_some_and(|character| character.is_whitespace() || character == '{')
-        {
-            candidates.push((RexRapFragmentKind::Do, body.trim_start().to_string()));
-        }
+    if let Some(body) = compute_body(source) {
+        candidates.push((RexRapFragmentKind::Do, body.to_string()));
     }
     candidates.push((RexRapFragmentKind::Do, source.to_string()));
     candidates
+}
+
+fn compute_body(source: &str) -> Option<&str> {
+    let body = source.trim_start().strip_prefix("compute")?;
+    if !body
+        .chars()
+        .next()
+        .is_some_and(|character| character.is_whitespace() || character == '{')
+    {
+        return None;
+    }
+    // the fragment parser owns the pure body, not the workflow statement keyword.
+    Some(body.trim_start())
 }
 
 /// Wrap a cell's statements in a workflow so they can be compiled.
@@ -283,17 +281,12 @@ fn indent(source: &str, spaces: usize) -> String {
         .join("\n")
 }
 
-// drop `//` line comments so a cell of only comments reads as empty and a commented-out
-// declaration does not look executable.
-fn strip_comments(source: &str) -> String {
-    source
-        .lines()
-        .map(|line| match line.find("//") {
-            Some(at) => &line[..at],
-            None => line,
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+// preserve the classifier's line-comment emptiness check without building stripped source.
+fn is_empty_cell(source: &str) -> bool {
+    source.lines().all(|line| {
+        let content = line.split_once("//").map_or(line, |(content, _)| content);
+        content.trim().is_empty()
+    })
 }
 
 #[cfg(test)]
