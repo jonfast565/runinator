@@ -297,7 +297,8 @@ enable the provisioner `backends` feature.
 
 Encryption contexts are fixed for the lifetime of a service. Setting, adapter, and profile
 operations accept an explicit `SecretCipher`; settings snapshots, refreshers, adapter polling,
-and expiry scans retain the engine's supplied cipher. Compatibility entry points share an
+child runs, correlated reducers, poll-result consumers, and expiry scans retain the engine's
+supplied cipher. Compatibility entry points share an
 immutable process default resolved once at host startup, instead of rereading environment keys
 while processing requests. Rotate primary/previous keys by restarting the host, or construct
 an explicit context with `SecretCipher::with_secondaries` for an embedded instance.

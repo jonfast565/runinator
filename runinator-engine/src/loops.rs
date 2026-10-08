@@ -52,7 +52,8 @@ pub async fn run_correlated_orchestration_reducer<
     shutdown: Arc<Notify>,
 ) {
     info!(instance = %instance, "correlated orchestration reducer started");
-    let service = crate::services::OrchestrationOperations::new(db.clone());
+    let service = crate::services::OrchestrationOperations::new(db.clone())
+        .with_cipher(settings.cipher().clone());
     loop {
         let policy = settings.current();
         let now = chrono::Utc::now();

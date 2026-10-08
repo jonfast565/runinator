@@ -5,6 +5,7 @@ use super::*;
 #[derive(Clone)]
 pub struct PackOperations<T> {
     pub(super) store: Arc<T>,
+    cipher: runinator_secrets::secret_cipher::SecretCipher,
     pub(super) blobs: Arc<dyn BlobStore>,
     pub(super) events: UiEventPublisher,
 }
@@ -13,9 +14,15 @@ impl<T> PackOperations<T> {
     pub fn new(store: Arc<T>, blobs: Arc<dyn BlobStore>, events: UiEventPublisher) -> Self {
         Self {
             store,
+            cipher: runinator_secrets::secret_cipher::SecretCipher::process_default(),
             blobs,
             events,
         }
+    }
+
+    pub fn with_cipher(mut self, cipher: runinator_secrets::secret_cipher::SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
     }
 
     /// Rebind the service to an isolated transactional store while retaining the immutable blob
@@ -23,6 +30,7 @@ impl<T> PackOperations<T> {
     pub(super) fn with_store(&self, store: Arc<T>) -> Self {
         Self {
             store,
+            cipher: self.cipher.clone(),
             blobs: self.blobs.clone(),
             events: self.events.clone(),
         }
@@ -40,7 +48,13 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
     where
         T: ExecutionProfileStore,
     {
-        repository::import_workflow_bundle_with(self.store.as_ref(), bundle, overwrite).await
+        repository::import_workflow_bundle_with_options_and_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            bundle,
+            overwrite,
+        )
+        .await
     }
 
     pub async fn put_function_artifact_if_absent(
@@ -286,6 +300,7 @@ impl<
             let settings = match settings {
                 Some(bundle) => SettingsBundle {
                     settings: crate::services::SettingOperations::new(transaction.clone())
+                        .with_cipher(self.cipher.clone())
                         .import(import_org, bundle, overwrite)
                         .await
                         .map_err(|error| PackImportError {
@@ -364,7 +379,8 @@ impl<
                 contract_override_reason,
                 note: None,
             };
-            let workflows = repository::import_workflow_bundle_authored(
+            let workflows = repository::import_workflow_bundle_authored_with_cipher(
+                &self.cipher,
                 transaction.as_ref(),
                 workflows,
                 overwrite,

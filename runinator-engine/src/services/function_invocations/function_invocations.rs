@@ -5,6 +5,7 @@ use super::*;
 #[derive(Clone)]
 pub struct FunctionInvocations<T> {
     pub(super) store: Arc<T>,
+    cipher: runinator_secrets::secret_cipher::SecretCipher,
     pub(super) broker: Arc<dyn Broker>,
     pub(super) events: UiEventPublisher,
     pub(super) signals: Option<EmbeddedEngineSignals>,
@@ -19,10 +20,16 @@ impl<T> FunctionInvocations<T> {
     ) -> Self {
         Self {
             store,
+            cipher: runinator_secrets::secret_cipher::SecretCipher::process_default(),
             broker,
             events,
             signals,
         }
+    }
+
+    pub fn with_cipher(mut self, cipher: runinator_secrets::secret_cipher::SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
     }
 
     pub(super) fn nudge_workflow_vm(&self) {
@@ -109,7 +116,8 @@ impl<T: DefinitionStore + DeliveryStore + FunctionStore + EngineStore + Workflow
         name: Option<String>,
         provenance: WorkflowRunProvenance,
     ) -> Result<WorkflowRun, SendableError> {
-        let run = repository::create_workflow_run(
+        let run = repository::create_workflow_run_with_cipher(
+            &self.cipher,
             self.store.as_ref(),
             workflow_id,
             input,

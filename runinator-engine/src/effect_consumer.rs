@@ -30,6 +30,23 @@ pub async fn run_effect_result_consumer<T: crate::engine::BackgroundEngineStore>
     publisher: crate::events::EventSender,
     shutdown: Arc<Notify>,
 ) {
+    run_effect_result_consumer_with_cipher(
+        db,
+        broker,
+        publisher,
+        runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        shutdown,
+    )
+    .await;
+}
+
+pub async fn run_effect_result_consumer_with_cipher<T: crate::engine::BackgroundEngineStore>(
+    db: Arc<T>,
+    broker: Arc<dyn Broker>,
+    publisher: crate::events::EventSender,
+    cipher: runinator_secrets::secret_cipher::SecretCipher,
+    shutdown: Arc<Notify>,
+) {
     info!("workflow VM effect result consumer started");
     loop {
         let mut delivery = tokio::select! {
@@ -122,6 +139,7 @@ pub async fn run_effect_result_consumer<T: crate::engine::BackgroundEngineStore>
         };
         if let Some(dispatch) = adapter_dispatch {
             let settled = settle_adapter_poll_result(
+                &cipher,
                 db.clone(),
                 broker.clone(),
                 publisher.clone(),
@@ -509,6 +527,7 @@ async fn bind_notification_conversation<T: crate::engine::BackgroundEngineStore>
 }
 
 pub(crate) async fn settle_adapter_poll_result<T: crate::engine::BackgroundEngineStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: Arc<T>,
     broker: Arc<dyn Broker>,
     publisher: crate::events::EventSender,
@@ -555,7 +574,8 @@ pub(crate) async fn settle_adapter_poll_result<T: crate::engine::BackgroundEngin
         if *status == WorkflowEffectStatus::Succeeded {
             match serde_json::from_value::<AdapterPollResponse>(value) {
                 Ok(response) => {
-                    let operations = crate::services::AdapterOperations::new(db.clone());
+                    let operations = crate::services::AdapterOperations::new(db.clone())
+                        .with_cipher(cipher.clone());
                     let adapter = operations
                         .fetch(dispatch.adapter_id)
                         .await
@@ -599,7 +619,8 @@ pub(crate) async fn settle_adapter_poll_result<T: crate::engine::BackgroundEngin
         match serde_json::from_value::<AdapterPollResponse>(value) {
             Ok(response) => {
                 let pipelines =
-                    crate::services::PipelineOperations::new(db.clone(), broker, publisher, None);
+                    crate::services::PipelineOperations::new(db.clone(), broker, publisher, None)
+                        .with_cipher(cipher.clone());
                 crate::adapter_polling::settle_dispatched_poll(
                     db.clone(),
                     &pipelines,

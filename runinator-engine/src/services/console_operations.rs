@@ -24,6 +24,7 @@ use crate::repository;
 #[derive(Clone)]
 pub struct ConsoleOperations<T> {
     store: Arc<T>,
+    cipher: runinator_secrets::secret_cipher::SecretCipher,
     broker: Arc<dyn Broker>,
     events: UiEventPublisher,
     signals: Option<EmbeddedEngineSignals>,
@@ -38,10 +39,16 @@ impl<T> ConsoleOperations<T> {
     ) -> Self {
         Self {
             store,
+            cipher: runinator_secrets::secret_cipher::SecretCipher::process_default(),
             broker,
             events,
             signals,
         }
+    }
+
+    pub fn with_cipher(mut self, cipher: runinator_secrets::secret_cipher::SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
     }
 
     async fn run_changed(&self, run_id: Uuid)
@@ -133,9 +140,14 @@ impl<
         let functions = repository::functions::fetch_catalog(self.store.as_ref())
             .await
             .unwrap_or_default();
-        let outcome =
-            repository::console::run_cell(self.store.as_ref(), cell_id, providers, functions)
-                .await?;
+        let outcome = repository::console::run_cell_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            cell_id,
+            providers,
+            functions,
+        )
+        .await?;
         if let Some(run) = &outcome.run {
             self.run_changed(run.id).await;
         }

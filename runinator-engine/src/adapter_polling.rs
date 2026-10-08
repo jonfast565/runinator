@@ -347,7 +347,8 @@ pub async fn run_adapter_poll_loop<T: BackgroundEngineStore>(
     cipher: runinator_secrets::secret_cipher::SecretCipher,
     shutdown: Arc<Notify>,
 ) {
-    let pipelines = PipelineOperations::new(store.clone(), broker.clone(), events, Some(signals));
+    let pipelines = PipelineOperations::new(store.clone(), broker.clone(), events, Some(signals))
+        .with_cipher(cipher.clone());
     loop {
         // one claim at a time: the lease has to start when the poll starts, not when the head of a
         // batch was claimed, or a slow adapter early in the batch expires the leases behind it.

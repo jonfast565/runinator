@@ -229,3 +229,27 @@ async fn team_activation_enforces_license_and_creates_first_admin() {
         Err(Error::Conflict(_))
     ));
 }
+
+#[tokio::test]
+async fn supervised_loop_exits_after_shutdown_during_a_blocked_count() {
+    let (coordinator, actions, policy) = fixture(OperatingProfile::Team);
+    coordinator
+        .start(request(OperatingProfile::Personal))
+        .await
+        .unwrap();
+    actions.block_count.store(true, Ordering::SeqCst);
+    let task = tokio::spawn(coordinator.clone().run(Arc::new(Notify::new())));
+    actions.count_entered.notified().await;
+    coordinator.shutdown().await;
+    actions.count_release.notify_one();
+    tokio::time::timeout(Duration::from_secs(1), task)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(!policy.snapshot().admissions_paused);
+    assert_eq!(
+        policy.snapshot().transition.unwrap().state,
+        ProfileTransitionState::Failed
+    );
+    assert_eq!(actions.revoked.load(Ordering::SeqCst), 0);
+}

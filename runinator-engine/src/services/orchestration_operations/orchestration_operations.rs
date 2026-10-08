@@ -4,11 +4,22 @@ use super::*;
 #[derive(Clone)]
 pub struct OrchestrationOperations<T> {
     pub(super) store: Arc<T>,
+    cipher: runinator_secrets::secret_cipher::SecretCipher,
 }
 
 impl<T> OrchestrationOperations<T> {
     pub fn new(store: Arc<T>) -> Self {
-        Self { store }
+        Self {
+            store,
+            cipher: runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        }
+    }
+}
+
+impl<T> OrchestrationOperations<T> {
+    pub fn with_cipher(mut self, cipher: runinator_secrets::secret_cipher::SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
     }
 }
 
@@ -480,7 +491,8 @@ impl<T: OrchestrationStore + IngressStore + EngineStore> OrchestrationOperations
             {
                 return Ok(binding);
             }
-            let ingress = crate::repository::resolve_ingress_policy_settings(
+            let ingress = crate::repository::resolve_ingress_policy_settings_with_cipher(
+                &self.cipher,
                 self.store.as_ref(),
                 admission.org_id,
                 &ingress,

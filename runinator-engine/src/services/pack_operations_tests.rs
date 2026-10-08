@@ -417,11 +417,13 @@ async fn profile_declared_and_consumed_in_one_pack_binds_to_server_uuid() {
     let (db, db_path) = test_db().await;
     let blob_root = std::env::temp_dir().join(format!("runinator-pack-blobs-{}", Uuid::now_v7()));
     let blobs = FsBlobStore::open(&blob_root).await.unwrap();
+    let cipher = runinator_secrets::secret_cipher::SecretCipher::new("pack-instance");
     let service = PackOperations::new(
         db.clone(),
         Arc::new(blobs),
         UiEventPublisher::new(Arc::new(InMemoryBroker::new())),
-    );
+    )
+    .with_cipher(cipher.clone());
     let org_id = Uuid::new_v4();
     let importing_user = Uuid::new_v4();
     db.upsert_catalog_item(crate::repository::provider_catalog_item(
@@ -521,6 +523,22 @@ async fn profile_declared_and_consumed_in_one_pack_binds_to_server_uuid() {
         .await
         .expect("same-pack profile import");
 
+    let setting = db
+        .fetch_setting(
+            Some(org_id),
+            SettingKind::Secret,
+            "acme.auth".into(),
+            "api_token".into(),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(cipher.try_decrypt(&setting.value).is_some());
+    assert!(
+        runinator_secrets::secret_cipher::SecretCipher::new("other-pack-instance")
+            .try_decrypt(&setting.value)
+            .is_none()
+    );
     let profile_id = result.execution_profiles[0].id;
     let result_json = serde_json::to_value(&result).unwrap();
     let imported_profile = &result_json["execution_profiles"][0];

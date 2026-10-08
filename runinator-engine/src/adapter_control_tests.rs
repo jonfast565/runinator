@@ -206,6 +206,7 @@ async fn profile_dry_run_returns_preview_without_admission_or_checkpoint_change(
         .unwrap();
     assert_eq!(dispatch.state, "queued");
     effect_consumer::settle_adapter_poll_result(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
         db.clone(),
         broker.clone(),
         UiEventPublisher::new(broker),

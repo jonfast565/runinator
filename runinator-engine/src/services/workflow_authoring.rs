@@ -141,7 +141,7 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
     where
         T: ExecutionProfileStore,
     {
-        let imported = repository::import_workflow_bundle_with_with_cipher(
+        let imported = repository::import_workflow_bundle_with_options_and_cipher(
             &self.cipher,
             self.store.as_ref(),
             bundle,

@@ -111,20 +111,6 @@ async fn bind_ingress_policy_settings<T: EngineStore>(
 /// Read every config-bound predicate against its current UUID-targeted value without rewriting the
 /// policy's source reference. The temporary values are skipped by serde, preserving live lookup in
 /// active admission snapshots.
-pub(crate) async fn resolve_ingress_policy_settings<T: EngineStore>(
-    db: &T,
-    org_id: Option<Uuid>,
-    policy: &IngressPolicy,
-) -> Result<IngressPolicy, SendableError> {
-    resolve_ingress_policy_settings_with_cipher(
-        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
-        db,
-        org_id,
-        policy,
-    )
-    .await
-}
-
 pub(crate) async fn resolve_ingress_policy_settings_with_cipher<T: EngineStore>(
     cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,

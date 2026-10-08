@@ -111,12 +111,15 @@ pub async fn run_background_engine_with_adapter<T: BackgroundEngineStore>(
         server_settings.clone(),
         shutdown.clone(),
     ));
-    loops.spawn(crate::effect_consumer::run_effect_result_consumer(
-        pool.clone(),
-        broker.clone(),
-        publisher.clone(),
-        shutdown.clone(),
-    ));
+    loops.spawn(
+        crate::effect_consumer::run_effect_result_consumer_with_cipher(
+            pool.clone(),
+            broker.clone(),
+            publisher.clone(),
+            config.cipher.clone(),
+            shutdown.clone(),
+        ),
+    );
     loops.spawn(
         crate::infrastructure_effect_host::run_infrastructure_effect_host_with_settings(
             pool.clone(),

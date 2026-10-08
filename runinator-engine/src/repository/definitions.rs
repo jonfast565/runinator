@@ -645,7 +645,7 @@ pub async fn import_workflow_bundle_with_cipher<
     db: &T,
     bundle: WorkflowBundle,
 ) -> Result<WorkflowBundle, SendableError> {
-    import_workflow_bundle_with_with_cipher(cipher, db, bundle, false).await
+    import_workflow_bundle_with_options_and_cipher(cipher, db, bundle, false).await
 }
 
 // `overwrite` makes an explicit re-apply authoritative: existing items are updated in place even
@@ -663,7 +663,7 @@ pub async fn import_workflow_bundle_with<
     bundle: WorkflowBundle,
     overwrite: bool,
 ) -> Result<WorkflowBundle, SendableError> {
-    import_workflow_bundle_with_with_cipher(
+    import_workflow_bundle_with_options_and_cipher(
         &runinator_secrets::secret_cipher::SecretCipher::process_default(),
         db,
         bundle,
@@ -672,7 +672,7 @@ pub async fn import_workflow_bundle_with<
     .await
 }
 
-pub async fn import_workflow_bundle_with_with_cipher<
+pub async fn import_workflow_bundle_with_options_and_cipher<
     T: DefinitionStore
         + EngineStore
         + FunctionStore

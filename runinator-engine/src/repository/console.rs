@@ -144,6 +144,32 @@ pub async fn run_cell<
     providers: Vec<runinator_models::providers::ProviderMetadata>,
     functions: Vec<runinator_models::functions::FunctionCatalogEntry>,
 ) -> Result<CellOutcome, SendableError> {
+    run_cell_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        cell_id,
+        providers,
+        functions,
+    )
+    .await
+}
+
+pub async fn run_cell_with_cipher<
+    T: ConsoleStore
+        + EngineStore
+        + DefinitionStore
+        + FunctionStore
+        + ExecutionProfileStore
+        + NotificationStore
+        + ScheduleStore
+        + WorkflowVmStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    cell_id: Uuid,
+    providers: Vec<runinator_models::providers::ProviderMetadata>,
+    functions: Vec<runinator_models::functions::FunctionCatalogEntry>,
+) -> Result<CellOutcome, SendableError> {
     let Some(cell) = db.fetch_console_cell(cell_id).await? else {
         return Err(CONSOLE_CELL_NOT_FOUND.error(format!("cell {cell_id} not found")));
     };
@@ -202,7 +228,9 @@ pub async fn run_cell<
             }
         }
         CellKind::Library => run_library_cell(db, &cell, &options, &functions).await,
-        CellKind::Workflow => run_scratch_workflow(db, &cell, &options, &context, &functions).await,
+        CellKind::Workflow => {
+            run_scratch_workflow(cipher, db, &cell, &options, &context, &functions).await
+        }
     }
 }
 
@@ -278,6 +306,7 @@ async fn run_scratch_workflow<
         + ScheduleStore
         + WorkflowVmStore,
 >(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     cell: &ConsoleCell,
     options: &runinator_rexrap::CompileOptions,
@@ -304,7 +333,8 @@ async fn run_scratch_workflow<
         definition.org_id = session.org_id;
     }
 
-    let saved = match super::definitions::upsert_workflow(
+    let saved = match super::definitions::upsert_workflow_with_cipher(
+        cipher,
         db,
         &definition,
         &RevisionAuthor {
@@ -345,7 +375,8 @@ async fn run_scratch_workflow<
     };
     // the session's scope *is* the run's parameters, so `params.*` resolves inside the scratch
     // workflow exactly as it did in a pure cell — one meaning for a name, either way a cell runs.
-    let run = super::runs::create_workflow_run(
+    let run = super::runs::create_workflow_run_with_cipher(
+        cipher,
         db,
         workflow_id,
         context.as_parameters(),

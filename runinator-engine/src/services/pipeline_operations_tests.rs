@@ -83,7 +83,8 @@ fn pipeline() -> Pipeline {
 async fn pack_pipeline_import_binds_and_live_resolves_admission_label() {
     let (db, path) = test_db().await;
     let workflow = db.upsert_workflow(&member_workflow()).await.unwrap();
-    let settings = crate::services::SettingOperations::new(db.clone());
+    let cipher = runinator_secrets::secret_cipher::SecretCipher::new("pipeline-ingress-instance");
+    let settings = crate::services::SettingOperations::new(db.clone()).with_cipher(cipher.clone());
     let bundle = SettingsBundle {
         version: 1,
         settings: vec![SettingBundleEntry {
@@ -138,9 +139,14 @@ pipeline "SDLC" {
     assert_eq!(policy.setting_bindings[0].reference.id, setting.id);
 
     let event = json!({ "issue": { "fields": { "labels": ["autodev"] } } });
-    let resolved = crate::repository::resolve_ingress_policy_settings(db.as_ref(), None, &policy)
-        .await
-        .unwrap();
+    let resolved = crate::repository::resolve_ingress_policy_settings_with_cipher(
+        &cipher,
+        db.as_ref(),
+        None,
+        &policy,
+    )
+    .await
+    .unwrap();
     assert_eq!(
         resolved.action_for_payload("issue_updated", IngressLifecycle::Unbound, &event),
         Some(IngressAction::Start)
@@ -156,7 +162,8 @@ pipeline "SDLC" {
         broker.clone(),
         UiEventPublisher::new(broker),
         None,
-    );
+    )
+    .with_cipher(cipher.clone());
     let pipeline_id = saved.id.unwrap();
     let started = service
         .process_ingress(
@@ -204,9 +211,14 @@ pipeline "SDLC" {
         .unwrap();
     let snapshot: IngressPolicy =
         serde_json::from_value(serde_json::to_value(&resolved).unwrap()).unwrap();
-    let resolved = crate::repository::resolve_ingress_policy_settings(db.as_ref(), None, &snapshot)
-        .await
-        .unwrap();
+    let resolved = crate::repository::resolve_ingress_policy_settings_with_cipher(
+        &cipher,
+        db.as_ref(),
+        None,
+        &snapshot,
+    )
+    .await
+    .unwrap();
     assert_eq!(
         resolved.action_for_payload("issue_updated", IngressLifecycle::Unbound, &event),
         None

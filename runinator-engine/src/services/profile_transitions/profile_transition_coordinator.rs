@@ -231,7 +231,7 @@ impl ProfileTransitionCoordinator {
     pub async fn run(self: Arc<Self>, shutdown: Arc<Notify>) {
         let mut ticker = tokio::time::interval(Duration::from_secs(1));
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-        loop {
+        while !self.stopping.load(Ordering::Acquire) {
             tokio::select! {
                 biased;
                 _ = shutdown.notified() => { self.shutdown().await; return; }
@@ -246,6 +246,7 @@ impl ProfileTransitionCoordinator {
 
     pub async fn shutdown(&self) {
         self.stopping.store(true, Ordering::Release);
+        self.changed.notify_one();
         let Ok(_permit) = self.gate.acquire().await else {
             return;
         };

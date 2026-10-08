@@ -117,7 +117,8 @@ where
         .map_err(|error| {
             PipelineIngressError::Invalid(format!("invalid pipeline ingress policy: {error}"))
         })?;
-        let policy = crate::repository::resolve_ingress_policy_settings(
+        let policy = crate::repository::resolve_ingress_policy_settings_with_cipher(
+            &self.cipher,
             self.store.as_ref(),
             pipeline.org_id,
             &policy,
@@ -255,7 +256,8 @@ where
             }
             let snapshot: IngressPolicy = serde_json::from_value(admission.policy.clone().into())
                 .map_err(PipelineIngressError::internal)?;
-            let snapshot = crate::repository::resolve_ingress_policy_settings(
+            let snapshot = crate::repository::resolve_ingress_policy_settings_with_cipher(
+                &self.cipher,
                 self.store.as_ref(),
                 admission.org_id,
                 &snapshot,
@@ -403,7 +405,8 @@ where
             PipelineIngressError::Internal("ingress start event was not recorded".into())
         })?;
         if pipeline.metadata.get("orchestration").is_some() {
-            let orchestrations = OrchestrationOperations::new(self.store.clone());
+            let orchestrations =
+                OrchestrationOperations::new(self.store.clone()).with_cipher(self.cipher.clone());
             let binding = orchestrations
                 .admit_with_adapter(
                     &admission,

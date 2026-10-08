@@ -130,18 +130,6 @@ pub async fn create_workflow_run_with_id_with_cipher<T: EngineStore + WorkflowVm
     )
     .await
 }
-pub(crate) async fn create_workflow_vm_run<T: EngineStore + WorkflowVmStore>(
-    db: &T,
-    request: WorkflowVmRunRequest,
-) -> Result<WorkflowRun, SendableError> {
-    create_workflow_vm_run_with_cipher(
-        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
-        db,
-        request,
-    )
-    .await
-}
-
 pub(crate) async fn create_workflow_vm_run_with_cipher<T: EngineStore + WorkflowVmStore>(
     cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
