@@ -1,3 +1,4 @@
+import { defaultServiceTimers, type ServiceTimers, type TimerHandle } from "./service-timers";
 import { browserPreferences, type PreferenceStorage } from "./preference-storage";
 import { defaultApi, type AppApi } from "../api/ports/app";
 
@@ -77,6 +78,7 @@ export function isNetworkError(error: unknown): boolean {
 export function createAppService(
   api: AppApi = defaultApi,
   preferences: PreferenceStorage = browserPreferences,
+  timers: ServiceTimers = defaultServiceTimers,
 ) {
   const store = createStore<AppState>({
     activeTab: readStoredDefaultTab(preferences),
@@ -98,9 +100,9 @@ export function createAppService(
     toasts: [],
   });
 
-  let statusTimer = 0;
+  let statusTimer: TimerHandle | 0 = 0;
   let toastSeq = 0;
-  const toastTimers = new Map<number, number>();
+  const toastTimers = new Map<number, TimerHandle>();
 
   function dismissToast(id: number) {
     store.setState((state) => ({
@@ -110,7 +112,7 @@ export function createAppService(
     const timer = toastTimers.get(id);
 
     if (timer) {
-      window.clearTimeout(timer);
+      timers.clearTimeout(timer);
       toastTimers.delete(id);
     }
   }
@@ -128,7 +130,7 @@ export function createAppService(
     if (timeout !== null) {
       toastTimers.set(
         id,
-        window.setTimeout(() => {
+        timers.setTimeout(() => {
           dismissToast(id);
         }, timeout),
       );
@@ -203,10 +205,10 @@ export function createAppService(
     ...store,
     resetForTests() {
       if (typeof window !== "undefined") {
-        window.clearTimeout(statusTimer);
+        timers.clearTimeout(statusTimer);
 
         for (const timer of toastTimers.values()) {
-          window.clearTimeout(timer);
+          timers.clearTimeout(timer);
         }
       }
 
@@ -266,8 +268,8 @@ export function createAppService(
         errorText: "",
         lastRefreshAt: new Date(),
       }));
-      window.clearTimeout(statusTimer);
-      statusTimer = window.setTimeout(() => {
+      timers.clearTimeout(statusTimer);
+      statusTimer = timers.setTimeout(() => {
         store.setState((state) => ({ ...state, statusText: "" }));
       }, 5000);
       pushToast("success", text);
@@ -287,7 +289,7 @@ export function createAppService(
     dismissToast,
     clearToasts() {
       for (const timer of toastTimers.values()) {
-        window.clearTimeout(timer);
+        timers.clearTimeout(timer);
       }
 
       toastTimers.clear();
@@ -381,10 +383,10 @@ export function createAppService(
     },
     runOperation,
     dispose() {
-      window.clearTimeout(statusTimer);
+      timers.clearTimeout(statusTimer);
 
       for (const timer of toastTimers.values()) {
-        window.clearTimeout(timer);
+        timers.clearTimeout(timer);
       }
 
       toastTimers.clear();

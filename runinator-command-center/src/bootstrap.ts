@@ -3,12 +3,13 @@ import { createBrowserPlatformAdapter } from "./ui/adapters/browser/platform";
 import { createTauriPlatformAdapter } from "./ui/adapters/tauri/platform";
 import { setPlatformAdapter, setTextEditorHostFactory } from "./core/platform";
 import { createCodeMirrorTextEditorHostFactory } from "./ui/adapters/codemirror/text-editor-host";
-import { displayPreferencesService } from "./core/services";
+import { authService, displayPreferencesService } from "./core/services";
 import { applyTheme } from "./ui/adapters/browser/theme";
 
 const platform = isTauriRuntime() ? createTauriPlatformAdapter() : createBrowserPlatformAdapter();
 
 setPlatformAdapter(platform);
+authService.setStorage(platform.authStorage);
 setTextEditorHostFactory(createCodeMirrorTextEditorHostFactory());
 
 // Theme resolution is a browser bootstrap concern. Apply it before Vue mounts so every route,

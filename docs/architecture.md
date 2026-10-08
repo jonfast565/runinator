@@ -284,3 +284,7 @@ Worker effect orchestration accepts `Arc<dyn WorkerControlPlane>`, composed from
 capabilities including idempotency operations. Hosts provide the HTTP implementation. Capability
 failures retain status, timeout/transient classification and retry hints through `CapabilityError`,
 without exposing HTTP client types to execution policies.
+
+Command Center API and HTTP factories create independent session state. Auth recovery belongs to
+the injected command session; auth storage is selected at bootstrap and service timers are ports.
+The exported default facade preserves the existing single-application bootstrap.

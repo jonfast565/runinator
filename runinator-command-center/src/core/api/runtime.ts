@@ -6,7 +6,6 @@ export interface CommandRuntime {
 }
 
 let activeRuntime: CommandRuntime | null = null;
-let unauthorizedHandler: (() => Promise<boolean>) | null = null;
 
 export function setCommandRuntime(runtime: CommandRuntime) {
   activeRuntime = runtime;
@@ -26,36 +25,8 @@ export function getCommandRuntime(): CommandRuntime {
   return activeRuntime;
 }
 
-export function setUnauthorizedHandler(handler: (() => Promise<boolean>) | null) {
-  unauthorizedHandler = handler;
-}
-
 export function isTauriRuntime() {
   return getCommandRuntimeOptional()?.isTauri() ?? false;
-}
-
-async function command<T>(name: string, args?: Record<string, unknown>) {
-  assertTransportSafe(args, "args", new WeakSet(), 0);
-
-  try {
-    return await getCommandRuntime().invoke<T>(name, args);
-  } catch (error) {
-    if (
-      unauthorizedHandler &&
-      name !== "login" &&
-      name !== "refresh_session" &&
-      name !== "logout" &&
-      /(?:401|unauthorized|unauthenticated)/i.test(String(error))
-    ) {
-      const recovered = await unauthorizedHandler();
-
-      if (recovered) {
-        return getCommandRuntime().invoke<T>(name, args);
-      }
-    }
-
-    throw error;
-  }
 }
 
 const MAX_TRANSPORT_DEPTH = 100;
@@ -128,4 +99,41 @@ export function assertTransportSafe(
   ancestors.delete(value);
 }
 
-export { command };
+export function createCommandSession(resolveRuntime: () => CommandRuntime) {
+  let unauthorizedHandler: (() => Promise<boolean>) | null = null;
+  async function command<T>(name: string, args?: Record<string, unknown>) {
+    assertTransportSafe(args, "args", new WeakSet(), 0);
+
+    try {
+      return await resolveRuntime().invoke<T>(name, args);
+    } catch (error) {
+      if (
+        unauthorizedHandler &&
+        name !== "login" &&
+        name !== "refresh_session" &&
+        name !== "logout" &&
+        /(?:401|unauthorized|unauthenticated)/i.test(String(error))
+      ) {
+        const recovered = await unauthorizedHandler();
+
+        if (recovered) {
+          return resolveRuntime().invoke<T>(name, args);
+        }
+      }
+
+      throw error;
+    }
+  }
+
+  return {
+    command,
+    isTauriRuntime: () => resolveRuntime().isTauri(),
+    setUnauthorizedHandler(handler: (() => Promise<boolean>) | null) {
+      unauthorizedHandler = handler;
+    },
+  };
+}
+export type CommandSession = ReturnType<typeof createCommandSession>;
+export const defaultCommandSession = createCommandSession(getCommandRuntime);
+export const command = defaultCommandSession.command;
+export const setUnauthorizedHandler = defaultCommandSession.setUnauthorizedHandler;

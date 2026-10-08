@@ -2,9 +2,9 @@ import { defaultApi, type AuthApi } from "../api/ports/auth";
 import type * as Api from "../api/commandCenterApi";
 import type { LoginResult, OperatingProfile, RuntimeCapability } from "../api/commandCenterApi";
 import { type Action, type JsonRecord } from "../domain/models";
-import { getPlatformAdapterOptional } from "../platform";
+import { browserPreferences } from "./preference-storage";
+import { defaultServiceTimers, type ServiceTimers, type TimerHandle } from "./service-timers";
 import type { AuthStorage } from "../platform/types";
-import { setUnauthorizedHandler } from "../api/runtime";
 import { createStore } from "./event-bus";
 
 const ACCESS_KEY = "runinator.auth.access";
@@ -53,42 +53,19 @@ function readPrincipal(source: unknown): JsonRecord | null {
   return record;
 }
 
-const fallbackAuthStorage: AuthStorage = {
-  get(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set(key, value) {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* storage unavailable */
-    }
-  },
-  remove(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      /* storage unavailable */
-    }
-  },
-};
-
-function authStorage(): AuthStorage {
-  return getPlatformAdapterOptional()?.authStorage ?? fallbackAuthStorage;
-}
-
-function safeGet(key: string): string | null {
-  return authStorage().get(key);
-}
-
-export function createAuthService(api: AuthApi = defaultApi) {
+export function createAuthService(
+  api: AuthApi = defaultApi,
+  options: { storage?: AuthStorage; timers?: ServiceTimers } = {},
+) {
+  let storage: AuthStorage = options.storage ?? {
+    get: browserPreferences.getItem,
+    set: browserPreferences.setItem,
+    remove: browserPreferences.removeItem,
+  };
+  const timers = options.timers ?? defaultServiceTimers;
   let refreshToken: string | null = null;
   let refreshPromise: Promise<boolean> | null = null;
-  let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  let refreshTimer: TimerHandle | null = null;
   let scopeRestorer: ScopeRestorer | null = null;
   const store = createStore<AuthState>({
     operatingProfile: "distributed",
@@ -113,7 +90,6 @@ export function createAuthService(api: AuthApi = defaultApi) {
 
   function persist(access: string | null, refresh: string | null) {
     refreshToken = refresh;
-    const storage = authStorage();
 
     if (access) {
       storage.set(ACCESS_KEY, access);
@@ -158,10 +134,10 @@ export function createAuthService(api: AuthApi = defaultApi) {
     }
 
     if (refreshTimer !== null) {
-      clearTimeout(refreshTimer);
+      timers.clearTimeout(refreshTimer);
     }
 
-    refreshTimer = setTimeout(
+    refreshTimer = timers.setTimeout(
       () => void refreshCurrentSession(),
       Math.max(5000, result.expires_in * 750),
     );
@@ -178,10 +154,10 @@ export function createAuthService(api: AuthApi = defaultApi) {
         const delay = Math.max(5000, Math.floor((decoded.exp * 1000 - Date.now()) * 0.75));
 
         if (refreshTimer !== null) {
-          clearTimeout(refreshTimer);
+          timers.clearTimeout(refreshTimer);
         }
 
-        refreshTimer = setTimeout(() => void refreshCurrentSession(), delay);
+        refreshTimer = timers.setTimeout(() => void refreshCurrentSession(), delay);
       }
     } catch {
       // Opaque/API-key credentials do not carry a client-readable expiry; 401 recovery remains the
@@ -191,7 +167,7 @@ export function createAuthService(api: AuthApi = defaultApi) {
 
   async function clear() {
     if (refreshTimer !== null) {
-      clearTimeout(refreshTimer);
+      timers.clearTimeout(refreshTimer);
       refreshTimer = null;
     }
 
@@ -244,7 +220,7 @@ export function createAuthService(api: AuthApi = defaultApi) {
     return refreshPromise;
   }
 
-  setUnauthorizedHandler(async () => {
+  api.setUnauthorizedHandler(async () => {
     if (!store.getState().authenticated) {
       return false;
     }
@@ -265,13 +241,16 @@ export function createAuthService(api: AuthApi = defaultApi) {
 
   return {
     ...store,
+    setStorage(next: AuthStorage) {
+      storage = next;
+    },
     resetForTests() {
       if (refreshTimer !== null) {
-        clearTimeout(refreshTimer);
+        timers.clearTimeout(refreshTimer);
       }
 
       refreshTimer = null;
-      setUnauthorizedHandler(null);
+      api.setUnauthorizedHandler(null);
       refreshToken = null;
       store.setState((state) => ({
         ...state,
@@ -297,8 +276,8 @@ export function createAuthService(api: AuthApi = defaultApi) {
         return;
       }
 
-      const access = safeGet(ACCESS_KEY);
-      const refresh = safeGet(REFRESH_KEY);
+      const access = storage.get(ACCESS_KEY);
+      const refresh = storage.get(REFRESH_KEY);
 
       if (access) {
         refreshToken = refresh;

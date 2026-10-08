@@ -10,4 +10,5 @@ export type AuthApi = Pick<
   | "logout"
   | "refreshSession"
   | "setAccessToken"
+  | "setUnauthorizedHandler"
 >;
