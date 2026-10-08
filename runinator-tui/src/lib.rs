@@ -100,9 +100,11 @@ pub fn prepare(enabled: bool) -> bool {
 
 /// Install (or retrieve) the process-local dashboard state.
 pub fn install() -> Arc<Dashboard> {
-    DASHBOARD
+    let dashboard = DASHBOARD
         .get_or_init(|| Arc::new(Dashboard::default()))
-        .clone()
+        .clone();
+    runinator_observability::runtime_events::install_sink(dashboard.clone());
+    dashboard
 }
 
 fn current() -> Option<&'static Arc<Dashboard>> {
@@ -1329,3 +1331,6 @@ use resource_history::ResourceHistory;
 
 #[cfg(test)]
 mod theme_tests;
+
+#[cfg(test)]
+mod dashboard_events_tests;

@@ -14,6 +14,7 @@ for member in workspace["members"]:
     ]
 
 rules = {
+    "runinator-engine": {"runinator-tui", "runinator-api", "runinator-database"},
     "runinator-provider-metadata": {"runinator-plugin", "runinator-sandbox", "sqlx", "reqwest"},
     "runinator-pack": {"runinator-plugin", "runinator-sandbox", "sqlx"},
     "runinator-adapter-contract": {"runinator-plugin", "libloading"},

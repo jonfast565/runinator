@@ -109,7 +109,11 @@ async fn run_ingress_consumer_inner<
             })
             .unwrap_or(1);
         if reported_limit != Some(limit) {
-            runinator_tui::gauge("engine", "ingress capacity", limit as i64);
+            runinator_observability::runtime_events::gauge(
+                "engine",
+                "ingress capacity",
+                limit as i64,
+            );
             info!(
                 max_concurrent_ingress = limit,
                 "applied engine ingress limit"

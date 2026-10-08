@@ -276,3 +276,6 @@ providers. `runinator-provider-catalog` constructs implementations only with its
 Pack compilation uses the supplied catalog as authoritative; its default catalog contains built-ins.
 Generic plugin ABI helpers live in platform; dynamic-library loading is an explicit feature selected
 by native hosts, not by the adapter contract.
+
+Engine dashboard telemetry uses `runinator-observability::runtime_events`; terminal hosts install
+a `RuntimeEventSink`. Headless services carry no TUI or control-client dependency.

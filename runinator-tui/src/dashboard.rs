@@ -135,3 +135,27 @@ impl Dashboard {
 #[cfg(test)]
 #[path = "dashboard_tests.rs"]
 mod tests;
+
+impl runinator_observability::runtime_events::RuntimeEventSink for Dashboard {
+    fn handle(&self, event: runinator_observability::runtime_events::RuntimeEvent) {
+        use runinator_observability::runtime_events::RuntimeEvent;
+        match event {
+            RuntimeEvent::Register { component, details } => self.register(component, details),
+            RuntimeEvent::Activity {
+                component,
+                what,
+                expected,
+            } => self.activity(component, what, expected),
+            RuntimeEvent::Counter {
+                component,
+                name,
+                amount,
+            } => self.counter(component, name, amount),
+            RuntimeEvent::Gauge {
+                component,
+                name,
+                value,
+            } => self.gauge(component, name, value),
+        }
+    }
+}

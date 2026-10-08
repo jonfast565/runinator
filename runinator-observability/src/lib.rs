@@ -7,3 +7,5 @@ pub mod telemetry;
 pub mod tui_log;
 
 pub mod startup;
+
+pub mod runtime_events;
