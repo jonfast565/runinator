@@ -310,7 +310,7 @@ fn attach_block(block: &mut [Stmt], cursor: &mut Cursor, block_end: usize, src: 
 // bounded by its real closing brace (found by matching source braces), so a comment at the end of one
 // branch stays in that branch instead of leaking into the next branch's leading comments.
 fn attach_stmt_interior(stmt: &mut Stmt, cursor: &mut Cursor, stmt_end: usize, src: &str) {
-    let blocks = nested_blocks_mut(&mut stmt.kind);
+    let blocks = stmt.kind.child_blocks_mut();
     if blocks.is_empty() {
         return;
     }
@@ -359,46 +359,6 @@ fn block_close(src: &str, start: usize) -> usize {
         }
     }
     len
-}
-
-fn nested_blocks_mut(kind: &mut StmtKind) -> Vec<&mut Block> {
-    match kind {
-        StmtKind::If(stmt) => {
-            let mut blocks: Vec<&mut Block> = stmt.arms.iter_mut().map(|(_, body)| body).collect();
-            if let Some(else_block) = &mut stmt.else_block {
-                blocks.push(else_block);
-            }
-            blocks
-        }
-        StmtKind::For(stmt) => vec![&mut stmt.body],
-        StmtKind::While(stmt) => vec![&mut stmt.body],
-        StmtKind::Map(stmt) => vec![&mut stmt.body],
-        StmtKind::Match(stmt) => {
-            let mut blocks: Vec<&mut Block> =
-                stmt.arms.iter_mut().map(|arm| &mut arm.body).collect();
-            if let Some(default) = &mut stmt.default {
-                blocks.push(default);
-            }
-            blocks
-        }
-        StmtKind::Parallel(stmt) => stmt
-            .branches
-            .iter_mut()
-            .map(|branch| &mut branch.body)
-            .collect(),
-        StmtKind::Race(stmt) => stmt.branches.iter_mut().collect(),
-        StmtKind::Try(stmt) => {
-            let mut blocks = vec![&mut stmt.body];
-            if let Some(catch) = &mut stmt.catch {
-                blocks.push(catch);
-            }
-            if let Some(finally) = &mut stmt.finally {
-                blocks.push(finally);
-            }
-            blocks
-        }
-        _ => Vec::new(),
-    }
 }
 
 #[cfg(test)]

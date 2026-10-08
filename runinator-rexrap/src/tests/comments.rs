@@ -162,3 +162,21 @@ fn type_decl_field_comments_are_preserved() {
     assert!(find_at(&out, "label: string") < find_at(&out, "// human label"));
     assert_eq!(format_str(&out).expect("reformat"), out);
 }
+
+#[test]
+fn mutex_comments_stay_with_their_statement() {
+    let source = r#"workflow "mutex-comments" v1 {
+        do {
+            mutex "lock" {
+                // protected work
+                let work = console.run(command: "go") // work note
+            }
+            let after = console.run(command: "done")
+        }
+    }"#;
+    let formatted = format_str(source).unwrap();
+    assert!(find_at(&formatted, "mutex \"lock\"") < find_at(&formatted, "// protected work"));
+    assert!(find_at(&formatted, "// protected work") < find_at(&formatted, "let work"));
+    assert!(find_at(&formatted, "// work note") < find_at(&formatted, "let after"));
+    assert_eq!(format_str(&formatted).unwrap(), formatted);
+}

@@ -43,71 +43,11 @@ fn declared_labels(body: &[Stmt]) -> Vec<String> {
         if let Some(label) = &stmt.label {
             out.push(label.clone());
         }
-        for block in child_blocks(&stmt.kind) {
+        for block in stmt.kind.child_blocks() {
             out.extend(declared_labels(block));
         }
     }
     out
-}
-
-fn child_blocks(kind: &StmtKind) -> Vec<&[Stmt]> {
-    match kind {
-        StmtKind::If(stmt) => {
-            let mut blocks: Vec<&[Stmt]> =
-                stmt.arms.iter().map(|(_, body)| body.as_slice()).collect();
-            blocks.extend(stmt.else_block.as_deref());
-            blocks
-        }
-        StmtKind::For(stmt) => vec![&stmt.body],
-        StmtKind::While(stmt) => vec![&stmt.body],
-        StmtKind::Map(stmt) => vec![&stmt.body],
-        StmtKind::Try(stmt) => {
-            let mut blocks: Vec<&[Stmt]> = vec![&stmt.body];
-            blocks.extend(stmt.catch.as_deref());
-            blocks.extend(stmt.finally.as_deref());
-            blocks
-        }
-        StmtKind::Match(stmt) => {
-            let mut blocks: Vec<&[Stmt]> =
-                stmt.arms.iter().map(|arm| arm.body.as_slice()).collect();
-            blocks.extend(stmt.default.as_deref());
-            blocks
-        }
-        StmtKind::Parallel(stmt) => stmt.branches.iter().map(|b| b.body.as_slice()).collect(),
-        StmtKind::Race(stmt) => stmt.branches.iter().map(|b| b.as_slice()).collect(),
-        StmtKind::Mutex(stmt) => vec![&stmt.body],
-        _ => Vec::new(),
-    }
-}
-
-fn child_blocks_mut(kind: &mut StmtKind) -> Vec<&mut Vec<Stmt>> {
-    match kind {
-        StmtKind::If(stmt) => {
-            let mut blocks: Vec<&mut Vec<Stmt>> =
-                stmt.arms.iter_mut().map(|(_, body)| body).collect();
-            blocks.extend(stmt.else_block.as_mut());
-            blocks
-        }
-        StmtKind::For(stmt) => vec![&mut stmt.body],
-        StmtKind::While(stmt) => vec![&mut stmt.body],
-        StmtKind::Map(stmt) => vec![&mut stmt.body],
-        StmtKind::Try(stmt) => {
-            let mut blocks: Vec<&mut Vec<Stmt>> = vec![&mut stmt.body];
-            blocks.extend(stmt.catch.as_mut());
-            blocks.extend(stmt.finally.as_mut());
-            blocks
-        }
-        StmtKind::Match(stmt) => {
-            let mut blocks: Vec<&mut Vec<Stmt>> =
-                stmt.arms.iter_mut().map(|arm| &mut arm.body).collect();
-            blocks.extend(stmt.default.as_mut());
-            blocks
-        }
-        StmtKind::Parallel(stmt) => stmt.branches.iter_mut().map(|b| &mut b.body).collect(),
-        StmtKind::Race(stmt) => stmt.branches.iter_mut().collect(),
-        StmtKind::Mutex(stmt) => vec![&mut stmt.body],
-        _ => Vec::new(),
-    }
 }
 
 fn rewrite_stmt(
@@ -127,7 +67,7 @@ fn rewrite_stmt(
     for cond in stmt_conds_mut(&mut stmt.kind) {
         subst_cond(cond, bindings, renames);
     }
-    for block in child_blocks_mut(&mut stmt.kind) {
+    for block in stmt.kind.child_blocks_mut() {
         for child in block.iter_mut() {
             rewrite_stmt(child, bindings, renames);
         }

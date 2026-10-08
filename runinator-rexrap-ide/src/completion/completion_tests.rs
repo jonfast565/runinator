@@ -37,6 +37,7 @@ fn bare_completion_keeps_construct_before_colliding_provider() {
 fn context_preserves_nested_binding_visibility() {
     for (region, visible) in [
         ("if true { BODY } else {}", true),
+        (r#"mutex "scope-lock" { BODY }"#, true),
         ("try { BODY } catch {} finally {}", true),
         ("try {} catch { BODY } finally {}", true),
         ("try {} catch {} finally { BODY }", true),

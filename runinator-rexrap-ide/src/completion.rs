@@ -1196,48 +1196,9 @@ fn collect_block_labels(block: &Block, labels: &mut BTreeSet<String>) {
         if let Some(id) = stmt.annotations.id.as_deref().or(stmt.label.as_deref()) {
             labels.insert(id.to_string());
         }
-        for child in completion_child_blocks(&stmt.kind) {
+        for child in stmt.kind.child_blocks() {
             collect_block_labels(child, labels);
         }
-    }
-}
-
-fn completion_child_blocks(kind: &StmtKind) -> Vec<&Block> {
-    match kind {
-        StmtKind::If(if_stmt) => {
-            let mut blocks: Vec<&Block> = if_stmt.arms.iter().map(|(_, body)| body).collect();
-            if let Some(else_block) = &if_stmt.else_block {
-                blocks.push(else_block);
-            }
-            blocks
-        }
-        StmtKind::For(for_stmt) => vec![&for_stmt.body],
-        StmtKind::While(while_stmt) => vec![&while_stmt.body],
-        StmtKind::Map(map_stmt) => vec![&map_stmt.body],
-        StmtKind::Match(match_stmt) => {
-            let mut blocks: Vec<&Block> = match_stmt.arms.iter().map(|arm| &arm.body).collect();
-            if let Some(default) = &match_stmt.default {
-                blocks.push(default);
-            }
-            blocks
-        }
-        StmtKind::Parallel(parallel) => parallel
-            .branches
-            .iter()
-            .map(|branch| &branch.body)
-            .collect(),
-        StmtKind::Race(race) => race.branches.iter().collect(),
-        StmtKind::Try(try_stmt) => {
-            let mut blocks = vec![&try_stmt.body];
-            if let Some(catch) = &try_stmt.catch {
-                blocks.push(catch);
-            }
-            if let Some(finally) = &try_stmt.finally {
-                blocks.push(finally);
-            }
-            blocks
-        }
-        _ => Vec::new(),
     }
 }
 
@@ -1356,7 +1317,7 @@ fn collect_child_context(
         // preserve the existing context traversal: while bodies contribute labels, not locals.
         StmtKind::While(_) => {}
         _ => {
-            for body in completion_child_blocks(&stmt.kind) {
+            for body in stmt.kind.child_blocks() {
                 collect_block_context(body, cursor, providers, context);
             }
         }
