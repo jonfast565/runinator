@@ -1,6 +1,7 @@
 //! approval request defaults, metadata, and parameter errors.
 
 use super::*;
+use runinator_models::json;
 
 #[test]
 fn test_approval_provider_execution() {

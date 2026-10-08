@@ -29,11 +29,12 @@ never move its lifecycle into the command center.
 
 ## Provider and Plugin Boundaries
 
-- Provider resolution stays in `runinator-worker`; dynamic loading and FFI safety wrappers stay in
-  `runinator-plugin`. Treat `runinator_marker`, `name`, `call_service`, and metadata ABI symbols as
-  public contracts.
-- A new provider is a separate `runinator-provider-<name>` crate. Built-in provider metadata is authored once in `runinator-provider-metadata`; executable
-  providers delegate `Provider::metadata()` to it. Dynamic plugins expose their metadata ABI.
+- Provider resolution stays in `runinator-worker`; provider loading and provider ABI contracts stay
+  in `runinator-plugin`. Generic C-string, symbol, and file-operation helpers live in platform;
+  native hosts explicitly enable its `dynamic-library` feature. Treat `runinator_marker`, `name`,
+  `call_service`, and metadata ABI symbols as public contracts.
+- A new provider is a separate `runinator-provider-<name>` crate. Built-in provider metadata is
+  authored once in `runinator-provider-metadata`; executable providers delegate `Provider::metadata()` to it. Dynamic plugins expose their metadata ABI.
   Authoring callers use the metadata-only catalog; only execution hosts enable its `runtime` feature.
 - Providers perform outbound actions. They do not schedule, persist, or implement inbound adapter
   polling/webhooks. Prefer a maintained client library over hand-written third-party API semantics.

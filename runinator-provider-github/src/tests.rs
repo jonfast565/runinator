@@ -1,4 +1,5 @@
 use super::*;
+use runinator_models::types::RuninatorType;
 
 #[test]
 fn test_github_provider_missing_token() {

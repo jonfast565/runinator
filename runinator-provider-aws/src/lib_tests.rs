@@ -1,4 +1,5 @@
 use super::*;
+use runinator_models::types::RuninatorType;
 
 #[test]
 fn dynamo_choices_are_published_as_enums() {
