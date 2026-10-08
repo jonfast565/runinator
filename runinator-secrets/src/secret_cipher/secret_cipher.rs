@@ -45,8 +45,7 @@ impl SecretCipher {
         let secondaries = previous
             .split(',')
             .map(str::trim)
-            .filter(|part| !part.is_empty())
-            .map(|part| part.to_string());
+            .filter(|part| !part.is_empty());
         Self::with_secondaries(primary, secondaries)
     }
 
@@ -84,7 +83,6 @@ impl SecretCipher {
             return Some(plaintext);
         }
         self.keys()
-            .filter(|key| !key.is_empty())
             .find_map(|key| key.aead().decrypt(&nonce, body).ok())
     }
 
@@ -100,18 +98,20 @@ impl SecretCipher {
         if self.primary.is_empty() {
             return false;
         }
-        match parse_sealed(value) {
-            Some((id, _, _)) => id != self.primary.id,
-            None => false,
-        }
+        let Some((id, _, _)) = parse_sealed(value) else {
+            return false;
+        };
+        id != self.primary.id
     }
 
     pub(super) fn keys(&self) -> impl Iterator<Item = &CipherKey> {
-        std::iter::once(&self.primary).chain(self.secondaries.iter())
+        std::iter::once(&self.primary)
+            .chain(self.secondaries.iter())
+            .filter(|key| !key.is_empty())
     }
 
     pub(super) fn find_key(&self, id: [u8; KEY_ID_LEN]) -> Option<&CipherKey> {
-        self.keys().find(|key| !key.is_empty() && key.id == id)
+        self.keys().find(|key| key.id == id)
     }
 
     /// Whether `value` carries this cipher family's authenticated-encryption header.

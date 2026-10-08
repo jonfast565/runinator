@@ -96,3 +96,32 @@ fn encrypt_tags_value_with_primary_key() {
     assert_eq!(&stored[..4], b"RAE1");
     assert_eq!(SecretCipher::new("previous").try_decrypt(&stored), None);
 }
+
+#[test]
+fn unknown_key_id_falls_back_to_configured_keys() {
+    let cipher = SecretCipher::with_secondaries("new-key", ["", "old-key"]);
+    let mut stored = SecretCipher::new("old-key").encrypt(b"value");
+    // the key id is a lookup hint; authentication still determines whether the key can open it.
+    stored[4..8].fill(0);
+    assert_eq!(cipher.try_decrypt(&stored), Some(b"value".to_vec()));
+}
+
+#[test]
+fn identity_primary_can_open_secondary_values_without_requesting_reencryption() {
+    let cipher = SecretCipher::with_secondaries("", ["", "old-key"]);
+    let stored = SecretCipher::new("old-key").encrypt(b"value");
+    assert_eq!(cipher.try_decrypt(&stored), Some(b"value".to_vec()));
+    assert!(!cipher.needs_reencrypt(&stored));
+    assert_eq!(cipher.encrypt(b"plain"), b"plain");
+}
+
+#[test]
+fn truncated_headers_are_rejected_without_panicking() {
+    let cipher = SecretCipher::new("key");
+    let stored = cipher.encrypt(b"value");
+    for length in 0..20 {
+        assert!(!SecretCipher::is_sealed(&stored[..length]));
+        assert_eq!(cipher.try_decrypt(&stored[..length]), None);
+        assert!(!cipher.needs_reencrypt(&stored[..length]));
+    }
+}
