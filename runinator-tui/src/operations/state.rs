@@ -1275,93 +1275,22 @@ impl State {
     }
 
     async fn apply_run_filter(&mut self, pipeline: bool, source: &str) {
-        let mut request = if pipeline {
+        let request = if pipeline {
             self.pipeline_page_request.clone()
         } else {
             self.workflow_page_request.clone()
         };
-        request.status = None;
-        request.created_from = None;
-        request.created_to = None;
-        request.cursor = None;
-        for part in source.split_whitespace() {
-            let Some((key, value)) = part.split_once('=') else {
-                self.status = format!("invalid filter term: {part}");
+        let request = match super::run_filter::parse(request, source) {
+            Ok(request) => request,
+            Err(error) => {
+                self.status = error;
                 self.input = Some(InputMode::RunFilter {
                     pipeline,
                     buffer: source.into(),
                 });
                 return;
-            };
-            match key {
-                "status" => {
-                    if value != "all"
-                        && runinator_models::workflows::WorkflowStatus::try_from(value).is_err()
-                    {
-                        self.status = format!("unknown run status: {value}");
-                        self.input = Some(InputMode::RunFilter {
-                            pipeline,
-                            buffer: source.into(),
-                        });
-                        return;
-                    }
-                    request.status = (value != "all").then(|| value.to_string());
-                }
-                "from" | "to" => {
-                    let Some(date) = chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").ok()
-                    else {
-                        self.status = format!("invalid date: {value}; use YYYY-MM-DD");
-                        self.input = Some(InputMode::RunFilter {
-                            pipeline,
-                            buffer: source.into(),
-                        });
-                        return;
-                    };
-                    let time = if key == "to" {
-                        date.and_hms_opt(23, 59, 59)
-                    } else {
-                        date.and_hms_opt(0, 0, 0)
-                    };
-                    let Some(time) = time else {
-                        self.status = format!("invalid date: {value}");
-                        self.input = Some(InputMode::RunFilter {
-                            pipeline,
-                            buffer: source.into(),
-                        });
-                        return;
-                    };
-                    let timestamp = time.and_utc().timestamp();
-                    if key == "to" {
-                        request.created_to = Some(timestamp);
-                    } else {
-                        request.created_from = Some(timestamp);
-                    }
-                }
-                "order" if value == "asc" || value == "desc" => {
-                    request.descending = value == "desc"
-                }
-                _ => {
-                    self.status = format!("unknown filter: {key}");
-                    self.input = Some(InputMode::RunFilter {
-                        pipeline,
-                        buffer: source.into(),
-                    });
-                    return;
-                }
             }
-        }
-        if request
-            .created_from
-            .zip(request.created_to)
-            .is_some_and(|(from, to)| from > to)
-        {
-            self.status = "from date must be at or before to date".into();
-            self.input = Some(InputMode::RunFilter {
-                pipeline,
-                buffer: source.into(),
-            });
-            return;
-        }
+        };
         if pipeline {
             self.pipeline_page_request = request;
             self.pipeline_previous.clear();
@@ -1520,14 +1449,7 @@ impl State {
         };
         match self.client.create_workflow_run(id, parameters).await {
             Ok(run) => {
-                let id = run.id;
-                self.runs.insert(0, run);
-                self.workflow_history = false;
-                self.switch_tab(Tab::WorkflowRuns);
-                self.query.clear();
-                self.selected = 0;
-                self.open_progress(ProgressKind::Workflow).await;
-                self.status = format!("started run {id} · {}", self.status);
+                self.open_launched_workflow(run).await;
             }
             Err(error) => self.status = format!("launch failed: {error}"),
         }
@@ -1555,20 +1477,24 @@ impl State {
         };
         match result {
             Ok(run) => {
-                let id = run.id;
-                self.runs.insert(0, run);
-                self.workflow_history = false;
-                self.switch_tab(Tab::WorkflowRuns);
-                self.query.clear();
-                self.selected = 0;
-                self.open_progress(ProgressKind::Workflow).await;
-                self.status = format!("started run {id} · {}", self.status);
+                self.open_launched_workflow(run).await;
             }
             Err(error) => self.status = format!("launch failed: {error}"),
         }
     }
 
-    fn is_mission_recipe(pipeline: &Pipeline) -> bool {
+    async fn open_launched_workflow(&mut self, run: WorkflowRun) {
+        let id = run.id;
+        self.runs.insert(0, run);
+        self.workflow_history = false;
+        self.switch_tab(Tab::WorkflowRuns);
+        self.query.clear();
+        self.selected = 0;
+        self.open_progress(ProgressKind::Workflow).await;
+        self.status = format!("started run {id} · {}", self.status);
+    }
+
+    pub(super) fn is_mission_recipe(pipeline: &Pipeline) -> bool {
         pipeline.metadata.get("mission_authoring").is_some()
             && pipeline
                 .metadata
@@ -2577,29 +2503,6 @@ impl State {
     pub(super) fn draw_body(&self, frame: &mut ratatui::Frame, area: ratatui::layout::Rect) {
         if let Some(InputMode::Form(form)) = &self.input {
             form.draw(frame, area);
-            return;
-        }
-        if let Some(InputMode::Command(query)) = &self.input {
-            let mut choices = Tab::ALL
-                .iter()
-                .map(|tab| tab.name().to_string())
-                .collect::<Vec<_>>();
-            choices.extend(["Refresh".into(), "Help".into()]);
-            let choices = choices
-                .into_iter()
-                .filter(|choice| matches_query(choice, query))
-                .take(usize::from(area.height.saturating_sub(2)))
-                .map(ListItem::new)
-                .collect::<Vec<_>>();
-            frame.render_widget(
-                List::new(choices).block(
-                    Block::default()
-                        .borders(Borders::ALL)
-                        .border_style(super::theme::border(self.focus == 1))
-                        .title(" Commands "),
-                ),
-                area,
-            );
             return;
         }
         if let Some(progress) = &self.progress {

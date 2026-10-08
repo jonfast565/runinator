@@ -59,15 +59,7 @@ impl RefreshResult {
             Self::Pipelines(value) => {
                 state.mission_recipes = value
                     .iter()
-                    .filter(|pipeline| {
-                        pipeline.metadata.get("mission_authoring").is_some()
-                            && pipeline
-                                .metadata
-                                .get("ingress")
-                                .and_then(|v| v.get("scope"))
-                                .and_then(Value::as_str)
-                                .is_some_and(|v| v.starts_with("mission."))
-                    })
+                    .filter(|pipeline| State::is_mission_recipe(pipeline))
                     .cloned()
                     .collect();
                 state.pipelines = value;

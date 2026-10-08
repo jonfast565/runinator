@@ -328,20 +328,11 @@ impl RunProgress {
                     links.push(format!("branch {} → {}", index + 1, branch.target.as_str()));
                 }
                 indexes.insert(node.id.clone(), rows.len());
-                rows.push(ProgressRow {
-                    effect_id: None,
-                    member_run_id: None,
-                    name: format!("{} [{:?}]", node.id, node.kind),
-                    status: "pending".into(),
-                    links: links.join(" · "),
-                    visits: 0,
-                    attempt: None,
-                    error: None,
-                    created_ms: None,
-                    active_ms: None,
-                    finished_ms: None,
-                    timed: false,
-                });
+                rows.push(ProgressRow::topology(
+                    format!("{} [{:?}]", node.id, node.kind),
+                    "pending",
+                    links.join(" · "),
+                ));
             }
         }
         let mut previous: Option<String> = None;
@@ -351,20 +342,11 @@ impl RunProgress {
             };
             let index = *indexes.entry(node_id.clone()).or_insert_with(|| {
                 let index = rows.len();
-                rows.push(ProgressRow {
-                    effect_id: None,
-                    member_run_id: None,
-                    name: node_id.clone(),
-                    status: "visited".into(),
-                    links: String::new(),
-                    visits: 0,
-                    attempt: None,
-                    error: None,
-                    created_ms: None,
-                    active_ms: None,
-                    finished_ms: None,
-                    timed: false,
-                });
+                rows.push(ProgressRow::topology(
+                    node_id.clone(),
+                    "visited",
+                    String::new(),
+                ));
                 index
             });
             let row = &mut rows[index];
@@ -391,20 +373,11 @@ impl RunProgress {
             let node_id = effect.node_id.as_deref().unwrap_or(&fallback);
             let index = *indexes.entry(node_id.to_string()).or_insert_with(|| {
                 let index = rows.len();
-                rows.push(ProgressRow {
-                    effect_id: None,
-                    member_run_id: None,
-                    name: node_id.to_string(),
-                    status: "visited".into(),
-                    links: String::new(),
-                    visits: 0,
-                    attempt: None,
-                    error: None,
-                    created_ms: None,
-                    active_ms: None,
-                    finished_ms: None,
-                    timed: false,
-                });
+                rows.push(ProgressRow::topology(
+                    node_id.to_string(),
+                    "visited",
+                    String::new(),
+                ));
                 index
             });
             let row = &mut rows[index];
@@ -463,20 +436,11 @@ impl RunProgress {
             };
             let index = *indexes.entry(node_id.to_string()).or_insert_with(|| {
                 let index = rows.len();
-                rows.push(ProgressRow {
-                    effect_id: None,
-                    member_run_id: None,
-                    name: node_id.to_string(),
-                    status: "visited".into(),
-                    links: String::new(),
-                    visits: 0,
-                    attempt: None,
-                    error: None,
-                    created_ms: None,
-                    active_ms: None,
-                    finished_ms: None,
-                    timed: false,
-                });
+                rows.push(ProgressRow::topology(
+                    node_id.to_string(),
+                    "visited",
+                    String::new(),
+                ));
                 index
             });
             if !cursor.status.is_terminal() {
@@ -494,20 +458,11 @@ impl RunProgress {
             };
             let index = *indexes.entry(node_id.clone()).or_insert_with(|| {
                 let index = rows.len();
-                rows.push(ProgressRow {
-                    effect_id: None,
-                    member_run_id: None,
-                    name: node_id.clone(),
-                    status: "failed".into(),
-                    links: String::new(),
-                    visits: 0,
-                    attempt: None,
-                    error: None,
-                    created_ms: None,
-                    active_ms: None,
-                    finished_ms: None,
-                    timed: false,
-                });
+                rows.push(ProgressRow::topology(
+                    node_id.clone(),
+                    "failed",
+                    String::new(),
+                ));
                 index
             });
             rows[index].status = "failed".into();
@@ -537,20 +492,7 @@ impl RunProgress {
                     .collect::<Vec<_>>()
                     .join(" · ");
                 indexes.insert(member.key.clone(), rows.len());
-                rows.push(ProgressRow {
-                    effect_id: None,
-                    member_run_id: None,
-                    name: member.key.clone(),
-                    status: "pending".into(),
-                    links,
-                    visits: 0,
-                    attempt: None,
-                    error: None,
-                    created_ms: None,
-                    active_ms: None,
-                    finished_ms: None,
-                    timed: false,
-                });
+                rows.push(ProgressRow::topology(member.key.clone(), "pending", links));
             }
         }
         for attempt in &detail.attempts {
@@ -558,20 +500,11 @@ impl RunProgress {
                 .entry(attempt.member_key.clone())
                 .or_insert_with(|| {
                     let index = rows.len();
-                    rows.push(ProgressRow {
-                        effect_id: None,
-                        member_run_id: None,
-                        name: attempt.member_key.clone(),
-                        status: "pending".into(),
-                        links: String::new(),
-                        visits: 0,
-                        attempt: None,
-                        error: None,
-                        created_ms: None,
-                        active_ms: None,
-                        finished_ms: None,
-                        timed: false,
-                    });
+                    rows.push(ProgressRow::topology(
+                        attempt.member_key.clone(),
+                        "pending",
+                        String::new(),
+                    ));
                     index
                 });
             let row = &mut rows[index];

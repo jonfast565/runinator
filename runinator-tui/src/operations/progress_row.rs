@@ -15,6 +15,23 @@ pub(super) struct ProgressRow {
 }
 
 impl ProgressRow {
+    pub(super) fn topology(name: String, status: &str, links: String) -> Self {
+        Self {
+            effect_id: None,
+            member_run_id: None,
+            name,
+            status: status.into(),
+            links,
+            visits: 0,
+            attempt: None,
+            error: None,
+            created_ms: None,
+            active_ms: None,
+            finished_ms: None,
+            timed: false,
+        }
+    }
+
     pub(super) fn detail(&self, now_ms: i64) -> String {
         if self.status == "pending" {
             return format!("{} · pending · not reached", self.name);
