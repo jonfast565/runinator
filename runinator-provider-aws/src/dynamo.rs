@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::error::Error;
 use std::fs;
 use std::path::PathBuf;
@@ -9,10 +9,7 @@ use aws_config::meta::region::RegionProviderChain;
 use aws_credential_types::Credentials;
 use aws_sdk_dynamodb::Client;
 use aws_sdk_dynamodb::config::Region;
-use aws_sdk_dynamodb::primitives::Blob;
 use aws_sdk_dynamodb::types::AttributeValue;
-use base64::Engine as _;
-use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use log::info;
 use runinator_models::{
     errors::SendableError,
@@ -20,14 +17,12 @@ use runinator_models::{
 };
 use runinator_provider_support::sanitize_file_stem;
 
-use crate::errors::{
-    DYNAMO_TIMEOUT, INVALID_ATTRIBUTE_VALUE, MISSING_KEY_CONDITION, MISSING_PARTIQL_STATEMENT,
-};
+use crate::errors::{DYNAMO_TIMEOUT, MISSING_KEY_CONDITION, MISSING_PARTIQL_STATEMENT};
 use runinator_data_export::data_export::{
     TableData, TableExportContext, TableExporter, csv::CsvTableExporter, excel::ExcelTableExporter,
 };
 use serde::Deserialize;
-use serde_json::{Map as JsonMap, Value as JsonValue, json};
+use serde_json::{Value as JsonValue, json};
 use tokio::time;
 
 pub fn run_dynamo_dump(
@@ -202,11 +197,10 @@ async fn query_items(
             items.extend(page_items);
         }
 
-        if let Some(last_key) = response.last_evaluated_key {
-            exclusive_start_key = Some(last_key);
-        } else {
+        let Some(last_key) = response.last_evaluated_key else {
             break;
-        }
+        };
+        exclusive_start_key = Some(last_key);
     }
 
     Ok(items)
@@ -222,7 +216,7 @@ async fn execute_partiql(
     })?;
     let statement_text = statement.as_str();
 
-    let parameters = convert_partiql_parameters(request.partiql_parameters.as_ref())?;
+    let parameters = convert_partiql_parameters(request.partiql_parameters.as_deref())?;
 
     let mut items = Vec::new();
     let mut next_token: Option<String> = None;
@@ -248,11 +242,10 @@ async fn execute_partiql(
             items.extend(page_items);
         }
 
-        if let Some(token) = response.next_token {
-            next_token = Some(token);
-        } else {
+        let Some(token) = response.next_token else {
             break;
-        }
+        };
+        next_token = Some(token);
     }
 
     Ok(items)
@@ -320,292 +313,15 @@ fn export_results(
     Ok(DynamoDumpResult { rows, artifact })
 }
 
-fn items_to_table_data(items: &[HashMap<String, AttributeValue>]) -> TableData {
-    let mut headers = BTreeSet::new();
-    for item in items {
-        headers.extend(item.keys().cloned());
-    }
-
-    let headers_vec = headers.into_iter().collect::<Vec<_>>();
-    let mut rows = Vec::with_capacity(items.len());
-    for item in items {
-        let row = headers_vec
-            .iter()
-            .map(|key| {
-                item.get(key)
-                    .map(attribute_value_to_string)
-                    .unwrap_or_default()
-            })
-            .collect::<Vec<_>>();
-        rows.push(row);
-    }
-
-    TableData::new(headers_vec, rows)
-}
-
-fn convert_expression_attribute_values(
-    raw: &HashMap<String, JsonValue>,
-) -> Result<Option<HashMap<String, AttributeValue>>, SendableError> {
-    if raw.is_empty() {
-        return Ok(None);
-    }
-
-    let mut converted = HashMap::new();
-    for (key, value) in raw {
-        converted.insert(key.clone(), json_to_attribute_value(value)?);
-    }
-
-    Ok(Some(converted))
-}
-
-fn convert_partiql_parameters(
-    raw: Option<&Vec<JsonValue>>,
-) -> Result<Option<Vec<AttributeValue>>, SendableError> {
-    let Some(values) = raw else {
-        return Ok(None);
-    };
-
-    if values.is_empty() {
-        return Ok(None);
-    }
-
-    let converted = values
-        .iter()
-        .map(json_to_attribute_value)
-        .collect::<Result<Vec<_>, _>>()?;
-
-    Ok(Some(converted))
-}
-
-fn json_to_attribute_value(value: &JsonValue) -> Result<AttributeValue, SendableError> {
-    match value {
-        JsonValue::String(s) => Ok(attr_string(s)),
-        JsonValue::Number(number) => Ok(attr_number(number.to_string())),
-        JsonValue::Bool(flag) => Ok(attr_bool(*flag)),
-        JsonValue::Null => Ok(attr_null(true)),
-        JsonValue::Array(values) => {
-            let converted = values
-                .iter()
-                .map(json_to_attribute_value)
-                .collect::<Result<Vec<_>, _>>()?;
-            Ok(AttributeValue::L(converted))
-        }
-        JsonValue::Object(map) => object_to_attribute_value(map),
-    }
-}
-
-fn object_to_attribute_value(
-    map: &JsonMap<String, JsonValue>,
-) -> Result<AttributeValue, SendableError> {
-    let mut normalized = HashMap::new();
-    for (key, value) in map {
-        normalized.insert(key.to_ascii_uppercase(), value);
-    }
-
-    if let Some(raw) = normalized.get("S")
-        && let Some(value) = raw.as_str()
-    {
-        return Ok(attr_string(value));
-    }
-
-    if let Some(raw) = normalized.get("N") {
-        if let Some(value) = raw.as_str() {
-            return Ok(attr_number(value));
-        }
-        if raw.is_number() {
-            return Ok(attr_number(raw.to_string()));
-        }
-    }
-
-    if let Some(raw) = normalized.get("BOOL")
-        && let Some(value) = raw.as_bool()
-    {
-        return Ok(attr_bool(value));
-    }
-
-    if let Some(raw) = normalized.get("NULL")
-        && let Some(value) = raw.as_bool()
-    {
-        return Ok(attr_null(value));
-    }
-
-    if let Some(raw) = normalized.get("B")
-        && let Some(value) = raw.as_str()
-    {
-        let bytes = BASE64_STANDARD.decode(value).map_err(to_sendable)?;
-        return Ok(AttributeValue::B(Blob::new(bytes)));
-    }
-
-    if let Some(raw) = normalized.get("SS")
-        && let Some(values) = raw.as_array()
-    {
-        let strings = values
-            .iter()
-            .map(|value| {
-                value
-                    .as_str()
-                    .map(|s| s.to_string())
-                    .ok_or_else(|| invalid_attribute_value("SS entries must be strings"))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        return Ok(AttributeValue::Ss(strings));
-    }
-
-    if let Some(raw) = normalized.get("NS")
-        && let Some(values) = raw.as_array()
-    {
-        let numbers = values
-            .iter()
-            .map(|value| match value {
-                JsonValue::String(s) => Ok(s.to_string()),
-                JsonValue::Number(n) => Ok(n.to_string()),
-                _ => Err(invalid_attribute_value(
-                    "NS entries must be numeric strings",
-                )),
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        return Ok(AttributeValue::Ns(numbers));
-    }
-
-    if let Some(raw) = normalized.get("BS")
-        && let Some(values) = raw.as_array()
-    {
-        let blobs = values
-            .iter()
-            .map(|value| {
-                value
-                    .as_str()
-                    .ok_or_else(|| invalid_attribute_value("BS entries must be base64 strings"))
-                    .and_then(|s| {
-                        BASE64_STANDARD
-                            .decode(s)
-                            .map_err(to_sendable)
-                            .map(Blob::new)
-                    })
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        return Ok(AttributeValue::Bs(blobs));
-    }
-
-    if let Some(raw) = normalized.get("L")
-        && let Some(values) = raw.as_array()
-    {
-        let converted = values
-            .iter()
-            .map(json_to_attribute_value)
-            .collect::<Result<Vec<_>, _>>()?;
-        return Ok(AttributeValue::L(converted));
-    }
-
-    if let Some(raw) = normalized.get("M")
-        && let Some(object) = raw.as_object()
-    {
-        let mut converted = HashMap::new();
-        for (key, value) in object {
-            converted.insert(key.clone(), json_to_attribute_value(value)?);
-        }
-        return Ok(AttributeValue::M(converted));
-    }
-
-    let mut converted = HashMap::new();
-    for (key, value) in map {
-        converted.insert(key.clone(), json_to_attribute_value(value)?);
-    }
-
-    Ok(AttributeValue::M(converted))
-}
-
-fn attribute_value_to_string(value: &AttributeValue) -> String {
-    match attribute_value_to_json(value) {
-        JsonValue::String(s) => s,
-        other => other.to_string(),
-    }
-}
-
-fn attribute_value_to_json(value: &AttributeValue) -> JsonValue {
-    if let Ok(text) = value.as_s() {
-        return JsonValue::String(text.to_string());
-    }
-    if let Ok(number) = value.as_n() {
-        return JsonValue::String(number.to_string());
-    }
-    if let Ok(flag) = value.as_bool() {
-        return JsonValue::Bool(*flag);
-    }
-    if value.as_null().copied().unwrap_or(false) {
-        return JsonValue::Null;
-    }
-    if let Ok(blob) = value.as_b() {
-        return JsonValue::String(BASE64_STANDARD.encode(blob.as_ref()));
-    }
-    if let Ok(values) = value.as_ss() {
-        return JsonValue::Array(
-            values
-                .iter()
-                .map(|s| JsonValue::String(s.clone()))
-                .collect(),
-        );
-    }
-    if let Ok(values) = value.as_ns() {
-        return JsonValue::Array(
-            values
-                .iter()
-                .map(|s| JsonValue::String(s.clone()))
-                .collect(),
-        );
-    }
-    if let Ok(values) = value.as_bs() {
-        return JsonValue::Array(
-            values
-                .iter()
-                .map(|blob| JsonValue::String(BASE64_STANDARD.encode(blob.as_ref())))
-                .collect(),
-        );
-    }
-    if let Ok(values) = value.as_l() {
-        return JsonValue::Array(values.iter().map(attribute_value_to_json).collect());
-    }
-    if let Ok(map) = value.as_m() {
-        let mut json_map = JsonMap::new();
-        for (key, attr) in map {
-            json_map.insert(key.clone(), attribute_value_to_json(attr));
-        }
-        return JsonValue::Object(json_map);
-    }
-
-    JsonValue::Null
-}
-
 fn sanitize_limit(limit: Option<i32>) -> Option<i32> {
     limit.filter(|value| *value > 0)
 }
 
 fn normalize_timeout(timeout_secs: i64) -> Duration {
     if timeout_secs <= 0 {
-        Duration::from_secs(60)
-    } else {
-        Duration::from_secs(timeout_secs as u64)
+        return Duration::from_secs(60);
     }
-}
-
-fn attr_string(value: impl Into<String>) -> AttributeValue {
-    AttributeValue::S(value.into())
-}
-
-fn attr_number(value: impl Into<String>) -> AttributeValue {
-    AttributeValue::N(value.into())
-}
-
-fn attr_bool(value: bool) -> AttributeValue {
-    AttributeValue::Bool(value)
-}
-
-fn attr_null(value: bool) -> AttributeValue {
-    AttributeValue::Null(value)
-}
-
-fn invalid_attribute_value(message: impl Into<String>) -> SendableError {
-    INVALID_ATTRIBUTE_VALUE.error(message.into())
+    Duration::from_secs(timeout_secs as u64)
 }
 
 fn to_sendable<E>(err: E) -> SendableError
@@ -629,3 +345,8 @@ pub use dynamo_dump_result::DynamoDumpResult;
 
 mod dynamo_dump_request;
 use dynamo_dump_request::DynamoDumpRequest;
+
+mod attribute_values;
+use attribute_values::{
+    convert_expression_attribute_values, convert_partiql_parameters, items_to_table_data,
+};
