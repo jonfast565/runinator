@@ -110,3 +110,7 @@ pub fn normalize_config(mut config: Config) -> Config {
     config.broker_heartbeat_seconds = config.broker_heartbeat_seconds.max(1);
     config
 }
+
+#[cfg(test)]
+#[path = "config_tests.rs"]
+mod tests;
