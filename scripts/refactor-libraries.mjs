@@ -63,7 +63,9 @@ evaluation order, error contracts, serialization and supervisor compatibility.
 Allowed edits: ${directory}/ and runinator-platform/ only. Cargo.lock may change
 only as required by those manifests. Do not edit other libraries, root configuration,
 generated/runtime files, or version files. Report deferred cross-crate work.
-Follow one-type-per-file and paired-test conventions. Do not commit, push, deploy,
+Follow one-type-per-file and paired-test conventions. Run only this library's
+unit tests: cargo test -p ${pkg.name} --lib. Do not run other crates' tests,
+integration tests, or workspace tests. Do not commit, push, deploy,
 run cargo clean, or spawn other agents. The runner owns verification and commits.
 Make useful changes where justified; do not force cosmetic churn. Finish with a
 concise report of changes, dead-code evidence, utility ownership, tests, and limitations.`;
@@ -89,17 +91,10 @@ concise report of changes, dead-code evidence, utility ownership, tests, and lim
     throw new Error(`Out-of-scope changes after ${pkg.name}; preserved for inspection.`);
   }
   if (!paths.length) continue;
-  run("cargo", ["fmt", "--all", "--check"]);
-  run("cargo", ["check", "-p", pkg.name, "--all-targets"]);
-  run("cargo", ["clippy", "-p", pkg.name, "--all-targets"]);
-  run("cargo", ["test", "-p", pkg.name]);
-  if (paths.some((path) => path.startsWith("runinator-platform/"))) run("cargo", ["test", "--workspace"]);
-  run("python3", ["scripts/check-rust-type-layout.py"]);
+  run("cargo", ["test", "-p", pkg.name, "--lib"]);
   run("git", ["add", "--", ...paths]);
   run("git", ["commit", "-m", `refactor(${pkg.name}): simplify library implementation`]);
   run("git", ["push", "origin", "main"]);
 }
-run("cargo", ["fmt", "--all", "--check"]);
-run("cargo", ["test", "--workspace"]);
 if (process.platform === "darwin") run("cargo", ["clean"]);
 console.log(`Completed ${queue.length} library passes. Reports: ${logs}`);

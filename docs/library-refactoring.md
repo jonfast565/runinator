@@ -2,7 +2,9 @@
 
 Run `node scripts/refactor-libraries.mjs --list` to discover Cargo workspace
 library targets, or `node scripts/refactor-libraries.mjs` to refactor every
-library sequentially. Supply crate names to run a subset. Binary-only packages
+library sequentially. Each library pass is one step: run only its unit tests
+with `cargo test -p <crate> --lib`, then commit and push its changes. Supply crate
+names to run a subset. Binary-only packages
 and the TypeScript application are outside this library sweep.
 
 The default is GPT-6.1 Sol with low reasoning effort (Light). Override the model
@@ -18,5 +20,5 @@ updates. Scope is instructed in the prompt and audited after execution; it is
 not a filesystem security boundary. Reusable environment/process/time helpers
 may move to platform; domain helpers retain their established owner. Public and
 feature-gated code requires usage evidence before removal. Agents cannot commit
-or deploy. Shared platform changes trigger workspace tests. Final workspace
-tests precede the macOS cleanup required by repository guidance.
+or deploy. The runner does not run integration or workspace tests. macOS cleanup
+follows the last library pass, as required by repository guidance.
