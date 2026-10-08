@@ -218,6 +218,7 @@ where
                 EngineConfig {
                     max_concurrent_ingress: ingress,
                     workspace_limits: Default::default(),
+                    ..Default::default()
                 },
                 shutdown.clone(),
             )

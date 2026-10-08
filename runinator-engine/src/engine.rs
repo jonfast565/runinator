@@ -100,7 +100,8 @@ pub async fn run_background_engine_with_adapter<T: BackgroundEngineStore>(
     // Trace at the engine boundary so an operator can follow real broker traffic by the workflow
     // or pipeline run it belongs to, without giving workers database access.
     let broker: Arc<dyn Broker> = Arc::new(TracingBroker::new(broker, pool.clone()));
-    let server_settings = ServerSettingsHandle::load(pool.as_ref()).await?;
+    let server_settings =
+        ServerSettingsHandle::load_with_cipher(pool.as_ref(), config.cipher.clone()).await?;
     crate::settings::audit_platform_setting_bindings(pool.as_ref()).await;
     let orchestration_nudge = Arc::new(Notify::new());
 
@@ -152,6 +153,7 @@ pub async fn run_background_engine_with_adapter<T: BackgroundEngineStore>(
         publisher.clone(),
         local_signals.clone(),
         adapter_poller,
+        config.cipher.clone(),
         shutdown.clone(),
     ));
     loops.spawn(run_agent_directive_publisher(

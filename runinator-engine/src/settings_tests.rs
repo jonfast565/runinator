@@ -376,3 +376,33 @@ fn stored_server_settings_keep_invalid_data_errors() {
         assert!(error.to_string().contains(message), "{error}");
     }
 }
+
+#[tokio::test]
+async fn settings_refresh_keeps_its_injected_cipher() {
+    let path = std::env::temp_dir().join(format!(
+        "runinator-injected-settings-{}.db",
+        uuid::Uuid::new_v4()
+    ));
+    let db = runinator_database::sqlite::SqliteDb::new(path.to_str().unwrap())
+        .await
+        .unwrap();
+    db.run_init_scripts(&Vec::new()).await.unwrap();
+    let cipher = runinator_secrets::secret_cipher::SecretCipher::new("isolated-settings-key");
+    let handle = ServerSettingsHandle::load_with_cipher(&db, cipher.clone())
+        .await
+        .unwrap();
+    let mut settings = runinator_models::server_settings::ServerSettings::default();
+    settings.background_engine.max_concurrent_ingress = 39;
+    super::save_server_settings_with_cipher(&cipher, &db, &settings)
+        .await
+        .unwrap();
+    handle.refresh(&db).await.unwrap();
+    assert_eq!(handle.current(), settings);
+    let other = runinator_secrets::secret_cipher::SecretCipher::new("unrelated-key");
+    assert!(
+        super::load_persisted_server_settings_with_cipher(&other, &db)
+            .await
+            .is_err()
+    );
+    let _ = std::fs::remove_file(path);
+}

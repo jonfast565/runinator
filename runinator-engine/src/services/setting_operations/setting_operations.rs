@@ -3,11 +3,19 @@ use super::*;
 
 pub struct SettingOperations<T> {
     pub(super) store: Arc<T>,
+    cipher: SecretCipher,
 }
 
 impl<T> SettingOperations<T> {
     pub fn new(store: Arc<T>) -> Self {
-        Self { store }
+        Self {
+            store,
+            cipher: SecretCipher::process_default(),
+        }
+    }
+    pub fn with_cipher(mut self, cipher: SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
     }
 }
 
@@ -44,7 +52,7 @@ impl<T: SettingStore + EngineStore> SettingOperations<T> {
         } = configuration;
         let scope = scope.trim().to_string();
         let name = name.trim().to_string();
-        let cipher = SecretCipher::from_env();
+        let cipher = &self.cipher;
         let stored = self
             .store
             .fetch_setting(org_id, kind, scope.clone(), name.clone())
@@ -101,8 +109,14 @@ impl<T: SettingStore + EngineStore> SettingOperations<T> {
                 ),
             });
         }
-        crate::settings::import_setting_bundle_with(self.store.as_ref(), org_id, bundle, overwrite)
-            .await
+        crate::settings::import_setting_bundle_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            org_id,
+            bundle,
+            overwrite,
+        )
+        .await
     }
 
     pub async fn move_setting(

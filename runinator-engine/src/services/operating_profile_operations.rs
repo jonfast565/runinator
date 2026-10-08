@@ -15,15 +15,24 @@ use runinator_store::{
 };
 
 use super::ReplicaRegistry;
+use runinator_secrets::secret_cipher::SecretCipher;
 
 /// Coordinates durable state changes at the Personal and Team trust boundary.
 pub struct OperatingProfileOperations<T> {
     store: Arc<T>,
+    cipher: SecretCipher,
 }
 
 impl<T> OperatingProfileOperations<T> {
     pub fn new(store: Arc<T>) -> Self {
-        Self { store }
+        Self {
+            store,
+            cipher: SecretCipher::process_default(),
+        }
+    }
+    pub fn with_cipher(mut self, cipher: SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
     }
 }
 
@@ -65,9 +74,14 @@ impl<T: RunStore> OperatingProfileOperations<T> {
 
 impl<T: SettingStore> OperatingProfileOperations<T> {
     pub async fn persist_profile(&self, profile: OperatingProfile) -> Result<(), SendableError> {
-        crate::settings::save_operating_profile_state(self.store.as_ref(), profile, true)
-            .await
-            .map(|_| ())
+        crate::settings::save_operating_profile_state_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            profile,
+            true,
+        )
+        .await
+        .map(|_| ())
     }
 }
 
@@ -109,7 +123,12 @@ impl<T: SettingStore> OperatingProfileOperations<T> {
         &self,
         transition: &ProfileTransition,
     ) -> Result<(), SendableError> {
-        crate::settings::save_profile_transition(self.store.as_ref(), transition).await
+        crate::settings::save_profile_transition_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            transition,
+        )
+        .await
     }
 }
 

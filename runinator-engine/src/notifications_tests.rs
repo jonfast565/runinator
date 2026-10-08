@@ -235,10 +235,10 @@ async fn repeated_secret_expiry_scans_emit_one_notification() {
     let events = UiEventPublisher::new(Arc::new(InMemoryBroker::new()));
 
     let settings = runinator_models::server_settings::ServerSettings::default();
-    scan_secret_expiry(&db, &events, now, &settings)
+    scan_secret_expiry(&db, &events, now, &settings, &cipher)
         .await
         .unwrap();
-    scan_secret_expiry(&db, &events, now, &settings)
+    scan_secret_expiry(&db, &events, now, &settings, &cipher)
         .await
         .unwrap();
 

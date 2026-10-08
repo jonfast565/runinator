@@ -178,6 +178,7 @@ async fn run_process() -> Result<(), SendableError> {
             EngineConfig {
                 max_concurrent_ingress,
                 workspace_limits,
+                ..Default::default()
             },
             notify.clone(),
         )

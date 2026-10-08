@@ -10,6 +10,11 @@ pub struct SecretCipher {
 }
 
 impl SecretCipher {
+    /// Immutable process default; hosts resolve it once before creating application services.
+    pub fn process_default() -> Self {
+        PROCESS_CIPHER.get_or_init(Self::from_env).clone()
+    }
+
     /// build a cipher from a single key; an empty key disables encryption (identity transform).
     pub fn new(key: impl AsRef<[u8]>) -> Self {
         Self {

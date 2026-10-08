@@ -64,10 +64,11 @@ async fn poll_one<T: BackgroundEngineStore>(
     store: Arc<T>,
     host: &dyn runinator_adapter_client::AdapterPoller,
     pipelines: &PipelineOperations<T>,
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     instance: &str,
     status: runinator_models::orchestration::AdapterPollStatus,
 ) -> Result<BatchSummary, PollFailure> {
-    let adapters = AdapterOperations::new(store.clone());
+    let adapters = AdapterOperations::new(store.clone()).with_cipher(cipher.clone());
     let adapter = adapters
         .fetch(status.adapter_id)
         .await
@@ -343,6 +344,7 @@ pub async fn run_adapter_poll_loop<T: BackgroundEngineStore>(
     events: EventSender,
     signals: EmbeddedEngineSignals,
     host: Arc<dyn runinator_adapter_client::AdapterPoller>,
+    cipher: runinator_secrets::secret_cipher::SecretCipher,
     shutdown: Arc<Notify>,
 ) {
     let pipelines = PipelineOperations::new(store.clone(), broker.clone(), events, Some(signals));
@@ -372,6 +374,7 @@ pub async fn run_adapter_poll_loop<T: BackgroundEngineStore>(
                 store.clone(),
                 host.as_ref(),
                 &pipelines,
+                &cipher,
                 &claim_owner,
                 claim.clone(),
             )

@@ -95,3 +95,41 @@ async fn rejects_a_secret_owned_by_another_organization() {
 
     let _ = std::fs::remove_file(path);
 }
+
+#[tokio::test]
+async fn secret_services_use_the_supplied_key_and_support_rotation() {
+    use crate::services::{SettingConfiguration, SettingOperations};
+    let (db, path) = test_db().await;
+    let original = SecretCipher::new("original-instance-key");
+    let record = SettingOperations::new(db.clone())
+        .with_cipher(original.clone())
+        .configure(SettingConfiguration {
+            org_id: None,
+            kind: SettingKind::Secret,
+            scope: "private".into(),
+            name: "token".into(),
+            value: "instance-secret".into(),
+            schema: None,
+            expires_at: None,
+        })
+        .await
+        .unwrap();
+    assert!(original.try_decrypt(&record.value).is_some());
+    let other = SecretCipher::new("other-instance-key");
+    assert!(other.try_decrypt(&record.value).is_none());
+    assert!(
+        AdapterOperations::new(db.clone())
+            .with_cipher(other)
+            .resolve_secrets(None, &bindings(record.id))
+            .await
+            .is_err()
+    );
+    let rotated = SecretCipher::with_secondaries("rotated-instance-key", ["original-instance-key"]);
+    let resolved = AdapterOperations::new(db.clone())
+        .with_cipher(rotated)
+        .resolve_secrets(None, &bindings(record.id))
+        .await
+        .unwrap();
+    assert_eq!(resolved["api_token"], "instance-secret");
+    let _ = std::fs::remove_file(path);
+}

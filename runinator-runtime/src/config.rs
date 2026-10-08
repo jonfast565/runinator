@@ -16,12 +16,19 @@ struct StoredConfig {
 }
 
 fn settings_cipher() -> SecretCipher {
-    SecretCipher::from_env()
+    SecretCipher::process_default()
 }
 
 /// the config reference tree `{ <scope>: { <name>: <value> } }`.
 pub async fn config_tree<T: EngineStore>(db: &T, org_id: Option<Uuid>) -> Value {
-    let cipher = settings_cipher();
+    config_tree_with_cipher(&settings_cipher(), db, org_id).await
+}
+
+pub async fn config_tree_with_cipher<T: EngineStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    org_id: Option<Uuid>,
+) -> Value {
     let Ok(entries) = db.list_settings(org_id).await else {
         return Value::Object(Map::new());
     };
@@ -46,6 +53,14 @@ pub async fn config_tree_for_workflow<T: EngineStore>(
     db: &T,
     workflow: &runinator_models::workflows::WorkflowDefinition,
 ) -> Value {
+    config_tree_for_workflow_with_cipher(&settings_cipher(), db, workflow).await
+}
+
+pub async fn config_tree_for_workflow_with_cipher<T: EngineStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    workflow: &runinator_models::workflows::WorkflowDefinition,
+) -> Value {
     // Only UUID-bound config is admitted into the run snapshot. Loading the whole organization
     // tree here would bypass ownership by making unrelated settings addressable at runtime.
     let mut tree = Map::new();
@@ -57,7 +72,7 @@ pub async fn config_tree_for_workflow<T: EngineStore>(
     else {
         return Value::Object(tree);
     };
-    let cipher = settings_cipher();
+
     for value in bindings {
         let Ok(binding) = serde_json::from_value::<runinator_models::settings::SettingBinding>(
             value.clone().into(),
@@ -112,6 +127,16 @@ pub async fn config_value<T: EngineStore>(
     scope: &str,
     name: &str,
 ) -> Result<Option<Value>, runinator_platform::errors::SendableError> {
+    config_value_with_cipher(&settings_cipher(), db, org_id, scope, name).await
+}
+
+pub async fn config_value_with_cipher<T: EngineStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    org_id: Option<Uuid>,
+    scope: &str,
+    name: &str,
+) -> Result<Option<Value>, runinator_platform::errors::SendableError> {
     let Some(record) = db
         .fetch_setting(
             org_id,
@@ -123,7 +148,7 @@ pub async fn config_value<T: EngineStore>(
     else {
         return Ok(None);
     };
-    let cipher = settings_cipher();
+
     let Some(plaintext) = cipher.try_decrypt(&record.value) else {
         return Ok(None);
     };
@@ -132,7 +157,14 @@ pub async fn config_value<T: EngineStore>(
 
 /// the config type tree `{ <scope>: { <name>: <type> } }` used to type-check config refs.
 pub async fn config_type_tree<T: EngineStore>(db: &T, org_id: Option<Uuid>) -> RuninatorType {
-    let cipher = settings_cipher();
+    config_type_tree_with_cipher(&settings_cipher(), db, org_id).await
+}
+
+pub async fn config_type_tree_with_cipher<T: EngineStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    org_id: Option<Uuid>,
+) -> RuninatorType {
     let Ok(entries) = db.list_settings(org_id).await else {
         return RuninatorType::map(RuninatorType::Any);
     };

@@ -260,6 +260,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
                 EngineConfig {
                     max_concurrent_ingress,
                     workspace_limits,
+                    ..Default::default()
                 },
                 engine_shutdown,
             )
@@ -305,6 +306,7 @@ pub async fn run_webserver<T: DatabaseImpl>(
     if !provisioner.is_empty() {
         info!("on-demand node provisioning is ENABLED");
     }
+    let _ = runinator_secrets::secret_cipher::SecretCipher::process_default();
     let app = build_router(RouterDependencies {
         local_runtime_status: Arc::new(
             crate::file_runtime_status_source::FileRuntimeStatusSource::from_env(),

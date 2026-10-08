@@ -197,7 +197,7 @@ native/runtime/HTTP mechanics. It has no dependency on models, observability, or
 `runinator-hash` independently owns hashing, digest encodings, and authentication primitives.
 Telemetry startup belongs to `runinator-observability`; generic shutdown belongs to platform.
 See [shared utility ownership](utility-consolidation.md) and the
-[83-crate migration inventory](utility-migration-inventory.md).
+[84-crate migration inventory](utility-migration-inventory.md).
 
 `runinator-models` and `runinator-comm` are the shared domain and wire-contract foundations.
 `runinator-store` declares persistence roles, including `WorkflowVmStore` for modules,
@@ -294,3 +294,10 @@ adapter once, and blocking snapshot reads run outside request executors. Profile
 license gating require only the persistence roles they actually consume.
 Provisioning contracts compile independently of native backends; composition hosts explicitly
 enable the provisioner `backends` feature.
+
+Encryption contexts are fixed for the lifetime of a service. Setting, adapter, and profile
+operations accept an explicit `SecretCipher`; settings snapshots, refreshers, adapter polling,
+and expiry scans retain the engine's supplied cipher. Compatibility entry points share an
+immutable process default resolved once at host startup, instead of rereading environment keys
+while processing requests. Rotate primary/previous keys by restarting the host, or construct
+an explicit context with `SecretCipher::with_secondaries` for an embedded instance.

@@ -141,7 +141,7 @@ fn value_type(value: &Value) -> &'static str {
 // rotation-overlap keys in `RUNINATOR_CREDENTIAL_KEY_PREVIOUS`). the value column holds ciphertext;
 // only the web service and engine hold the keys.
 fn settings_cipher() -> SecretCipher {
-    SecretCipher::from_env()
+    SecretCipher::process_default()
 }
 
 /// Import settings through the supplied store, preserving the reconciliation semantics used by
@@ -153,7 +153,16 @@ pub async fn import_setting_bundle_with<T: SettingStore + EngineStore>(
     bundle: &SettingsBundle,
     overwrite: bool,
 ) -> Result<Vec<SettingBundleEntry>, SettingBundleImportError> {
-    let cipher = settings_cipher();
+    import_setting_bundle_with_cipher(&settings_cipher(), db, org_id, bundle, overwrite).await
+}
+
+pub async fn import_setting_bundle_with_cipher<T: SettingStore + EngineStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    org_id: Option<Uuid>,
+    bundle: &SettingsBundle,
+    overwrite: bool,
+) -> Result<Vec<SettingBundleEntry>, SettingBundleImportError> {
     let mut imported = Vec::with_capacity(bundle.settings.len());
     for setting in &bundle.settings {
         if runinator_models::server_settings::is_reserved_server_setting(
@@ -245,7 +254,14 @@ fn redacted_entry(setting: &SettingBundleEntry) -> SettingBundleEntry {
 /// at workflow validation. each level is an open struct, so a not-yet-configured scope or name
 /// stays permissive (`any`) rather than failing validation.
 pub async fn config_type_tree<T: EngineStore>(db: &T, org_id: Option<Uuid>) -> RuninatorType {
-    let cipher = settings_cipher();
+    config_type_tree_with_cipher(&settings_cipher(), db, org_id).await
+}
+
+pub async fn config_type_tree_with_cipher<T: EngineStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    org_id: Option<Uuid>,
+) -> RuninatorType {
     let Ok(entries) = db.list_settings(org_id).await else {
         return RuninatorType::map(RuninatorType::Any);
     };
@@ -288,6 +304,15 @@ pub(crate) async fn config_value_for_binding<T: EngineStore>(
     org_id: Option<Uuid>,
     binding: &SettingBinding,
 ) -> Result<Value, SendableError> {
+    config_value_for_binding_with_cipher(&settings_cipher(), db, org_id, binding).await
+}
+
+pub(crate) async fn config_value_for_binding_with_cipher<T: EngineStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    org_id: Option<Uuid>,
+    binding: &SettingBinding,
+) -> Result<Value, SendableError> {
     let path = binding
         .reference
         .authored_path
@@ -310,14 +335,12 @@ pub(crate) async fn config_value_for_binding<T: EngineStore>(
                 path.qualified()
             ))
         })?;
-    let plaintext = settings_cipher()
-        .try_decrypt(&record.value)
-        .ok_or_else(|| {
-            crate::errors::INGRESS_CONFIG_BINDING_INVALID.error(format!(
-                "ingress config setting '{}' could not be decrypted",
-                path.qualified()
-            ))
-        })?;
+    let plaintext = cipher.try_decrypt(&record.value).ok_or_else(|| {
+        crate::errors::INGRESS_CONFIG_BINDING_INVALID.error(format!(
+            "ingress config setting '{}' could not be decrypted",
+            path.qualified()
+        ))
+    })?;
     Ok(decode_config_value(&plaintext))
 }
 
@@ -366,6 +389,13 @@ pub async fn audit_platform_setting_bindings<T: EngineStore + DefinitionStore>(d
 /// Load the platform operating policy, falling back field-by-field to the compiled defaults when
 /// no row exists or an older stored document predates newly-added fields.
 pub async fn load_server_settings<T: EngineStore>(db: &T) -> Result<ServerSettings, SendableError> {
+    load_server_settings_with_cipher(&settings_cipher(), db).await
+}
+
+pub async fn load_server_settings_with_cipher<T: EngineStore>(
+    cipher: &SecretCipher,
+    db: &T,
+) -> Result<ServerSettings, SendableError> {
     let records = db.list_settings(None).await?;
     let Some(record) = records.iter().find(|record| {
         record.kind == SettingKind::Config
@@ -379,7 +409,7 @@ pub async fn load_server_settings<T: EngineStore>(db: &T) -> Result<ServerSettin
             record.kind == SettingKind::Config
                 && record.scope == "auth"
                 && record.name == "max_refreshes"
-        }) && let Some(bytes) = settings_cipher().try_decrypt(&record.value)
+        }) && let Some(bytes) = cipher.try_decrypt(&record.value)
             && let Ok(value) = serde_json::from_slice::<u64>(&bytes)
         {
             settings.authentication.max_refreshes = value;
@@ -392,12 +422,19 @@ pub async fn load_server_settings<T: EngineStore>(db: &T) -> Result<ServerSettin
         })?;
         return Ok(settings);
     };
-    decode_server_settings(&record.value)
+    decode_server_settings_with_cipher(cipher, &record.value)
 }
 
 /// Load the unified policy only when it has been explicitly persisted. Bootstrap-only services
 /// use this to preserve their command-line defaults until an administrator first saves policy.
 pub async fn load_persisted_server_settings<T: SettingStore>(
+    db: &T,
+) -> Result<Option<ServerSettings>, SendableError> {
+    load_persisted_server_settings_with_cipher(&settings_cipher(), db).await
+}
+
+pub async fn load_persisted_server_settings_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
     db: &T,
 ) -> Result<Option<ServerSettings>, SendableError> {
     let records = db.list_stored_settings(None).await?;
@@ -408,11 +445,19 @@ pub async fn load_persisted_server_settings<T: SettingStore>(
     }) else {
         return Ok(None);
     };
-    decode_server_settings(&record.value).map(Some)
+    decode_server_settings_with_cipher(cipher, &record.value).map(Some)
 }
 
+#[cfg(test)]
 fn decode_server_settings(bytes: &[u8]) -> Result<ServerSettings, SendableError> {
-    let plaintext = settings_cipher().try_decrypt(bytes).ok_or_else(|| {
+    decode_server_settings_with_cipher(&settings_cipher(), bytes)
+}
+
+fn decode_server_settings_with_cipher(
+    cipher: &SecretCipher,
+    bytes: &[u8],
+) -> Result<ServerSettings, SendableError> {
+    let plaintext = cipher.try_decrypt(bytes).ok_or_else(|| {
         Box::new(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
             "server settings could not be decrypted with the configured credential key",
@@ -439,6 +484,14 @@ pub async fn save_server_settings<T: SettingStore>(
     db: &T,
     settings: &ServerSettings,
 ) -> Result<(), SendableError> {
+    save_server_settings_with_cipher(&settings_cipher(), db, settings).await
+}
+
+pub async fn save_server_settings_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    settings: &ServerSettings,
+) -> Result<(), SendableError> {
     settings.validate().map_err(|message| {
         Box::new(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
@@ -448,11 +501,25 @@ pub async fn save_server_settings<T: SettingStore>(
     let value = Value::from(
         serde_json::to_value(settings).map_err(|error| Box::new(error) as SendableError)?,
     );
-    save_config_value(db, SERVER_SETTINGS_SCOPE, SERVER_SETTINGS_NAME, &value).await
+    save_config_value_with_cipher(
+        cipher,
+        db,
+        SERVER_SETTINGS_SCOPE,
+        SERVER_SETTINGS_NAME,
+        &value,
+    )
+    .await
 }
 
 /// Load the database's operating-profile safety marker.
 pub async fn load_operating_profile_state<T: SettingStore>(
+    db: &T,
+) -> Result<Option<OperatingProfileState>, SendableError> {
+    load_operating_profile_state_with_cipher(&settings_cipher(), db).await
+}
+
+pub async fn load_operating_profile_state_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
     db: &T,
 ) -> Result<Option<OperatingProfileState>, SendableError> {
     let records = db.list_stored_settings(None).await?;
@@ -463,14 +530,12 @@ pub async fn load_operating_profile_state<T: SettingStore>(
     }) else {
         return Ok(None);
     };
-    let plaintext = settings_cipher()
-        .try_decrypt(&record.value)
-        .ok_or_else(|| {
-            Box::new(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "operating profile marker could not be decrypted",
-            )) as SendableError
-        })?;
+    let plaintext = cipher.try_decrypt(&record.value).ok_or_else(|| {
+        Box::new(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "operating profile marker could not be decrypted",
+        )) as SendableError
+    })?;
     let decoded = decode_config_value(&plaintext);
     serde_json::from_value(decoded.into())
         .map(Some)
@@ -483,18 +548,47 @@ pub async fn save_operating_profile_state<T: SettingStore>(
     profile: OperatingProfile,
     previously_collaborative: bool,
 ) -> Result<OperatingProfileState, SendableError> {
+    save_operating_profile_state_with_cipher(
+        &settings_cipher(),
+        db,
+        profile,
+        previously_collaborative,
+    )
+    .await
+}
+
+pub async fn save_operating_profile_state_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    profile: OperatingProfile,
+    previously_collaborative: bool,
+) -> Result<OperatingProfileState, SendableError> {
     let state = OperatingProfileState {
         current: profile,
         ever_collaborative: previously_collaborative || profile.authentication_required(),
     };
     let value =
         Value::from(serde_json::to_value(state).map_err(|error| Box::new(error) as SendableError)?);
-    save_config_value(db, OPERATING_PROFILE_SCOPE, OPERATING_PROFILE_NAME, &value).await?;
+    save_config_value_with_cipher(
+        cipher,
+        db,
+        OPERATING_PROFILE_SCOPE,
+        OPERATING_PROFILE_NAME,
+        &value,
+    )
+    .await?;
     Ok(state)
 }
 
 /// Load the last durable profile transition, including terminal outcomes.
 pub async fn load_profile_transition<T: SettingStore>(
+    db: &T,
+) -> Result<Option<ProfileTransition>, SendableError> {
+    load_profile_transition_with_cipher(&settings_cipher(), db).await
+}
+
+pub async fn load_profile_transition_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
     db: &T,
 ) -> Result<Option<ProfileTransition>, SendableError> {
     let records = db.list_stored_settings(None).await?;
@@ -505,14 +599,12 @@ pub async fn load_profile_transition<T: SettingStore>(
     }) else {
         return Ok(None);
     };
-    let plaintext = settings_cipher()
-        .try_decrypt(&record.value)
-        .ok_or_else(|| {
-            Box::new(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "profile transition could not be decrypted",
-            )) as SendableError
-        })?;
+    let plaintext = cipher.try_decrypt(&record.value).ok_or_else(|| {
+        Box::new(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "profile transition could not be decrypted",
+        )) as SendableError
+    })?;
     serde_json::from_value(decode_config_value(&plaintext).into())
         .map(Some)
         .map_err(|error| Box::new(error) as SendableError)
@@ -523,10 +615,19 @@ pub async fn save_profile_transition<T: SettingStore>(
     db: &T,
     transition: &ProfileTransition,
 ) -> Result<(), SendableError> {
+    save_profile_transition_with_cipher(&settings_cipher(), db, transition).await
+}
+
+pub async fn save_profile_transition_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    transition: &ProfileTransition,
+) -> Result<(), SendableError> {
     let value = Value::from(
         serde_json::to_value(transition).map_err(|error| Box::new(error) as SendableError)?,
     );
-    save_config_value(
+    save_config_value_with_cipher(
+        cipher,
         db,
         OPERATING_PROFILE_SCOPE,
         OPERATING_PROFILE_TRANSITION_NAME,
@@ -539,11 +640,21 @@ pub async fn save_profile_transition<T: SettingStore>(
 pub async fn load_or_create_license_installation_id<T: SettingStore>(
     db: &T,
 ) -> Result<Uuid, SendableError> {
-    if let Some(value) = load_server_string_setting(db, LICENSE_INSTALLATION_ID_NAME).await? {
+    load_or_create_license_installation_id_with_cipher(&settings_cipher(), db).await
+}
+
+pub async fn load_or_create_license_installation_id_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
+    db: &T,
+) -> Result<Uuid, SendableError> {
+    if let Some(value) =
+        load_server_string_setting_with_cipher(cipher, db, LICENSE_INSTALLATION_ID_NAME).await?
+    {
         return Uuid::parse_str(&value).map_err(|error| Box::new(error) as SendableError);
     }
     let installation_id = Uuid::new_v4();
-    save_server_string_setting(
+    save_server_string_setting_with_cipher(
+        cipher,
         db,
         LICENSE_INSTALLATION_ID_NAME,
         &installation_id.to_string(),
@@ -554,15 +665,31 @@ pub async fn load_or_create_license_installation_id<T: SettingStore>(
 
 /// Load the installed signed license token, if one exists.
 pub async fn load_license_token<T: SettingStore>(db: &T) -> Result<Option<String>, SendableError> {
-    load_server_string_setting(db, LICENSE_TOKEN_NAME).await
+    load_license_token_with_cipher(&settings_cipher(), db).await
+}
+
+pub async fn load_license_token_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
+    db: &T,
+) -> Result<Option<String>, SendableError> {
+    load_server_string_setting_with_cipher(cipher, db, LICENSE_TOKEN_NAME).await
 }
 
 /// Persist the exact signed token after successful verification.
 pub async fn save_license_token<T: SettingStore>(db: &T, token: &str) -> Result<(), SendableError> {
-    save_server_string_setting(db, LICENSE_TOKEN_NAME, token).await
+    save_license_token_with_cipher(&settings_cipher(), db, token).await
 }
 
-async fn load_server_string_setting<T: SettingStore>(
+pub async fn save_license_token_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    token: &str,
+) -> Result<(), SendableError> {
+    save_server_string_setting_with_cipher(cipher, db, LICENSE_TOKEN_NAME, token).await
+}
+
+async fn load_server_string_setting_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
     db: &T,
     name: &str,
 ) -> Result<Option<String>, SendableError> {
@@ -574,14 +701,12 @@ async fn load_server_string_setting<T: SettingStore>(
     }) else {
         return Ok(None);
     };
-    let plaintext = settings_cipher()
-        .try_decrypt(&record.value)
-        .ok_or_else(|| {
-            Box::new(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                format!("{name} could not be decrypted"),
-            )) as SendableError
-        })?;
+    let plaintext = cipher.try_decrypt(&record.value).ok_or_else(|| {
+        Box::new(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("{name} could not be decrypted"),
+        )) as SendableError
+    })?;
     let decoded = decode_config_value(&plaintext);
     match decoded {
         Value::String(value) => Ok(Some(value)),
@@ -592,16 +717,18 @@ async fn load_server_string_setting<T: SettingStore>(
     }
 }
 
-async fn save_server_string_setting<T: SettingStore>(
+async fn save_server_string_setting_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
     db: &T,
     name: &str,
     value: &str,
 ) -> Result<(), SendableError> {
     let value = Value::String(value.to_string());
-    save_config_value(db, LICENSE_SETTINGS_SCOPE, name, &value).await
+    save_config_value_with_cipher(cipher, db, LICENSE_SETTINGS_SCOPE, name, &value).await
 }
 
-async fn save_config_value<T: SettingStore>(
+async fn save_config_value_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
     db: &T,
     scope: &str,
     name: &str,
@@ -620,7 +747,7 @@ async fn save_config_value<T: SettingStore>(
         SettingKind::Config,
         scope.into(),
         name.into(),
-        settings_cipher().encrypt(&bytes),
+        cipher.encrypt(&bytes),
         Utc::now().timestamp(),
     )
     .await
@@ -629,6 +756,13 @@ async fn save_config_value<T: SettingStore>(
 /// Load the platform AI rate card. Infrastructure rates retain their compiled defaults and AI
 /// entries default empty so an unknown model is never silently priced as free.
 pub async fn load_rate_card<T: EngineStore>(db: &T) -> Result<RateCard, SendableError> {
+    load_rate_card_with_cipher(&settings_cipher(), db).await
+}
+
+pub async fn load_rate_card_with_cipher<T: EngineStore>(
+    cipher: &SecretCipher,
+    db: &T,
+) -> Result<RateCard, SendableError> {
     let records = db.list_settings(None).await?;
     let Some(record) = records.iter().find(|record| {
         record.kind == SettingKind::Config
@@ -637,14 +771,12 @@ pub async fn load_rate_card<T: EngineStore>(db: &T) -> Result<RateCard, Sendable
     }) else {
         return Ok(RateCard::default_card());
     };
-    let plaintext = settings_cipher()
-        .try_decrypt(&record.value)
-        .ok_or_else(|| {
-            Box::new(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "AI rate card could not be decrypted with the configured credential key",
-            )) as SendableError
-        })?;
+    let plaintext = cipher.try_decrypt(&record.value).ok_or_else(|| {
+        Box::new(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "AI rate card could not be decrypted with the configured credential key",
+        )) as SendableError
+    })?;
     let decoded = decode_config_value(&plaintext);
     serde_json::from_value(decoded.into()).map_err(|error| {
         Box::new(std::io::Error::new(
@@ -655,8 +787,16 @@ pub async fn load_rate_card<T: EngineStore>(db: &T) -> Result<RateCard, Sendable
 }
 
 pub async fn save_rate_card<T: SettingStore>(db: &T, card: &RateCard) -> Result<(), SendableError> {
+    save_rate_card_with_cipher(&settings_cipher(), db, card).await
+}
+
+pub async fn save_rate_card_with_cipher<T: SettingStore>(
+    cipher: &SecretCipher,
+    db: &T,
+    card: &RateCard,
+) -> Result<(), SendableError> {
     let value = Value::from(serde_json::to_value(card)?);
-    save_config_value(db, AI_RATE_CARD_SCOPE, AI_RATE_CARD_NAME, &value).await
+    save_config_value_with_cipher(cipher, db, AI_RATE_CARD_SCOPE, AI_RATE_CARD_NAME, &value).await
 }
 
 /// Refresh the shared snapshot so UI changes take effect without restarting server or worker

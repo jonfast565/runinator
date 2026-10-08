@@ -590,7 +590,7 @@ pub async fn publish<T: AuthorizationStore + ExecutionProfileStore>(
     if let Err(error) = ensure_execution_profile_bucket(blobs.as_ref()).await {
         return api_error(error.to_string());
     }
-    let ciphertext = SecretCipher::from_env().encrypt(&body);
+    let ciphertext = SecretCipher::process_default().encrypt(&body);
     // content-addressed keys keep concurrent publications from overwriting different bundles
     // before the database assigns their durable revision numbers.
     let key = match ObjectKey::parse(&format!("{id}/{digest}.bundle")) {
@@ -807,7 +807,7 @@ pub async fn content<
         )
         .await;
     }
-    let Some(plaintext) = SecretCipher::from_env().try_decrypt(&ciphertext) else {
+    let Some(plaintext) = SecretCipher::process_default().try_decrypt(&ciphertext) else {
         return refuse_bundle(
             db.as_ref(),
             &ctx,

@@ -33,7 +33,7 @@ use runinator_ws_middleware::authz::{AuthContextExt, AuthorizationStore, AuthzCh
 // rotation-overlap keys in `RUNINATOR_CREDENTIAL_KEY_PREVIOUS`). the value column holds ciphertext;
 // only the web service holds the keys.
 fn settings_cipher() -> SecretCipher {
-    SecretCipher::from_env()
+    SecretCipher::process_default()
 }
 
 #[derive(serde::Deserialize)]

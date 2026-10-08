@@ -47,3 +47,5 @@ use cipher_key::CipherKey;
 
 mod secret_cipher;
 pub use secret_cipher::SecretCipher;
+
+static PROCESS_CIPHER: std::sync::OnceLock<SecretCipher> = std::sync::OnceLock::new();

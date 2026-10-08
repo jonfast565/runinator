@@ -86,7 +86,7 @@ const DEFAULT_BOOTSTRAP_SERVICE_API_KEY_NAME: &str = "bootstrap-service";
 // (`RUNINATOR_CREDENTIAL_KEY` plus rotation-overlap keys). it is the same cipher the web service
 // It uses the same store as user settings, so the JWT signing secret is protected like every other secret.
 fn auth_cipher() -> SecretCipher {
-    SecretCipher::from_env()
+    SecretCipher::process_default()
 }
 
 // Open a persisted auth secret sealed by the configured credential key.

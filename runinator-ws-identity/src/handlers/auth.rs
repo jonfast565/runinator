@@ -1588,7 +1588,7 @@ pub async fn create_agent_enrollment_token<T: AuthStore + RbacStore + EngineStor
     };
     let record = AgentEnrollmentTokenRecord {
         token: token.clone(),
-        sealed_secret: SecretCipher::from_env().encrypt(&generated.secret),
+        sealed_secret: SecretCipher::process_default().encrypt(&generated.secret),
     };
     match db.create_agent_enrollment_token(record).await {
         Ok(stored) => ok_value(&CreateAgentEnrollmentTokenResponse {
@@ -1689,7 +1689,7 @@ async fn authorize_enrollment<T: AuthStore + RbacStore + EngineStore>(
     if stored.token.consumed_at.is_some() || stored.token.expires_at < now {
         return Ok(None);
     }
-    let Some(secret) = SecretCipher::from_env().try_decrypt(&stored.sealed_secret) else {
+    let Some(secret) = SecretCipher::process_default().try_decrypt(&stored.sealed_secret) else {
         return Ok(None);
     };
     let canonical = serde_json::to_vec(&request.request_body)?;

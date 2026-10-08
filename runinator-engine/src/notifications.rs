@@ -97,15 +97,16 @@ pub async fn run_notification_scanner<
     loop {
         let policy = settings.current();
         let started = std::time::Instant::now();
-        let succeeded = if let Err(err) = scan_once(db.as_ref(), &events, &policy).await {
-            error!(
-                error_code = error_code_or_unknown(err.as_ref()),
-                "notification scanner iteration failed: {}", err
-            );
-            false
-        } else {
-            true
-        };
+        let succeeded =
+            if let Err(err) = scan_once(db.as_ref(), &events, &policy, settings.cipher()).await {
+                error!(
+                    error_code = error_code_or_unknown(err.as_ref()),
+                    "notification scanner iteration failed: {}", err
+                );
+                false
+            } else {
+                true
+            };
         crate::stability::loop_iteration("notification_scanner", succeeded, started.elapsed());
         tokio::select! {
             _ = shutdown.notified() => {
@@ -122,8 +123,9 @@ async fn scan_once<T: EngineStore + NotificationStore + RunStore + WorkflowVmSto
     db: &T,
     events: &EventSender,
     settings: &runinator_models::server_settings::ServerSettings,
+    cipher: &SecretCipher,
 ) -> Result<(), SendableError> {
-    scan_secret_expiry(db, events, chrono::Utc::now(), settings).await?;
+    scan_secret_expiry(db, events, chrono::Utc::now(), settings, cipher).await?;
     for event in [
         NotificationEvent::RunSlaBreached,
         NotificationEvent::RunParked,
@@ -190,6 +192,7 @@ async fn scan_secret_expiry<T: EngineStore + NotificationStore + RunStore + Work
     events: &EventSender,
     now: chrono::DateTime<chrono::Utc>,
     settings: &runinator_models::server_settings::ServerSettings,
+    cipher: &SecretCipher,
 ) -> Result<(), SendableError> {
     let policies = db
         .fetch_notification_policies_by_event(NotificationEvent::SecretExpiring)
@@ -202,7 +205,6 @@ async fn scan_secret_expiry<T: EngineStore + NotificationStore + RunStore + Work
         return Ok(());
     }
 
-    let cipher = SecretCipher::from_env();
     let secrets = db.list_all_settings().await?;
     let dispatcher = NotificationDispatcher {
         db,
@@ -210,7 +212,7 @@ async fn scan_secret_expiry<T: EngineStore + NotificationStore + RunStore + Work
         delivery_timeout_seconds: settings.notifications.delivery_timeout_seconds as i64,
     };
     for record in secrets {
-        let Some(expires_at) = secret_expiry(&cipher, &record) else {
+        let Some(expires_at) = secret_expiry(cipher, &record) else {
             continue;
         };
         let seconds_until_expiry = (expires_at - now).num_seconds();

@@ -34,11 +34,19 @@ use crate::repository;
 #[derive(Clone)]
 pub struct AdapterOperations<T> {
     pub(super) store: Arc<T>,
+    cipher: SecretCipher,
 }
 
 impl<T> AdapterOperations<T> {
     pub fn new(store: Arc<T>) -> Self {
-        Self { store }
+        Self {
+            store,
+            cipher: SecretCipher::process_default(),
+        }
+    }
+    pub fn with_cipher(mut self, cipher: SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
     }
 }
 
@@ -130,7 +138,7 @@ impl<T: EngineStore> AdapterOperations<T> {
         org_id: Option<Uuid>,
         bindings: &BTreeMap<String, Uuid>,
     ) -> Result<serde_json::Value, String> {
-        let cipher = SecretCipher::from_env();
+        let cipher = &self.cipher;
         let mut values = serde_json::Map::new();
         for (name, id) in bindings {
             // an adapter may bind its own organization's secret or a platform-scoped one. the org

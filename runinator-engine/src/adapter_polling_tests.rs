@@ -74,6 +74,7 @@ async fn injected_circuit_failure_keeps_its_cooldown() {
         db,
         &UnavailableHost,
         &pipelines,
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
         "test",
         claims.into_iter().next().unwrap(),
     )
