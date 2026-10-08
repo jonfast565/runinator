@@ -76,7 +76,7 @@ fn authenticated_put_returns_a_non_success_status_as_a_value_when_requested() {
         RequestParams {
             method: "PUT".into(),
             url: format!("http://{address}/items/7"),
-            headers: BTreeMap::new(),
+            headers: BTreeMap::from([("authorization".into(), "Bearer authored-value".into())]),
             query: BTreeMap::from([("dry_run".into(), "true".into())]),
             body: Some(json!({ "name": "demo" })),
             body_format: "json".into(),
@@ -91,4 +91,38 @@ fn authenticated_put_returns_a_non_success_status_as_a_value_when_requested() {
     let output = result.output_json.unwrap();
     assert_eq!(output["response"]["status"], 404);
     assert_eq!(output["response"]["body"]["missing"], true);
+}
+
+#[test]
+fn metadata_address_is_already_link_local() {
+    let ip = std::net::Ipv4Addr::new(169, 254, 169, 254);
+    assert!(ip.is_link_local());
+    assert!(private_address(IpAddr::V4(ip)));
+}
+
+#[test]
+fn invalid_authored_headers_fail_before_injected_overrides() {
+    let builder = Client::new().get("http://127.0.0.1/");
+    let error = apply_headers(
+        builder,
+        &BTreeMap::from([("Authorization".into(), "invalid\nvalue".into())]),
+        &BTreeMap::from([("Authorization".into(), "Bearer injected".into())]),
+    )
+    .err()
+    .unwrap();
+    assert!(error.to_string().contains("invalid header value"));
+}
+
+#[test]
+fn declared_json_does_not_fall_back_to_text() {
+    let error = decode_response_body("application/json", b"not json").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("response declared JSON but was invalid")
+    );
+    assert_eq!(
+        decode_response_body("text/plain", b"not json").unwrap(),
+        Value::String("not json".into()),
+    );
 }

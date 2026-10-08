@@ -68,23 +68,9 @@ fn execute_request_with_allowed_hosts(
             .min(request.timeout_secs.max(1) as u64)
             .max(1),
     );
-    let redirect_hosts = allowed_hosts.clone();
-    let policy = if params.follow_redirects {
-        redirect::Policy::custom(move |attempt| {
-            if attempt.previous().len() >= 10 {
-                return attempt.error("too many redirects");
-            }
-            match validate_target(attempt.url(), &redirect_hosts) {
-                Ok(()) => attempt.follow(),
-                Err(_) => attempt.stop(),
-            }
-        })
-    } else {
-        redirect::Policy::none()
-    };
     let client = Client::builder()
         .timeout(timeout)
-        .redirect(policy)
+        .redirect(redirect_policy(params.follow_redirects, allowed_hosts))
         .user_agent("runinator-http")
         .build()
         .map_err(|error| REQUEST_FAILED.error(error))?;
@@ -100,6 +86,29 @@ fn execute_request_with_allowed_hosts(
     let response = builder
         .send()
         .map_err(|error| REQUEST_FAILED.error(error))?;
+    finish_response(response, params.expect_status.as_deref(), started)
+}
+
+fn redirect_policy(follow_redirects: bool, allowed_hosts: BTreeSet<String>) -> redirect::Policy {
+    if !follow_redirects {
+        return redirect::Policy::none();
+    }
+    redirect::Policy::custom(move |attempt| {
+        if attempt.previous().len() >= 10 {
+            return attempt.error("too many redirects");
+        }
+        match validate_target(attempt.url(), &allowed_hosts) {
+            Ok(()) => attempt.follow(),
+            Err(_) => attempt.stop(),
+        }
+    })
+}
+
+fn finish_response(
+    response: reqwest::blocking::Response,
+    expected_status: Option<&[u16]>,
+    started: Instant,
+) -> Result<TaskExecutionResult, SendableError> {
     let status = response.status().as_u16();
     let headers = response_headers(response.headers());
     let content_type = response
@@ -115,7 +124,7 @@ fn execute_request_with_allowed_hosts(
         return Err(INVALID_RESPONSE.error("response exceeded 16 MiB"));
     }
     let body = decode_response_body(&content_type, &bytes)?;
-    if !status_expected(status, params.expect_status.as_deref()) {
+    if !status_expected(status, expected_status) {
         return Err(UNEXPECTED_STATUS.error(format!("received status {status}")));
     }
 
@@ -135,7 +144,7 @@ fn execute_request_with_allowed_hosts(
 }
 
 fn apply_headers(
-    mut builder: RequestBuilder,
+    builder: RequestBuilder,
     authored: &BTreeMap<String, String>,
     injected: &BTreeMap<String, String>,
 ) -> Result<RequestBuilder, SendableError> {
@@ -147,8 +156,7 @@ fn apply_headers(
             .map_err(|error| INVALID_PARAMS.error(format!("invalid header value: {error}")))?;
         headers.insert(name, value);
     }
-    builder = builder.headers(headers);
-    Ok(builder)
+    Ok(builder.headers(headers))
 }
 
 fn apply_body(
@@ -278,7 +286,6 @@ fn private_address(ip: IpAddr) -> bool {
                 || ip.is_link_local()
                 || ip.is_broadcast()
                 || ip.is_unspecified()
-                || ip.octets() == [169, 254, 169, 254]
         }
         IpAddr::V6(ip) => {
             ip.is_loopback()
@@ -290,7 +297,7 @@ fn private_address(ip: IpAddr) -> bool {
 }
 
 #[cfg(test)]
-#[path = "tests.rs"]
+#[path = "lib_tests.rs"]
 mod tests;
 
 mod http_provider;
