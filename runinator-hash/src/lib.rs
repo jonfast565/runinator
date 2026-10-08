@@ -36,7 +36,9 @@ pub fn parse_hex(hex_value: &str) -> Option<[u8; 32]> {
     if hex_value.len() != SHA256_HEX_LENGTH {
         return None;
     }
-    hex::decode(hex_value).ok()?.try_into().ok()
+    let mut bytes = [0; 32];
+    hex::decode_to_slice(hex_value, &mut bytes).ok()?;
+    Some(bytes)
 }
 
 /// parses a lowercase 64-character SHA-256 hexadecimal value into raw bytes.

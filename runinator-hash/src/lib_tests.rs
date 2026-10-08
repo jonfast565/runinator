@@ -27,3 +27,67 @@ fn parses_and_validates_only_prefixed_sha256_values() {
     ));
     assert!(!is_valid_digest("sha256:short"));
 }
+
+#[test]
+fn parses_hex_bytes_with_distinct_case_contracts() {
+    let lowercase = "abcdef0123456789".repeat(4);
+    let uppercase = lowercase.to_ascii_uppercase();
+    let expected = [0xab, 0xcd, 0xef, 0x01, 0x23, 0x45, 0x67, 0x89].repeat(4);
+
+    assert_eq!(parse_hex(&lowercase).unwrap().as_slice(), expected);
+    assert_eq!(parse_hex(&uppercase), parse_hex(&lowercase));
+    assert_eq!(parse_lowercase_hex(&lowercase), parse_hex(&lowercase));
+    assert_eq!(parse_lowercase_hex(&uppercase), None);
+    assert!(is_valid_hex(&uppercase));
+    assert!(!is_valid_lowercase_hex(&uppercase));
+
+    let digest = format!("sha256:{uppercase}");
+    assert_eq!(parse_digest(&digest), parse_hex(&lowercase));
+    assert!(is_valid_digest(&digest));
+    assert_eq!(parse_lowercase_digest(&digest), None);
+    assert_eq!(
+        parse_lowercase_digest(&format!("sha256:{lowercase}")),
+        parse_hex(&lowercase)
+    );
+}
+
+#[test]
+fn rejects_invalid_hex_lengths_characters_and_prefixes() {
+    for value in [
+        String::new(),
+        "a".repeat(63),
+        "a".repeat(65),
+        format!("{}g", "a".repeat(63)),
+        format!("{} ", "a".repeat(63)),
+        "é".repeat(32),
+    ] {
+        assert_eq!(parse_hex(&value), None);
+        assert_eq!(parse_lowercase_hex(&value), None);
+        assert!(!is_valid_hex(&value));
+        assert!(!is_valid_lowercase_hex(&value));
+        let digest = format!("sha256:{value}");
+        assert_eq!(parse_digest(&digest), None);
+        assert_eq!(parse_lowercase_digest(&digest), None);
+        assert!(!is_valid_digest(&digest));
+    }
+
+    let hex = "a".repeat(64);
+    for value in [
+        hex.clone(),
+        format!("SHA256:{hex}"),
+        format!("sha256:sha256:{hex}"),
+    ] {
+        assert_eq!(parse_digest(&value), None);
+        assert_eq!(parse_lowercase_digest(&value), None);
+        assert!(!is_valid_digest(&value));
+    }
+}
+
+#[test]
+fn formatting_and_prefix_removal_do_not_validate_hex() {
+    assert_eq!(digest_from_hex("AB-invalid"), "sha256:ab-invalid");
+    assert_eq!(digest_from_hex(""), "sha256:");
+    assert_eq!(hex_part("sha256:invalid"), "invalid");
+    assert_eq!(hex_part("SHA256:invalid"), "SHA256:invalid");
+    assert_eq!(hex_part("sha256:sha256:invalid"), "sha256:invalid");
+}
