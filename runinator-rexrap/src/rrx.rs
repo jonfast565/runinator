@@ -57,22 +57,7 @@ pub fn parse_rrx_blocks(source: &str) -> Result<RrxBlocks, RexRapError> {
             cursor = end;
             continue;
         }
-        let mut brace = find_open_brace(source, after_word).ok_or_else(|| {
-            RexRapError::syntax(
-                Span::new(start, after_word),
-                format!("top-level `{word}` declaration needs a block"),
-            )
-        })?;
-        // A workflow's optional structural type (`returns { ... }`) precedes its body. The first
-        // brace is that type in this form, so advance to the following body brace.
-        if word == "workflow" {
-            let first_end = matching_brace(source, brace)?;
-            let next = skip_space_and_comments(source, first_end);
-            if source.as_bytes().get(next) == Some(&b'{') {
-                brace = next;
-            }
-        }
-        let end = matching_brace(source, brace)?;
+        let (brace, end) = declaration_bounds(source, start, &word, after_word)?;
         let declaration = &source[start..end];
         match word.as_str() {
             "workflow" | "module" | "namespace" => {
@@ -125,20 +110,7 @@ pub(crate) fn workflow_declaration_spans(
                 .unwrap_or(source.len());
             continue;
         }
-        let mut brace = find_open_brace(source, after_word).ok_or_else(|| {
-            RexRapError::syntax(
-                Span::new(start, after_word),
-                format!("top-level `{word}` declaration needs a block"),
-            )
-        })?;
-        if word == "workflow" {
-            let first_end = matching_brace(source, brace)?;
-            let next = skip_space_and_comments(source, first_end);
-            if source.as_bytes().get(next) == Some(&b'{') {
-                brace = next;
-            }
-        }
-        let end = matching_brace(source, brace)?;
+        let (_, end) = declaration_bounds(source, start, &word, after_word)?;
         // A namespace can contain several declarations and formatting it as a standalone
         // document may split or normalize constructs that belong to the surrounding container.
         // Top-level workflows are self-contained and safe to replace in place.
@@ -148,6 +120,31 @@ pub(crate) fn workflow_declaration_spans(
         cursor = end;
     }
     Ok(spans)
+}
+
+fn declaration_bounds(
+    source: &str,
+    start: usize,
+    word: &str,
+    after_word: usize,
+) -> Result<(usize, usize), RexRapError> {
+    let mut brace = find_open_brace(source, after_word).ok_or_else(|| {
+        RexRapError::syntax(
+            Span::new(start, after_word),
+            format!("top-level `{word}` declaration needs a block"),
+        )
+    })?;
+    // A workflow's optional structural type (`returns { ... }`) precedes its body. The first
+    // brace is that type in this form, so advance to the following body brace.
+    if word == "workflow" {
+        let first_end = matching_brace(source, brace)?;
+        let next = skip_space_and_comments(source, first_end);
+        if source.as_bytes().get(next) == Some(&b'{') {
+            brace = next;
+        }
+    }
+    let end = matching_brace(source, brace)?;
+    Ok((brace, end))
 }
 
 fn skip_space_and_comments(source: &str, mut cursor: usize) -> usize {
@@ -250,40 +247,5 @@ fn matching_brace(source: &str, open: usize) -> Result<usize, RexRapError> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn separates_multiple_top_level_block_types() {
-        let blocks = parse_rrx_blocks(
-            r#"language rexrap-1
-package { name: "demo" }
-settings { secret app.token = "x" }
-workflow "A" v1 { let x = console.run() }
-pipeline "All" { workflow "A" }
-workflow "B" v1 { let y = console.run() }
-tests { case "smoke" {} }"#,
-        )
-        .expect("blocks");
-        assert!(blocks.workflows.contains("workflow \"A\""));
-        assert!(blocks.workflows.contains("workflow \"B\""));
-        assert!(blocks.pipelines.contains("pipeline \"All\""));
-        assert_eq!(blocks.settings.len(), 1);
-        assert_eq!(blocks.tests.len(), 1);
-        assert!(blocks.language_header);
-    }
-
-    #[test]
-    fn keeps_namespace_blocks_with_workflow_source() {
-        let blocks = parse_rrx_blocks(
-            r#"language rexrap-1
-namespace acme.billing {
-  workflow "Reconcile" v1 { key reconcile do { let x = console.run() } }
-}"#,
-        )
-        .expect("namespace block");
-
-        assert!(blocks.workflows.contains("namespace acme.billing"));
-        assert!(blocks.workflows.contains("workflow \"Reconcile\""));
-    }
-}
+#[path = "rrx_tests.rs"]
+mod tests;

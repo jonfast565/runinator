@@ -22,6 +22,7 @@ use runinator_models::workflows::WorkflowTriggerKind;
 
 use crate::ast::{PipelineDecl, PipelineLinkDecl, PipelineMemberDecl, PipelineTriggerDecl};
 use crate::errors::RexRapError;
+use crate::literal::quote;
 use runinator_rexrap_syntax::parser::parse_pipeline_document;
 
 /// parse `.rexrapp` source into a `PipelineBundle`. rejects empty names, empty member lists, and links
@@ -571,14 +572,13 @@ fn require_canonical_path(
             matches!(chars.next(), Some(ch) if ch.is_ascii_alphabetic() || ch == '_')
                 && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
         });
-    if valid {
-        Ok(())
-    } else {
-        Err(RexRapError::syntax(
+    if !valid {
+        return Err(RexRapError::syntax(
             span,
             format!("{kind} '{value}' must be a canonical namespace.key path"),
-        ))
+        ));
     }
+    Ok(())
 }
 
 fn lower_link(
@@ -625,17 +625,15 @@ fn lower_link(
 }
 
 fn lower_mapping(expr: Option<&crate::ast::Expr>) -> Result<Value, RexRapError> {
-    match expr {
-        Some(expr) => {
-            let value = runinator_rexrap_codegen::lower::lower_expression_fragment(
-                expr,
-                &crate::CompileOptions::default(),
-            )?;
-            validate_mapping_roots(&value, expr.span)?;
-            Ok(value)
-        }
-        None => Ok(Value::Object(Map::new())),
-    }
+    let Some(expr) = expr else {
+        return Ok(Value::Object(Map::new()));
+    };
+    let value = runinator_rexrap_codegen::lower::lower_expression_fragment(
+        expr,
+        &crate::CompileOptions::default(),
+    )?;
+    validate_mapping_roots(&value, expr.span)?;
+    Ok(value)
 }
 
 fn validate_mapping_roots(value: &Value, span: crate::errors::Span) -> Result<(), RexRapError> {
@@ -865,7 +863,7 @@ pub fn pipeline_to_rexrapp(bundle: &PipelineBundle) -> String {
                 out.push_str(&format!(
                     "        on {} when {}\n",
                     quote(&route.event_type),
-                    ingress_lifecycle_name(route.lifecycle)
+                    route.lifecycle.as_str()
                 ));
                 for predicate in route.predicates {
                     let operator = match predicate.operator {
@@ -898,10 +896,7 @@ pub fn pipeline_to_rexrapp(bundle: &PipelineBundle) -> String {
                         quote(route.intent.as_deref().unwrap_or_default())
                     ));
                 } else {
-                    out.push_str(&format!(
-                        "            -> {}\n",
-                        ingress_action_name(route.action)
-                    ));
+                    out.push_str(&format!("            -> {}\n", route.action.as_str()));
                 }
             }
             out.push_str("    }\n");
@@ -1133,14 +1128,6 @@ fn render_duration(seconds: u64) -> String {
     }
 }
 
-fn ingress_lifecycle_name(lifecycle: IngressLifecycle) -> &'static str {
-    lifecycle.as_str()
-}
-
-fn ingress_action_name(action: IngressAction) -> &'static str {
-    action.as_str()
-}
-
 /// render a pipeline trigger spec back to `.rexrapp` source. mirrors `lower_trigger` so files round-trip.
 fn render_trigger(trigger: &PipelineTriggerSpec) -> String {
     let config = &trigger.configuration;
@@ -1193,11 +1180,6 @@ fn render_trigger(trigger: &PipelineTriggerSpec) -> String {
         quote(source),
         disabled
     )
-}
-
-fn quote(text: &str) -> String {
-    let escaped = text.replace('\\', "\\\\").replace('"', "\\\"");
-    format!("\"{escaped}\"")
 }
 
 #[cfg(test)]

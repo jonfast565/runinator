@@ -18,6 +18,7 @@ use runinator_rexrap_syntax::format;
 use serde::{Deserialize, Serialize};
 
 pub mod analysis;
+mod literal;
 mod pipeline;
 mod rrx;
 mod secrets;

@@ -9,6 +9,7 @@ use runinator_models::value::{Map, Value};
 
 use crate::ast::{Expr, ExprKind, PathSeg, ProfileDecl, SecretDecl, StrPart};
 use crate::errors::{RexRapError, Span};
+use crate::literal::quote;
 use runinator_rexrap_syntax::parser::parse_settings_document;
 
 pub fn parse_settings_str(src: &str) -> Result<SettingsBundle, RexRapError> {
@@ -308,9 +309,4 @@ fn render_value(value: &Value) -> String {
             format!("{{ {} }}", parts.join(", "))
         }
     }
-}
-
-fn quote(text: &str) -> String {
-    let escaped = text.replace('\\', "\\\\").replace('"', "\\\"");
-    format!("\"{escaped}\"")
 }
