@@ -45,11 +45,12 @@ fn attach_web_service_listener(socket: Arc<dyn UdpSocketLike>, discovery: WebSer
         let discovery = discovery.clone();
 
         async move {
-            if let GossipMessage::WebService { mut service } = message {
-                let fallback = addr.ip().to_string();
-                apply_service_address(&mut service, &fallback);
-                discovery.register(service).await;
-            }
+            let GossipMessage::WebService { mut service } = message else {
+                return;
+            };
+            let fallback = addr.ip().to_string();
+            apply_service_address(&mut service, &fallback);
+            discovery.register(service).await;
         }
     });
 }
@@ -142,17 +143,17 @@ pub fn web_service_base_url(service: &WebServiceAnnouncement) -> String {
         _ => "http",
     };
     let mut base = format!("{scheme}://{}:{}", service.address, service.port);
-    if let Some(path) = service.base_path.as_ref() {
-        let trimmed = path.trim();
-        if !trimmed.is_empty() {
-            if trimmed.starts_with('/') {
-                base.push_str(trimmed);
-            } else {
-                base.push('/');
-                base.push_str(trimmed);
-            }
-        }
+    let Some(path) = service.base_path.as_ref() else {
+        return base;
+    };
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return base;
     }
+    if !trimmed.starts_with('/') {
+        base.push('/');
+    }
+    base.push_str(trimmed);
     base
 }
 

@@ -101,18 +101,8 @@ impl WsIngressCommand {
             Self::SettleEffect { result, .. } => {
                 format!("settle:{}:{}", result.effect_id, result.attempt)
             }
-            Self::TimerInterrupt { timer, due_at, .. } => format!(
-                "timer-interrupt:{}:{}:{}",
-                timer.workflow_run_id,
-                timer.timer_id,
-                due_at.timestamp()
-            ),
-            Self::OrchestrationIntent { wake, due_at, .. } => format!(
-                "orchestration-intent:{}:{}:{}",
-                wake.binding_id,
-                wake.intent,
-                due_at.timestamp_millis()
-            ),
+            Self::TimerInterrupt { timer, due_at, .. } => timer.dedupe_key(*due_at),
+            Self::OrchestrationIntent { wake, due_at, .. } => wake.dedupe_key(*due_at),
             Self::Control {
                 workflow_run_id,
                 kind,

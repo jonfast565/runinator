@@ -124,18 +124,8 @@ impl WakeCommand {
     pub fn dedupe_key(&self) -> String {
         match self {
             Self::Effect { result, .. } => format!("{}:{}", result.effect_id, result.attempt),
-            Self::TimerInterrupt { due_at, timer, .. } => format!(
-                "timer-interrupt:{}:{}:{}",
-                timer.workflow_run_id,
-                timer.timer_id,
-                due_at.timestamp()
-            ),
-            Self::OrchestrationIntent { due_at, wake, .. } => format!(
-                "orchestration-intent:{}:{}:{}",
-                wake.binding_id,
-                wake.intent,
-                due_at.timestamp_millis()
-            ),
+            Self::TimerInterrupt { due_at, timer, .. } => timer.dedupe_key(*due_at),
+            Self::OrchestrationIntent { due_at, wake, .. } => wake.dedupe_key(*due_at),
         }
     }
 

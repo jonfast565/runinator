@@ -102,19 +102,20 @@ pub async fn broadcast_gossip_message(
     message: &GossipMessage,
     targets: &[String],
 ) {
-    match message.to_wire() {
-        Ok(payload) => {
-            for target in targets {
-                if let Err(err) = socket.send_to(payload.as_bytes(), target).await {
-                    warn!("Failed to send gossip to {target}: {err}");
-                } else {
-                    debug!("Sent gossip heartbeat to {}", target);
-                }
-            }
-        }
+    let payload = match message.to_wire() {
+        Ok(payload) => payload,
         Err(err) => {
             warn!("Failed to serialize gossip announcement: {}", err);
+            return;
         }
+    };
+
+    for target in targets {
+        if let Err(err) = socket.send_to(payload.as_bytes(), target).await {
+            warn!("Failed to send gossip to {target}: {err}");
+            continue;
+        }
+        debug!("Sent gossip heartbeat to {}", target);
     }
 }
 

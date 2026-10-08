@@ -28,12 +28,11 @@ impl ControlCommand {
         effect_id: Uuid,
         control: ProviderTerminalControl,
     ) -> Self {
-        Self {
+        Self::for_effect(
             workflow_run_id,
             effect_id,
-            target: ActionTarget::Any,
-            action: ControlAction::Terminal { control },
-        }
+            ControlAction::Terminal { control },
+        )
     }
 
     pub fn targeting_replica(mut self, replica_id: Uuid) -> Self {

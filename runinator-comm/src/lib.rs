@@ -30,79 +30,6 @@ pub use self::effect_executor::EffectExecutor;
 mod effect_result_kind;
 pub use self::effect_result_kind::EffectResultKind;
 
-#[cfg(test)]
-mod effect_protocol_tests {
-    use super::*;
-    use runinator_models::workflow_vm::WorkflowEffectRequest;
-
-    #[test]
-    fn status_result_preserves_effect_and_continuation_correlation() {
-        let command = EffectCommand {
-            version: WORKFLOW_EFFECT_PROTOCOL_VERSION,
-            command_id: Uuid::now_v7(),
-            effect_id: Uuid::now_v7(),
-            workflow_run_id: Uuid::now_v7(),
-            continuation_id: Uuid::now_v7(),
-            attempt: 3,
-            request: WorkflowEffectRequest::Timer { due_at: 1 },
-            executor: EffectExecutor::Infrastructure,
-            target: ActionTarget::Any,
-            trace_id: Uuid::now_v7(),
-            trace_context: std::collections::HashMap::new(),
-            idempotency_key: "effect-key".into(),
-            notification_delivery_id: None,
-        };
-        let result = EffectResult::status(
-            &command,
-            WorkflowEffectStatus::Succeeded,
-            Some(Value::String("ok".into())),
-            None,
-        );
-        assert_eq!(result.effect_id, command.effect_id);
-        assert_eq!(result.continuation_id, command.continuation_id);
-        assert_eq!(result.attempt, command.attempt);
-        assert!(command.is_supported());
-        assert!(result.is_supported());
-    }
-
-    #[test]
-    fn incompatible_effect_protocol_is_rejected_before_handling() {
-        let raw = format!(
-            r#"{{"version":{},"command_id":"00000000-0000-0000-0000-000000000000","effect_id":"00000000-0000-0000-0000-000000000000","workflow_run_id":"00000000-0000-0000-0000-000000000000","continuation_id":"00000000-0000-0000-0000-000000000000","attempt":0,"request":{{"type":"timer","due_at":1}},"executor":"infrastructure","target":{{"kind":"any"}},"trace_id":"00000000-0000-0000-0000-000000000000","trace_context":{{}},"idempotency_key":"x"}}"#,
-            WORKFLOW_EFFECT_PROTOCOL_VERSION + 1
-        );
-        let command: EffectCommand = serde_json::from_str(&raw).unwrap();
-        assert!(!command.is_supported());
-        assert_eq!(
-            command.ensure_supported().unwrap_err().actual,
-            WORKFLOW_EFFECT_PROTOCOL_VERSION + 1
-        );
-    }
-
-    #[test]
-    fn effect_command_has_a_pinned_json_shape() {
-        let command = EffectCommand {
-            version: WORKFLOW_EFFECT_PROTOCOL_VERSION,
-            command_id: Uuid::nil(),
-            effect_id: Uuid::nil(),
-            workflow_run_id: Uuid::nil(),
-            continuation_id: Uuid::nil(),
-            attempt: 0,
-            request: WorkflowEffectRequest::Timer { due_at: 1 },
-            executor: EffectExecutor::Infrastructure,
-            target: ActionTarget::Any,
-            trace_id: Uuid::nil(),
-            trace_context: std::collections::HashMap::new(),
-            idempotency_key: "key".into(),
-            notification_delivery_id: None,
-        };
-        assert_eq!(
-            serde_json::to_string(&command).unwrap(),
-            r#"{"version":1,"command_id":"00000000-0000-0000-0000-000000000000","effect_id":"00000000-0000-0000-0000-000000000000","workflow_run_id":"00000000-0000-0000-0000-000000000000","continuation_id":"00000000-0000-0000-0000-000000000000","attempt":0,"request":{"type":"timer","due_at":1},"executor":"infrastructure","target":{"kind":"any"},"trace_id":"00000000-0000-0000-0000-000000000000","trace_context":{},"idempotency_key":"key"}"#
-        );
-    }
-}
-
 mod control_kind;
 pub use self::control_kind::ControlKind;
 
@@ -138,6 +65,7 @@ mod ui_event_kind;
 pub use self::ui_event_kind::UiEventKind;
 
 #[cfg(test)]
+#[path = "lib_tests.rs"]
 mod tests;
 
 mod worker_peer;

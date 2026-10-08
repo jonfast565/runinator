@@ -42,28 +42,27 @@ impl EffectResult {
         output: Option<Value>,
         message: Option<String>,
     ) -> Self {
-        Self {
-            workspace_commit: None,
-            version: WORKFLOW_EFFECT_PROTOCOL_VERSION,
-            event_id: Uuid::now_v7(),
-            effect_id: command.effect_id,
-            workflow_run_id: command.workflow_run_id,
-            continuation_id: command.continuation_id,
-            attempt: command.attempt,
-            ai_usage: None,
-            kind: EffectResultKind::Status {
+        Self::for_command(
+            command,
+            EffectResultKind::Status {
                 status,
                 output,
                 message,
             },
-            timestamp: Utc::now(),
-            trace_id: command.trace_id,
-            notification_delivery_id: command.notification_delivery_id,
-        }
+        )
     }
 
     /// Announce that `executor_replica_id` has taken this attempt.
     pub fn claimed(command: &EffectCommand, executor_replica_id: Uuid) -> Self {
+        Self::for_command(
+            command,
+            EffectResultKind::Claimed {
+                executor_replica_id,
+            },
+        )
+    }
+
+    fn for_command(command: &EffectCommand, kind: EffectResultKind) -> Self {
         Self {
             workspace_commit: None,
             version: WORKFLOW_EFFECT_PROTOCOL_VERSION,
@@ -73,9 +72,7 @@ impl EffectResult {
             continuation_id: command.continuation_id,
             attempt: command.attempt,
             ai_usage: None,
-            kind: EffectResultKind::Claimed {
-                executor_replica_id,
-            },
+            kind,
             timestamp: Utc::now(),
             trace_id: command.trace_id,
             notification_delivery_id: command.notification_delivery_id,

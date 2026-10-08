@@ -9,3 +9,14 @@ pub struct TimerInterruptWake {
     pub timer_id: String,
     pub interval_seconds: i64,
 }
+
+impl TimerInterruptWake {
+    pub(crate) fn dedupe_key(&self, due_at: DateTime<Utc>) -> String {
+        format!(
+            "timer-interrupt:{}:{}:{}",
+            self.workflow_run_id,
+            self.timer_id,
+            due_at.timestamp()
+        )
+    }
+}
