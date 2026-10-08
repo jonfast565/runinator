@@ -116,7 +116,7 @@ fn run_once(
     if params.mission_mcp {
         command.arg(format!(
             "--additional-mcp-config={}",
-            mission_mcp_config(params)
+            crate::mission::mcp_config(params.mission_id.as_deref())
         ));
     }
     command.args(["--prompt", &params.prompt]);
@@ -337,18 +337,6 @@ fn configure_command(
     }
     runinator_provider_support::apply_command_credentials(command, request);
     Ok(())
-}
-
-fn mission_mcp_config(params: &CopilotParams) -> String {
-    json!({
-        "mcpServers": {
-            "runinator-mission": {
-                "command": "runinatorctl",
-                "args": ["mcp", "--mission-only", "--mission-id", params.mission_id],
-            }
-        }
-    })
-    .to_string()
 }
 
 fn result_value(

@@ -329,3 +329,54 @@ use memory_sink::MemorySink;
 #[path = "claude_runner_tests/runner.rs"]
 mod runner;
 use runner::Runner;
+
+#[test]
+fn fallback_chunks_share_the_budget_and_terminal_results_survive_exhaustion() {
+    let sink = Arc::new(MemorySink::default());
+    let event_sink: Arc<dyn ProviderEventSink> = sink.clone();
+    let mut result = None;
+    let mut budget = HarnessEventBudget::default();
+    for (stream, content, truncated) in [
+        ("stderr", "diagnostic", false),
+        ("stdout", "not JSON", false),
+        ("stdout", r#"{"type":"result"}"#, true),
+    ] {
+        handle_harness_line(
+            &HarnessLine {
+                stream: stream.into(),
+                content: content.into(),
+                truncated,
+            },
+            Some(&event_sink),
+            &mut result,
+            &mut budget,
+        );
+    }
+    assert!(result.is_none());
+    assert_eq!(budget.events, 3);
+    assert_eq!(budget.bytes, 10 + 8 + 17);
+    assert!(
+        sink.events
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|event| matches!(event, ProviderExecutionEvent::Chunk { .. }))
+    );
+
+    budget.events = MAX_HARNESS_EVENTS;
+    handle_harness_line(
+        &HarnessLine {
+            stream: "stdout".into(),
+            content: r#"{"type":"result","result":"done"}"#.into(),
+            truncated: false,
+        },
+        Some(&event_sink),
+        &mut result,
+        &mut budget,
+    );
+    assert_eq!(
+        result.unwrap().get("result").and_then(Value::as_str),
+        Some("done")
+    );
+    assert_eq!(sink.events.lock().unwrap().len(), 3);
+}

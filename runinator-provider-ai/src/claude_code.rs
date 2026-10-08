@@ -83,21 +83,7 @@ fn run_claude_once(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    if let Some(dir) = runinator_provider_support::resolve_working_dir(
-        request.workspace_path.as_deref(),
-        params.working_dir.as_deref(),
-    )? {
-        command.current_dir(dir);
-    }
-    for (key, value) in &params.env {
-        command.env(key, value);
-    }
-    if let Some(profile) = &request.execution_profile {
-        if let Some(home) = &profile.home {
-            command.env("HOME", home);
-        }
-        command.envs(&profile.environment);
-    }
+    configure_command(&mut command, request, params)?;
 
     let timeout = Duration::from_secs(request.timeout_secs.max(1) as u64);
     let result = runner
@@ -567,37 +553,12 @@ fn handle_harness_line(
     result: &mut Option<Value>,
     budget: &mut HarnessEventBudget,
 ) {
-    if line.stream != "stdout" {
-        if budget.admit(line.content.len())
-            && let Some(sink) = sink
-        {
-            sink.emit(ProviderExecutionEvent::Chunk {
-                stream: line.stream.clone(),
-                content: line.content.clone(),
-            });
-        }
-        return;
-    }
-    if line.truncated {
-        if budget.admit(line.content.len())
-            && let Some(sink) = sink
-        {
-            sink.emit(ProviderExecutionEvent::Chunk {
-                stream: line.stream.clone(),
-                content: line.content.clone(),
-            });
-        }
+    if line.stream != "stdout" || line.truncated {
+        emit_harness_chunk(line, sink, budget);
         return;
     }
     let Ok(event) = serde_json::from_str::<Value>(&line.content) else {
-        if budget.admit(line.content.len())
-            && let Some(sink) = sink
-        {
-            sink.emit(ProviderExecutionEvent::Chunk {
-                stream: line.stream.clone(),
-                content: line.content.clone(),
-            });
-        }
+        emit_harness_chunk(line, sink, budget);
         return;
     };
     let kind = event.get("type").and_then(Value::as_str).unwrap_or("event");
@@ -607,6 +568,23 @@ fn handle_harness_line(
     if kind == "result" {
         *result = Some(event);
     }
+}
+
+fn emit_harness_chunk(
+    line: &HarnessLine,
+    sink: Option<&Arc<dyn ProviderEventSink>>,
+    budget: &mut HarnessEventBudget,
+) {
+    if !budget.admit(line.content.len()) {
+        return;
+    }
+    let Some(sink) = sink else {
+        return;
+    };
+    sink.emit(ProviderExecutionEvent::Chunk {
+        stream: line.stream.clone(),
+        content: line.content.clone(),
+    });
 }
 
 fn emit_progress(sink: Option<&Arc<dyn ProviderEventSink>>, kind: &str, payload: Value) {
@@ -683,14 +661,7 @@ fn build_claude_argv(params: &ClaudeCodeParams) -> Vec<String> {
         params.output_format.clone(),
     ];
     append_effort(&mut argv, params);
-    if let Some(tools) = params.allowed_tools.as_deref() {
-        argv.push("--allowedTools".into());
-        argv.push(tools.into());
-    }
-    if let Some(mode) = params.permission_mode.as_deref() {
-        argv.push("--permission-mode".into());
-        argv.push(mode.into());
-    }
+    append_permissions(&mut argv, params);
     append_output_schema(&mut argv, params);
     for arg in &params.extra_args {
         argv.push(arg.clone());
@@ -726,7 +697,7 @@ fn build_claude_harness_argv(params: &ClaudeCodeParams) -> Vec<String> {
     }
     if params.mission_mcp {
         argv.push("--mcp-config".into());
-        argv.push(mission_mcp_config(params));
+        argv.push(crate::mission::mcp_config(params.mission_id.as_deref()));
         argv.push("--strict-mcp-config".into());
         argv.push("--restricted".into());
         argv.push("--permission-prompts".into());
@@ -736,6 +707,13 @@ fn build_claude_harness_argv(params: &ClaudeCodeParams) -> Vec<String> {
         argv.push("--max-turns".into());
         argv.push(max_turns.to_string());
     }
+    append_permissions(&mut argv, params);
+    append_output_schema(&mut argv, params);
+    argv.extend(params.extra_args.iter().cloned());
+    argv
+}
+
+fn append_permissions(argv: &mut Vec<String>, params: &ClaudeCodeParams) {
     if let Some(tools) = params.allowed_tools.as_deref() {
         argv.push("--allowedTools".into());
         argv.push(tools.into());
@@ -744,9 +722,6 @@ fn build_claude_harness_argv(params: &ClaudeCodeParams) -> Vec<String> {
         argv.push("--permission-mode".into());
         argv.push(mode.into());
     }
-    append_output_schema(&mut argv, params);
-    argv.extend(params.extra_args.iter().cloned());
-    argv
 }
 
 fn append_effort(argv: &mut Vec<String>, params: &ClaudeCodeParams) {
@@ -769,29 +744,10 @@ fn append_output_schema(argv: &mut Vec<String>, params: &ClaudeCodeParams) {
     }
 }
 
-fn mission_mcp_config(params: &ClaudeCodeParams) -> String {
-    json!({
-        "mcpServers": {
-            "runinator-mission": {
-                "command": "runinatorctl",
-                "args": ["mcp", "--mission-only", "--mission-id", params.mission_id],
-            }
-        }
-    })
-    .to_string()
-}
-
 fn build_claude_interactive_argv(params: &ClaudeCodeParams) -> Vec<String> {
     let mut argv = vec!["--model".into(), params.model.clone()];
     append_effort(&mut argv, params);
-    if let Some(tools) = params.allowed_tools.as_deref() {
-        argv.push("--allowedTools".into());
-        argv.push(tools.into());
-    }
-    if let Some(mode) = params.permission_mode.as_deref() {
-        argv.push("--permission-mode".into());
-        argv.push(mode.into());
-    }
+    append_permissions(&mut argv, params);
     argv.extend(params.extra_args.iter().cloned());
     argv.push(params.prompt.clone());
     argv
