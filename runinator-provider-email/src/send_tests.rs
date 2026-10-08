@@ -1,3 +1,7 @@
+//! SMTP message construction and notification delivery.
+
+use super::*;
+
 use std::{
     env,
     ffi::OsString,
@@ -12,8 +16,6 @@ use runinator_models::json;
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::value::Value;
 use uuid::Uuid;
-
-use crate::send::send_notification;
 
 #[test]
 fn notification_action_posts_notification_record() {
@@ -134,8 +136,36 @@ fn env_lock() -> &'static Mutex<()> {
     LOCK.get_or_init(|| Mutex::new(()))
 }
 
+#[path = "tests/recorded_request.rs"]
 mod recorded_request;
 use recorded_request::RecordedRequest;
 
+#[path = "tests/service_url_env_guard.rs"]
 mod service_url_env_guard;
 use service_url_env_guard::ServiceUrlEnvGuard;
+
+#[test]
+fn email_body_selects_html_when_present() {
+    for (html, content_type, body) in [
+        (None, "text/plain", "plain body"),
+        (
+            Some("<p>html body</p>".to_owned()),
+            "text/html",
+            "<p>html body</p>",
+        ),
+        (Some(String::new()), "text/html", ""),
+    ] {
+        let message = build_email(
+            "from@example.com".parse().unwrap(),
+            "to@example.com".parse().unwrap(),
+            "Subject",
+            "plain body",
+            html,
+        )
+        .unwrap();
+        let formatted = String::from_utf8(message.formatted()).unwrap();
+        assert!(formatted.contains(&format!("Content-Type: {content_type}")));
+        assert!(formatted.contains("Subject: Subject\r\n"));
+        assert_eq!(formatted.split_once("\r\n\r\n").unwrap().1, body);
+    }
+}

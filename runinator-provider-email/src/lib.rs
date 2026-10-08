@@ -14,9 +14,6 @@ mod errors;
 mod params;
 mod send;
 
-#[cfg(test)]
-mod tests;
-
 use std::sync::Arc;
 
 use runinator_models::{

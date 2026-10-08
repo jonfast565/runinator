@@ -66,27 +66,21 @@ pub(crate) async fn send_email(
             invalid(&format!("invalid to address: {err}"))
         })?;
 
-    let mut builder = Message::builder()
-        .from(from_mailbox)
-        .to(to_mailbox)
-        .subject(&params.subject);
-
-    let body_text = params.body.clone().unwrap_or_default();
-    let email = if let Some(html) = params.html_body.clone() {
-        builder = builder.header(ContentType::TEXT_HTML);
-        builder.body(html)
-    } else {
-        builder = builder.header(ContentType::TEXT_PLAIN);
-        builder.body(body_text.clone())
-    }
-    .map_err(|err| invalid(&format!("failed to build email: {err}")))?;
+    let body_text = params.body.unwrap_or_default();
+    let email = build_email(
+        from_mailbox,
+        to_mailbox,
+        &params.subject,
+        &body_text,
+        params.html_body,
+    )?;
 
     let transport_builder = AsyncSmtpTransport::<Tokio1Executor>::relay(&host)
         .map_err(|err| SMTP_CONFIG.error(err))?
         .port(port);
     let mailer = if !user.is_empty() {
         transport_builder
-            .credentials(Credentials::new(user.clone(), password))
+            .credentials(Credentials::new(user, password))
             .build()
     } else {
         transport_builder.build()
@@ -195,6 +189,27 @@ async fn post_notification(payload: NotificationPayload) -> Result<String, Senda
         .map(str::to_string)
         .ok_or_else(|| NOTIFICATION_RESPONSE.error("missing notification id"))
 }
+
+fn build_email(
+    from: Mailbox,
+    to: Mailbox,
+    subject: &str,
+    body_text: &str,
+    html_body: Option<String>,
+) -> Result<Message, SendableError> {
+    let builder = Message::builder().from(from).to(to).subject(subject);
+    let email = match html_body {
+        Some(html) => builder.header(ContentType::TEXT_HTML).body(html),
+        None => builder
+            .header(ContentType::TEXT_PLAIN)
+            .body(body_text.to_owned()),
+    };
+    email.map_err(|err| invalid(&format!("failed to build email: {err}")))
+}
+
+#[cfg(test)]
+#[path = "send_tests.rs"]
+mod send_tests;
 
 fn invalid(message: &str) -> SendableError {
     INVALID.error(message)
