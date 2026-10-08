@@ -326,3 +326,5 @@ Command Center shares canonical JSON comparison across pack diffs, orchestration
 Outgoing lifecycle and directive observations use `IngressMessage::deduplicated` to stamp the command-owned identity and enqueue time. Hosts retain their shutdown, telemetry, and publication failure policies.
 
 `Value::merge_overlay` owns recursive object overlays used by model deserialization and workflow reference expansion. Arrays, scalars, and null replace the target; null never implies deletion. Reference resolution and graph validation keep their own error policies.
+
+JSON diff generation belongs to the Command Center core. The Vue table renders its rows, which retain readable display paths and use escaped JSON pointers as identities, including keys containing dots, brackets, slashes, and tildes.

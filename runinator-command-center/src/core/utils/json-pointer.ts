@@ -82,3 +82,8 @@ function parseSegments(pointer: string): string[] {
 
   return segments;
 }
+
+/** Append an escaped object key or array index to an RFC 6901 pointer. */
+export function appendJsonPointer(pointer: string, segment: string): string {
+  return `${pointer}/${segment.replace(/~/g, "~0").replace(/\//g, "~1")}`;
+}
