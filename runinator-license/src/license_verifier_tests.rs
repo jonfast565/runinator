@@ -1,7 +1,10 @@
 use super::*;
+use chrono::{DateTime, Duration};
 use ed25519_dalek::pkcs8::{EncodePrivateKey, EncodePublicKey};
+use jsonwebtoken::Algorithm;
 use jsonwebtoken::{EncodingKey, Header, encode};
 use rand::rngs::OsRng;
+use runinator_models::licensing::{LicenseClaims, LicenseState};
 use runinator_models::licensing::{LicenseLimits, LicenseTier};
 
 fn fixture() -> (LicenseVerifier, EncodingKey, String) {
@@ -76,4 +79,49 @@ fn rejects_a_license_for_another_installation() {
         )
         .unwrap_err();
     assert!(error.contains("another installation"));
+}
+
+#[test]
+fn evaluates_expiry_and_grace_boundaries() {
+    let (verifier, encoding, key_id) = fixture();
+    let installation_id = uuid::Uuid::new_v4();
+    let expires = 1_800_000_000;
+    let signed = token(&encoding, &key_id, installation_id, expires);
+    let grace_end = expires + Duration::days(14).num_seconds();
+
+    for (timestamp, expected) in [
+        (expires, LicenseState::Valid),
+        (expires + 1, LicenseState::Grace),
+        (grace_end, LicenseState::Grace),
+        (grace_end + 1, LicenseState::Restricted),
+    ] {
+        let status = verifier
+            .verify(
+                &signed,
+                installation_id,
+                DateTime::from_timestamp(timestamp, 0).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(status.state, expected);
+        assert_eq!(status.expires_at.unwrap().timestamp(), expires);
+        assert_eq!(status.grace_ends_at.unwrap().timestamp(), grace_end);
+        assert_eq!(status.claims.unwrap().installation_id, installation_id);
+    }
+}
+
+#[test]
+fn rejects_unknown_keys_before_evaluating_claims() {
+    let (_, encoding, key_id) = fixture();
+    let installation_id = uuid::Uuid::new_v4();
+    let signed = token(&encoding, &key_id, installation_id, i64::MAX);
+    assert_eq!(
+        LicenseVerifier::empty()
+            .verify(
+                &signed,
+                installation_id,
+                DateTime::from_timestamp(0, 0).unwrap()
+            )
+            .unwrap_err(),
+        "unknown license key 'test-key'"
+    );
 }
