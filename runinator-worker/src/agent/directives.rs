@@ -8,8 +8,9 @@ use runinator_comm::{
     AgentDirectiveKind, AgentDirectiveResult, AgentDirectiveStatus, ConsumerProfile,
     WsIngressCommand,
 };
-use runinator_models::{errors::SendableError, value::Value};
+use runinator_models::value::Value;
 use runinator_platform::env;
+use runinator_platform::errors::SendableError;
 use tokio::sync::Notify;
 use tracing::{error, info};
 

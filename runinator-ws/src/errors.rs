@@ -1,4 +1,5 @@
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 pub use runinator_ws_core::errors::{
     PROFILE_EXPIRED, PROFILE_INTEGRITY, PROFILE_NOT_ADMITTED, PROFILE_NOT_VISIBLE,
     PROFILE_REVISION_MISSING, PROFILE_ROLE_REFUSED, PROFILE_STORAGE_UNREADABLE,

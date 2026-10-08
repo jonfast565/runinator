@@ -5,11 +5,11 @@ pub mod process;
 pub mod process_runner;
 pub mod terminal;
 
-pub use runinator_models::errors::SendableError;
 pub use runinator_models::runs::ProviderExecutionRequest;
+pub use runinator_platform::errors::SendableError;
 pub use serde::de::DeserializeOwned;
 
-use runinator_models::errors::ErrorDescriptor;
+use runinator_platform::errors::ErrorDescriptor;
 use std::{
     path::{Path, PathBuf},
     process::Command,

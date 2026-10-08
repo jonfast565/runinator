@@ -4,7 +4,8 @@ use runinator_broker::{
     BrokerBuildError, BrokerClientConfig, BrokerConsumerProfile, build_broker_client,
 };
 use runinator_broker_core::{Broker, BrokerError};
-use runinator_models::errors::{RuntimeError, SendableError};
+use runinator_platform::errors::RuntimeError;
+use runinator_platform::errors::SendableError;
 
 use crate::config;
 

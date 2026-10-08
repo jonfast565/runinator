@@ -2,10 +2,10 @@
 pub use crate::artifact_storage::ArtifactContent as WorkspaceContent;
 use crate::repository::durable_workspaces::validate_key;
 use chrono::Utc;
-use runinator_models::{
-    errors::{SendableError, WORKSPACE_CONFLICT, WORKSPACE_INVALID},
-    workspaces::*,
-};
+use runinator_models::errors::WORKSPACE_CONFLICT;
+use runinator_models::errors::WORKSPACE_INVALID;
+use runinator_models::workspaces::*;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::DurableWorkspaceStore;
 
 /// Management and data-plane storage; handlers never reach the persistence store directly.

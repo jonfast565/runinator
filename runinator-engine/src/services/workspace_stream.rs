@@ -18,7 +18,7 @@ impl Write for Writer {
 
 pub fn stream<F>(size: u64, produce: F) -> crate::artifact_storage::ArtifactContent
 where
-    F: FnOnce(Writer) -> Result<(), runinator_models::errors::SendableError> + Send + 'static,
+    F: FnOnce(Writer) -> Result<(), runinator_platform::errors::SendableError> + Send + 'static,
 {
     let (reader, writer) = tokio::io::duplex(512 * 1024);
     let runtime = tokio::runtime::Handle::current();

@@ -11,7 +11,7 @@ chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1.26", features = ["v4", "v7"] }
 
 runinator-models = { path = "../runinator-models" }
-runinator-platform = { path = "../runinator-platform" }
+runinator-platform = { path = "../runinator-platform", features = ["runtime"] }
 opentelemetry = "0.32"
 runinator-broker = { path = "../runinator-broker", default-features = false }
 runinator-broker-core = { path = "../runinator-broker-core" }

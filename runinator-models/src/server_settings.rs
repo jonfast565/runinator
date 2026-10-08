@@ -7,7 +7,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::validation::{Validate, ValidationError};
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
 
 use crate::settings::SettingKind;
 

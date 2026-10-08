@@ -70,7 +70,7 @@ pub(crate) async fn execute_task(
             error!(
                 provider = %action.provider,
                 function = %action.function,
-                error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+                error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
                 "failed to resolve provider: {}",
                 err
             );
@@ -143,7 +143,7 @@ pub(crate) async fn execute_task(
                 error!(
                     provider = %action.provider,
                     function = %action.function,
-                    error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+                    error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
                     "provider execution error: {}",
                     err
                 );

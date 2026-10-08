@@ -407,7 +407,7 @@ pub async fn create_poll_attempt<
 >(
     store: Arc<T>,
     input: PollAttemptRequest<'_>,
-) -> Result<uuid::Uuid, runinator_models::errors::SendableError> {
+) -> Result<uuid::Uuid, runinator_platform::errors::SendableError> {
     let PollAttemptRequest {
         adapter,
         revision,

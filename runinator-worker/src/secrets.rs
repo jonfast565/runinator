@@ -1,8 +1,8 @@
 use std::collections::{BTreeSet, HashMap};
 
 use runinator_api::{ApiError, capabilities::RunSecretReader};
-use runinator_models::errors::SendableError;
 use runinator_models::value::Value;
+use runinator_platform::errors::SendableError;
 use uuid::Uuid;
 
 /// whether a secret-resolution failure is transient (web service unreachable, 5xx, discovery) and

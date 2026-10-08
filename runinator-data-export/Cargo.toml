@@ -4,6 +4,7 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+runinator-platform = { path = "../runinator-platform" }
 csv = "1"
 runinator-models = { path = "../runinator-models" }
 rust_xlsxwriter = "0.99.0"

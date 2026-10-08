@@ -98,7 +98,7 @@ fn invalid_parameters_keep_the_approval_error_contract() {
     ] {
         let error = execute(parameters).unwrap_err();
         let runtime_error = error
-            .downcast_ref::<runinator_models::errors::RuntimeError>()
+            .downcast_ref::<runinator_platform::errors::RuntimeError>()
             .unwrap();
         assert_eq!(runtime_error.numbered_code(), Some("APPROVAL001"));
         assert!(

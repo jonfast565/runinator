@@ -1827,7 +1827,8 @@ where
             return Ok(false);
         }
         if let Some(commit) = workspace {
-            use runinator_models::{errors::WORKSPACE_CONFLICT, workspaces::*};
+            use runinator_models::errors::WORKSPACE_CONFLICT;
+            use runinator_models::workspaces::*;
             let checkout = &commit.checkout;
             let snapshot = &commit.snapshot;
             if status != WorkflowEffectStatus::Succeeded

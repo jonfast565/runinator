@@ -1,4 +1,5 @@
-use runinator_models::errors::{ErrorDescriptor, ProviderErrors};
+use runinator_platform::errors::ErrorDescriptor;
+use runinator_platform::errors::ProviderErrors;
 
 use crate::GitHubProvider;
 

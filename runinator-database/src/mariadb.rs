@@ -1,7 +1,7 @@
 use std::{fs, path::PathBuf, str::FromStr};
 
 use log::{debug, info};
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use sqlx::{
     AssertSqlSafe, ConnectOptions, MySqlPool,
     migrate::Migrator,

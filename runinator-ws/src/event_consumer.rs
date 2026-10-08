@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use runinator_broker_core::Broker;
-use runinator_models::errors::error_code_or_unknown;
+use runinator_platform::errors::error_code_or_unknown;
 use tokio::sync::{Notify, broadcast};
 use tracing::{error, info};
 use uuid::Uuid;

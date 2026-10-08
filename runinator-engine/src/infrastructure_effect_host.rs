@@ -728,7 +728,7 @@ async fn execute_condition_gate<T: EngineStore + WorkflowVmStore>(
     poll_interval_seconds: i64,
     deadline_seconds: Option<i64>,
     continue_on_timeout: bool,
-) -> Result<runinator_models::value::Value, runinator_models::errors::SendableError> {
+) -> Result<runinator_models::value::Value, runinator_platform::errors::SendableError> {
     let started = chrono::Utc::now().timestamp();
     loop {
         let continuation = db
@@ -742,7 +742,7 @@ async fn execute_condition_gate<T: EngineStore + WorkflowVmStore>(
             })?;
         let context = runinator_models::value::Value::encode(&continuation.locals)?;
         if runinator_workflows::evaluate_workflow_condition(condition, &context)
-            .map_err(|error| -> runinator_models::errors::SendableError { Box::new(error) })?
+            .map_err(|error| -> runinator_platform::errors::SendableError { Box::new(error) })?
         {
             return Ok(runinator_models::json!({ "passed": true }));
         }
@@ -774,7 +774,7 @@ async fn execute_child_run<T: EngineStore + WorkflowVmStore + DefinitionStore>(
     db: &T,
     _command: &runinator_comm::EffectCommand,
     request: ChildRunRequest<'_>,
-) -> Result<runinator_models::value::Value, runinator_models::errors::SendableError> {
+) -> Result<runinator_models::value::Value, runinator_platform::errors::SendableError> {
     let ChildRunRequest {
         workflow_id,
         workflow_revision,
@@ -857,7 +857,7 @@ async fn execute_await_run<T: EngineStore + WorkflowVmStore>(
     key: Option<&runinator_models::value::Value>,
     run_id: Option<&runinator_models::value::Value>,
     mode: &str,
-) -> Result<runinator_models::value::Value, runinator_models::errors::SendableError> {
+) -> Result<runinator_models::value::Value, runinator_platform::errors::SendableError> {
     let workflow = db
         .fetch_workflow_by_name(workflow_name.to_string())
         .await?

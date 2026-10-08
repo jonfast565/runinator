@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 use crate::errors::STATEMENT_TIMEOUT;
 

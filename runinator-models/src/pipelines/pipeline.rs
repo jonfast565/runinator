@@ -45,12 +45,15 @@ impl Pipeline {
     }
 }
 
-impl crate::validation::Validate for Pipeline {
-    fn validate(&self) -> Result<(), crate::validation::ValidationError> {
-        use crate::validation::{
-            LONG_TEXT_MAX, SHORT_TEXT_MAX, ValidationError, identifier, optional_text,
-            required_text, serialized,
-        };
+impl runinator_platform::validation::Validate for Pipeline {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
+        use runinator_platform::validation::LONG_TEXT_MAX;
+        use runinator_platform::validation::SHORT_TEXT_MAX;
+        use runinator_platform::validation::ValidationError;
+        use runinator_platform::validation::identifier;
+        use runinator_platform::validation::optional_text;
+        use runinator_platform::validation::required_text;
+        use runinator_platform::validation::serialized;
 
         required_text("name", &self.name, SHORT_TEXT_MAX)?;
         if let Some(key) = self.key.as_deref() {

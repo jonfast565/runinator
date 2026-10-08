@@ -1,4 +1,5 @@
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 
 // stable error dictionary for the provisioner crate. PROVISION prefix per the engine catalog rules.
 pub const BACKEND_UNAVAILABLE: ErrorDescriptor = ErrorDescriptor::new(

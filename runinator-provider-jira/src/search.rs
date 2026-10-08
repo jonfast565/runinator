@@ -1,6 +1,7 @@
 use runinator_jira::{JiraClient, JiraOperation};
 use runinator_models::json;
-use runinator_models::{errors::SendableError, runs::TaskExecutionResult};
+use runinator_models::runs::TaskExecutionResult;
+use runinator_platform::errors::SendableError;
 use runinator_provider_support::polling::{PollPage, poll_pages};
 use serde_json::Value;
 

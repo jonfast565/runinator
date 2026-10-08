@@ -2,7 +2,8 @@
 
 use super::{WorkspaceContent, WorkspaceService};
 use async_trait::async_trait;
-use runinator_models::{errors::SendableError, workspaces::*};
+use runinator_models::workspaces::*;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::DurableWorkspaceStore;
 use std::sync::{Arc, RwLock};
 

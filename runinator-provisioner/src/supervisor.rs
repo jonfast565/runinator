@@ -2,9 +2,9 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use async_trait::async_trait;
-use runinator_models::errors::SendableError;
 use runinator_models::provisioning::{NodeSpec, ProvisionBackend, ProvisionedGroup};
 use runinator_models::replicas::ReplicaKind;
+use runinator_platform::errors::SendableError;
 use runinator_supervisor::config::ProcessConfig;
 use runinator_supervisor::control::{enqueue, ControlCommand};
 use runinator_supervisor::snapshot::read_snapshot;

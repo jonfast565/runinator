@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use runinator_models::errors::SendableError;
 use runinator_models::provisioning::{
     NodeBackendInfo, NodeSpec, ProvisionBackend, ProvisionedGroup,
 };
 use runinator_models::replicas::ReplicaKind;
+use runinator_platform::errors::SendableError;
 
 use crate::errors::UNKNOWN_BACKEND;
 

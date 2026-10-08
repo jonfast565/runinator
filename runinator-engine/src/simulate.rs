@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use runinator_models::errors::SendableError;
 use runinator_models::value::Value;
 use runinator_models::workflows::WorkflowDefinition;
+use runinator_platform::errors::SendableError;
 use runinator_store::{EngineStore, roles::WorkflowVmStore};
 use runinator_workflows::{
     NodeEvalRequest, NodeOutcome, SimulationEnv, SimulationRun, simulate_workflow,

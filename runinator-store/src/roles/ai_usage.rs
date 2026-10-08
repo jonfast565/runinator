@@ -3,7 +3,8 @@
 use std::future::Future;
 
 use chrono::{DateTime, Utc};
-use runinator_models::{ai_usage::AiUsageRecord, errors::SendableError};
+use runinator_models::ai_usage::AiUsageRecord;
+use runinator_platform::errors::SendableError;
 use uuid::Uuid;
 
 pub trait AiUsageStore: Send + Sync + 'static {

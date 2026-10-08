@@ -1,4 +1,6 @@
-use runinator_models::errors::{ErrorDescriptor, ProviderErrors, SendableError};
+use runinator_platform::errors::ErrorDescriptor;
+use runinator_platform::errors::ProviderErrors;
+use runinator_platform::errors::SendableError;
 
 use crate::provider::JiraProvider;
 

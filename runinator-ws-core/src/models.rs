@@ -39,10 +39,15 @@ use std::collections::BTreeMap;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use runinator_models::validation::{
-    LONG_TEXT_MAX, SHORT_TEXT_MAX, Validate, ValidationError, bounded_text, identifier,
-    optional_text, positive_limit, required_text,
-};
+use runinator_platform::validation::LONG_TEXT_MAX;
+use runinator_platform::validation::SHORT_TEXT_MAX;
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
+use runinator_platform::validation::bounded_text;
+use runinator_platform::validation::identifier;
+use runinator_platform::validation::optional_text;
+use runinator_platform::validation::positive_limit;
+use runinator_platform::validation::required_text;
 
 mod api_response;
 pub use self::api_response::ApiResponse;

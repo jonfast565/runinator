@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use tokio::runtime::Runtime;

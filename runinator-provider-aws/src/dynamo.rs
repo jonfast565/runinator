@@ -11,10 +11,9 @@ use aws_sdk_dynamodb::Client;
 use aws_sdk_dynamodb::config::Region;
 use aws_sdk_dynamodb::types::AttributeValue;
 use log::info;
-use runinator_models::{
-    errors::SendableError,
-    runs::{EffectArtifact, ProviderExecutionRequest},
-};
+use runinator_models::runs::EffectArtifact;
+use runinator_models::runs::ProviderExecutionRequest;
+use runinator_platform::errors::SendableError;
 use runinator_provider_support::sanitize_file_stem;
 
 use crate::errors::{DYNAMO_TIMEOUT, MISSING_KEY_CONDITION, MISSING_PARTIQL_STATEMENT};

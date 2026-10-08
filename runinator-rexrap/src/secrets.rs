@@ -4,8 +4,8 @@
 use chrono::{DateTime, Utc};
 use runinator_models::bundles::{ExecutionProfileBundleEntry, SettingBundleEntry, SettingsBundle};
 use runinator_models::settings::SettingKind;
-use runinator_models::validation::Validate;
 use runinator_models::value::{Map, Value};
+use runinator_platform::validation::Validate;
 
 use crate::ast::{Expr, ExprKind, PathSeg, ProfileDecl, SecretDecl, StrPart};
 use crate::errors::{RexRapError, Span};

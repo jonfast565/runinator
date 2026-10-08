@@ -46,20 +46,21 @@ impl WorkflowDefinition {
     }
 }
 
-impl crate::validation::Validate for WorkflowDefinition {
-    fn validate(&self) -> Result<(), crate::validation::ValidationError> {
-        use crate::validation::{SHORT_TEXT_MAX, identifier, required_text, serialized};
+impl runinator_platform::validation::Validate for WorkflowDefinition {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
+        use runinator_platform::validation::SHORT_TEXT_MAX;
+        use runinator_platform::validation::identifier;
+        use runinator_platform::validation::required_text;
+        use runinator_platform::validation::serialized;
 
         required_text("name", &self.name, SHORT_TEXT_MAX)?;
-        let key = self
-            .key
-            .as_deref()
-            .ok_or_else(|| crate::validation::ValidationError::new("key", "is required"))?;
+        let key = self.key.as_deref().ok_or_else(|| {
+            runinator_platform::validation::ValidationError::new("key", "is required")
+        })?;
         identifier("key", key)?;
-        let namespace = self
-            .namespace
-            .as_deref()
-            .ok_or_else(|| crate::validation::ValidationError::new("namespace", "is required"))?;
+        let namespace = self.namespace.as_deref().ok_or_else(|| {
+            runinator_platform::validation::ValidationError::new("namespace", "is required")
+        })?;
         required_text("namespace", namespace, SHORT_TEXT_MAX)?;
         serialized("workflow", self)?;
         Ok(())

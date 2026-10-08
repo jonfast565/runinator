@@ -1,6 +1,6 @@
 //! Reconcile a captured namespace while retaining unaffected inode identities.
 use crate::storage::{self, model::InodeData, store::WriteStore, transaction::Edit};
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use std::{collections::BTreeMap, fs, path::Path};
 
 pub(crate) fn prepare<S: WriteStore>(edit: &mut Edit<S>, root: &Path) -> Result<(), SendableError> {

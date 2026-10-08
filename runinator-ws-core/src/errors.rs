@@ -1,4 +1,4 @@
-use runinator_models::errors::ErrorDescriptor;
+use runinator_platform::errors::ErrorDescriptor;
 
 // execution-profile bundle retrieval, in the web-service family's range.
 //

@@ -58,9 +58,9 @@ fn rexrap_boundary_error(workflow: &WorkflowDefinition) -> Option<String> {
 }
 
 fn publication_error(
-    error: runinator_models::errors::SendableError,
+    error: runinator_platform::errors::SendableError,
 ) -> (StatusCode, Json<ApiResponse>) {
-    match runinator_models::errors::extract_error_code(error.as_ref()).as_deref() {
+    match runinator_platform::errors::extract_error_code(error.as_ref()).as_deref() {
         Some("RUNI172") => bad_request(error.to_string()),
         Some("RUNI516") => (StatusCode::CONFLICT, bad_request(error.to_string()).1),
         _ => api_error(error.to_string()),

@@ -7,8 +7,8 @@ use std::future::Future;
 
 use uuid::Uuid;
 
-use runinator_models::errors::SendableError;
 use runinator_models::value::Value;
+use runinator_platform::errors::SendableError;
 
 /// Core persistence operations for Runinator.
 /// Approval/gate records and the audit log — the human- and policy-facing side of a run.

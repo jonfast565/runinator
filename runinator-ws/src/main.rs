@@ -3,7 +3,7 @@ mod service;
 use clap::Parser;
 use log::info;
 use runinator_broker::{BrokerConnectionMode, select_broker_connection};
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use runinator_service_bootstrap::{
     BlobRequest, BrokerClientConfig, BrokerConsumerProfile, DatabaseRequest, ServerBootstrapError,
     ServerResources, dispatch_server_database,

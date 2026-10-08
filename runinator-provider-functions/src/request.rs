@@ -6,10 +6,10 @@
 
 use std::path::PathBuf;
 
-use runinator_models::errors::SendableError;
 use runinator_models::functions::{FunctionResourceLimits, FunctionRuntimeSpec};
 use runinator_models::runs::ProviderExecutionRequest;
 use runinator_models::value::Value;
+use runinator_platform::errors::SendableError;
 
 use crate::errors::INVALID_REQUEST;
 

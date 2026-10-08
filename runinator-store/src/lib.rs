@@ -16,7 +16,7 @@
 
 use std::future::Future;
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 pub mod archive;
 pub mod pack_transaction;

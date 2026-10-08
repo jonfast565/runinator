@@ -1,4 +1,4 @@
-use runinator_observability::telemetry::TelemetryGuard;
+use crate::telemetry::TelemetryGuard;
 
 use super::{Shutdown, startup};
 

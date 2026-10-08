@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 use super::{TableData, TableExportContext};
 

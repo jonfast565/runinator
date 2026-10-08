@@ -4,6 +4,7 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+runinator-platform = { path = "../runinator-platform" }
 runinator-models = { path = "../runinator-models" }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "query"] }
 serde_json = "1"

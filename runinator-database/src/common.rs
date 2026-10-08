@@ -1,9 +1,9 @@
 use chrono::{DateTime, Utc};
-use runinator_models::errors::SendableError;
 use runinator_models::pipelines::PipelineTrigger;
 use runinator_models::schedules::{ScheduleRecurrence, ScheduleSpec};
 use runinator_models::value::Value;
 use runinator_models::workflows::{WorkflowStatus, WorkflowTrigger};
+use runinator_platform::errors::SendableError;
 
 pub(crate) fn json_str(value: &Value, key: &str) -> String {
     value

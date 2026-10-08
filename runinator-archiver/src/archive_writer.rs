@@ -9,7 +9,7 @@ use std::{
 
 use chrono::Utc;
 use flate2::{Compression, write::GzEncoder};
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use runinator_store::archive::{ArchiveRow, ArchiveTable};
 use serde_json::json;
 use tracing::info;

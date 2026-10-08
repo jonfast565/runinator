@@ -28,10 +28,11 @@ referenced by the repository-wide `AGENTS.md`.
   provider actions; local execution belongs to `runinator-desktop-agent`.
 - Inbound adapter polling/webhooks belong to `runinator-adapter-*`; outbound actions belong to
   `runinator-provider-*`. Do not combine the two directions.
-- `runinator-platform` owns application paths/process lifecycle and reusable environment/time
-  helpers and may depend on `runinator-observability`; observability must not depend back on
-  platform, application paths, or secrets. `runinator-hash` owns plain SHA-256 generation,
-  validation, and digest parsing; `runinator-provider-support` owns provider-neutral helpers.
+- `runinator-platform` is the portable foundation for generic utilities, errors, validation,
+  and optional native/runtime/HTTP support. It must not depend on models, observability, providers,
+  or services. Models and observability may depend on platform. Observability owns telemetry
+  startup and `ProcessResources`; platform owns generic `Shutdown`. `runinator-hash` independently
+  owns hashing and digest primitives. Provider-support owns adapters to provider contracts.
   Keep crypto/plaintext persistence auditable inside `runinator-secrets`.
 - `runinator-github` and `runinator-jira` own typed third-party API calls, endpoint construction,
   response decoding, and client errors. Providers map those results into actions; adapters map them

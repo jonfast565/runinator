@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use runinator_broker::{BrokerClientConfig, select_broker_connection};
-use runinator_models::errors::SendableError;
 use runinator_models::value::Value;
+use runinator_platform::errors::SendableError;
 
 use crate::broker::BrokerConfig;
 use crate::provider_repository::ProviderFactory;

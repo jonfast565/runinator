@@ -8,11 +8,10 @@ use std::future::Future;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use runinator_models::{
-    errors::SendableError,
-    runs::RunSearch,
-    workflows::{WorkflowRun, WorkflowStatus},
-};
+use runinator_models::runs::RunSearch;
+use runinator_models::workflows::WorkflowRun;
+use runinator_models::workflows::WorkflowStatus;
+use runinator_platform::errors::SendableError;
 
 /// core workflow-run persistence operations.
 pub trait RunStore: Send + Sync + 'static {

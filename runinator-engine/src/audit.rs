@@ -3,8 +3,8 @@
 //! both are best-effort sinks. a failure to persist a dead letter or an audit row is logged but
 //! never propagated, so it cannot take down the consumer or fail the request it describes.
 
-use runinator_models::errors::error_code_or_unknown;
 use runinator_models::json;
+use runinator_platform::errors::error_code_or_unknown;
 use runinator_store::{EngineStore, roles::DeliveryStore};
 use tracing::error;
 use uuid::Uuid;

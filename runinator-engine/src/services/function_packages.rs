@@ -6,14 +6,16 @@
 use std::sync::Arc;
 
 use runinator_blob_core::BlobStore;
-use runinator_models::{
-    errors::SendableError,
-    functions::{
-        FunctionAlias, FunctionArtifact, FunctionCatalogEntry, FunctionInvocationTarget,
-        FunctionPackage, FunctionPackageDetail, FunctionVersion, FunctionVersionRef,
-        NewFunctionVersion,
-    },
-};
+use runinator_models::functions::FunctionAlias;
+use runinator_models::functions::FunctionArtifact;
+use runinator_models::functions::FunctionCatalogEntry;
+use runinator_models::functions::FunctionInvocationTarget;
+use runinator_models::functions::FunctionPackage;
+use runinator_models::functions::FunctionPackageDetail;
+use runinator_models::functions::FunctionVersion;
+use runinator_models::functions::FunctionVersionRef;
+use runinator_models::functions::NewFunctionVersion;
+use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, FunctionStore},

@@ -1,9 +1,8 @@
 use runinator_jira::{JiraClient, JiraOperation, render_comment_body};
-use runinator_models::{
-    errors::SendableError,
-    json,
-    runs::{ProviderExecutionRequest, TaskExecutionResult},
-};
+use runinator_models::json;
+use runinator_models::runs::ProviderExecutionRequest;
+use runinator_models::runs::TaskExecutionResult;
+use runinator_platform::errors::SendableError;
 
 use crate::comments::{comment_payload, fetch_all_comments};
 use crate::error::MISSING_OPERATION_KEY;

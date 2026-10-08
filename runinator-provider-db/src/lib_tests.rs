@@ -608,7 +608,7 @@ mod decimals {
 
 #[test]
 fn the_error_dictionary_is_numbered_in_order() {
-    use runinator_models::errors::ProviderErrors;
+    use runinator_platform::errors::ProviderErrors;
 
     let dictionary = crate::DbProvider::error_dictionary();
     assert_eq!(dictionary.len(), 11);

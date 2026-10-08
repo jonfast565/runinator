@@ -18,9 +18,9 @@ use runinator_broker::{BrokerConnectionMode, select_broker_connection};
 use runinator_broker_core::{Broker, BrokerError, IngressMessage};
 use runinator_comm::WsIngressCommand;
 use runinator_engine::{EngineConfig, EventSender, run_background_engine};
-use runinator_models::errors::SendableError;
 use runinator_models::replicas::{ReplicaKind, ReplicaRegistrationRequest};
 use runinator_models::value::Value;
+use runinator_platform::errors::SendableError;
 use runinator_service_bootstrap::{
     BrokerClientConfig, BrokerConsumerProfile, DatabaseRequest, ServerResources,
     dispatch_server_database,

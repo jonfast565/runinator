@@ -10,11 +10,11 @@ pub struct WorkspaceDownloadRequest {
     pub result: bool,
 }
 
-impl crate::validation::Validate for WorkspaceDownloadRequest {
-    fn validate(&self) -> Result<(), crate::validation::ValidationError> {
+impl runinator_platform::validation::Validate for WorkspaceDownloadRequest {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         if self.transfer_id.is_some() {
             if self.path.is_some() || self.result {
-                return Err(crate::validation::ValidationError::new(
+                return Err(runinator_platform::validation::ValidationError::new(
                     "transfer_id",
                     "cannot be combined with a file or result",
                 ));
@@ -24,7 +24,7 @@ impl crate::validation::Validate for WorkspaceDownloadRequest {
             .as_ref()
             .is_some_and(|path| !path.is_empty() && path.len() <= 4096 && !path.contains('\0'))
         {
-            return Err(crate::validation::ValidationError::new(
+            return Err(runinator_platform::validation::ValidationError::new(
                 "path",
                 "a path or result name of 1 to 4096 bytes is required",
             ));

@@ -12,13 +12,15 @@ use std::future::Future;
 
 use uuid::Uuid;
 
-use runinator_models::{
-    errors::SendableError,
-    functions::{
-        FunctionAdapterWorkflow, FunctionAlias, FunctionArtifact, FunctionCatalogEntry,
-        FunctionExport, FunctionPackage, FunctionVersion, NewFunctionVersion,
-    },
-};
+use runinator_models::functions::FunctionAdapterWorkflow;
+use runinator_models::functions::FunctionAlias;
+use runinator_models::functions::FunctionArtifact;
+use runinator_models::functions::FunctionCatalogEntry;
+use runinator_models::functions::FunctionExport;
+use runinator_models::functions::FunctionPackage;
+use runinator_models::functions::FunctionVersion;
+use runinator_models::functions::NewFunctionVersion;
+use runinator_platform::errors::SendableError;
 
 /// Persistence for packaged functions.
 pub trait FunctionStore: Send + Sync + 'static {

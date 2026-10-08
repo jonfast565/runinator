@@ -1,6 +1,6 @@
 use std::fmt::{Display, Formatter};
 
-use runinator_models::errors::ErrorDescriptor;
+use runinator_platform::errors::ErrorDescriptor;
 
 pub const INVALID_PARAMS: ErrorDescriptor =
     ErrorDescriptor::new("GITHUB001", "github.invalid_params", "Invalid parameters");

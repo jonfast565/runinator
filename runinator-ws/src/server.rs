@@ -3,11 +3,11 @@ use std::sync::Arc;
 use runinator_broker_core::{Broker, EmbeddedEngineSignals, UiEventPublisher};
 use runinator_database::{load_jwt_secret, load_jwt_secret_previous};
 use runinator_models::auth::AuthContext;
-use runinator_models::errors::SendableError;
 use runinator_models::licensing::LicenseStatus;
 use runinator_models::replicas::{
     ReplicaHeartbeatRequest, ReplicaKind, ReplicaRegistrationRequest,
 };
+use runinator_platform::errors::SendableError;
 use runinator_store::DatabaseImpl;
 use tokio::{sync::broadcast, task::JoinSet};
 use tracing::{error, info, warn};

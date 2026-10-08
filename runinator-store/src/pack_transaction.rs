@@ -6,7 +6,7 @@
 
 use std::future::Future;
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 pub trait PackTransactionStore: Sized + Send + Sync {
     fn begin_pack_transaction(&self) -> impl Future<Output = Result<Self, SendableError>> + Send;

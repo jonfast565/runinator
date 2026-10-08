@@ -6,11 +6,10 @@ use runinator_adapter_client::AdapterPoller;
 use runinator_broker_core::{Broker, BrokerError, IngressMessage, UiEventPublisher};
 use runinator_comm::WsIngressCommand;
 use runinator_engine::{BackgroundEngineStore, EngineConfig, run_background_engine_with_adapter};
-use runinator_models::{
-    errors::SendableError,
-    provisioning::NodeSpec,
-    replicas::{ReplicaKind, ReplicaRegistrationRequest},
-};
+use runinator_models::provisioning::NodeSpec;
+use runinator_models::replicas::ReplicaKind;
+use runinator_models::replicas::ReplicaRegistrationRequest;
+use runinator_platform::errors::SendableError;
 use runinator_provider_catalog::{StaticProvider, built_in_providers};
 use runinator_provider_local_files::LocalProvider;
 use runinator_worker::{AgentRuntime, BrokerMode, Config as WorkerConfig, NoopObserver};

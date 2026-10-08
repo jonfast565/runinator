@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
-use runinator_models::{
-    ai_usage::{AiUsageBreakdown, AiUsageRecord, AiUsageReport, AiUsageTotals},
-    errors::SendableError,
-};
+use runinator_models::ai_usage::AiUsageBreakdown;
+use runinator_models::ai_usage::AiUsageRecord;
+use runinator_models::ai_usage::AiUsageReport;
+use runinator_models::ai_usage::AiUsageTotals;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::AiUsageStore;
 use uuid::Uuid;
 

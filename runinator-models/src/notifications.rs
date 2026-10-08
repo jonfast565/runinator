@@ -4,9 +4,12 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::validation::{
-    LONG_TEXT_MAX, SHORT_TEXT_MAX, Validate, ValidationError, optional_text, required_text,
-};
+use runinator_platform::validation::LONG_TEXT_MAX;
+use runinator_platform::validation::SHORT_TEXT_MAX;
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
+use runinator_platform::validation::optional_text;
+use runinator_platform::validation::required_text;
 
 fn default_severity() -> String {
     "info".to_string()

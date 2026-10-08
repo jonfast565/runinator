@@ -59,8 +59,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
 
-    let process = runinator_platform::startup::ProcessResources::start("Runinator Adapter Host")
-        .map_err(|error| std::io::Error::other(error.to_string()))?;
+    let process =
+        runinator_observability::startup::ProcessResources::start("Runinator Adapter Host")
+            .map_err(|error| std::io::Error::other(error.to_string()))?;
 
     let token = env::string("RUNINATOR_ADAPTER_HOST_TOKEN")
         .ok_or("RUNINATOR_ADAPTER_HOST_TOKEN is required")?;

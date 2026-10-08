@@ -70,7 +70,7 @@ async fn test_db() -> (SqliteDb, std::path::PathBuf) {
 async fn save_workflow<T: DatabaseImpl>(
     db: &T,
     workflow: &WorkflowDefinition,
-) -> Result<WorkflowDefinition, runinator_models::errors::SendableError> {
+) -> Result<WorkflowDefinition, runinator_platform::errors::SendableError> {
     crate::repository::upsert_workflow(
         db,
         workflow,

@@ -28,7 +28,7 @@ runinator-hash = { path = "../runinator-hash" }
 runinator-store = { path = "../runinator-store" }
 runinator-provisioner = { path = "../runinator-provisioner" }
 runinator-supervisor = { path = "../runinator-supervisor" }
-runinator-platform = { path = "../runinator-platform" }
+runinator-platform = { path = "../runinator-platform", features = ["native"] }
 runinator-workflows = { path = "../runinator-workflows" }
 runinator-scheduling = { path = "../runinator-scheduling" }
 runinator-ws-core = { path = "../runinator-ws-core" }

@@ -1,13 +1,15 @@
 //! Workspace completion checkpoints; the worker owns snapshots and uploads.
 pub mod errors {
-    pub use runinator_models::errors::{WORKSPACE_DICTIONARY as DICTIONARY, WORKSPACE_INVALID};
+    pub use runinator_models::errors::WORKSPACE_DICTIONARY as DICTIONARY;
+    pub use runinator_models::errors::WORKSPACE_INVALID;
 }
-use runinator_models::{
-    errors::SendableError,
-    providers::{ActionMetadata, ParameterMetadata, ProviderMetadata},
-    runs::{ProviderExecutionRequest, TaskExecutionResult},
-    types::RuninatorType,
-};
+use runinator_models::providers::ActionMetadata;
+use runinator_models::providers::ParameterMetadata;
+use runinator_models::providers::ProviderMetadata;
+use runinator_models::runs::ProviderExecutionRequest;
+use runinator_models::runs::TaskExecutionResult;
+use runinator_models::types::RuninatorType;
+use runinator_platform::errors::SendableError;
 use runinator_plugin::{
     cancel::CancellationToken,
     provider::{Provider, ProviderEventSink},

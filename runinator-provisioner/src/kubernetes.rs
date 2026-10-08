@@ -5,9 +5,9 @@ use k8s_openapi::api::apps::v1::{Deployment, StatefulSet};
 use k8s_openapi::api::core::v1::{EnvVar, Pod};
 use kube::api::{DeleteParams, Patch, PatchParams, PostParams};
 use kube::{Api, Client};
-use runinator_models::errors::SendableError;
 use runinator_models::provisioning::{NodeSpec, ProvisionBackend, ProvisionedGroup};
 use runinator_models::replicas::ReplicaKind;
+use runinator_platform::errors::SendableError;
 
 use crate::errors::{KUBERNETES_API, KUBERNETES_INIT, UNSUPPORTED_KIND};
 use crate::traits::Provisioner;

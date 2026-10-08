@@ -5,7 +5,7 @@ use runinator_broker_core::{Broker, BrokerError};
 use runinator_comm::{
     ActionTarget, AgentCommand, AgentDirectiveKind, AgentDirectiveRecord, AgentDirectiveResult,
 };
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::ReplicaStore;
 use uuid::Uuid;
 

@@ -9,7 +9,7 @@ use std::{
 };
 
 use runinator_broker_core::{Broker, EffectResultMessage};
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 

@@ -2,7 +2,8 @@
 //! numbered error dictionary for the language server. bins flag unused `pub` items, hence the
 //! module-level allow.
 
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 
 pub const POSITION: ErrorDescriptor =
     ErrorDescriptor::new("LSP001", "lsp.position", "Position mapping error");

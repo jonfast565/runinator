@@ -14,11 +14,11 @@ use runinator_models::console::{
     CONSOLE_MANAGED_BY, ConsoleBinding, ConsoleCell, ConsoleCellKind, ConsoleCellStatus,
     ConsoleFunction, ConsoleSession, ConsoleSessionDetail, NewConsoleCell, NewConsoleFunction,
 };
-use runinator_models::errors::SendableError;
 use runinator_models::replicas::{TriggerActorType, TriggerSourceKind, WorkflowRunProvenance};
 use runinator_models::revisions::{RevisionAuthor, RevisionSource};
 use runinator_models::value::Value;
 use runinator_models::workflows::WorkflowRun;
+use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{

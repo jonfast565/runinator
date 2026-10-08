@@ -4,6 +4,7 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+runinator-platform = { path = "../runinator-platform" }
 chrono = { version = "0.4", features = ["serde"] }
 jsonwebtoken = { version = "11", default-features = false, features = ["rust_crypto", "use_pem"] }
 runinator-models = { path = "../runinator-models" }

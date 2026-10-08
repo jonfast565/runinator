@@ -1,10 +1,10 @@
 //! Persistence boundary for execution-profile configuration and publication state.
 
 use chrono::{DateTime, Utc};
-use runinator_models::{
-    errors::SendableError,
-    execution_profiles::{ExecutionProfile, ExecutionProfileHealth, ExecutionProfileRevision},
-};
+use runinator_models::execution_profiles::ExecutionProfile;
+use runinator_models::execution_profiles::ExecutionProfileHealth;
+use runinator_models::execution_profiles::ExecutionProfileRevision;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::ExecutionProfileStore;
 use uuid::Uuid;
 

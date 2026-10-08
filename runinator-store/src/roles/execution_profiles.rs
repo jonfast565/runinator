@@ -2,13 +2,12 @@
 
 use std::future::Future;
 
-use runinator_models::{
-    errors::SendableError,
-    execution_profiles::{
-        ExecutionProfile, ExecutionProfileAgentStatus, ExecutionProfileOperation,
-        ExecutionProfileOperationState, ExecutionProfileRevision,
-    },
-};
+use runinator_models::execution_profiles::ExecutionProfile;
+use runinator_models::execution_profiles::ExecutionProfileAgentStatus;
+use runinator_models::execution_profiles::ExecutionProfileOperation;
+use runinator_models::execution_profiles::ExecutionProfileOperationState;
+use runinator_models::execution_profiles::ExecutionProfileRevision;
+use runinator_platform::errors::SendableError;
 use uuid::Uuid;
 
 pub trait ExecutionProfileStore: Send + Sync + 'static {

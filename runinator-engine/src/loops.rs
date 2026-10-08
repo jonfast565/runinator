@@ -3,7 +3,6 @@ use std::{sync::Arc, time::Duration};
 
 use runinator_broker_core::{Broker, WakeMessage};
 use runinator_comm::{AgentDirectiveKind, AgentDirectiveState, EffectDispatchRecord, WakeCommand};
-use runinator_models::errors::error_code_or_unknown;
 use runinator_models::replicas::{ReplicaKind, ReplicaStatus};
 use runinator_models::{
     interrupt::InterruptSource,
@@ -21,6 +20,7 @@ use runinator_models::{
     },
     workspaces::{WORKSPACE_TIMELINE_STREAM, WorkspaceAffinity, WorkspacePhaseEvent},
 };
+use runinator_platform::errors::error_code_or_unknown;
 use runinator_store::{
     EngineStore,
     roles::{
@@ -178,14 +178,14 @@ async fn execute_orchestration_command<
     broker: &dyn Broker,
     command: &runinator_models::orchestration::OrchestrationCommand,
     waker_settings: Option<runinator_models::server_settings::WakerSettings>,
-) -> Result<runinator_models::value::Value, runinator_models::errors::SendableError> {
+) -> Result<runinator_models::value::Value, runinator_platform::errors::SendableError> {
     let binding = db
         .fetch_orchestration_binding(command.binding_id)
         .await?
         .ok_or_else(|| {
             Box::new(std::io::Error::other(
                 "orchestration command binding disappeared",
-            )) as runinator_models::errors::SendableError
+            )) as runinator_platform::errors::SendableError
         })?;
     match orchestration_command_fence(
         binding.current_epoch,
@@ -213,7 +213,7 @@ async fn execute_orchestration_command<
         .ok_or_else(|| {
             Box::new(std::io::Error::other(
                 "orchestration command epoch disappeared",
-            )) as runinator_models::errors::SendableError
+            )) as runinator_platform::errors::SendableError
         })?;
     match command.command_type.as_str() {
         "start_epoch" => {
@@ -325,7 +325,7 @@ async fn execute_orchestration_command<
                     Box::new(std::io::Error::new(
                         std::io::ErrorKind::InvalidInput,
                         "orchestration wake command is missing its intent",
-                    )) as runinator_models::errors::SendableError
+                    )) as runinator_platform::errors::SendableError
                 })?;
             let wake_at_ms = command
                 .payload
@@ -335,13 +335,13 @@ async fn execute_orchestration_command<
                     Box::new(std::io::Error::new(
                         std::io::ErrorKind::InvalidInput,
                         "orchestration wake command is missing its deadline",
-                    )) as runinator_models::errors::SendableError
+                    )) as runinator_platform::errors::SendableError
                 })?;
             let due_at = chrono::DateTime::from_timestamp_millis(wake_at_ms).ok_or_else(|| {
                 Box::new(std::io::Error::new(
                     std::io::ErrorKind::InvalidInput,
                     "orchestration wake command has an invalid deadline",
-                )) as runinator_models::errors::SendableError
+                )) as runinator_platform::errors::SendableError
             })?;
             let mut wake =
                 WakeCommand::orchestration_intent(due_at, binding.id, intent, uuid::Uuid::now_v7());
@@ -408,7 +408,7 @@ async fn record_stale_orchestration_command<T: OrchestrationStore>(
     binding: &runinator_models::orchestration::OrchestrationBinding,
     command: &runinator_models::orchestration::OrchestrationCommand,
     reason: &str,
-) -> Result<runinator_models::value::Value, runinator_models::errors::SendableError> {
+) -> Result<runinator_models::value::Value, runinator_platform::errors::SendableError> {
     let detail = runinator_models::json!({
         "ignored": "stale_command",
         "reason": reason,
@@ -438,14 +438,14 @@ async fn prepare_epoch_workspaces<T: DefinitionStore + WorkspaceStore + ReplicaS
     binding: &runinator_models::orchestration::OrchestrationBinding,
     epoch: &runinator_models::orchestration::OrchestrationEpoch,
     mut parameters: Value,
-) -> Result<Value, runinator_models::errors::SendableError> {
+) -> Result<Value, runinator_platform::errors::SendableError> {
     let revision = db
         .fetch_pipeline_revision(binding.pipeline_id, binding.pipeline_revision)
         .await?
         .ok_or_else(|| {
             Box::new(std::io::Error::other(
                 "orchestration pipeline revision disappeared",
-            )) as runinator_models::errors::SendableError
+            )) as runinator_platform::errors::SendableError
         })?;
     let members = if let Some(start_member) = epoch.start_member.as_deref() {
         vec![start_member.to_string()]
@@ -528,7 +528,7 @@ async fn prepare_epoch_workspaces<T: DefinitionStore + WorkspaceStore + ReplicaS
         Box::new(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
             "workspace-enabled epoch parameters must be an object",
-        )) as runinator_models::errors::SendableError
+        )) as runinator_platform::errors::SendableError
     })?;
     let mut orchestration = match parameters_object.remove("orchestration") {
         Some(Value::Object(values)) => values,
@@ -580,7 +580,7 @@ async fn prepare_epoch_workspaces<T: DefinitionStore + WorkspaceStore + ReplicaS
 
 fn workspace_labels(
     requirements: &Value,
-) -> Result<BTreeMap<String, String>, runinator_models::errors::SendableError> {
+) -> Result<BTreeMap<String, String>, runinator_platform::errors::SendableError> {
     let Some(values) = requirements.as_object() else {
         if requirements.is_null() {
             return Ok(BTreeMap::new());
@@ -600,7 +600,7 @@ fn workspace_labels(
                     Box::new(std::io::Error::new(
                         std::io::ErrorKind::InvalidInput,
                         format!("workspace label '{key}' must be a string"),
-                    )) as runinator_models::errors::SendableError
+                    )) as runinator_platform::errors::SendableError
                 })
         })
         .collect()
@@ -612,7 +612,7 @@ async fn settle_current_orchestration_epoch<
     db: &T,
     owner: &str,
     binding: &runinator_models::orchestration::OrchestrationBinding,
-) -> Result<(), runinator_models::errors::SendableError> {
+) -> Result<(), runinator_platform::errors::SendableError> {
     if binding.status.is_terminal() {
         return Ok(());
     }
@@ -1006,7 +1006,7 @@ async fn abandon_canceled_epoch_workspaces<T: WorkspaceStore>(
     db: &T,
     binding: &runinator_models::orchestration::OrchestrationBinding,
     canceled_epoch: i64,
-) -> Result<(), runinator_models::errors::SendableError> {
+) -> Result<(), runinator_platform::errors::SendableError> {
     let workspaces = db
         .fetch_workspaces_for_admission(binding.admission_id, binding.generation)
         .await?;
@@ -1059,7 +1059,7 @@ async fn settle_epoch_workspaces<T: WorkspaceStore>(
     db: &T,
     binding: &runinator_models::orchestration::OrchestrationBinding,
     settled_epoch: i64,
-) -> Result<(), runinator_models::errors::SendableError> {
+) -> Result<(), runinator_platform::errors::SendableError> {
     let workspaces = db
         .fetch_workspaces_for_admission(binding.admission_id, binding.generation)
         .await?;
@@ -1804,7 +1804,7 @@ async fn record_workspace_admission_wait<T: WorkflowVmStore>(
     db: &T,
     dispatch: &EffectDispatchRecord,
     finished_at: chrono::DateTime<chrono::Utc>,
-) -> Result<(), runinator_models::errors::SendableError> {
+) -> Result<(), runinator_platform::errors::SendableError> {
     let duration_ms = (finished_at - dispatch.created_at)
         .num_milliseconds()
         .max(0) as u64;
@@ -1842,7 +1842,7 @@ async fn prepare_external_operation<T: OrchestrationStore + DefinitionStore>(
     db: &T,
     command: &runinator_comm::EffectCommand,
     now: chrono::DateTime<chrono::Utc>,
-) -> Result<Option<ExternalOperation>, runinator_models::errors::SendableError> {
+) -> Result<Option<ExternalOperation>, runinator_platform::errors::SendableError> {
     let WorkflowEffectRequest::Action {
         provider,
         function,
@@ -1913,7 +1913,7 @@ fn operation_value_key(value: &Value) -> String {
 async fn workspace_affinity_is_current<T: WorkspaceStore>(
     db: &T,
     request: &WorkflowEffectRequest,
-) -> Result<bool, runinator_models::errors::SendableError> {
+) -> Result<bool, runinator_platform::errors::SendableError> {
     let WorkflowEffectRequest::Action {
         workspace_affinity: Some(value),
         ..
@@ -1929,7 +1929,7 @@ async fn workspace_affinity_is_current<T: WorkspaceStore>(
             Box::new(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
                 format!("invalid workspace affinity: {error}"),
-            )) as runinator_models::errors::SendableError
+            )) as runinator_platform::errors::SendableError
         })?;
     let Some(workspace) = db.fetch_workspace(affinity.workspace_id).await? else {
         return Ok(false);
@@ -2321,7 +2321,7 @@ async fn reconcile_finalizing_workspaces<T: WorkspaceStore + ReplicaStore>(
     db: &T,
     limit: i64,
     now: chrono::DateTime<chrono::Utc>,
-) -> Result<(), runinator_models::errors::SendableError> {
+) -> Result<(), runinator_platform::errors::SendableError> {
     for workspace in db.fetch_finalizing_workspaces(limit).await? {
         let Some(replica_id) = workspace.worker_replica_id else {
             let _ = db
@@ -2408,7 +2408,7 @@ async fn record_workspace_abandonment<
     publisher: &crate::events::EventSender,
     workspace: &runinator_models::workspaces::WorkspaceLease,
     now: chrono::DateTime<chrono::Utc>,
-) -> Result<(), runinator_models::errors::SendableError> {
+) -> Result<(), runinator_platform::errors::SendableError> {
     let Some(binding) = db
         .fetch_orchestration_binding_for_admission(workspace.admission_id, workspace.generation)
         .await?
@@ -2464,7 +2464,7 @@ async fn workspace_belongs_to_current_epoch<T: OrchestrationStore + EngineStore>
     db: &T,
     binding: &runinator_models::orchestration::OrchestrationBinding,
     workspace_id: uuid::Uuid,
-) -> Result<bool, runinator_models::errors::SendableError> {
+) -> Result<bool, runinator_platform::errors::SendableError> {
     let run_id = db
         .fetch_orchestration_epochs(binding.id)
         .await?

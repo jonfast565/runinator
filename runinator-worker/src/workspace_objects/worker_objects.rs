@@ -29,7 +29,7 @@ impl WorkerObjects {
         replica: uuid::Uuid,
         deadline: Instant,
         local: Option<LocalObjects>,
-    ) -> Result<Self, runinator_models::errors::SendableError> {
+    ) -> Result<Self, runinator_platform::errors::SendableError> {
         Ok(Self {
             api: Arc::new(api),
             checkout,

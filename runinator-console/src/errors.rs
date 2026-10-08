@@ -1,6 +1,7 @@
 //! the `CONSOLE` error dictionary.
 
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 
 pub type Result<T> = std::result::Result<T, ConsoleError>;
 

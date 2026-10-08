@@ -8,7 +8,7 @@ use runinator_blob_core::{
     BlobError, BlobStore, ByteRange, ObjectKey, PutOptions, RUN_ARTIFACT_BUCKET, blob_uri,
     parse_blob_uri,
 };
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use tokio::io::AsyncRead;
 use uuid::Uuid;
 

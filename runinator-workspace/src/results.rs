@@ -1,8 +1,7 @@
 //! Deferred references into the attached snapshot's named results.
-use runinator_models::{
-    errors::{SendableError, WORKSPACE_INVALID},
-    value::Value,
-};
+use runinator_models::errors::WORKSPACE_INVALID;
+use runinator_models::value::Value;
+use runinator_platform::errors::SendableError;
 use std::collections::BTreeMap;
 
 pub fn resolve_results(

@@ -10,6 +10,7 @@ edition = "2024"
 # operations they use without pulling sqlx (and three drivers) into their compile graph, and what
 # makes an in-memory fake possible for tests.
 [dependencies]
+runinator-platform = { path = "../runinator-platform" }
 chrono = "0.4"
 uuid = { version = "1.26", features = ["v4", "v7", "serde"] }
 

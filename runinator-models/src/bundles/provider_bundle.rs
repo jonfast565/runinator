@@ -11,16 +11,16 @@ impl Bundle for ProviderBundle {
     const RESOURCE: &'static str = "/providers/import";
 }
 
-impl crate::validation::Validate for ProviderBundle {
-    fn validate(&self) -> Result<(), crate::validation::ValidationError> {
+impl runinator_platform::validation::Validate for ProviderBundle {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         for (index, provider) in self.providers.iter().enumerate() {
-            crate::validation::Validate::validate(provider).map_err(|error| {
-                crate::validation::ValidationError::new(
+            runinator_platform::validation::Validate::validate(provider).map_err(|error| {
+                runinator_platform::validation::ValidationError::new(
                     format!("providers[{index}].{}", error.path),
                     error.message,
                 )
             })?;
         }
-        crate::validation::serialized("provider_bundle", self)
+        runinator_platform::validation::serialized("provider_bundle", self)
     }
 }

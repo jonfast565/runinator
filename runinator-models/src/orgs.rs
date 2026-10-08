@@ -6,7 +6,11 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::validation::{SHORT_TEXT_MAX, Validate, ValidationError, optional_text, required_text};
+use runinator_platform::validation::SHORT_TEXT_MAX;
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
+use runinator_platform::validation::optional_text;
+use runinator_platform::validation::required_text;
 
 /// the per-org role ladder. higher variants subsume lower ones (owner ⊇ admin ⊇ member).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

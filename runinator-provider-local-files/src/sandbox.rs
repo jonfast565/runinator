@@ -1,7 +1,7 @@
 use std::path::{Component, Path, PathBuf};
 
-use runinator_models::errors::SendableError;
 use runinator_platform::env;
+use runinator_platform::errors::SendableError;
 
 use crate::errors::{IO, NOT_FOUND, PATH_OUTSIDE_ROOT, ROOT_NOT_CONFIGURED};
 

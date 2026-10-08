@@ -1,4 +1,5 @@
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 use thiserror::Error;
 
 pub type Result<T> = std::result::Result<T, PackError>;

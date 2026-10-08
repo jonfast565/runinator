@@ -25,8 +25,9 @@ use runinator_models::rbac::{
 use runinator_models::server_settings::{
     RuntimeSettingDefinition, ServerSettings, WorkerSettingsResponse, server_setting_catalog,
 };
-use runinator_models::validation::{Validate, ValidationError};
 use runinator_models::value::Value;
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
 use runinator_secrets::secret_cipher::SecretCipher;
 use runinator_store::{
     EngineStore,
@@ -1680,7 +1681,7 @@ fn ungranted_label<'a>(
 async fn authorize_enrollment<T: AuthStore + RbacStore + EngineStore>(
     db: &T,
     request: EnrollAgentRequest,
-) -> Result<Option<EnrollAgentResponse>, runinator_models::errors::SendableError> {
+) -> Result<Option<EnrollAgentResponse>, runinator_platform::errors::SendableError> {
     let Some(stored) = db
         .fetch_agent_enrollment_token(request.token_id.clone())
         .await?

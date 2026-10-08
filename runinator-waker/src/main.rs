@@ -1,8 +1,8 @@
 use runinator_broker::{
     BrokerClientConfig, BrokerConnectionMode, BrokerConsumerProfile, select_broker_connection,
 };
-use runinator_models::errors::SendableError;
-use runinator_platform::startup::ProcessResources;
+use runinator_observability::startup::ProcessResources;
+use runinator_platform::errors::SendableError;
 use tracing::{error, info};
 use uuid::Uuid;
 

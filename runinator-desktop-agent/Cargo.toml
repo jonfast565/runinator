@@ -39,7 +39,7 @@ runinator-provider-console = { path = "../runinator-provider-console" }
 runinator-provider-local-files = { path = "../runinator-provider-local-files" }
 runinator-observability = { path = "../runinator-observability" }
 runinator-tui = { path = "../runinator-tui" }
-runinator-platform = { path = "../runinator-platform" }
+runinator-platform = { path = "../runinator-platform", features = ["native"] }
 runinator-worker = { path = "../runinator-worker", features = ["ws"] }
 
 # keep gpu-allocator on the same windows-rs line as wgpu-hal. its broad compatibility range can

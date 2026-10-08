@@ -3,12 +3,12 @@
 // slack json body. the action table drives both metadata and execution so the
 // two cannot drift.
 
-use runinator_models::errors::SendableError;
 use runinator_models::providers::{
     ActionMetadata, ParameterMetadata, ResultMetadata, RuninatorType,
 };
 use runinator_models::runs::{ProviderExecutionRequest, TaskExecutionResult};
 use runinator_models::value::Value;
+use runinator_platform::errors::SendableError;
 
 use crate::errors::INVALID_PARAMS;
 use crate::{build_client, parse_slack_ok, token_param};

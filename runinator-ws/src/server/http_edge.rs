@@ -5,7 +5,8 @@ use std::{
 };
 
 use axum::Router;
-use runinator_models::{errors::SendableError, operating_profile::OperatingProfile};
+use runinator_models::operating_profile::OperatingProfile;
+use runinator_platform::errors::SendableError;
 use runinator_ws_middleware::RuntimePolicy;
 use tokio::net::TcpListener;
 use tracing::{info, warn};

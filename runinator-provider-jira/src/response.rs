@@ -1,4 +1,5 @@
-use runinator_models::{errors::SendableError, runs::TaskExecutionResult};
+use runinator_models::runs::TaskExecutionResult;
+use runinator_platform::errors::SendableError;
 
 pub(crate) fn json_response(
     output: serde_json::Value,

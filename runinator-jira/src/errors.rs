@@ -1,6 +1,6 @@
 use std::fmt::{Display, Formatter};
 
-use runinator_models::errors::ErrorDescriptor;
+use runinator_platform::errors::ErrorDescriptor;
 
 pub const CONFIG: ErrorDescriptor =
     ErrorDescriptor::new("JIRA001", "jira.config", "Could not parse URL");

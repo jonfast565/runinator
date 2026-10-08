@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use axum::{Extension, Json, extract::Query, http::StatusCode};
 use runinator_models::auth::AuthContext;
-use runinator_models::errors::SendableError;
 use runinator_models::value::Value;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::DefinitionStore;
 
 use crate::handlers::providers::provider_catalog_item;

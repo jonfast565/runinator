@@ -20,7 +20,8 @@ mod ruby;
 mod swift;
 mod vbnet;
 
-use runinator_models::{errors::SendableError, foreign_languages::ForeignLanguage};
+use runinator_models::foreign_languages::ForeignLanguage;
+use runinator_platform::errors::SendableError;
 
 use crate::errors::INVALID_CODE;
 

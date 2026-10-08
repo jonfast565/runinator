@@ -11,7 +11,9 @@ use uuid::Uuid;
 use crate::ai_usage::{AiRateEntry, AiTokenUsage};
 use crate::provisioning::ProvisionBackend;
 use crate::replicas::ReplicaKind;
-use crate::validation::{Validate, ValidationError, identifier};
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
+use runinator_platform::validation::identifier;
 
 pub const AI_RATE_CARD_SCOPE: &str = "billing";
 pub const AI_RATE_CARD_NAME: &str = "ai_rate_card";

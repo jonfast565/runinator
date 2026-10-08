@@ -8,10 +8,16 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::rbac::{Action, PlatformRole, RoleAssignment, SystemRole};
-use crate::validation::{
-    LONG_TEXT_MAX, SHORT_TEXT_MAX, Validate, ValidationError, http_url, identifier, optional_email,
-    optional_text, required_text, string_map,
-};
+use runinator_platform::validation::LONG_TEXT_MAX;
+use runinator_platform::validation::SHORT_TEXT_MAX;
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
+use runinator_platform::validation::http_url;
+use runinator_platform::validation::identifier;
+use runinator_platform::validation::optional_email;
+use runinator_platform::validation::optional_text;
+use runinator_platform::validation::required_text;
+use runinator_platform::validation::string_map;
 
 /// the local-password identity provider tag. future SSO providers use `"OpenID Connect (OIDC):<issuer>"`.
 pub const PROVIDER_LOCAL: &str = "local";

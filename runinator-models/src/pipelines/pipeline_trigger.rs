@@ -23,11 +23,11 @@ pub struct PipelineTrigger {
     pub updated_at: Option<DateTime<Utc>>,
 }
 
-impl crate::validation::Validate for PipelineTrigger {
-    fn validate(&self) -> Result<(), crate::validation::ValidationError> {
+impl runinator_platform::validation::Validate for PipelineTrigger {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         crate::workflows::validate_trigger_window(self.blackout_start, self.blackout_end)?;
-        crate::validation::dynamic_value("configuration", &self.configuration)?;
-        crate::validation::dynamic_value("metadata", &self.metadata)?;
+        runinator_platform::validation::dynamic_value("configuration", &self.configuration)?;
+        runinator_platform::validation::dynamic_value("metadata", &self.metadata)?;
         Ok(())
     }
 }

@@ -4,12 +4,11 @@ use lettre::{
     transport::smtp::authentication::Credentials,
 };
 use runinator_models::json;
+use runinator_models::runs::ProviderExecutionRequest;
+use runinator_models::runs::TaskExecutionResult;
 use runinator_models::value::Value;
-use runinator_models::{
-    errors::SendableError,
-    runs::{ProviderExecutionRequest, TaskExecutionResult},
-};
 use runinator_platform::env;
+use runinator_platform::errors::SendableError;
 
 use crate::errors::{
     INVALID, INVALID_PARAMS, NOTIFICATION_INVALID_PARAMS, NOTIFICATION_POST, NOTIFICATION_RESPONSE,

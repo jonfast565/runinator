@@ -111,7 +111,7 @@ pub async fn config_value<T: EngineStore>(
     org_id: Option<Uuid>,
     scope: &str,
     name: &str,
-) -> Result<Option<Value>, runinator_models::errors::SendableError> {
+) -> Result<Option<Value>, runinator_platform::errors::SendableError> {
     let Some(record) = db
         .fetch_setting(
             org_id,

@@ -321,7 +321,7 @@ async fn bootstrap_admin_logs_in_and_refreshes_without_an_organization() {
 
 #[test]
 fn user_platform_patch_distinguishes_absent_null_and_admin() {
-    use runinator_models::validation::Validate;
+    use runinator_platform::validation::Validate;
     for (json, expected) in [
         (serde_json::json!({}), None),
         (serde_json::json!({"platform_role":null}), Some(None)),

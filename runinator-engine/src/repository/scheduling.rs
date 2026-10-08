@@ -1,13 +1,14 @@
 //! persistence facade for scheduling views that span definitions, identity, and subscriptions.
 
-use runinator_models::{
-    auth::{PrincipalKind, User},
-    errors::SendableError,
-    pipelines::{Pipeline, PipelineTrigger},
-    rbac::RoleAssignment,
-    schedules::{CalendarSubscription, NewCalendarSubscriptionRecord},
-    workflows::WorkflowDefinition,
-};
+use runinator_models::auth::PrincipalKind;
+use runinator_models::auth::User;
+use runinator_models::pipelines::Pipeline;
+use runinator_models::pipelines::PipelineTrigger;
+use runinator_models::rbac::RoleAssignment;
+use runinator_models::schedules::CalendarSubscription;
+use runinator_models::schedules::NewCalendarSubscriptionRecord;
+use runinator_models::workflows::WorkflowDefinition;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::{AuthStore, DefinitionStore, RbacStore, ScheduleStore};
 use uuid::Uuid;
 

@@ -1,6 +1,6 @@
 use log::{error, info};
 use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use std::sync::OnceLock;
 use std::{env, fs, fs::File, path::PathBuf, sync::Mutex};
 use tracing_subscriber::{EnvFilter, fmt, prelude::*};

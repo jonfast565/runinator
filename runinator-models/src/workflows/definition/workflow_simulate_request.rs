@@ -13,10 +13,10 @@ pub struct WorkflowSimulateRequest {
     pub replay_run: Option<Uuid>,
 }
 
-impl crate::validation::Validate for WorkflowSimulateRequest {
-    fn validate(&self) -> Result<(), crate::validation::ValidationError> {
-        crate::validation::Validate::validate(&self.workflow)?;
-        crate::validation::dynamic_value("inputs", &self.inputs)?;
+impl runinator_platform::validation::Validate for WorkflowSimulateRequest {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
+        runinator_platform::validation::Validate::validate(&self.workflow)?;
+        runinator_platform::validation::dynamic_value("inputs", &self.inputs)?;
         Ok(())
     }
 }

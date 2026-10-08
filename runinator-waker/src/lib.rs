@@ -15,9 +15,9 @@ use chrono::Utc;
 use runinator_broker_core::{
     Broker, BrokerError, IngressMessage, WakeCommand, WakeDelivery, WsIngressCommand,
 };
-use runinator_models::errors::error_code_or_unknown;
 use runinator_models::replicas::{ReplicaKind, ReplicaRegistrationRequest};
 use runinator_observability::resource_telemetry::{TelemetryCollector, attributes_with_telemetry};
+use runinator_platform::errors::error_code_or_unknown;
 use tokio::sync::Notify;
 use tokio::task::JoinSet;
 use tracing::{Instrument, error, info};

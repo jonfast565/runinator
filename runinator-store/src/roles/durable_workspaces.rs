@@ -1,6 +1,7 @@
 //! Portable workspace identities, snapshots, and fenced execution checkouts.
 
-use runinator_models::{errors::SendableError, workspaces::*};
+use runinator_models::workspaces::*;
+use runinator_platform::errors::SendableError;
 use std::future::Future;
 use uuid::Uuid;
 

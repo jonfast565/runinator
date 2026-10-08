@@ -21,8 +21,8 @@ pub enum DebugVerb {
     SetPauseOnFailure { enabled: bool },
 }
 
-impl runinator_models::validation::Validate for DebugVerb {
-    fn validate(&self) -> Result<(), runinator_models::validation::ValidationError> {
+impl runinator_platform::validation::Validate for DebugVerb {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         Ok(())
     }
 }

@@ -10,15 +10,19 @@ use chrono::{DateTime, Utc};
 use runinator_comm::{EffectCommand, NotificationEffectDispatchRecord};
 use uuid::Uuid;
 
-use runinator_models::{
-    errors::SendableError,
-    notifications::{
-        ConversationReceipt, NewNotification, NewNotificationPolicy, Notification,
-        NotificationChannel, NotificationDelivery, NotificationDeliveryStatus, NotificationEvent,
-        NotificationInteraction, NotificationInteractionAction, NotificationInteractionTarget,
-        NotificationPolicy,
-    },
-};
+use runinator_models::notifications::ConversationReceipt;
+use runinator_models::notifications::NewNotification;
+use runinator_models::notifications::NewNotificationPolicy;
+use runinator_models::notifications::Notification;
+use runinator_models::notifications::NotificationChannel;
+use runinator_models::notifications::NotificationDelivery;
+use runinator_models::notifications::NotificationDeliveryStatus;
+use runinator_models::notifications::NotificationEvent;
+use runinator_models::notifications::NotificationInteraction;
+use runinator_models::notifications::NotificationInteractionAction;
+use runinator_models::notifications::NotificationInteractionTarget;
+use runinator_models::notifications::NotificationPolicy;
+use runinator_platform::errors::SendableError;
 
 /// Core persistence operations for Runinator.
 /// Notifications, the policies that raise them, and per-channel delivery attempts.

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use runinator_blob_core::BlobStore;
 use runinator_broker_core::Broker;
-use runinator_platform::startup::ProcessResources;
+use runinator_observability::startup::ProcessResources;
 
 use crate::{DatabaseResource, ServerResourcesBuilder};
 

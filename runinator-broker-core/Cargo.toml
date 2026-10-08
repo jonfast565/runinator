@@ -5,6 +5,7 @@ edition = "2021"
 license-file = "../LICENSE"
 
 [dependencies]
+runinator-platform = { path = "../runinator-platform" }
 async-trait = "0.1"
 chrono = { version = "0.4", features = ["serde"] }
 log = "0.4"

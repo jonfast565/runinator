@@ -1,4 +1,4 @@
-use runinator_models::errors::ErrorDescriptor;
+use runinator_platform::errors::ErrorDescriptor;
 
 pub const TIMEZONE: ErrorDescriptor =
     ErrorDescriptor::new("SCHEDULE001", "schedule.timezone", "Unknown IANA timezone");

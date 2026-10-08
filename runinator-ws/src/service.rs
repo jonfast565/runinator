@@ -1,4 +1,4 @@
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 /// process-level facade for the Runinator HTTP and WebSocket service.
 #[derive(Default)]

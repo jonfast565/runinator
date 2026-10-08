@@ -3,11 +3,10 @@ use runinator_api::{
     ApiError,
     capabilities::{WorkspaceCheckoutClient, WorkspaceObjectTransport},
 };
-use runinator_models::{
-    errors::{SendableError, WORKSPACE_INVALID},
-    value::Value,
-    workspaces::*,
-};
+use runinator_models::errors::WORKSPACE_INVALID;
+use runinator_models::value::Value;
+use runinator_models::workspaces::*;
+use runinator_platform::errors::SendableError;
 
 const WORKSPACE_CLAIM_RETRY_INITIAL_DELAY: std::time::Duration =
     std::time::Duration::from_millis(25);

@@ -18,15 +18,18 @@ use axum::{
     http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
-use runinator_models::{
-    auth::{AuthContext, Permission, ResourceType},
-    functions::{
-        ARTIFACT_MEDIA_TYPE, FunctionPackage, FunctionVersionRef, NewFunctionVersion,
-        is_valid_digest,
-    },
-    rbac::Action,
-    validation::{Validate, ValidationError, identifier},
-};
+use runinator_models::auth::AuthContext;
+use runinator_models::auth::Permission;
+use runinator_models::auth::ResourceType;
+use runinator_models::functions::ARTIFACT_MEDIA_TYPE;
+use runinator_models::functions::FunctionPackage;
+use runinator_models::functions::FunctionVersionRef;
+use runinator_models::functions::NewFunctionVersion;
+use runinator_models::functions::is_valid_digest;
+use runinator_models::rbac::Action;
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
+use runinator_platform::validation::identifier;
 use runinator_store::{
     EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, FunctionStore},
@@ -579,7 +582,7 @@ async fn resolve_package<T: AuthorizationStore + FunctionStore + DefinitionStore
     service: &FunctionPackages<T>,
     ctx: &AuthContext,
     package: &str,
-) -> Result<Option<FunctionPackage>, runinator_models::errors::SendableError> {
+) -> Result<Option<FunctionPackage>, runinator_platform::errors::SendableError> {
     let (namespace, name) = split_qualified(package);
     let found = service
         .fetch_package(ctx.org_id, namespace.as_deref(), &name)

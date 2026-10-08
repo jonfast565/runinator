@@ -13,7 +13,7 @@ use std::sync::{
 use std::time::Duration;
 
 use runinator_api::{AsyncApiClient, StaticLocator};
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use runinator_tui as tui;
 use runinator_worker::agent::{AgentConnection, AgentObserver, AgentRuntime, AgentStatus};
 use tokio::sync::{mpsc, watch};
@@ -570,7 +570,7 @@ fn report_exit(result: Result<(), SendableError>) -> Result<(), SendableError> {
         return Ok(());
     };
     error!(
-        error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+        error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
         "desktop agent stopped with error: {}", err
     );
     Err(err)

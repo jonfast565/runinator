@@ -1,4 +1,4 @@
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use serde::Deserialize;
 use serde_json::Value;
 

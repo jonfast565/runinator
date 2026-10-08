@@ -16,12 +16,12 @@ use runinator_blob_core::{
     parse_blob_uri, sha256_hex,
 };
 use runinator_hash::hex_part;
-use runinator_models::errors::SendableError;
 use runinator_models::functions::{
     ARTIFACT_MEDIA_TYPE, DEFAULT_ALIAS, FunctionAlias, FunctionArtifact, FunctionCatalogEntry,
     FunctionExport, FunctionInvocationTarget, FunctionPackage, FunctionPackageDetail,
     FunctionVersion, FunctionVersionRef, NewFunctionVersion, digest_from_hex, is_valid_digest,
 };
+use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{DefinitionStore, ExecutionProfileStore, FunctionStore},

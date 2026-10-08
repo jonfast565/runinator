@@ -6,8 +6,8 @@ pub struct PipelineEnableRequest {
     pub enabled: bool,
 }
 
-impl runinator_models::validation::Validate for PipelineEnableRequest {
-    fn validate(&self) -> Result<(), runinator_models::validation::ValidationError> {
+impl runinator_platform::validation::Validate for PipelineEnableRequest {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         Ok(())
     }
 }

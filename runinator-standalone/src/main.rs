@@ -164,7 +164,8 @@ async fn serve(config: StandaloneConfig, tui: bool) -> Result<(), DynError> {
     }
     fs::write(&pid_path, format!("{}\n", std::process::id()))?;
     remove_if_exists(&config.state_dir.join("stop"))?;
-    let process = runinator_platform::startup::ProcessResources::start("Runinator Standalone")?;
+    let process =
+        runinator_observability::startup::ProcessResources::start("Runinator Standalone")?;
     tracing::info!(
         requested_profile = %config.profile,
         database = %config.database,

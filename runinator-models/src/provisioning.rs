@@ -3,7 +3,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::replicas::ReplicaKind;
-use crate::validation::{Validate, ValidationError, identifier};
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
+use runinator_platform::validation::identifier;
 
 /// which provisioning backend manages a node group.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]

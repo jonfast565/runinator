@@ -1,10 +1,11 @@
 //! Restartable transfers with shared archives, fenced publication, and cancellation.
 use super::durable_workspaces::{WorkspaceContent, WorkspaceService};
 use super::workspace_storage::ObjectGraphStorageProvider;
-use runinator_models::{
-    errors::{SendableError, WORKSPACE_CONFLICT, WORKSPACE_INVALID, WORKSPACE_MISSING},
-    workspaces::*,
-};
+use runinator_models::errors::WORKSPACE_CONFLICT;
+use runinator_models::errors::WORKSPACE_INVALID;
+use runinator_models::errors::WORKSPACE_MISSING;
+use runinator_models::workspaces::*;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::DurableWorkspaceStore;
 use std::sync::{
     Arc,

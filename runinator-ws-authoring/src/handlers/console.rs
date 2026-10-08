@@ -11,12 +11,16 @@
 use std::sync::Arc;
 
 use axum::{Extension, Json, extract::Path, http::StatusCode};
-use runinator_models::{
-    auth::{AuthContext, Permission, ResourceType},
-    console::{ConsoleSession, NewConsoleCell},
-    rbac::Action,
-    validation::{SHORT_TEXT_MAX, Validate, ValidationError, optional_text},
-};
+use runinator_models::auth::AuthContext;
+use runinator_models::auth::Permission;
+use runinator_models::auth::ResourceType;
+use runinator_models::console::ConsoleSession;
+use runinator_models::console::NewConsoleCell;
+use runinator_models::rbac::Action;
+use runinator_platform::validation::SHORT_TEXT_MAX;
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
+use runinator_platform::validation::optional_text;
 use runinator_store::{
     EngineStore,
     roles::{

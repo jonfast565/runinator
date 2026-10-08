@@ -1,6 +1,7 @@
 //! the `SANDBOX` error dictionary.
 
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 use std::fmt;
 
 /// what went wrong running a container.

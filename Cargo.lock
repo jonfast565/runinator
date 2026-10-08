@@ -8073,7 +8073,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-adapter-client"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "log",
@@ -8092,7 +8092,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-adapter-contract"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "constant_time_eq 0.6.0",
  "hmac 0.13.0",
@@ -8105,7 +8105,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-adapter-host"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -8116,6 +8116,7 @@ dependencies = [
  "runinator-github",
  "runinator-jira",
  "runinator-models",
+ "runinator-observability",
  "runinator-platform",
  "runinator-provider-support",
  "serde",
@@ -8127,7 +8128,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-adapter-sdk"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-adapter-contract",
  "runinator-models",
@@ -8137,7 +8138,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-api"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "chrono",
@@ -8161,7 +8162,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-archiver"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "clap",
@@ -8184,7 +8185,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-auth"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "argon2",
  "base64 0.23.1",
@@ -8201,7 +8202,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-blob"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "axum",
@@ -8212,6 +8213,7 @@ dependencies = [
  "reqwest",
  "runinator-blob-core",
  "runinator-models",
+ "runinator-observability",
  "runinator-platform",
  "serde",
  "serde_json",
@@ -8225,7 +8227,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-blob-core"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -8234,6 +8236,7 @@ dependencies = [
  "hmac 0.13.0",
  "runinator-hash",
  "runinator-models",
+ "runinator-platform",
  "serde",
  "serde_json",
  "sha2 0.11.0",
@@ -8245,12 +8248,13 @@ dependencies = [
 
 [[package]]
 name = "runinator-bootstrap"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "clap",
  "runinator-database",
  "runinator-db-cli",
  "runinator-models",
+ "runinator-observability",
  "runinator-platform",
  "tokio",
  "tracing",
@@ -8258,7 +8262,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-broker"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "axum",
@@ -8273,6 +8277,7 @@ dependencies = [
  "runinator-broker-core",
  "runinator-comm",
  "runinator-models",
+ "runinator-observability",
  "runinator-platform",
  "rustls",
  "serde",
@@ -8285,7 +8290,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-broker-core"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "chrono",
@@ -8294,6 +8299,7 @@ dependencies = [
  "parking_lot",
  "runinator-comm",
  "runinator-models",
+ "runinator-platform",
  "serde",
  "serde_json",
  "thiserror 2.0.20",
@@ -8303,11 +8309,12 @@ dependencies = [
 
 [[package]]
 name = "runinator-comm"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "log",
  "runinator-models",
+ "runinator-platform",
  "serde",
  "serde_json",
  "tokio",
@@ -8316,7 +8323,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-command-center"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "mime_guess",
@@ -8344,12 +8351,13 @@ dependencies = [
 
 [[package]]
 name = "runinator-compute"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "base64 0.23.1",
  "chrono",
  "regex",
  "runinator-models",
+ "runinator-platform",
  "serde",
  "serde_json",
  "thiserror 2.0.20",
@@ -8358,16 +8366,17 @@ dependencies = [
 
 [[package]]
 name = "runinator-console"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-models",
+ "runinator-platform",
  "runinator-rexrap",
  "uuid",
 ]
 
 [[package]]
 name = "runinator-ctl"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "clap",
@@ -8395,7 +8404,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-ctl-core"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "clap",
@@ -8408,7 +8417,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-ctl-wasm"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-ctl-core",
  "serde",
@@ -8419,16 +8428,17 @@ dependencies = [
 
 [[package]]
 name = "runinator-data-export"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "csv",
  "runinator-models",
+ "runinator-platform",
  "rust_xlsxwriter",
 ]
 
 [[package]]
 name = "runinator-database"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "croner",
@@ -8452,7 +8462,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-db-cli"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "clap",
  "runinator-database",
@@ -8461,7 +8471,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-desktop-agent"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -8498,7 +8508,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-e2e"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "reqwest",
  "runinator-api",
@@ -8511,7 +8521,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-engine"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -8552,7 +8562,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-engine-worker"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "clap",
@@ -8566,6 +8576,7 @@ dependencies = [
  "runinator-engine",
  "runinator-models",
  "runinator-observability",
+ "runinator-platform",
  "runinator-service-bootstrap",
  "runinator-store",
  "runinator-tui",
@@ -8576,17 +8587,18 @@ dependencies = [
 
 [[package]]
 name = "runinator-github"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "reqwest",
  "runinator-models",
+ "runinator-platform",
  "serde_json",
  "tokio",
 ]
 
 [[package]]
 name = "runinator-hash"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "hex",
  "sha2 0.11.0",
@@ -8594,23 +8606,25 @@ dependencies = [
 
 [[package]]
 name = "runinator-jira"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "reqwest",
  "runinator-models",
+ "runinator-platform",
  "serde_json",
  "tokio",
 ]
 
 [[package]]
 name = "runinator-license"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "ed25519-dalek",
  "jsonwebtoken",
  "rand 0.8.6",
  "runinator-models",
+ "runinator-platform",
  "serde",
  "serde_json",
  "uuid",
@@ -8618,7 +8632,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-lsp"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-api",
  "runinator-models",
@@ -8634,10 +8648,11 @@ dependencies = [
 
 [[package]]
 name = "runinator-models"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "runinator-hash",
+ "runinator-platform",
  "serde",
  "serde_json",
  "url",
@@ -8646,11 +8661,12 @@ dependencies = [
 
 [[package]]
 name = "runinator-observability"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "http 1.4.0",
  "log",
+ "log-panics",
  "nvml-wrapper",
  "opentelemetry",
  "opentelemetry-appender-tracing",
@@ -8660,6 +8676,7 @@ dependencies = [
  "opentelemetry_sdk",
  "reqwest",
  "runinator-models",
+ "runinator-platform",
  "serde_json",
  "sysinfo",
  "tokio",
@@ -8671,11 +8688,12 @@ dependencies = [
 
 [[package]]
 name = "runinator-pack"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "runinator-hash",
  "runinator-models",
+ "runinator-platform",
  "runinator-provider-catalog",
  "runinator-rexrap",
  "runinator-workflows",
@@ -8688,7 +8706,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-pack-wire"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-hash",
  "runinator-models",
@@ -8699,19 +8717,24 @@ dependencies = [
 
 [[package]]
 name = "runinator-platform"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
+ "base64 0.23.1",
  "chrono",
+ "http 1.4.0",
  "log",
- "log-panics",
- "runinator-models",
- "runinator-observability",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
  "tokio",
+ "url",
+ "walkdir",
 ]
 
 [[package]]
 name = "runinator-plugin"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "libloading 0.9.0",
  "log",
@@ -8722,7 +8745,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-plugin-console"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "libc",
  "log",
@@ -8735,7 +8758,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-ai"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-hash",
  "runinator-models",
@@ -8750,9 +8773,10 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-approval"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
  "runinator-provider-support",
  "serde",
@@ -8762,7 +8786,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-aws"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "aws-config",
  "aws-credential-types",
@@ -8771,6 +8795,7 @@ dependencies = [
  "log",
  "runinator-data-export",
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
  "runinator-provider-support",
  "serde",
@@ -8780,7 +8805,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-catalog"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-models",
  "runinator-plugin",
@@ -8803,7 +8828,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-console"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "log",
  "runinator-models",
@@ -8816,12 +8841,13 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-db"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "bigdecimal",
  "chrono",
  "runinator-data-export",
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
  "runinator-provider-support",
  "serde",
@@ -8834,7 +8860,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-email"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "lettre",
  "reqwest",
@@ -8849,7 +8875,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-functions"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-models",
  "runinator-platform",
@@ -8862,9 +8888,10 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-git"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
  "runinator-provider-support",
  "serde",
@@ -8874,10 +8901,11 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-github"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-github",
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
  "runinator-provider-github-cli",
  "runinator-provider-support",
@@ -8888,9 +8916,10 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-github-cli"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
  "runinator-provider-support",
  "serde",
@@ -8901,7 +8930,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-http"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "base64 0.22.1",
  "reqwest",
@@ -8915,10 +8944,11 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-jira"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-jira",
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
  "runinator-provider-support",
  "serde",
@@ -8928,7 +8958,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-local-files"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "mime_guess",
  "runinator-models",
@@ -8940,10 +8970,11 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-slack"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "reqwest",
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
  "runinator-provider-support",
  "serde",
@@ -8953,12 +8984,13 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-std"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "reqwest",
  "runinator-compute",
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
  "runinator-sandbox",
  "serde_json",
@@ -8967,12 +8999,13 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-support"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "base64 0.23.1",
  "portable-pty",
  "reqwest",
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
  "serde",
  "serde_json",
@@ -8981,21 +9014,23 @@ dependencies = [
 
 [[package]]
 name = "runinator-provider-workspace"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-models",
+ "runinator-platform",
  "runinator-plugin",
 ]
 
 [[package]]
 name = "runinator-provisioner"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "k8s-openapi",
  "kube",
  "log",
  "runinator-models",
+ "runinator-platform",
  "runinator-supervisor",
  "serde",
  "serde_json",
@@ -9005,10 +9040,11 @@ dependencies = [
 
 [[package]]
 name = "runinator-rexrap"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "runinator-models",
+ "runinator-platform",
  "runinator-provider-catalog",
  "runinator-rexrap-codegen",
  "runinator-rexrap-sema",
@@ -9021,7 +9057,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-rexrap-codegen"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-compute",
  "runinator-hash",
@@ -9034,10 +9070,11 @@ dependencies = [
 
 [[package]]
 name = "runinator-rexrap-ide"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-compute",
  "runinator-models",
+ "runinator-platform",
  "runinator-rexrap",
  "serde",
  "uuid",
@@ -9045,7 +9082,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-rexrap-sema"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-compute",
  "runinator-models",
@@ -9054,23 +9091,25 @@ dependencies = [
 
 [[package]]
 name = "runinator-rexrap-syntax"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "pest",
  "pest_derive",
  "pest_meta",
  "runinator-models",
+ "runinator-platform",
  "thiserror 2.0.20",
 ]
 
 [[package]]
 name = "runinator-runtime"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "runinator-comm",
  "runinator-compute",
  "runinator-models",
+ "runinator-platform",
  "runinator-secrets",
  "runinator-store",
  "runinator-workflows",
@@ -9083,7 +9122,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-sandbox"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-models",
  "runinator-platform",
@@ -9092,19 +9131,20 @@ dependencies = [
 
 [[package]]
 name = "runinator-scheduling"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "chrono-tz",
  "croner",
  "rrule",
  "runinator-models",
+ "runinator-platform",
  "thiserror 2.0.20",
 ]
 
 [[package]]
 name = "runinator-secrets"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chacha20poly1305",
  "chrono",
@@ -9117,20 +9157,21 @@ dependencies = [
 
 [[package]]
 name = "runinator-service-bootstrap"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-blob",
  "runinator-blob-core",
  "runinator-broker",
  "runinator-broker-core",
  "runinator-db-cli",
+ "runinator-observability",
  "runinator-platform",
  "tokio",
 ]
 
 [[package]]
 name = "runinator-standalone"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "axum",
@@ -9172,17 +9213,18 @@ dependencies = [
 
 [[package]]
 name = "runinator-store"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "runinator-comm",
  "runinator-models",
+ "runinator-platform",
  "uuid",
 ]
 
 [[package]]
 name = "runinator-supervisor"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "clap",
@@ -9194,7 +9236,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-tui"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "futures-util",
@@ -9216,7 +9258,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-waker"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "chrono",
  "clap",
@@ -9234,7 +9276,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-worker"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -9273,7 +9315,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-workflows"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "runinator-compute",
  "runinator-models",
@@ -9284,7 +9326,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-workspace"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "filetime",
  "runinator-hash",
@@ -9300,7 +9342,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-workspace-storage"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "anyhow",
  "blake3",
@@ -9322,7 +9364,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-ws"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "async-trait",
  "axum",
@@ -9376,7 +9418,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-ws-authoring"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -9411,7 +9453,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-ws-core"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "axum",
  "chrono",
@@ -9420,6 +9462,7 @@ dependencies = [
  "runinator-compute",
  "runinator-database",
  "runinator-models",
+ "runinator-platform",
  "serde",
  "serde_json",
  "tokio",
@@ -9430,7 +9473,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-ws-identity"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -9439,6 +9482,7 @@ dependencies = [
  "runinator-auth",
  "runinator-engine",
  "runinator-models",
+ "runinator-platform",
  "runinator-provisioner",
  "runinator-secrets",
  "runinator-store",
@@ -9453,7 +9497,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-ws-middleware"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "axum",
  "chrono",
@@ -9462,6 +9506,7 @@ dependencies = [
  "metrics",
  "runinator-auth",
  "runinator-models",
+ "runinator-platform",
  "runinator-store",
  "runinator-ws-core",
  "tokio",
@@ -9473,7 +9518,7 @@ dependencies = [
 
 [[package]]
 name = "runinator-ws-runtime"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "axum",
  "chrono",
@@ -13976,7 +14021,7 @@ checksum = "66fee0b777b0f5ac1c69bb06d361268faafa61cd4682ae064a171c16c433e9e4"
 
 [[package]]
 name = "xtask"
-version = "0.50.872"
+version = "0.51.952"
 dependencies = [
  "anyhow",
  "chrono",

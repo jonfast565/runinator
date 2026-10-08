@@ -1,11 +1,11 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use async_trait::async_trait;
-use runinator_models::{
-    errors::SendableError,
-    provisioning::{NodeSpec, ProvisionBackend, ProvisionedGroup},
-    replicas::ReplicaKind,
-};
+use runinator_models::provisioning::NodeSpec;
+use runinator_models::provisioning::ProvisionBackend;
+use runinator_models::provisioning::ProvisionedGroup;
+use runinator_models::replicas::ReplicaKind;
+use runinator_platform::errors::SendableError;
 use runinator_provisioner::Provisioner;
 use tokio::{
     sync::{Mutex, Notify},

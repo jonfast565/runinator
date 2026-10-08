@@ -7,14 +7,14 @@ use std::future::Future;
 
 use uuid::Uuid;
 
+use runinator_models::pipelines::Pipeline;
+use runinator_models::pipelines::PipelineRun;
+use runinator_models::revisions::PipelineRevision;
+use runinator_models::revisions::WorkflowRevision;
+use runinator_models::runs::RunSearch;
 use runinator_models::value::Value;
-use runinator_models::{
-    errors::SendableError,
-    pipelines::{Pipeline, PipelineRun},
-    revisions::{PipelineRevision, WorkflowRevision},
-    runs::RunSearch,
-    workflows::WorkflowDefinition,
-};
+use runinator_models::workflows::WorkflowDefinition;
+use runinator_platform::errors::SendableError;
 
 /// Core persistence operations for Runinator.
 /// The authored artefacts a run executes: workflow and pipeline definitions, their org ownership, and the provider catalog.

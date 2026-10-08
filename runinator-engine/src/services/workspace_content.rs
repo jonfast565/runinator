@@ -4,10 +4,10 @@ use super::{
     workspace_storage::ObjectGraphStorageProvider,
 };
 use chrono::Utc;
-use runinator_models::{
-    errors::{SendableError, WORKSPACE_CONFLICT, WORKSPACE_INVALID},
-    workspaces::*,
-};
+use runinator_models::errors::WORKSPACE_CONFLICT;
+use runinator_models::errors::WORKSPACE_INVALID;
+use runinator_models::workspaces::*;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::DurableWorkspaceStore;
 
 #[derive(serde::Serialize, serde::Deserialize)]

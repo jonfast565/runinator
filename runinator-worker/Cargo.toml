@@ -29,7 +29,7 @@ runinator-models = { path = "../runinator-models" }
 runinator-hash = { path = "../runinator-hash" }
 runinator-observability = { path = "../runinator-observability" }
 runinator-tui = { path = "../runinator-tui" }
-runinator-platform = { path = "../runinator-platform" }
+runinator-platform = { path = "../runinator-platform", features = ["runtime"] }
 runinator-secrets = { path = "../runinator-secrets" }
 opentelemetry = "0.32"
 runinator-api = { path = "../runinator-api" }

@@ -1,6 +1,6 @@
 use std::{process::Command, sync::Arc, time::Duration};
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use runinator_plugin::cancel::CancellationToken;
 use runinator_plugin::provider::ProviderEventSink;
 use runinator_provider_support::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};

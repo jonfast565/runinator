@@ -10,8 +10,8 @@ use opentelemetry_sdk::logs::SdkLoggerProvider;
 use opentelemetry_sdk::metrics::SdkMeterProvider;
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{SdkTracer, SdkTracerProvider};
-use runinator_models::errors::SendableError;
 use runinator_models::telemetry::ResourceTelemetry;
+use runinator_platform::errors::SendableError;
 
 use crate::resource_telemetry::{TelemetryCollector, host_metadata};
 

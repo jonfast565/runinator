@@ -21,7 +21,7 @@ use std::time::Duration;
 use runinator_api::{AsyncApiClient, StaticLocator};
 use runinator_broker_core::ConnectionState as BrokerConnectionState;
 use runinator_comm::ConsumerProfile;
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use runinator_plugin::plugin::Plugin;
 use uuid::Uuid;
 

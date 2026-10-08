@@ -10,10 +10,11 @@ use chrono::Utc;
 use runinator_blob_core::{
     BlobStore, ObjectKey, PutOptions, WORKFLOW_FILE_BUCKET, blob_uri, sha256_hex,
 };
-use runinator_models::{
-    errors::SendableError,
-    files::{FileDescriptor, FileScope, StoredFile, validate_relative_path},
-};
+use runinator_models::files::FileDescriptor;
+use runinator_models::files::FileScope;
+use runinator_models::files::StoredFile;
+use runinator_models::files::validate_relative_path;
+use runinator_platform::errors::SendableError;
 use runinator_store::{EngineStore, roles::FileStore};
 use uuid::Uuid;
 

@@ -1,5 +1,6 @@
 //! Shared blob reads adapted to the synchronous storage algorithms on blocking workers.
-use runinator_models::{errors::SendableError, workspaces::*};
+use runinator_models::workspaces::*;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::DurableWorkspaceStore;
 use runinator_workspace::storage::{
     self, Id,

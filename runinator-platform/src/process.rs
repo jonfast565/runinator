@@ -5,7 +5,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-use runinator_models::errors::SendableError;
+use crate::errors::SendableError;
 
 #[cfg(unix)]
 pub fn detach_daemon(command: &mut Command) {

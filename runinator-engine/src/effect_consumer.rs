@@ -257,7 +257,7 @@ pub async fn run_effect_result_consumer<T: crate::engine::BackgroundEngineStore>
                         match completed {
                             Err(error)
                                 if error
-                                    .downcast_ref::<runinator_models::errors::RuntimeError>()
+                                    .downcast_ref::<runinator_platform::errors::RuntimeError>()
                                     .and_then(|error| error.numbered_code())
                                     == Some("WORKSPACE002") =>
                             {
@@ -408,7 +408,7 @@ pub async fn run_effect_result_consumer<T: crate::engine::BackgroundEngineStore>
 async fn record_ai_usage<T: crate::engine::BackgroundEngineStore>(
     db: &T,
     result: &runinator_comm::EffectResult,
-) -> Result<(), runinator_models::errors::SendableError> {
+) -> Result<(), runinator_platform::errors::SendableError> {
     let Some(usage) = &result.ai_usage else {
         return Ok(());
     };
@@ -657,7 +657,7 @@ pub(crate) async fn settle_adapter_poll_result<T: crate::engine::BackgroundEngin
 async fn hold_ambiguous_at_least_once<T: OrchestrationStore>(
     db: &T,
     result: &runinator_comm::EffectResult,
-) -> Result<bool, runinator_models::errors::SendableError> {
+) -> Result<bool, runinator_platform::errors::SendableError> {
     if !matches!(
         &result.kind,
         EffectResultKind::Status {
@@ -676,7 +676,7 @@ async fn hold_ambiguous_at_least_once<T: OrchestrationStore>(
 async fn record_external_operation_result<T: OrchestrationStore>(
     db: &T,
     result: &runinator_comm::EffectResult,
-) -> Result<Option<(uuid::Uuid, uuid::Uuid)>, runinator_models::errors::SendableError> {
+) -> Result<Option<(uuid::Uuid, uuid::Uuid)>, runinator_platform::errors::SendableError> {
     let Some(operation) = db
         .fetch_external_operation_for_effect(result.effect_id)
         .await?
@@ -789,7 +789,7 @@ async fn schedule_retry<T: WorkflowVmStore>(
     status: WorkflowEffectStatus,
     message: Option<String>,
     settled_at: chrono::DateTime<chrono::Utc>,
-) -> Result<bool, runinator_models::errors::SendableError> {
+) -> Result<bool, runinator_platform::errors::SendableError> {
     if !status.is_terminal() {
         return Ok(false);
     }
@@ -843,7 +843,7 @@ async fn raise_retry_interrupt<T: WorkflowVmStore>(
     attempt: u32,
     available_at: chrono::DateTime<chrono::Utc>,
     message: Option<String>,
-) -> Result<(), runinator_models::errors::SendableError> {
+) -> Result<(), runinator_platform::errors::SendableError> {
     let Some(module) = db.fetch_workflow_module(effect.workflow_run_id).await? else {
         return Ok(());
     };

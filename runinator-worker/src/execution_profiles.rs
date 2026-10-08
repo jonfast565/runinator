@@ -9,12 +9,10 @@ use std::{
 
 use runinator_api::capabilities::ExecutionProfileSource;
 use runinator_hash::sha256_hex;
-use runinator_models::{
-    errors::SendableError,
-    execution_profiles::{
-        ExecutionProfileBinding, ExecutionProfileHealth, MaterializedExecutionProfile,
-    },
-};
+use runinator_models::execution_profiles::ExecutionProfileBinding;
+use runinator_models::execution_profiles::ExecutionProfileHealth;
+use runinator_models::execution_profiles::MaterializedExecutionProfile;
+use runinator_platform::errors::SendableError;
 use serde::Deserialize;
 
 const MAX_ARCHIVE_BYTES: usize = 10 * 1024 * 1024;

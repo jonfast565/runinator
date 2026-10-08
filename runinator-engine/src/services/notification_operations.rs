@@ -3,13 +3,12 @@
 use std::sync::Arc;
 
 use runinator_broker_core::{AppEvent, AppEventKind, UiEventPublisher, emit};
-use runinator_models::{
-    errors::SendableError,
-    notifications::{
-        NewNotification, NewNotificationPolicy, Notification, NotificationDelivery,
-        NotificationPolicy,
-    },
-};
+use runinator_models::notifications::NewNotification;
+use runinator_models::notifications::NewNotificationPolicy;
+use runinator_models::notifications::Notification;
+use runinator_models::notifications::NotificationDelivery;
+use runinator_models::notifications::NotificationPolicy;
+use runinator_platform::errors::SendableError;
 use runinator_store::{EngineStore, roles::NotificationStore};
 use uuid::Uuid;
 

@@ -1,4 +1,4 @@
-use runinator_models::errors::ErrorDescriptor;
+use runinator_platform::errors::ErrorDescriptor;
 
 pub const INVALID: ErrorDescriptor =
     ErrorDescriptor::new("LICENSE001", "license.invalid", "Invalid license");

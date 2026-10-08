@@ -1,6 +1,6 @@
 use std::ffi::{CStr, c_char};
 
-use runinator_models::errors::SendableError;
+use crate::errors::SendableError;
 
 pub fn str_to_c_string(some_str: &str) -> *const c_char {
     some_str.as_ptr() as *const c_char

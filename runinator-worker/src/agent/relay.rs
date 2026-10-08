@@ -1,7 +1,7 @@
 //! deriving the broker relay endpoint from the service URL, so an operator configures one URL
 //! rather than a service URL and a separate broker endpoint.
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 /// the web service's broker relay endpoint, relative to the service base URL.
 pub const RELAY_PATH: &str = runinator_broker::DEFAULT_BROKER_RELAY_PATH;

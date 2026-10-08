@@ -7,13 +7,13 @@ use chrono::Utc;
 use runinator_models::auth::{
     AuthContext, Grant, Permission, PrincipalKind, PrincipalType, ResourceType,
 };
-use runinator_models::errors::error_code_or_unknown;
 use runinator_models::orgs::OrgRole;
 use runinator_models::rbac::{
     Action, PlatformRole, Role, ScopeKind, ScopeRef, SystemRole, TeamRole,
 };
 use runinator_models::revisions::{RevisionAuthor, RevisionSource};
 use runinator_models::value::Value;
+use runinator_platform::errors::error_code_or_unknown;
 use runinator_store::{
     EngineStore,
     roles::{AuthStore, AutomationStore, RbacStore, ScheduleStore},
@@ -39,7 +39,7 @@ pub async fn resource_can_consume<T: AuthorizationStore>(
     consumer_id: Uuid,
     dependency_type: ResourceType,
     dependency_id: Uuid,
-) -> Result<bool, runinator_models::errors::SendableError> {
+) -> Result<bool, runinator_platform::errors::SendableError> {
     runinator_store::resource_access::resource_can_consume(
         db,
         consumer_type,

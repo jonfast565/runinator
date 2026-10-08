@@ -9,6 +9,7 @@ name = "runinator-broker"
 path = "src/bin/main.rs"
 
 [dependencies]
+runinator-observability = { path = "../runinator-observability" }
 async-trait = "0.1"
 axum = { version = "0.8.9", default-features = false, features = ["json", "tokio", "http1"], optional = true }
 chrono = { version = "0.4", features = ["serde"] }

@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use runinator_broker_core::{EmbeddedEngineSignals, UiEventPublisher, emit_workflow_run};
 use runinator_comm::DebugVerb;
-use runinator_models::{errors::SendableError, web::TaskResponse};
+use runinator_models::web::TaskResponse;
+use runinator_platform::errors::SendableError;
 use runinator_store::{EngineStore, roles::WorkflowVmStore};
 use uuid::Uuid;
 

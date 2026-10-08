@@ -2,7 +2,8 @@
 use runinator_broker::http;
 use runinator_broker::tcp;
 use runinator_broker_core::in_memory::InMemoryBroker;
-use runinator_platform::{env, startup::ProcessResources};
+use runinator_observability::startup::ProcessResources;
+use runinator_platform::env;
 use std::net::SocketAddr;
 
 #[path = "main/service.rs"]

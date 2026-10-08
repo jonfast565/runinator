@@ -3,11 +3,11 @@
 use std::future::Future;
 
 use chrono::{DateTime, Utc};
-use runinator_models::{
-    errors::SendableError,
-    value::Value,
-    workspaces::{NewWorkspaceLease, WorkspaceLease, WorkspaceStatus},
-};
+use runinator_models::value::Value;
+use runinator_models::workspaces::NewWorkspaceLease;
+use runinator_models::workspaces::WorkspaceLease;
+use runinator_models::workspaces::WorkspaceStatus;
+use runinator_platform::errors::SendableError;
 use uuid::Uuid;
 
 pub trait WorkspaceStore: Send + Sync + 'static {

@@ -7,7 +7,7 @@
 use std::{future::Future, time::Duration};
 
 use log::warn;
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 #[cfg(feature = "mariadb")]
 use sqlx::mysql::MySqlQueryResult;
 #[cfg(feature = "postgres")]

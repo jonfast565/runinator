@@ -1,6 +1,7 @@
 //! Compact, bounded transport for immutable browsing cursors.
 use base64::Engine;
-use runinator_models::errors::{SendableError, WORKSPACE_INVALID};
+use runinator_models::errors::WORKSPACE_INVALID;
+use runinator_platform::errors::SendableError;
 pub(super) fn encode<T: serde::Serialize>(cursor: &T) -> Result<String, SendableError> {
     let json = serde_json::to_vec(cursor)?;
     if json.len() > 32768 {

@@ -4,6 +4,8 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+runinator-platform = { path = "../runinator-platform", features = ["runtime"] }
+log-panics = "2.1"
 chrono = { version = "0.4", features = ["serde"] }
 http = "1"
 log = "0.4"

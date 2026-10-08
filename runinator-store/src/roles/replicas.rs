@@ -10,15 +10,14 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use runinator_comm::{AgentDirectiveKind, AgentDirectiveRecord, AgentDirectiveResult};
-use runinator_models::{
-    auth::AuthContext,
-    errors::SendableError,
-    replicas::{
-        ReplicaHeartbeatRequest, ReplicaProviderRegistration, ReplicaProviderRegistrationRequest,
-        ReplicaRecord, ReplicaRegistrationRequest,
-    },
-    telemetry::ReplicaSample,
-};
+use runinator_models::auth::AuthContext;
+use runinator_models::replicas::ReplicaHeartbeatRequest;
+use runinator_models::replicas::ReplicaProviderRegistration;
+use runinator_models::replicas::ReplicaProviderRegistrationRequest;
+use runinator_models::replicas::ReplicaRecord;
+use runinator_models::replicas::ReplicaRegistrationRequest;
+use runinator_models::telemetry::ReplicaSample;
+use runinator_platform::errors::SendableError;
 
 /// Core persistence operations for Runinator.
 /// The fleet: replica registration, heartbeats, reaping, telemetry samples, and provider registrations.

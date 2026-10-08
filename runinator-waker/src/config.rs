@@ -2,7 +2,7 @@ use clap::Parser;
 use runinator_broker::DEFAULT_BROKER_RELAY_PATH;
 use uuid::Uuid;
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 /// the waker is a broker-only timer/relay: it consumes wakes from the engine, sleeps until each is
 /// due, then publishes the wake's carried effect settle on the ingress channel. It has no web API

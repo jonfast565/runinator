@@ -5,7 +5,7 @@
 //! manager records transaction depth on that connection, so an inner `pool.begin()` becomes a
 //! savepoint. No unrelated request can acquire this private pool.
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use runinator_store::PackTransactionStore;
 use sqlx::{Database, pool::PoolOptions};
 use sqlx_core::transaction::TransactionManager;

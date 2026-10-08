@@ -4,7 +4,11 @@ use std::{collections::BTreeSet, str::FromStr};
 
 use serde::{Deserialize, Serialize};
 
-use crate::validation::{LONG_TEXT_MAX, SHORT_TEXT_MAX, Validate, ValidationError, optional_text};
+use runinator_platform::validation::LONG_TEXT_MAX;
+use runinator_platform::validation::SHORT_TEXT_MAX;
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
+use runinator_platform::validation::optional_text;
 
 pub const OPERATING_PROFILE_SCOPE: &str = "server";
 pub const OPERATING_PROFILE_NAME: &str = "operating_profile";

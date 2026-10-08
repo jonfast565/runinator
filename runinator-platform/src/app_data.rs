@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use runinator_models::errors::SendableError;
+use crate::errors::SendableError;
 
 pub const APP_DATA_DIR_NAME: &str = ".runinator";
 

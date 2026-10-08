@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
-use runinator_models::{
-    auth::{AuthContext, User},
-    errors::SendableError,
-    operating_profile::{OperatingProfile, ProfileTransition, ProfileTransitionPreflight},
-    rbac::PlatformRole,
-};
+use runinator_models::auth::AuthContext;
+use runinator_models::auth::User;
+use runinator_models::operating_profile::OperatingProfile;
+use runinator_models::operating_profile::ProfileTransition;
+use runinator_models::operating_profile::ProfileTransitionPreflight;
+use runinator_models::rbac::PlatformRole;
+use runinator_platform::errors::SendableError;
 use runinator_store::DatabaseImpl;
 
 use super::ReplicaRegistry;

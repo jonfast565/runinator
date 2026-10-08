@@ -7,7 +7,7 @@ use crate::storage::{
     store::{ReadStore, load},
     view::View,
 };
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use std::{
     collections::BTreeMap,
     io::{Read, Seek, SeekFrom, Write},

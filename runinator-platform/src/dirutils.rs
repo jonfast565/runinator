@@ -1,7 +1,7 @@
 use std::env;
 
+use crate::errors::SendableError;
 use log::info;
-use runinator_models::errors::SendableError;
 
 pub fn set_exe_dir_as_cwd() -> Result<(), SendableError> {
     let exe_path = env::current_exe()?;

@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use runinator_data_export::data_export::{
     TableExportContext, TableExporter, csv::CsvTableExporter, excel::ExcelTableExporter,
 };
-use runinator_models::errors::SendableError;
 use runinator_models::runs::EffectArtifact;
+use runinator_platform::errors::SendableError;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 

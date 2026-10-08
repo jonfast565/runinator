@@ -5,10 +5,9 @@ use axum::{
     extract::{FromRequest, OptionalFromRequest, Request},
     http::StatusCode,
 };
-use runinator_models::{
-    validation::{Validate, dynamic_value},
-    value::Value,
-};
+use runinator_models::value::Value;
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::dynamic_value;
 use serde::de::DeserializeOwned;
 
 use crate::{
@@ -65,7 +64,7 @@ impl<T: DeserializeOwned + Validate> ValidatedJson<T> {
 }
 
 fn validation_reply(
-    error: runinator_models::validation::ValidationError,
+    error: runinator_platform::validation::ValidationError,
 ) -> (StatusCode, Json<ApiResponse>) {
     api_error_status(
         StatusCode::BAD_REQUEST,

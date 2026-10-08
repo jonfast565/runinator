@@ -7,7 +7,7 @@ mod utilities;
 
 use log::{info, warn};
 use plugin::Plugin;
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use std::{collections::HashMap, fs, path::PathBuf, sync::mpsc, time::Duration};
 use utilities::get_library_extension;
 

@@ -1,4 +1,4 @@
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use serde_json::Value;
 
 use crate::errors::STATEMENT_FAILED;
@@ -63,7 +63,7 @@ macro_rules! sql_ops {
         pub mod $module {
             use std::time::Duration;
 
-            use runinator_models::errors::SendableError;
+            use runinator_platform::errors::SendableError;
             use serde_json::Value;
             use sqlx::{AssertSqlSafe, Column, Executor, SqlSafeStr, TypeInfo};
 

@@ -3,11 +3,12 @@
 use std::sync::Arc;
 
 use runinator_broker_core::{Broker, EmbeddedEngineSignals, UiEventPublisher, emit_workflow_run};
-use runinator_models::{
-    console::{ConsoleCell, ConsoleSession, ConsoleSessionDetail, NewConsoleCell},
-    errors::SendableError,
-    web::TaskResponse,
-};
+use runinator_models::console::ConsoleCell;
+use runinator_models::console::ConsoleSession;
+use runinator_models::console::ConsoleSessionDetail;
+use runinator_models::console::NewConsoleCell;
+use runinator_models::web::TaskResponse;
+use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{

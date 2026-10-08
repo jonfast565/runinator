@@ -1,5 +1,5 @@
 use runinator_broker::build_broker_client;
-use runinator_platform::startup::ProcessResources;
+use runinator_observability::startup::ProcessResources;
 
 use crate::{
     BlobRequest, BrokerClientConfig, BrokerConsumerProfile, DatabaseRequest, DatabaseResource,

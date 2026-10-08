@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use csv::WriterBuilder;
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 use super::{TableData, TableExportContext, TableExporter};
 

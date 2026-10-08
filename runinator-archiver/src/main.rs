@@ -18,10 +18,11 @@ use runinator_broker_core::{Broker, BrokerError, IngressMessage};
 use runinator_comm::WsIngressCommand;
 use runinator_db_cli::dispatch_database;
 use runinator_models::replicas::{ReplicaKind, ReplicaRegistrationRequest};
-use runinator_models::{errors::SendableError, server_settings::ArchiverSettings};
+use runinator_models::server_settings::ArchiverSettings;
 use runinator_observability::resource_telemetry::{
     TelemetryCollector, attributes_with_host_metadata, attributes_with_telemetry,
 };
+use runinator_platform::errors::SendableError;
 use runinator_store::{
     archive::ArchiveTable,
     roles::{ArchiveStore, SettingStore},
@@ -44,7 +45,7 @@ async fn main() -> ExitCode {
 async fn run_process() -> ExitCode {
     // held for the process lifetime so otel signals flush on shutdown. shares the same
     // Use the same RUNINATOR_LOG tracing, file, and OpenTelemetry pipeline as the other services.
-    let _telemetry = match runinator_platform::startup::startup("Runinator Archiver") {
+    let _telemetry = match runinator_observability::startup::startup("Runinator Archiver") {
         Ok(guard) => guard,
         Err(err) => {
             eprintln!("Archiver startup failed: {err}");
@@ -56,7 +57,7 @@ async fn run_process() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             error!(
-                error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+                error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
                 "archiver failed: {err}"
             );
             ExitCode::FAILURE
@@ -153,7 +154,7 @@ async fn run_loop<T: ArchiveStore + SettingStore>(
         let pass_started = std::time::Instant::now();
         if let Err(err) = run_once(db.as_ref(), &config.archive_dir, &policy, &archiver_id).await {
             error!(
-                error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+                error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
                 "archiver pass failed: {err}"
             );
         }
@@ -179,7 +180,7 @@ async fn run_loop<T: ArchiveStore + SettingStore>(
                     match load_archiver_policy(db.as_ref()).await {
                         Ok(next) => policy = next,
                         Err(err) => error!(
-                            error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+                            error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
                             "failed to refresh archiver settings: {err}"
                         ),
                     }
@@ -313,7 +314,7 @@ async fn archive_one_batch<T: ArchiveStore>(
         Err(err) => {
             error!(
                 marks = mark_ids.len(),
-                error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+                error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
                 "failed to fetch archive rows: {err}"
             );
             db.fail_archive_marks(mark_ids, err.to_string()).await?;
@@ -333,7 +334,7 @@ async fn archive_one_batch<T: ArchiveStore>(
     if let Err(err) = write_archive_jsonl_files(archive_dir, &rows) {
         error!(
             rows = rows.len(),
-            error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+            error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
             "failed to write archive file(s): {err}"
         );
         db.fail_archive_marks(mark_ids, err.to_string()).await?;

@@ -1,6 +1,7 @@
 //! the numbered error vocabulary every blob participant shares.
 
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 use thiserror::Error;
 
 /// what can go wrong reaching a blob store. the variants are the ones a caller can act on

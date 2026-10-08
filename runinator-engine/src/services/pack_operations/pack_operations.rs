@@ -372,7 +372,7 @@ impl<
             )
             .await
             .map_err(|error| PackImportError {
-                bad_request: runinator_models::errors::extract_error_code(error.as_ref())
+                bad_request: runinator_platform::errors::extract_error_code(error.as_ref())
                     .as_deref()
                     == Some("RUNI172"),
                 message: error.to_string(),

@@ -4,6 +4,7 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+runinator-platform = { path = "../runinator-platform" }
 chrono = "0.4"
 chrono-tz = "0.10.4"
 croner = "4.0.0"

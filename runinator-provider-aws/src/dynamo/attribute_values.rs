@@ -3,7 +3,7 @@ use std::collections::{BTreeSet, HashMap};
 use aws_sdk_dynamodb::{primitives::Blob, types::AttributeValue};
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
 use runinator_data_export::data_export::TableData;
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use serde_json::{Map as JsonMap, Value as JsonValue};
 
 use super::to_sendable;

@@ -1,10 +1,13 @@
 //! Ownership-aware reusable-resource dependency checks shared by authoring and runtime admission.
 
-use runinator_models::{
-    auth::{AuthContext, Permission, PrincipalType, ResourceType},
-    errors::SendableError,
-    rbac::{Role, ScopeKind, ScopeRef},
-};
+use runinator_models::auth::AuthContext;
+use runinator_models::auth::Permission;
+use runinator_models::auth::PrincipalType;
+use runinator_models::auth::ResourceType;
+use runinator_models::rbac::Role;
+use runinator_models::rbac::ScopeKind;
+use runinator_models::rbac::ScopeRef;
+use runinator_platform::errors::SendableError;
 use uuid::Uuid;
 
 use crate::roles::{AuthStore, RbacStore};

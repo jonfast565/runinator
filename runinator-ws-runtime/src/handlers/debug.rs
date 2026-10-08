@@ -42,8 +42,8 @@ pub struct CursorRequest {
     pub cursor: Option<Uuid>,
 }
 
-impl runinator_models::validation::Validate for CursorRequest {
-    fn validate(&self) -> Result<(), runinator_models::validation::ValidationError> {
+impl runinator_platform::validation::Validate for CursorRequest {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         Ok(())
     }
 }

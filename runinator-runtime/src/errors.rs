@@ -1,4 +1,5 @@
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 
 // numbered error dictionary for the runtime and workflow engine (RUNI1xx).
 

@@ -1,9 +1,8 @@
 //! Generation-fenced pack collection over explicit retained revision roots.
 use super::workspace_storage::ObjectGraphStorageProvider;
-use runinator_models::{
-    errors::{SendableError, WORKSPACE_CONFLICT},
-    workspaces::*,
-};
+use runinator_models::errors::WORKSPACE_CONFLICT;
+use runinator_models::workspaces::*;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::DurableWorkspaceStore;
 use runinator_workspace::storage::{
     self, Id,

@@ -1,9 +1,10 @@
 use runinator_github::{GitHubClient, GitHubOperation};
-use runinator_models::{
-    errors::SendableError,
-    providers::{ParameterMetadata, ResultMetadata, RuninatorType},
-    runs::{ProviderExecutionRequest, TaskExecutionResult},
-};
+use runinator_models::providers::ParameterMetadata;
+use runinator_models::providers::ResultMetadata;
+use runinator_models::providers::RuninatorType;
+use runinator_models::runs::ProviderExecutionRequest;
+use runinator_models::runs::TaskExecutionResult;
+use runinator_platform::errors::SendableError;
 use runinator_provider_support::polling::{PollPage, poll_pages};
 use serde_json::{Value, json};
 

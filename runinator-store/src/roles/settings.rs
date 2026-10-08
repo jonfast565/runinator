@@ -5,10 +5,9 @@
 
 use std::future::Future;
 
-use runinator_models::{
-    errors::SendableError,
-    settings::{SettingKind, SettingRecord},
-};
+use runinator_models::settings::SettingKind;
+use runinator_models::settings::SettingRecord;
+use runinator_platform::errors::SendableError;
 
 /// Core persistence operations for Runinator.
 /// The unified config/secret store.

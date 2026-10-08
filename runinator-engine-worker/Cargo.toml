@@ -8,6 +8,7 @@ name = "runinator-engine-worker"
 path = "src/main.rs"
 
 [dependencies]
+runinator-platform = { path = "../runinator-platform" }
 log = "0.4"
 tokio = { version = "1", features = ["full"] }
 clap = { version = "4.6", features = ["derive", "env"] }

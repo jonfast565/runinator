@@ -1,7 +1,8 @@
 use std::error::Error as StdError;
 
 use reqwest::{StatusCode, Url};
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 use thiserror::Error;
 use url::ParseError;
 

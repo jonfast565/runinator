@@ -8,7 +8,7 @@ use std::future::Future;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 use crate::archive::{ArchiveMark, ArchiveRow, ArchiveTable};
 

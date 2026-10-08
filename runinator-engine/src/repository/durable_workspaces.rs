@@ -1,11 +1,12 @@
 //! Portable workspace admission and management.
 use chrono::Utc;
-use runinator_models::{
-    auth::{Permission, ResourceType},
-    errors::{SendableError, WORKSPACE_CONFLICT, WORKSPACE_INVALID},
-    workflow_vm::WorkflowEffectRequest,
-    workspaces::*,
-};
+use runinator_models::auth::Permission;
+use runinator_models::auth::ResourceType;
+use runinator_models::errors::WORKSPACE_CONFLICT;
+use runinator_models::errors::WORKSPACE_INVALID;
+use runinator_models::workflow_vm::WorkflowEffectRequest;
+use runinator_models::workspaces::*;
+use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{AuthStore, DurableWorkspaceStore, RbacStore},

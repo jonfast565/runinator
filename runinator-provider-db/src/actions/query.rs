@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use runinator_models::errors::SendableError;
 use runinator_models::runs::TaskExecutionResult;
+use runinator_platform::errors::SendableError;
 use runinator_plugin::cancel::CancellationToken;
 use serde::Deserialize;
 use serde_json::{Value, json};

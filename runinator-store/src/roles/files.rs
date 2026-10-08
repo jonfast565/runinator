@@ -2,7 +2,8 @@
 
 use std::future::Future;
 
-use runinator_models::{errors::SendableError, files::StoredFile};
+use runinator_models::files::StoredFile;
+use runinator_platform::errors::SendableError;
 use uuid::Uuid;
 
 pub trait FileStore: Send + Sync + 'static {

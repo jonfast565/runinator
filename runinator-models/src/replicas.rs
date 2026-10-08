@@ -4,9 +4,12 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::validation::{
-    SHORT_TEXT_MAX, Validate, ValidationError, identifier, optional_text, required_text,
-};
+use runinator_platform::validation::SHORT_TEXT_MAX;
+use runinator_platform::validation::Validate;
+use runinator_platform::validation::ValidationError;
+use runinator_platform::validation::identifier;
+use runinator_platform::validation::optional_text;
+use runinator_platform::validation::required_text;
 
 use crate::{providers::ProviderMetadata, value::Value};
 

@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use runinator_models::{
-    diagnostics::{RuntimeLogPage, RuntimeLogQuery, RuntimeLogRecord},
-    errors::SendableError,
-};
+use runinator_models::diagnostics::RuntimeLogPage;
+use runinator_models::diagnostics::RuntimeLogQuery;
+use runinator_models::diagnostics::RuntimeLogRecord;
+use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{DeliveryStore, WorkflowVmStore},

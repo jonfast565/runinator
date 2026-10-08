@@ -20,4 +20,4 @@ serde_yaml = "0.9"
 walkdir = "2"
 
 runinator-db-cli = { path = "../runinator-db-cli" }
-runinator-platform = { path = "../runinator-platform" }
+runinator-platform = { path = "../runinator-platform", features = ["native"] }

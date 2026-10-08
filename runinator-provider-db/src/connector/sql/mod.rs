@@ -5,7 +5,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use serde_json::Value;
 #[cfg(feature = "sqlite")]
 use sqlx::{ConnectOptions, Connection, SqlitePool, sqlite::SqliteConnectOptions};

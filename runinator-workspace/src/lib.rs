@@ -1,5 +1,6 @@
 //! Workspace results, materialization, and native transfers over immutable paged storage.
-use runinator_models::errors::{SendableError, WORKSPACE_INVALID};
+use runinator_models::errors::WORKSPACE_INVALID;
+use runinator_platform::errors::SendableError;
 use std::{
     collections::BTreeMap,
     path::{Component, Path},

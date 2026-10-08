@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-use runinator_models::{errors::SendableError, value::Value};
+use runinator_models::value::Value;
+use runinator_platform::errors::SendableError;
 use runinator_store::roles::DefinitionStore;
 
 use crate::repository;

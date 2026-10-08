@@ -6,8 +6,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use runinator_api::{AsyncApiClient, StaticLocator};
-use runinator_models::{errors::SendableError, server_settings::WorkerSettings};
+use runinator_models::server_settings::WorkerSettings;
 use runinator_observability::resource_telemetry::TelemetryCollector;
+use runinator_platform::errors::SendableError;
 use runinator_platform::liveness;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;

@@ -1,4 +1,4 @@
-use runinator_models::errors::ErrorDescriptor;
+use runinator_platform::errors::ErrorDescriptor;
 
 // numbered middleware configuration errors in the web-service family's range.
 pub const RATE_LIMIT_RPS: ErrorDescriptor = ErrorDescriptor::new(

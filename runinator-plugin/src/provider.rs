@@ -1,13 +1,11 @@
 use std::sync::{Arc, mpsc::Receiver};
 
-use runinator_models::{
-    errors::SendableError,
-    providers::ProviderMetadata,
-    runs::{
-        ProviderExecutionEvent, ProviderExecutionRequest, ProviderTerminalControl,
-        TaskExecutionResult,
-    },
-};
+use runinator_models::providers::ProviderMetadata;
+use runinator_models::runs::ProviderExecutionEvent;
+use runinator_models::runs::ProviderExecutionRequest;
+use runinator_models::runs::ProviderTerminalControl;
+use runinator_models::runs::TaskExecutionResult;
+use runinator_platform::errors::SendableError;
 
 use crate::cancel::CancellationToken;
 

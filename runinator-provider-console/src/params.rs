@@ -1,4 +1,5 @@
-use runinator_models::{errors::SendableError, runs::ProviderExecutionRequest};
+use runinator_models::runs::ProviderExecutionRequest;
+use runinator_platform::errors::SendableError;
 use serde::{Deserialize, Serialize};
 
 use crate::errors::{INVALID_PARAMS, IO};

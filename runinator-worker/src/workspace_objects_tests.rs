@@ -39,7 +39,7 @@ fn cached_base_omits_only_verified_remote_objects() -> storage::Result<()> {
 
 #[test]
 fn downloaded_base_is_used_without_a_remote_object_cache_entry()
--> Result<(), runinator_models::errors::SendableError> {
+-> Result<(), runinator_platform::errors::SendableError> {
     use storage::staging::{EmptyStore, Staging};
 
     let cache = tempfile::tempdir()?;
@@ -76,7 +76,7 @@ fn downloaded_base_is_used_without_a_remote_object_cache_entry()
 
 #[tokio::test]
 async fn downloaded_base_miss_never_falls_back_to_the_object_endpoint()
--> Result<(), runinator_models::errors::SendableError> {
+-> Result<(), runinator_platform::errors::SendableError> {
     use storage::{
         model::Kind,
         staging::{EmptyStore, Staging},

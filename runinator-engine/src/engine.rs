@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use runinator_broker_core::{Broker, EmbeddedEngineSignals};
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{

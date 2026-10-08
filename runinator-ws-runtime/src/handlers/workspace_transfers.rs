@@ -165,16 +165,16 @@ pub fn routes<T: DatabaseImpl>() -> axum::Router {
         )
 }
 
-impl runinator_models::validation::Validate for Create {
-    fn validate(&self) -> Result<(), runinator_models::validation::ValidationError> {
+impl runinator_platform::validation::Validate for Create {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         if (self.importing && self.version != 0) || (!self.importing && self.version <= 0) {
-            return Err(runinator_models::validation::ValidationError::new(
+            return Err(runinator_platform::validation::ValidationError::new(
                 "version",
                 "imports require version zero; exports require a retained positive version",
             ));
         }
         if self.importing && self.filesystem {
-            return Err(runinator_models::validation::ValidationError::new(
+            return Err(runinator_platform::validation::ValidationError::new(
                 "filesystem",
                 "applies only to exports",
             ));

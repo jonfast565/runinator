@@ -25,8 +25,11 @@ fn validate_ide_payload(
     cursor_byte: usize,
     providers: &[runinator_models::providers::ProviderMetadata],
     payload: &impl serde::Serialize,
-) -> Result<(), runinator_models::validation::ValidationError> {
-    use runinator_models::validation::{Validate, ValidationError, bounded_text, serialized};
+) -> Result<(), runinator_platform::validation::ValidationError> {
+    use runinator_platform::validation::Validate;
+    use runinator_platform::validation::ValidationError;
+    use runinator_platform::validation::bounded_text;
+    use runinator_platform::validation::serialized;
 
     bounded_text("source", source, 2 * 1024 * 1024)?;
     if cursor_byte > source.len() || !source.is_char_boundary(cursor_byte) {
@@ -43,14 +46,14 @@ fn validate_ide_payload(
     serialized("ide_request", payload)
 }
 
-impl runinator_models::validation::Validate for RexRapCompletionRequest {
-    fn validate(&self) -> Result<(), runinator_models::validation::ValidationError> {
+impl runinator_platform::validation::Validate for RexRapCompletionRequest {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         validate_ide_payload(&self.source, self.cursor_byte, &self.providers, self)
     }
 }
 
-impl runinator_models::validation::Validate for RexRapHoverRequest {
-    fn validate(&self) -> Result<(), runinator_models::validation::ValidationError> {
+impl runinator_platform::validation::Validate for RexRapHoverRequest {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         validate_ide_payload(&self.source, self.cursor_byte, &self.providers, self)
     }
 }

@@ -1,7 +1,8 @@
 use std::{env, ffi::OsString, sync::Arc, time::Duration};
 
-use runinator_models::errors::SendableError;
-use runinator_platform::startup::{ProcessResources, Shutdown};
+use runinator_observability::startup::ProcessResources;
+use runinator_platform::errors::SendableError;
+use runinator_platform::startup::Shutdown;
 use tracing::{error, info};
 
 use runinator_worker::{AgentRuntime, Config, NoopObserver, errors, parse_config};
@@ -113,7 +114,7 @@ fn report_exit(result: Result<(), SendableError>) -> Result<(), SendableError> {
         return Ok(());
     };
     error!(
-        error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+        error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
         "worker stopped with error: {}", err
     );
     Err(err)

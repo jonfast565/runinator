@@ -2,11 +2,15 @@
 
 use std::future::Future;
 
-use runinator_models::{
-    auth::{Grant, PrincipalKind, ResourceType},
-    errors::SendableError,
-    rbac::{ResourceOwnership, Role, RoleAssignment, ScopeRef, ServiceAccount},
-};
+use runinator_models::auth::Grant;
+use runinator_models::auth::PrincipalKind;
+use runinator_models::auth::ResourceType;
+use runinator_models::rbac::ResourceOwnership;
+use runinator_models::rbac::Role;
+use runinator_models::rbac::RoleAssignment;
+use runinator_models::rbac::ScopeRef;
+use runinator_models::rbac::ServiceAccount;
+use runinator_platform::errors::SendableError;
 use uuid::Uuid;
 
 pub trait RbacStore: Send + Sync + 'static {

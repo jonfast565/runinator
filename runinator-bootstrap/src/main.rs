@@ -3,7 +3,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use runinator_database::{BootstrapOptions, bootstrap_database};
 use runinator_db_cli::{DatabaseBackend, dispatch_database};
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use tracing::{error, info};
 
 mod service;
@@ -68,7 +68,7 @@ async fn main() -> ExitCode {
 async fn run_process() -> ExitCode {
     // Use the same RUNINATOR_LOG tracing pipeline as the other services. The guard is
     // dropped immediately after startup since this is a one-shot job with no otel signals to flush.
-    if let Err(err) = runinator_platform::startup::startup("Runinator Bootstrap") {
+    if let Err(err) = runinator_observability::startup::startup("Runinator Bootstrap") {
         eprintln!("Bootstrap startup failed: {err}");
         return ExitCode::FAILURE;
     }
@@ -80,7 +80,7 @@ async fn run_process() -> ExitCode {
         }
         Err(err) => {
             error!(
-                error_code = runinator_models::errors::error_code_or_unknown(err.as_ref()),
+                error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
                 "bootstrap failed: {err}"
             );
             ExitCode::FAILURE

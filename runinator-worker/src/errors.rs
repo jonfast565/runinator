@@ -2,7 +2,8 @@
 // optional broker features or via lookup, so allow unused items in this bin crate.
 #![allow(dead_code)]
 
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 
 // numbered error dictionary for the worker engine (RUNI2xx).
 

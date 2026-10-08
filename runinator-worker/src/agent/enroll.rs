@@ -7,7 +7,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use runinator_api::{AsyncApiClient, StaticLocator};
 use runinator_auth::enroll::EnrollToken;
 use runinator_models::auth::{AgentEnrollmentRequestBody, EnrollAgentRequest};
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 use rustls::{
     DigitallySignedStruct, SignatureScheme,
     client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},

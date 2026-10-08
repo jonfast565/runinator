@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use runinator_models::{errors::SendableError, workflows::WorkflowAction};
+use runinator_models::workflows::WorkflowAction;
+use runinator_platform::errors::SendableError;
 use runinator_plugin::plugin::Plugin;
 use runinator_provider_catalog::{StaticProvider, built_in_providers};
 

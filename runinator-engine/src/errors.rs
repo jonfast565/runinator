@@ -1,4 +1,5 @@
-use runinator_models::errors::{EngineErrors, ErrorDescriptor};
+use runinator_platform::errors::EngineErrors;
+use runinator_platform::errors::ErrorDescriptor;
 
 // numbered error dictionary for the orchestration engine. these codes were previously owned by
 // runinator-ws (RUNI1xx) and moved here with the repository/loop code that emits them; the numbers

@@ -648,7 +648,7 @@ async fn relay_owns_runtime_registration<T: DatabaseImpl>(
     registry: &ReplicaRegistry<T>,
     ctx: &AuthContext,
     request: &runinator_models::replicas::ReplicaRegistrationRequest,
-) -> Result<bool, runinator_models::errors::SendableError> {
+) -> Result<bool, runinator_platform::errors::SendableError> {
     Ok(!matches!(
         registry
             .fetch_by_runtime(request.instance_id.clone(), request.runtime_id.clone())
@@ -661,7 +661,7 @@ async fn relay_owns_replica<T: DatabaseImpl>(
     registry: &ReplicaRegistry<T>,
     ctx: &AuthContext,
     replica_id: Uuid,
-) -> Result<bool, runinator_models::errors::SendableError> {
+) -> Result<bool, runinator_platform::errors::SendableError> {
     Ok(matches!(
         registry.fetch(replica_id).await?,
         Some(replica) if replica.registered_by_principal_id == ctx.principal_id

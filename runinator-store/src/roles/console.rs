@@ -11,14 +11,16 @@ use std::future::Future;
 
 use uuid::Uuid;
 
-use runinator_models::{
-    console::{
-        ConsoleBinding, ConsoleCell, ConsoleCellKind, ConsoleCellStatus, ConsoleFunction,
-        ConsoleSession, NewConsoleCell, NewConsoleFunction,
-    },
-    errors::SendableError,
-    value::Value,
-};
+use runinator_models::console::ConsoleBinding;
+use runinator_models::console::ConsoleCell;
+use runinator_models::console::ConsoleCellKind;
+use runinator_models::console::ConsoleCellStatus;
+use runinator_models::console::ConsoleFunction;
+use runinator_models::console::ConsoleSession;
+use runinator_models::console::NewConsoleCell;
+use runinator_models::console::NewConsoleFunction;
+use runinator_models::value::Value;
+use runinator_platform::errors::SendableError;
 
 /// Persistence for the rexrap console.
 pub trait ConsoleStore: Send + Sync + 'static {

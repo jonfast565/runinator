@@ -86,7 +86,7 @@ async fn refuse_bundle<T: AuthorizationStore>(
     ctx: &AuthContext,
     id: Uuid,
     revision: i64,
-    cause: runinator_models::errors::ErrorDescriptor,
+    cause: runinator_platform::errors::ErrorDescriptor,
     status: StatusCode,
     body: &'static str,
 ) -> Response {

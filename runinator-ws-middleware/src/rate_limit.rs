@@ -23,7 +23,7 @@ use governor::{
     clock::{Clock, DefaultClock},
 };
 use runinator_models::auth::AuthContext;
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 use crate::errors;
 

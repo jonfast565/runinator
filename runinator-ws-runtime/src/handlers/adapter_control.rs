@@ -368,8 +368,8 @@ pub const DOCS: &[EndpointDoc] = &[
     ),
 ];
 
-impl runinator_models::validation::Validate for InspectionRequest {
-    fn validate(&self) -> Result<(), runinator_models::validation::ValidationError> {
+impl runinator_platform::validation::Validate for InspectionRequest {
+    fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         // the enum has no unconstrained fields.
         Ok(())
     }

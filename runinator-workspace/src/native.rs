@@ -9,10 +9,10 @@ use crate::storage::{
     store::{Object, ObjectInfo, ReadStore, WriteStore},
     view::View,
 };
-use runinator_models::{
-    errors::{SendableError, WORKSPACE_INVALID},
-    workspaces::{WorkspaceLimits, WorkspaceUsage},
-};
+use runinator_models::errors::WORKSPACE_INVALID;
+use runinator_models::workspaces::WorkspaceLimits;
+use runinator_models::workspaces::WorkspaceUsage;
+use runinator_platform::errors::SendableError;
 use std::{
     collections::HashMap,
     fs::File,

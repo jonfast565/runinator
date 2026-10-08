@@ -34,7 +34,7 @@ impl<T: DurableWorkspaceStore> PackObjects<T> {
         &self,
         name: &str,
         directory: &std::path::Path,
-    ) -> Result<std::fs::File, runinator_models::errors::SendableError> {
+    ) -> Result<std::fs::File, runinator_platform::errors::SendableError> {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         #[cfg(test)]
         self.blob_reads

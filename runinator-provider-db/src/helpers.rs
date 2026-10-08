@@ -4,7 +4,7 @@ use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
-use runinator_models::errors::SendableError;
+use runinator_platform::errors::SendableError;
 
 pub(crate) fn normalize_timeout(timeout_secs: i64) -> Duration {
     if timeout_secs <= 0 {

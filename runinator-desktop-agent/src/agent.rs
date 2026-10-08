@@ -23,10 +23,10 @@ use std::time::Duration;
 use base64::Engine;
 use runinator_api::{AsyncApiClient, StaticLocator};
 use runinator_comm::{AgentDirectiveKind, ControlKind};
-use runinator_models::errors::SendableError;
 use runinator_models::replicas::ReplicaKind;
 use runinator_models::telemetry::ResourceTelemetry;
 use runinator_observability::resource_telemetry::TelemetryCollector;
+use runinator_platform::errors::SendableError;
 use runinator_provider_catalog::{StaticProvider, built_in_providers};
 use runinator_provider_local_files::LocalProvider;
 use runinator_worker::agent::{
