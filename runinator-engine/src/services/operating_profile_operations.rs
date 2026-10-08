@@ -7,7 +7,12 @@ use runinator_models::operating_profile::ProfileTransition;
 use runinator_models::operating_profile::ProfileTransitionPreflight;
 use runinator_models::rbac::PlatformRole;
 use runinator_platform::errors::SendableError;
-use runinator_store::DatabaseImpl;
+use runinator_store::{
+    EngineStore,
+    roles::{
+        AuthStore, ExecutionProfileStore, OrgStore, RbacStore, ReplicaStore, RunStore, SettingStore,
+    },
+};
 
 use super::ReplicaRegistry;
 
@@ -16,15 +21,19 @@ pub struct OperatingProfileOperations<T> {
     store: Arc<T>,
 }
 
-impl<T: DatabaseImpl> OperatingProfileOperations<T> {
+impl<T> OperatingProfileOperations<T> {
     pub fn new(store: Arc<T>) -> Self {
         Self { store }
     }
+}
 
+impl<T: AuthStore> OperatingProfileOperations<T> {
     pub async fn user_count(&self) -> Result<i64, SendableError> {
         self.store.count_users().await
     }
+}
 
+impl<T: AuthStore> OperatingProfileOperations<T> {
     pub async fn create_platform_admin(
         &self,
         username: String,
@@ -40,7 +49,9 @@ impl<T: DatabaseImpl> OperatingProfileOperations<T> {
             )
             .await
     }
+}
 
+impl<T: RunStore> OperatingProfileOperations<T> {
     pub async fn active_run_count(&self) -> Result<usize, SendableError> {
         Ok(self
             .store
@@ -50,13 +61,17 @@ impl<T: DatabaseImpl> OperatingProfileOperations<T> {
             .filter(|run| run.status.is_active())
             .count())
     }
+}
 
+impl<T: SettingStore> OperatingProfileOperations<T> {
     pub async fn persist_profile(&self, profile: OperatingProfile) -> Result<(), SendableError> {
         crate::settings::save_operating_profile_state(self.store.as_ref(), profile, true)
             .await
             .map(|_| ())
     }
+}
 
+impl<T: AuthStore> OperatingProfileOperations<T> {
     pub async fn revoke_all_sessions(&self) -> Result<(), SendableError> {
         for user in self.store.list_users().await? {
             if let Some(id) = user.id {
@@ -65,7 +80,9 @@ impl<T: DatabaseImpl> OperatingProfileOperations<T> {
         }
         Ok(())
     }
+}
 
+impl<T: AuthStore + RbacStore + ReplicaStore + EngineStore> OperatingProfileOperations<T> {
     pub async fn disable_remote_agents(&self) -> Result<usize, SendableError> {
         let registry = ReplicaRegistry::new(self.store.clone());
         let actor = AuthContext::local_owner();
@@ -85,14 +102,20 @@ impl<T: DatabaseImpl> OperatingProfileOperations<T> {
         }
         Ok(disabled)
     }
+}
 
+impl<T: SettingStore> OperatingProfileOperations<T> {
     pub async fn persist_transition(
         &self,
         transition: &ProfileTransition,
     ) -> Result<(), SendableError> {
         crate::settings::save_profile_transition(self.store.as_ref(), transition).await
     }
+}
 
+impl<T: RunStore + AuthStore + RbacStore + OrgStore + ExecutionProfileStore>
+    OperatingProfileOperations<T>
+{
     pub async fn preflight(
         &self,
         source: OperatingProfile,

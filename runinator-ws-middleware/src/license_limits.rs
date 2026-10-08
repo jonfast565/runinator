@@ -8,7 +8,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::{Duration, Utc};
-use runinator_store::DatabaseImpl;
+use runinator_store::roles::{AuthStore, OrgStore, RbacStore, ReplicaStore};
 
 use crate::RuntimePolicy;
 
@@ -26,7 +26,7 @@ impl<T> Clone for LicenseLimitState<T> {
     }
 }
 
-pub async fn license_limit_middleware<T: DatabaseImpl>(
+pub async fn license_limit_middleware<T: AuthStore + OrgStore + RbacStore + ReplicaStore>(
     State(state): State<LicenseLimitState<T>>,
     request: Request<Body>,
     next: Next,

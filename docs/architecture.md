@@ -288,3 +288,9 @@ without exposing HTTP client types to execution policies.
 Command Center API and HTTP factories create independent session state. Auth recovery belongs to
 the injected command session; auth storage is selected at bootstrap and service timers are ports.
 The exported default facade preserves the existing single-application bootstrap.
+
+Local-runtime endpoints receive a `LocalRuntimeStatusSource`; host assembly selects its filesystem
+adapter once, and blocking snapshot reads run outside request executors. Profile operations and
+license gating require only the persistence roles they actually consume.
+Provisioning contracts compile independently of native backends; composition hosts explicitly
+enable the provisioner `backends` feature.

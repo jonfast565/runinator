@@ -10,3 +10,5 @@ pub mod handlers;
 // the panic counter lives in the engine. Handler modules name their application boundary directly
 // so this crate does not grow another repository facade.
 pub(crate) use runinator_engine::stability;
+
+pub mod local_runtime_status_source;

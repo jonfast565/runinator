@@ -2,6 +2,8 @@
 use super::*;
 
 pub struct RouterDependencies<T> {
+    pub local_runtime_status:
+        Arc<dyn runinator_ws_runtime::local_runtime_status_source::LocalRuntimeStatusSource>,
     pub policy: Arc<runinator_ws_middleware::RuntimePolicy>,
     pub license_verifier: Arc<runinator_license::LicenseVerifier>,
     pub workspace_limits: runinator_models::workspaces::WorkspaceLimits,

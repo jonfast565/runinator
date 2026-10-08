@@ -4,6 +4,8 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+async-trait = "0.1"
+runinator-supervisor = { path = "../runinator-supervisor" }
 runinator-hash = { path = "../runinator-hash" }
 log = "0.4"
 axum = { version = "0.8.9", features = ["ws", "multipart"] }
@@ -46,11 +48,10 @@ runinator-platform = { path = "../runinator-platform", features = ["native"] }
 runinator-secrets = { path = "../runinator-secrets" }
 runinator-store = { path = "../runinator-store" }
 runinator-workflows = { path = "../runinator-workflows" }
-runinator-provisioner = { path = "../runinator-provisioner" }
+runinator-provisioner = { path = "../runinator-provisioner", features = ["backends"] }
 runinator-rexrap = { path = "../runinator-rexrap" }
 
 [dev-dependencies]
-async-trait = "0.1"
 tower = { version = "0.5", features = ["util"] }
 runinator-adapter-client = { path = "../runinator-adapter-client" }
 runinator-auth = { path = "../runinator-auth" }

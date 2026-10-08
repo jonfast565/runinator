@@ -306,6 +306,9 @@ pub async fn run_webserver<T: DatabaseImpl>(
         info!("on-demand node provisioning is ENABLED");
     }
     let app = build_router(RouterDependencies {
+        local_runtime_status: Arc::new(
+            crate::file_runtime_status_source::FileRuntimeStatusSource::from_env(),
+        ),
         policy: policy.clone(),
         license_verifier,
         workspace_limits,

@@ -83,3 +83,8 @@ pub(crate) fn workspace_root() -> &'static std::path::Path {
 mod store_access_tests;
 #[cfg(all(test, feature = "sqlite"))]
 mod tests;
+
+pub mod file_runtime_status_source;
+
+#[cfg(test)]
+mod file_runtime_status_source_tests;

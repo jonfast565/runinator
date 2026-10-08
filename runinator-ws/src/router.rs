@@ -52,6 +52,7 @@ pub const DEFAULT_CORS_ALLOWED_ORIGINS: &str = "tauri://localhost,http://tauri.l
 
 pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Router {
     let RouterDependencies {
+        local_runtime_status,
         policy,
         license_verifier,
         workspace_limits,
@@ -151,7 +152,7 @@ pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Rou
         .merge(notifications::routes(pool.clone()))
         .merge(schedules::routes(pool.clone()))
         .merge(debug::routes(pool.clone()))
-        .merge(supervisor::routes())
+        .merge(supervisor::routes(local_runtime_status))
         .merge(workflow_vm::routes(pool.clone()))
         .merge(catalog::routes(pool.clone()))
         .merge(automation::routes(pool.clone()))
