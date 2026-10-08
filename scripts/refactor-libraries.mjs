@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
-import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
@@ -45,6 +46,49 @@ if (capture("git", ["status", "--porcelain"])) throw new Error("Commit or preser
 
 const logs = resolve(tmpdir(), `runinator-refactor-${Date.now()}`);
 mkdirSync(logs, { recursive: true });
+const started = Date.now();
+const completed = [];
+function progress(message) {
+  const seconds = Math.floor((Date.now() - started) / 1000);
+  console.log(`[${Math.floor(seconds / 60)}m ${seconds % 60}s | ${completed.length}/${queue.length} complete] ${message}`);
+}
+
+async function runCodex(arguments_, prompt, log, name) {
+  const output = createWriteStream(log);
+  const child = spawn("codex", arguments_, { cwd: root, stdio: ["pipe", "pipe", "pipe"] });
+  child.stdout.on("data", (chunk) => output.write(chunk));
+  child.stderr.on("data", (chunk) => {
+    output.write(chunk);
+    process.stderr.write(chunk);
+  });
+  const lines = createInterface({ input: child.stdout });
+  lines.on("line", (line) => {
+    try {
+      const event = JSON.parse(line);
+      if (event.item?.type === "agent_message") progress(event.item.text);
+      else if (event.item?.type === "command_execution" && event.type === "item.started") progress(`${name}: ${event.item.command}`);
+      else if (event.type === "error" || event.type === "turn.failed") progress(JSON.stringify(event));
+    } catch { /* retain non-JSON output in the log. */ }
+  });
+  const heartbeat = setInterval(() => progress(`${name} running; completed: ${completed.join(", ") || "none"}`), 30000);
+  const stop = () => child.kill("SIGTERM");
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  try {
+    await new Promise((accept, reject) => {
+      child.once("error", reject);
+      child.once("close", (code, signal) => code === 0 ? accept() : reject(new Error(`Codex failed (${code ?? signal}); inspect ${log}`)));
+      child.stdin.end(prompt);
+    });
+  } finally {
+    clearInterval(heartbeat);
+    process.removeListener("SIGINT", stop);
+    process.removeListener("SIGTERM", stop);
+    lines.close();
+    await new Promise((accept) => output.end(accept));
+  }
+}
+
 console.log(`Running ${queue.length} libraries sequentially. Logs: ${logs}`);
 for (const [index, pkg] of queue.entries()) {
   const directory = relative(root, dirname(pkg.manifest_path));
@@ -70,19 +114,14 @@ run cargo clean, or spawn other agents. The runner owns verification and commits
 Make useful changes where justified; do not force cosmetic churn. Finish with a
 concise report of changes, dead-code evidence, utility ownership, tests, and limitations.`;
   writeFileSync(resolve(logs, `${pkg.name}.prompt.txt`), prompt);
-  console.log(`[${index + 1}/${queue.length}] ${pkg.name}`);
+  progress(`Starting [${index + 1}/${queue.length}] ${pkg.name}`);
   const before = capture("git", ["rev-parse", "HEAD"]);
   const log = resolve(logs, `${pkg.name}.jsonl`);
-  const result = spawnSync("codex", ["exec", "--ephemeral", "--json", "--color", "never",
+  await runCodex(["exec", "--ephemeral", "--json", "--color", "never",
     "--approve-for-me", "-C", root,
     "-m", process.env.RUNINATOR_CODEX_MODEL || "gpt-6.1-sol",
     "-c", 'model_reasoning_effort="low"',
-    "-o", resolve(logs, `${pkg.name}.report.txt`), "-"],
-  { cwd: root, input: prompt, encoding: "utf8", maxBuffer: 128 * 1024 * 1024 });
-  writeFileSync(log, (result.stdout || "") + (result.stderr || ""));
-  if (result.error || result.status !== 0) {
-    throw new Error(`Codex failed for ${pkg.name}; inspect ${log}. ${result.error || ""}`);
-  }
+    "-o", resolve(logs, `${pkg.name}.report.txt`), "-"], prompt, log, pkg.name);
   if (capture("git", ["rev-parse", "HEAD"]) !== before) throw new Error("Agent unexpectedly committed; inspect repository.");
   const tracked = capture("git", ["diff", "--name-only", "HEAD", "-z"]).split("\0").filter(Boolean);
   const untracked = capture("git", ["ls-files", "--others", "--exclude-standard", "-z"]).split("\0").filter(Boolean);
@@ -90,11 +129,19 @@ concise report of changes, dead-code evidence, utility ownership, tests, and lim
   if (paths.some((path) => path !== "Cargo.lock" && !path.startsWith(`${directory}/`) && !path.startsWith("runinator-platform/"))) {
     throw new Error(`Out-of-scope changes after ${pkg.name}; preserved for inspection.`);
   }
-  if (!paths.length) continue;
+  progress(`${pkg.name}: running library unit tests`);
   run("cargo", ["test", "-p", pkg.name, "--lib"]);
+  if (!paths.length) {
+    completed.push(pkg.name);
+    progress(`${pkg.name}: complete, no changes needed`);
+    continue;
+  }
+  progress(`${pkg.name}: committing ${paths.length} changed files`);
   run("git", ["add", "--", ...paths]);
   run("git", ["commit", "-m", `refactor(${pkg.name}): simplify library implementation`]);
   run("git", ["push", "origin", "main"]);
+  completed.push(pkg.name);
+  progress(`${pkg.name}: complete, committed ${capture("git", ["rev-parse", "--short", "HEAD"])}`);
 }
 if (process.platform === "darwin") run("cargo", ["clean"]);
-console.log(`Completed ${queue.length} library passes. Reports: ${logs}`);
+progress(`Completed: ${completed.join(", ")}. Reports: ${logs}`);

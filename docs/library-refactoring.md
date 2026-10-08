@@ -12,7 +12,9 @@ with `RUNINATOR_CODEX_MODEL`. Codex CLI must be installed and authenticated.
 The runner requires a clean checkout on `main`, verifies each changed library,
 commits it, and pushes to `origin/main`. Failures stop the sweep and preserve
 changes for inspection. Temporary logs contain each prompt, event stream, and
-final report; the runner prints their directory. To resume, fix the failure and
+final report; the runner prints their directory. Progress includes elapsed time,
+completed counts, live agent messages and commands, and a heartbeat every 30
+seconds during AI work. Each completed change reports its commit. To resume, fix the failure and
 commit pending changes, then supply the remaining crate names.
 
 Each pass may edit its library and `runinator-platform`, with required lockfile
