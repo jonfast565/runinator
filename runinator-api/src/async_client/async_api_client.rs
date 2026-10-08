@@ -1094,7 +1094,7 @@ where
     /// JWTs and API keys are accepted as bearer tokens by the web service.
     pub fn with_credentials(locator: L, token: Option<String>) -> reqwest::Result<Self> {
         let mut builder = timed_client_builder();
-        if let Some(headers) = crate::client_support::bearer_headers(token.as_deref()) {
+        if let Some(headers) = runinator_platform::http::bearer_headers(token.as_deref()) {
             builder = builder.default_headers(headers);
         }
         Ok(Self {
@@ -1119,12 +1119,12 @@ where
     pub(super) async fn send(&self, builder: reqwest::RequestBuilder) -> Result<Response> {
         let request = builder.build()?;
         if !self.circuit.enabled {
-            return Ok(self.client.execute(request).await?);
+            return Ok(runinator_platform::http::send_async(&self.client, request).await?);
         }
         let client = self.client.clone();
         let service = service_fn(move |request| {
             let client = client.clone();
-            async move { client.execute(request).await }
+            async move { runinator_platform::http::send_async(&client, request).await }
         });
         match self.circuit.layer.layer_fn(service).oneshot(request).await {
             Ok(response) => Ok(response),

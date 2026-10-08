@@ -1,6 +1,6 @@
 use std::fmt::{Display, Formatter};
 
-use runinator_platform::errors::ErrorDescriptor;
+use runinator_platform::{error_chain::error_chain, errors::ErrorDescriptor};
 
 pub const CONFIG: ErrorDescriptor =
     ErrorDescriptor::new("JIRA001", "jira.config", "Could not parse URL");
@@ -59,6 +59,13 @@ pub struct JiraError {
 }
 
 impl JiraError {
+    pub(crate) fn http(error: runinator_platform::http::HttpError) -> Self {
+        match error {
+            runinator_platform::http::HttpError::Request(error) => Self::request(error),
+            error => Self::runtime(error.detail()),
+        }
+    }
+
     pub fn detail(&self) -> &str {
         &self.detail
     }
@@ -122,14 +129,3 @@ impl Display for JiraError {
     }
 }
 impl std::error::Error for JiraError {}
-
-fn error_chain(error: &dyn std::error::Error) -> String {
-    let mut detail = error.to_string();
-    let mut source = error.source();
-    while let Some(cause) = source {
-        detail.push_str(": ");
-        detail.push_str(&cause.to_string());
-        source = cause.source();
-    }
-    detail
-}

@@ -47,7 +47,7 @@ url = "2"
 
 [features]
 default = ["http", "tcp"]
-http = ["dep:axum", "dep:reqwest"]
+http = ["runinator-platform/http-async", "dep:axum", "dep:reqwest"]
 tcp = []
 kafka = ["dep:rdkafka"]
 rabbitmq = ["dep:lapin", "dep:futures-util", "dep:log"]

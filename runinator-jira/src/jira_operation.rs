@@ -1,10 +1,8 @@
 use reqwest::Url;
+use runinator_platform::http::RequestSpec;
 use serde_json::{Value, json};
 
-use crate::{
-    errors::JiraError,
-    request_spec::{RequestSpec, get, post},
-};
+use crate::errors::JiraError;
 
 pub enum JiraOperation {
     Search {
@@ -46,9 +44,11 @@ impl JiraOperation {
                 max_results,
                 next_page_token,
             } => {
-                let mut spec = get(base_url
-                    .join("rest/api/3/search/jql")
-                    .map_err(JiraError::config)?);
+                let mut spec = RequestSpec::get(
+                    base_url
+                        .join("rest/api/3/search/jql")
+                        .map_err(JiraError::config)?,
+                );
                 spec.query
                     .extend([("jql".into(), jql), ("fields".into(), fields)]);
                 if let Some(value) = max_results {
@@ -60,9 +60,11 @@ impl JiraOperation {
                 Ok(spec)
             }
             Issue { key, fields } => {
-                let mut spec = get(base_url
-                    .join(&format!("rest/api/3/issue/{key}"))
-                    .map_err(JiraError::config)?);
+                let mut spec = RequestSpec::get(
+                    base_url
+                        .join(&format!("rest/api/3/issue/{key}"))
+                        .map_err(JiraError::config)?,
+                );
                 if let Some(fields) = fields {
                     spec.query.push(("fields".into(), fields));
                 }
@@ -73,16 +75,18 @@ impl JiraOperation {
                 start_at,
                 max_results,
             } => {
-                let mut spec = get(base_url
-                    .join(&format!("rest/api/3/issue/{key}/comment"))
-                    .map_err(JiraError::config)?);
+                let mut spec = RequestSpec::get(
+                    base_url
+                        .join(&format!("rest/api/3/issue/{key}/comment"))
+                        .map_err(JiraError::config)?,
+                );
                 spec.query.extend([
                     ("startAt".into(), start_at.to_string()),
                     ("maxResults".into(), max_results.to_string()),
                 ]);
                 Ok(spec)
             }
-            AddComment { key, body } => Ok(post(
+            AddComment { key, body } => Ok(RequestSpec::post(
                 base_url
                     .join(&format!("rest/api/3/issue/{key}/comment"))
                     .map_err(JiraError::config)?,
@@ -97,14 +101,16 @@ impl JiraOperation {
                 if let Some(update) = update {
                     body["update"] = update;
                 }
-                Ok(post(
+                Ok(RequestSpec::post(
                     base_url
                         .join(&format!("rest/api/3/issue/{key}/transitions"))
                         .map_err(JiraError::config)?,
                     body,
                 ))
             }
-            Download { url } => Ok(get(Url::parse(&url).map_err(JiraError::config)?)),
+            Download { url } => Ok(RequestSpec::get(
+                Url::parse(&url).map_err(JiraError::config)?,
+            )),
         }
     }
 }

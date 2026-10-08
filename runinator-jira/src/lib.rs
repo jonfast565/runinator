@@ -7,7 +7,6 @@ mod comment_body;
 mod jira_client;
 mod jira_credentials;
 mod jira_operation;
-mod request_spec;
 
 use errors::JiraError;
 use reqwest::Url;

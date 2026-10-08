@@ -1,5 +1,10 @@
-use crate::request_spec::{RequestSpec, get, post, request};
+use crate::{
+    errors::GitHubError,
+    request_spec::{get, pagination, post, request},
+};
 use reqwest::Method;
+use reqwest::Url;
+use runinator_platform::http::RequestSpec;
 use serde_json::{Value, json};
 
 pub enum GitHubOperation {
@@ -146,10 +151,10 @@ impl GitHubOperation {
         }
     }
 
-    pub(super) fn request(self) -> RequestSpec {
+    pub(super) fn request(self, api_root: &Url) -> Result<RequestSpec, GitHubError> {
         use GitHubOperation::*;
-        match self {
-            Repository { repository } => get(format!("/repos/{repository}")),
+        Ok(match self {
+            Repository { repository } => get(api_root, format!("/repos/{repository}"))?,
             PullRequests {
                 repository,
                 state,
@@ -157,13 +162,13 @@ impl GitHubOperation {
                 per_page,
                 page,
             } => {
-                let mut request = get(format!("/repos/{repository}/pulls"));
+                let mut request = get(api_root, format!("/repos/{repository}/pulls"))?;
                 request.query.extend([
                     ("state".into(), state),
                     ("sort".into(), "updated".into()),
                     ("direction".into(), "desc".into()),
                 ]);
-                request.pagination(Some(per_page), Some(page));
+                pagination(&mut request, Some(per_page), Some(page));
                 if let Some(head) = head {
                     request.query.push(("head".into(), head));
                 }
@@ -176,9 +181,10 @@ impl GitHubOperation {
                 base,
                 body,
             } => post(
+                api_root,
                 format!("/repos/{repository}/pulls"),
                 json!({ "title": title, "head": head, "base": base, "body": body }),
-            ),
+            )?,
             UpdatePull {
                 repository,
                 number,
@@ -186,33 +192,39 @@ impl GitHubOperation {
                 base,
                 body,
             } => request(
+                api_root,
                 Method::PATCH,
                 format!("/repos/{repository}/pulls/{number}"),
                 Some(json!({ "title": title, "base": base, "body": body })),
-            ),
+            )?,
             Reviews {
                 repository,
                 pull_number,
-            } => get(format!("/repos/{repository}/pulls/{pull_number}/reviews")),
+            } => get(
+                api_root,
+                format!("/repos/{repository}/pulls/{pull_number}/reviews"),
+            )?,
             MergePull {
                 repository,
                 pull_number,
                 body,
             } => request(
+                api_root,
                 Method::PUT,
                 format!("/repos/{repository}/pulls/{pull_number}/merge"),
                 Some(body),
-            ),
+            )?,
             IssueComments {
                 repository,
                 issue_number,
                 per_page,
                 page,
             } => {
-                let mut request = get(format!(
-                    "/repos/{repository}/issues/{issue_number}/comments"
-                ));
-                request.pagination(Some(per_page), Some(page));
+                let mut request = get(
+                    api_root,
+                    format!("/repos/{repository}/issues/{issue_number}/comments"),
+                )?;
+                pagination(&mut request, Some(per_page), Some(page));
                 request
             }
             RepositoryIssueComments {
@@ -220,12 +232,12 @@ impl GitHubOperation {
                 per_page,
                 page,
             } => {
-                let mut request = get(format!("/repos/{repository}/issues/comments"));
+                let mut request = get(api_root, format!("/repos/{repository}/issues/comments"))?;
                 request.query.extend([
                     ("sort".into(), "updated".into()),
                     ("direction".into(), "desc".into()),
                 ]);
-                request.pagination(Some(per_page), Some(page));
+                pagination(&mut request, Some(per_page), Some(page));
                 request
             }
             AddComment {
@@ -233,34 +245,40 @@ impl GitHubOperation {
                 issue_number,
                 body,
             } => post(
+                api_root,
                 format!("/repos/{repository}/issues/{issue_number}/comments"),
                 json!({ "body": body }),
-            ),
+            )?,
             RequestReviewers {
                 repository,
                 pull_number,
                 reviewers,
                 team_reviewers,
             } => post(
+                api_root,
                 format!("/repos/{repository}/pulls/{pull_number}/requested_reviewers"),
                 json!({ "reviewers": reviewers, "team_reviewers": team_reviewers }),
-            ),
+            )?,
             AddAssignees {
                 repository,
                 issue_number,
                 assignees,
             } => post(
+                api_root,
                 format!("/repos/{repository}/issues/{issue_number}/assignees"),
                 json!({ "assignees": assignees }),
-            ),
+            )?,
             CheckRuns {
                 repository,
                 git_ref,
                 per_page,
                 page,
             } => {
-                let mut request = get(format!("/repos/{repository}/commits/{git_ref}/check-runs"));
-                request.pagination(per_page, page);
+                let mut request = get(
+                    api_root,
+                    format!("/repos/{repository}/commits/{git_ref}/check-runs"),
+                )?;
+                pagination(&mut request, per_page, page);
                 request
             }
             DispatchWorkflow {
@@ -269,9 +287,10 @@ impl GitHubOperation {
                 git_ref,
                 inputs,
             } => post(
+                api_root,
                 format!("/repos/{repository}/actions/workflows/{workflow_id}/dispatches"),
                 json!({ "ref": git_ref, "inputs": inputs }),
-            ),
+            )?,
             WorkflowRuns {
                 repository,
                 workflow_id,
@@ -285,39 +304,41 @@ impl GitHubOperation {
                     || format!("/repos/{repository}/actions/runs"),
                     |workflow| format!("/repos/{repository}/actions/workflows/{workflow}/runs"),
                 );
-                let mut request = get(path);
+                let mut request = get(api_root, path)?;
                 for (name, value) in [("branch", branch), ("event", event), ("status", status)] {
                     if let Some(value) = value {
                         request.query.push((name.into(), value));
                     }
                 }
-                request.pagination(per_page, page);
+                pagination(&mut request, per_page, page);
                 request
             }
             RerunWorkflow { repository, run_id } => post(
+                api_root,
                 format!("/repos/{repository}/actions/runs/{run_id}/rerun"),
                 json!({}),
-            ),
+            )?,
             RerequestCheck {
                 repository,
                 check_run_id,
             } => post(
+                api_root,
                 format!("/repos/{repository}/check-runs/{check_run_id}/rerequest"),
                 json!({}),
-            ),
+            )?,
             Commits {
                 repository,
                 since,
                 per_page,
                 page,
             } => {
-                let mut request = get(format!("/repos/{repository}/commits"));
-                request.pagination(Some(per_page), Some(page));
+                let mut request = get(api_root, format!("/repos/{repository}/commits"))?;
+                pagination(&mut request, Some(per_page), Some(page));
                 if let Some(since) = since {
                     request.query.push(("since".into(), since));
                 }
                 request
             }
-        }
+        })
     }
 }

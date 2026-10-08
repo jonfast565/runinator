@@ -17,8 +17,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use runinator_blob_core::listing::{BucketSummary, ListRequest, ListResponse, ObjectSummary};
 use runinator_blob_core::multipart::CompletedPart;
 use runinator_blob_core::sigv4::{
-    canonical::{encode_path_segments, payload_hash},
-    sign_request, BlobCredential, CanonicalRequest,
+    canonical::payload_hash, sign_request, BlobCredential, CanonicalRequest,
 };
 use runinator_blob_core::store::{BlobStore, ObjectReader, Result};
 use runinator_blob_core::{

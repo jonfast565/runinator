@@ -19,8 +19,7 @@ impl HttpAdapterHostClient {
         Self {
             base_url: base_url.trim_end_matches('/').to_owned(),
             token,
-            http: reqwest::Client::builder()
-                .timeout(POLL_TIMEOUT)
+            http: runinator_platform::http::timed_async_client_builder(POLL_TIMEOUT, None)
                 .build()
                 .map_err(|error| error.to_string()),
             circuit: AdapterCircuit::from_env(),

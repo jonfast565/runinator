@@ -123,15 +123,16 @@ fn outbound_failure(result: &HttpResult) -> bool {
 
 /// A `reqwest::ClientBuilder` preconfigured with the request/connect timeouts every client shares.
 fn timed_client_builder() -> reqwest::ClientBuilder {
-    Client::builder()
-        .timeout(Duration::from_secs(env::parse_positive_or(
+    runinator_platform::http::timed_async_client_builder(
+        Duration::from_secs(env::parse_positive_or(
             "RUNINATOR_API_TIMEOUT_SECONDS",
             DEFAULT_REQUEST_TIMEOUT_SECONDS,
-        )))
-        .connect_timeout(Duration::from_secs(env::parse_positive_or(
+        )),
+        Some(Duration::from_secs(env::parse_positive_or(
             "RUNINATOR_API_CONNECT_TIMEOUT_SECONDS",
             DEFAULT_CONNECT_TIMEOUT_SECONDS,
-        )))
+        ))),
+    )
 }
 
 #[cfg(test)]

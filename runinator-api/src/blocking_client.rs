@@ -42,7 +42,7 @@ where
     /// Construct a client that presents `token` as `Authorization: Bearer …` on every request.
     pub fn with_credentials(locator: L, token: Option<String>) -> reqwest::Result<Self> {
         let mut builder = Client::builder();
-        if let Some(headers) = crate::client_support::bearer_headers(token.as_deref()) {
+        if let Some(headers) = runinator_platform::http::bearer_headers(token.as_deref()) {
             builder = builder.default_headers(headers);
         }
         Ok(Self {
@@ -78,7 +78,7 @@ where
     /// Fetch provider/action metadata for task authoring.
     pub fn fetch_providers(&self) -> Result<Vec<ProviderMetadata>> {
         let url = self.build_url(API_PROVIDERS)?;
-        let response = self.http_get(url.clone()).send()?;
+        let response = runinator_platform::http::send_blocking_builder(self.http_get(url.clone()))?;
         let response = Self::handle_response(url, response)?;
         Ok(response.json::<Vec<ProviderMetadata>>()?)
     }
@@ -86,7 +86,9 @@ where
     /// Register provider/action metadata with the web service.
     pub fn upsert_provider(&self, provider: &ProviderMetadata) -> Result<ProviderMetadata> {
         let url = self.build_url(API_PROVIDERS)?;
-        let response = self.http_post(url.clone()).json(provider).send()?;
+        let response = runinator_platform::http::send_blocking_builder(
+            self.http_post(url.clone()).json(provider),
+        )?;
         let response = Self::handle_response(url, response)?;
         Ok(response.json::<ProviderMetadata>()?)
     }
@@ -99,14 +101,17 @@ where
     ) -> Result<WorkflowDefinition> {
         let mut url = self.build_url(&api_workflow_duplicate(workflow_id))?;
         url.query_pairs_mut().append_pair("bump", bump.as_str());
-        let response = self.http_post(url.clone()).send()?;
+        let response =
+            runinator_platform::http::send_blocking_builder(self.http_post(url.clone()))?;
         let response = Self::handle_response(url, response)?;
         Ok(response.json::<WorkflowDefinition>()?)
     }
 
     pub fn validate_workflow(&self, workflow: &WorkflowDefinition) -> Result<WorkflowDefinition> {
         let url = self.build_url(API_WORKFLOWS_VALIDATE)?;
-        let response = self.http_post(url.clone()).json(workflow).send()?;
+        let response = runinator_platform::http::send_blocking_builder(
+            self.http_post(url.clone()).json(workflow),
+        )?;
         let response = Self::handle_response(url, response)?;
         Ok(response.json::<WorkflowDefinition>()?)
     }
@@ -118,7 +123,9 @@ where
         request: &WorkflowSimulateRequest,
     ) -> Result<serde_json::Value> {
         let url = self.build_url(API_WORKFLOWS_SIMULATE)?;
-        let response = self.http_post(url.clone()).json(request).send()?;
+        let response = runinator_platform::http::send_blocking_builder(
+            self.http_post(url.clone()).json(request),
+        )?;
         let response = Self::handle_response(url, response)?;
         Ok(response.json::<serde_json::Value>()?)
     }
@@ -126,7 +133,9 @@ where
     /// POST a typed bundle to its associated import endpoint.
     pub fn import_bundle<B: Bundle>(&self, bundle: &B) -> Result<B> {
         let url = self.build_url(B::RESOURCE)?;
-        let response = self.http_post(url.clone()).json(bundle).send()?;
+        let response = runinator_platform::http::send_blocking_builder(
+            self.http_post(url.clone()).json(bundle),
+        )?;
         let response = Self::handle_response(url, response)?;
         Ok(response.json::<B>()?)
     }
@@ -159,11 +168,11 @@ where
             url.query_pairs_mut()
                 .append_pair("contract_override_reason", reason);
         }
-        let response = self
-            .http_post(url.clone())
-            .header(reqwest::header::CONTENT_TYPE, "application/zip")
-            .body(body)
-            .send()?;
+        let response = runinator_platform::http::send_blocking_builder(
+            self.http_post(url.clone())
+                .header(reqwest::header::CONTENT_TYPE, "application/zip")
+                .body(body),
+        )?;
         let response = Self::handle_response(url, response)?;
         Ok(response.json::<PackImportResult>()?)
     }
@@ -177,7 +186,7 @@ where
             .map(|id| format!("{}/export", api_workflow(id)))
             .unwrap_or_else(|| runinator_models::api_routes::API_WORKFLOWS_EXPORT.into());
         let url = self.build_url(&path)?;
-        let response = self.http_get(url.clone()).send()?;
+        let response = runinator_platform::http::send_blocking_builder(self.http_get(url.clone()))?;
         let response = Self::handle_response(url, response)?;
         Ok(response.json::<WorkflowBundle>()?)
     }
@@ -200,7 +209,9 @@ where
         command: &str,
     ) -> Result<TaskResponse> {
         let url = self.build_url(&api_workflow_run_command(workflow_run_id, command))?;
-        let response = self.http_post(url.clone()).json(&json!({})).send()?;
+        let response = runinator_platform::http::send_blocking_builder(
+            self.http_post(url.clone()).json(&json!({})),
+        )?;
         let response = Self::handle_response(url, response)?;
         Ok(response.json::<TaskResponse>()?)
     }

@@ -39,14 +39,11 @@ impl HttpBroker {
         delivery_id: Uuid,
     ) -> Result<(), BrokerError> {
         let url = self.endpoint(path)?;
-        let response = self
-            .client
-            .post(url)
-            .json(&AckRequest {
+        let response =
+            runinator_platform::http::send_async_builder(self.client.post(url).json(&AckRequest {
                 consumer: consumer.to_string(),
                 delivery_id,
-            })
-            .send()
+            }))
             .await
             .map_err(|err| BrokerError::Internal(err.to_string()))?;
         match response.status() {
@@ -61,13 +58,13 @@ impl HttpBroker {
         &self,
         request: ReceiveRequest,
     ) -> Result<AgentDelivery, BrokerError> {
-        let response = self
-            .client
-            .post(self.endpoint("agent/receive")?)
-            .json(&request)
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+        let response = runinator_platform::http::send_async_builder(
+            self.client
+                .post(self.endpoint("agent/receive")?)
+                .json(&request),
+        )
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
         decode_receive::<ReceiveAgentResponse>(response, "agent receive")
             .await
             .map(|payload| payload.delivery)
@@ -79,16 +76,16 @@ impl HttpBroker {
         consumer: &str,
         profile: Option<ConsumerProfile>,
     ) -> Result<EffectDelivery, BrokerError> {
-        let response = self
-            .client
-            .post(self.endpoint(path)?)
-            .json(&ReceiveRequest {
-                consumer: consumer.to_string(),
-                profile,
-            })
-            .send()
-            .await
-            .map_err(|error| BrokerError::Internal(error.to_string()))?;
+        let response = runinator_platform::http::send_async_builder(
+            self.client
+                .post(self.endpoint(path)?)
+                .json(&ReceiveRequest {
+                    consumer: consumer.to_string(),
+                    profile,
+                }),
+        )
+        .await
+        .map_err(|error| BrokerError::Internal(error.to_string()))?;
         decode_receive::<ReceiveEffectResponse>(response, "effect receive")
             .await
             .map(|payload| payload.delivery)
@@ -106,12 +103,10 @@ impl Broker for HttpBroker {
     }
 
     async fn heartbeat(&self) -> Result<(), BrokerError> {
-        let response = self
-            .client
-            .get(self.endpoint("health")?)
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+        let response =
+            runinator_platform::http::send_async_builder(self.client.get(self.endpoint("health")?))
+                .await
+                .map_err(|err| BrokerError::Internal(err.to_string()))?;
         match response.status() {
             StatusCode::OK => Ok(()),
             status => Err(BrokerError::Internal(format!(
@@ -122,29 +117,27 @@ impl Broker for HttpBroker {
 
     async fn publish_control(&self, command: ControlCommand) -> Result<(), BrokerError> {
         let url = self.endpoint("control/publish")?;
-        let response = self
-            .client
-            .post(url)
-            .json(&PublishControlRequest { command })
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+        let response = runinator_platform::http::send_async_builder(
+            self.client
+                .post(url)
+                .json(&PublishControlRequest { command }),
+        )
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
         publish_status(response.status(), "control publish", None)
     }
 
     async fn receive_control(&self, consumer: &str) -> Result<ControlDelivery, BrokerError> {
         let url = self.endpoint("control/receive")?;
-        let response = self
-            .client
-            .post(url)
-            .json(&ReceiveRequest {
+        let response = runinator_platform::http::send_async_builder(self.client.post(url).json(
+            &ReceiveRequest {
                 consumer: consumer.to_string(),
                 profile: None,
-            })
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+            },
+        ))
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
         decode_receive::<ReceiveControlResponse>(response, "control receive")
             .await
@@ -156,16 +149,14 @@ impl Broker for HttpBroker {
         profile: &ConsumerProfile,
     ) -> Result<ControlDelivery, BrokerError> {
         let url = self.endpoint("control/receive")?;
-        let response = self
-            .client
-            .post(url)
-            .json(&ReceiveRequest {
+        let response = runinator_platform::http::send_async_builder(self.client.post(url).json(
+            &ReceiveRequest {
                 consumer: profile.id.clone(),
                 profile: Some(profile.clone()),
-            })
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+            },
+        ))
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
         decode_receive::<ReceiveControlResponse>(response, "control receive")
             .await
@@ -181,13 +172,13 @@ impl Broker for HttpBroker {
     }
 
     async fn publish_agent(&self, command: AgentCommand) -> Result<(), BrokerError> {
-        let response = self
-            .client
-            .post(self.endpoint("agent/publish")?)
-            .json(&PublishAgentRequest { command })
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+        let response = runinator_platform::http::send_async_builder(
+            self.client
+                .post(self.endpoint("agent/publish")?)
+                .json(&PublishAgentRequest { command }),
+        )
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
         publish_status(response.status(), "agent publish", None)
     }
 
@@ -219,13 +210,13 @@ impl Broker for HttpBroker {
     }
 
     async fn publish_effect(&self, message: EffectMessage) -> Result<(), BrokerError> {
-        let response = self
-            .client
-            .post(self.endpoint("effects/publish")?)
-            .json(&PublishEffectRequest { message })
-            .send()
-            .await
-            .map_err(|error| BrokerError::Internal(error.to_string()))?;
+        let response = runinator_platform::http::send_async_builder(
+            self.client
+                .post(self.endpoint("effects/publish")?)
+                .json(&PublishEffectRequest { message }),
+        )
+        .await
+        .map_err(|error| BrokerError::Internal(error.to_string()))?;
         publish_status(response.status(), "effect publish", None)
     }
 
@@ -259,13 +250,13 @@ impl Broker for HttpBroker {
     }
 
     async fn publish_effect_result(&self, message: EffectResultMessage) -> Result<(), BrokerError> {
-        let response = self
-            .client
-            .post(self.endpoint("effect-results/publish")?)
-            .json(&PublishEffectResultRequest { message })
-            .send()
-            .await
-            .map_err(|error| BrokerError::Internal(error.to_string()))?;
+        let response = runinator_platform::http::send_async_builder(
+            self.client
+                .post(self.endpoint("effect-results/publish")?)
+                .json(&PublishEffectResultRequest { message }),
+        )
+        .await
+        .map_err(|error| BrokerError::Internal(error.to_string()))?;
         publish_status(response.status(), "effect-result publish", None)
     }
 
@@ -273,16 +264,16 @@ impl Broker for HttpBroker {
         &self,
         consumer: &str,
     ) -> Result<EffectResultDelivery, BrokerError> {
-        let response = self
-            .client
-            .post(self.endpoint("effect-results/receive")?)
-            .json(&ReceiveRequest {
-                consumer: consumer.to_string(),
-                profile: None,
-            })
-            .send()
-            .await
-            .map_err(|error| BrokerError::Internal(error.to_string()))?;
+        let response = runinator_platform::http::send_async_builder(
+            self.client
+                .post(self.endpoint("effect-results/receive")?)
+                .json(&ReceiveRequest {
+                    consumer: consumer.to_string(),
+                    profile: None,
+                }),
+        )
+        .await
+        .map_err(|error| BrokerError::Internal(error.to_string()))?;
         decode_receive::<ReceiveEffectResultResponse>(response, "effect-result receive")
             .await
             .map(|payload| payload.delivery)
@@ -309,29 +300,25 @@ impl Broker for HttpBroker {
     async fn publish_wake(&self, message: WakeMessage) -> Result<(), BrokerError> {
         let url = self.endpoint("wake/publish")?;
         let dedupe_key = message.dedupe_key_or_hash();
-        let response = self
-            .client
-            .post(url)
-            .json(&PublishWakeRequest { message })
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+        let response = runinator_platform::http::send_async_builder(
+            self.client.post(url).json(&PublishWakeRequest { message }),
+        )
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
         publish_status(response.status(), "wake publish", Some(dedupe_key))
     }
 
     async fn receive_wake(&self, consumer: &str) -> Result<WakeDelivery, BrokerError> {
         let url = self.endpoint("wake/receive")?;
-        let response = self
-            .client
-            .post(url)
-            .json(&ReceiveRequest {
+        let response = runinator_platform::http::send_async_builder(self.client.post(url).json(
+            &ReceiveRequest {
                 consumer: consumer.to_string(),
                 profile: None,
-            })
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+            },
+        ))
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
         decode_receive::<ReceiveWakeResponse>(response, "wake receive")
             .await
@@ -349,29 +336,27 @@ impl Broker for HttpBroker {
     async fn publish_ingress(&self, message: IngressMessage) -> Result<(), BrokerError> {
         let url = self.endpoint("ingress/publish")?;
         let dedupe_key = message.dedupe_key_or_hash();
-        let response = self
-            .client
-            .post(url)
-            .json(&PublishIngressRequest { message })
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+        let response = runinator_platform::http::send_async_builder(
+            self.client
+                .post(url)
+                .json(&PublishIngressRequest { message }),
+        )
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
         publish_status(response.status(), "ingress publish", Some(dedupe_key))
     }
 
     async fn receive_ingress(&self, consumer: &str) -> Result<IngressDelivery, BrokerError> {
         let url = self.endpoint("ingress/receive")?;
-        let response = self
-            .client
-            .post(url)
-            .json(&ReceiveRequest {
+        let response = runinator_platform::http::send_async_builder(self.client.post(url).json(
+            &ReceiveRequest {
                 consumer: consumer.to_string(),
                 profile: None,
-            })
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+            },
+        ))
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
         decode_receive::<ReceiveIngressResponse>(response, "ingress receive")
             .await
@@ -388,29 +373,25 @@ impl Broker for HttpBroker {
 
     async fn publish_event(&self, message: EventMessage) -> Result<(), BrokerError> {
         let url = self.endpoint("events/publish")?;
-        let response = self
-            .client
-            .post(url)
-            .json(&PublishEventRequest { message })
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+        let response = runinator_platform::http::send_async_builder(
+            self.client.post(url).json(&PublishEventRequest { message }),
+        )
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
         publish_status(response.status(), "event publish", None)
     }
 
     async fn receive_event(&self, consumer: &str) -> Result<EventDelivery, BrokerError> {
         let url = self.endpoint("events/receive")?;
-        let response = self
-            .client
-            .post(url)
-            .json(&ReceiveRequest {
+        let response = runinator_platform::http::send_async_builder(self.client.post(url).json(
+            &ReceiveRequest {
                 consumer: consumer.to_string(),
                 profile: None,
-            })
-            .send()
-            .await
-            .map_err(|err| BrokerError::Internal(err.to_string()))?;
+            },
+        ))
+        .await
+        .map_err(|err| BrokerError::Internal(err.to_string()))?;
 
         decode_receive::<ReceiveEventResponse>(response, "event receive")
             .await

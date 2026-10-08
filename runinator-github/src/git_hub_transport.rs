@@ -1,5 +1,6 @@
-use crate::{API_ROOT, errors::GitHubError, request_spec::RequestSpec};
+use crate::{API_ROOT, errors::GitHubError};
 use reqwest::Url;
+use runinator_platform::http::{self, RequestBody, RequestSpec};
 use serde_json::{Value, json};
 use std::{process::Stdio, time::Duration};
 use tokio::{process::Command, time::timeout};
@@ -20,37 +21,22 @@ pub(super) enum GitHubTransport {
     },
 }
 
-pub(super) fn request_url(api_root: &Url, spec: &RequestSpec) -> Result<Url, GitHubError> {
-    let mut url = api_root
-        .join(spec.path.trim_start_matches('/'))
-        .map_err(GitHubError::config)?;
-    if !spec.query.is_empty() {
-        url.query_pairs_mut().extend_pairs(spec.query.iter());
-    }
-    Ok(url)
-}
-
 pub(super) async fn execute_http(
     client: &reqwest::Client,
     token: &str,
-    api_root: &Url,
-    spec: RequestSpec,
+    mut spec: RequestSpec,
 ) -> Result<Value, GitHubError> {
-    let url = request_url(api_root, &spec)?;
-    let mut request = client
-        .request(spec.method, url)
-        .bearer_auth(token)
-        .header("Accept", ACCEPT)
-        .header("X-GitHub-Api-Version", "2022-11-28");
-    if let Some(body) = spec.body {
-        request = request.json(&body);
-    }
-    let response = request.send().await.map_err(GitHubError::request)?;
-    let retry_after = response
-        .headers()
-        .get("retry-after")
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.parse().ok());
+    spec.headers = http::header_map([
+        ("authorization", format!("Bearer {token}").as_str()),
+        ("accept", ACCEPT),
+        ("X-GitHub-Api-Version", "2022-11-28"),
+    ])
+    .map_err(GitHubError::http)?;
+    let request = http::build_async(client, spec).map_err(GitHubError::http)?;
+    let response = http::send_async(client, request)
+        .await
+        .map_err(GitHubError::request)?;
+    let retry_after = http::retry_after_seconds(response.headers());
     let status = response.status();
     let text = response.text().await.map_err(GitHubError::request)?;
     if !status.is_success() {
@@ -65,7 +51,7 @@ pub(super) async fn execute_cli(
     max_output_bytes: usize,
     spec: RequestSpec,
 ) -> Result<Value, GitHubError> {
-    let url = request_url(&Url::parse(API_ROOT).map_err(GitHubError::config)?, &spec)?;
+    let url = spec.resolved_url();
     let endpoint = url.as_str().strip_prefix(API_ROOT).unwrap_or(url.as_str());
     let mut command = Command::new("gh");
     command
@@ -91,7 +77,7 @@ pub(super) async fn execute_cli(
     if let Some(token) = token {
         command.env("GH_TOKEN", token);
     }
-    if let Some(body) = spec.body {
+    if let Some(RequestBody::Json(body)) = spec.body {
         command.args(["--input", "-"]);
         command.stdin(Stdio::piped());
         let mut child = command.spawn().map_err(GitHubError::command)?;

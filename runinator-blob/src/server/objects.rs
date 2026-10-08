@@ -82,7 +82,7 @@ pub async fn put_object(
     let result = async {
         let payload = service.begin(&method, &uri, &headers).await?;
         let object_key = ObjectKey::parse(&key)?;
-        let query = auth::decode_query(uri.query().unwrap_or(""));
+        let query = runinator_platform::http::decode_query(uri.query().unwrap_or(""));
         let declared_length = decoded_content_length(&headers, payload.is_chunked())?;
         if let Some(length) = declared_length {
             if length > service.config.max_object_bytes as u64 {
@@ -170,7 +170,7 @@ pub async fn post_object(
             .map_err(|err| BlobError::BadRequest(format!("multipart request body: {err}")))?;
         let body = service.decode_body(&payload, body)?;
         let object_key = ObjectKey::parse(&key)?;
-        let query = auth::decode_query(uri.query().unwrap_or(""));
+        let query = runinator_platform::http::decode_query(uri.query().unwrap_or(""));
 
         if query.iter().any(|(name, _)| name == "uploads") {
             let upload_id = service
@@ -218,7 +218,7 @@ pub async fn delete_object(
     let result = async {
         service.begin(&method, &uri, &headers).await?;
         let object_key = ObjectKey::parse(&key)?;
-        let query = auth::decode_query(uri.query().unwrap_or(""));
+        let query = runinator_platform::http::decode_query(uri.query().unwrap_or(""));
         if let Some(upload_id) = auth::query_param(&query, "uploadId") {
             service
                 .store

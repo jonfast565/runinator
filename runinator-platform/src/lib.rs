@@ -5,6 +5,7 @@ pub mod app_data;
 #[cfg(feature = "native")]
 pub mod dirutils;
 pub mod env;
+pub mod error_chain;
 pub mod errors;
 #[cfg(feature = "native")]
 pub mod ffiutils;
@@ -22,5 +23,7 @@ pub mod validation;
 
 pub mod cancellation_token;
 pub mod encoding;
+#[cfg(feature = "http")]
+pub mod http;
 pub mod polling;
 pub mod strings;

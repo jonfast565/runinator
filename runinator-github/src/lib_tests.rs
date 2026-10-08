@@ -1,5 +1,4 @@
 use super::*;
-use crate::git_hub_transport::request_url;
 use reqwest::Url;
 use std::time::Duration;
 
@@ -31,8 +30,9 @@ fn operations_own_github_endpoint_construction() {
         per_page: Some(100),
         page: Some(2),
     }
-    .request();
-    let url = request_url(&Url::parse(API_ROOT).unwrap(), &spec).unwrap();
+    .request(&Url::parse(API_ROOT).unwrap())
+    .unwrap();
+    let url = spec.resolved_url();
     assert_eq!(url.path(), "/repos/octo/example/commits/abc/check-runs");
     assert_eq!(url.query(), Some("per_page=100&page=2"));
 }

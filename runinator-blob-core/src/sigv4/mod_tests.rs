@@ -195,8 +195,20 @@ fn rejects_a_skewed_clock_and_an_expired_presign() {
 fn encodes_reserved_characters_in_paths_and_queries() {
     // a space and a plus must both become percent escapes; a `+` left alone would be read as a space
     // by the other side and change the signature.
-    assert_eq!(canonical::uri_encode("a b+c", true), "a%20b%2Bc");
-    assert_eq!(canonical::uri_encode("a/b", false), "a/b");
-    assert_eq!(canonical::uri_encode("a/b", true), "a%2Fb");
-    assert_eq!(canonical::uri_encode("-_.~", true), "-_.~");
+    assert_eq!(
+        runinator_platform::encoding::percent_encode("a b+c", true),
+        "a%20b%2Bc"
+    );
+    assert_eq!(
+        runinator_platform::encoding::percent_encode("a/b", false),
+        "a/b"
+    );
+    assert_eq!(
+        runinator_platform::encoding::percent_encode("a/b", true),
+        "a%2Fb"
+    );
+    assert_eq!(
+        runinator_platform::encoding::percent_encode("-_.~", true),
+        "-_.~"
+    );
 }

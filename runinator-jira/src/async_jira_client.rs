@@ -1,11 +1,10 @@
 use std::time::Duration;
 
 use reqwest::Url;
+use runinator_platform::http::{self, RequestSpec};
 use serde_json::{Value, json};
 
-use crate::{
-    JiraCredentials, JiraOperation, errors::JiraError, request_spec::RequestSpec, validate_base_url,
-};
+use crate::{JiraCredentials, JiraOperation, errors::JiraError, validate_base_url};
 
 #[derive(Clone)]
 pub struct AsyncJiraClient {
@@ -21,8 +20,7 @@ impl AsyncJiraClient {
         timeout: Duration,
     ) -> Result<Self, JiraError> {
         let base_url = validate_base_url(base_url)?;
-        let client = reqwest::Client::builder()
-            .timeout(timeout)
+        let client = http::timed_async_client_builder(timeout, None)
             .build()
             .map_err(JiraError::request)?;
         Ok(Self {
@@ -45,13 +43,13 @@ impl AsyncJiraClient {
     }
 
     pub async fn download(&self, url: String) -> Result<Vec<u8>, JiraError> {
-        let spec = JiraOperation::Download { url }.request(&self.base_url)?;
-        let request = self
-            .client
-            .request(spec.method, spec.url)
-            .basic_auth(&self.credentials.email, Some(&self.credentials.token));
-        let response = request.send().await.map_err(JiraError::request)?;
-        let retry_after = retry_after_seconds(response.headers());
+        let mut spec = JiraOperation::Download { url }.request(&self.base_url)?;
+        spec.headers = http::basic_headers(&self.credentials.email, Some(&self.credentials.token));
+        let request = http::build_async(&self.client, spec).map_err(JiraError::http)?;
+        let response = http::send_async(&self.client, request)
+            .await
+            .map_err(JiraError::request)?;
+        let retry_after = http::retry_after_seconds(response.headers());
         let status = response.status().as_u16();
         if !(200..300).contains(&status) {
             let body = response.text().await.unwrap_or_default();
@@ -61,27 +59,17 @@ impl AsyncJiraClient {
     }
 
     async fn send(&self, spec: RequestSpec) -> Result<(u16, String, Option<u64>), JiraError> {
-        let mut request = self
-            .client
-            .request(spec.method, spec.url)
-            .basic_auth(&self.credentials.email, Some(&self.credentials.token))
-            .query(&spec.query);
-        if let Some(body) = spec.body {
-            request = request.json(&body);
-        }
-        let response = request.send().await.map_err(JiraError::request)?;
-        let retry_after = retry_after_seconds(response.headers());
+        let mut spec = spec;
+        spec.headers = http::basic_headers(&self.credentials.email, Some(&self.credentials.token));
+        let request = http::build_async(&self.client, spec).map_err(JiraError::http)?;
+        let response = http::send_async(&self.client, request)
+            .await
+            .map_err(JiraError::request)?;
+        let retry_after = http::retry_after_seconds(response.headers());
         let status = response.status().as_u16();
         let text = response.text().await.map_err(JiraError::request)?;
         Ok((status, text, retry_after))
     }
-}
-
-fn retry_after_seconds(headers: &reqwest::header::HeaderMap) -> Option<u64> {
-    headers
-        .get("retry-after")
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.parse().ok())
 }
 
 #[cfg(test)]

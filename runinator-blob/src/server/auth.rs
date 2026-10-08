@@ -4,7 +4,7 @@
 //! signature covers exactly what was sent: the raw path, the decoded query pairs, and the header
 //! values as written. anywhere this normalises differently from the client, verification fails.
 
-use runinator_platform::encoding::percent_decode_lossy as percent_decode;
+use runinator_platform::http::decode_query;
 use std::collections::HashMap;
 
 use axum::http::{HeaderMap, Method, Uri};
@@ -231,21 +231,6 @@ fn split_credential(value: &str) -> Result<(String, String), BlobError> {
         .split_once('/')
         .map(|(id, scope)| (id.to_string(), scope.to_string()))
         .ok_or_else(|| BlobError::Unauthorized(format!("malformed credential '{value}'")))
-}
-
-/// decode a query string into unencoded `(name, value)` pairs, the form signing operates on.
-pub fn decode_query(query: &str) -> Vec<(String, String)> {
-    if query.is_empty() {
-        return Vec::new();
-    }
-    query
-        .split('&')
-        .filter(|pair| !pair.is_empty())
-        .map(|pair| {
-            let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
-            (percent_decode(name), percent_decode(value))
-        })
-        .collect()
 }
 
 /// read the first occurrence, preserving empty values and query order.

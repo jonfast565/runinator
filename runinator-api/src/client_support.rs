@@ -1,17 +1,10 @@
-use reqwest::{
-    header::{HeaderMap, HeaderValue, AUTHORIZATION},
-    Url,
-};
+#[cfg(test)]
+use reqwest::header::AUTHORIZATION;
+use reqwest::Url;
+#[cfg(test)]
+use runinator_platform::http::bearer_headers;
 
 use crate::{ApiError, Result};
-
-pub(crate) fn bearer_headers(token: Option<&str>) -> Option<HeaderMap> {
-    let token = token.filter(|token| !token.is_empty())?;
-    let value = HeaderValue::from_str(&format!("Bearer {token}")).ok()?;
-    let mut headers = HeaderMap::new();
-    headers.insert(AUTHORIZATION, value);
-    Some(headers)
-}
 
 pub(crate) fn join_service_url(base: &str, path: &str) -> Result<Url> {
     let base_url = Url::parse(base).map_err(|source| ApiError::InvalidBaseUrl {
@@ -19,13 +12,13 @@ pub(crate) fn join_service_url(base: &str, path: &str) -> Result<Url> {
         source,
     })?;
     let trimmed_path = path.trim_start_matches('/');
-    base_url
-        .join(trimmed_path)
-        .map_err(|source| ApiError::InvalidPath {
+    runinator_platform::http::join_url(&base_url, trimmed_path).map_err(|source| {
+        ApiError::InvalidPath {
             base: base_url.clone(),
             path: trimmed_path.to_owned(),
             source,
-        })
+        }
+    })
 }
 
 #[cfg(test)]

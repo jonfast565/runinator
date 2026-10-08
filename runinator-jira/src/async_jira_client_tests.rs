@@ -1,5 +1,5 @@
-use super::*;
 use reqwest::header::{HeaderMap, HeaderValue, RETRY_AFTER};
+use runinator_platform::http::retry_after_seconds;
 
 #[test]
 fn retry_after_accepts_only_unsigned_seconds() {

@@ -10,18 +10,6 @@ use crate::range::ResolvedRange;
 /// Default content type for an object that has none, matching S3.
 pub const DEFAULT_CONTENT_TYPE: &str = "binary/octet-stream";
 
-/// lowercase hex sha-256 of a byte slice. the one digest helper every blob caller uses, so it lives
-/// beside the descriptor that stores the result.
-
-/// the `x-amz-checksum-sha256` wire form of a hex digest.
-///
-/// S3 sends this header as base64. An AWS SDK decodes it and checks the digest. Emitting hex here
-/// would make SDK downloads fail their integrity checks even when the bytes were correct. Runinator
-/// stores and displays digests as hex elsewhere, so the conversion lives at the wire boundary
-/// rather than in the model.
-
-/// read a checksum header, accepting either the base64 an sdk sends or the hex runinator's own
-/// callers use, and normalising to lowercase hex.
 mod object_meta;
 pub use object_meta::ObjectMeta;
 

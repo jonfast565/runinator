@@ -62,7 +62,44 @@ pub const CWD_EXECUTABLE_PARENT_MISSING: ErrorDescriptor = ErrorDescriptor::new(
     "Executable path has no parent directory",
 );
 
-pub const DICTIONARY: &[ErrorDescriptor] = &[FFI_NULL_STRING, CWD_EXECUTABLE_PARENT_MISSING];
+pub const HTTP_HEADER_NAME: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI603",
+    "utilities.http.header.name",
+    "Invalid HTTP header name",
+);
+pub const HTTP_HEADER_VALUE: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI604",
+    "utilities.http.header.value",
+    "Invalid HTTP header value",
+);
+pub const HTTP_BODY: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI605",
+    "utilities.http.body",
+    "Could not encode or decode HTTP body",
+);
+pub const HTTP_REQUEST: ErrorDescriptor =
+    ErrorDescriptor::new("RUNI606", "utilities.http.request", "HTTP request failed");
+pub const HTTP_RESPONSE_READ: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI607",
+    "utilities.http.response.read",
+    "Could not read HTTP response",
+);
+pub const HTTP_RESPONSE_LIMIT: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI608",
+    "utilities.http.response.limit",
+    "HTTP response exceeded its limit",
+);
+
+pub const DICTIONARY: &[ErrorDescriptor] = &[
+    FFI_NULL_STRING,
+    CWD_EXECUTABLE_PARENT_MISSING,
+    HTTP_HEADER_NAME,
+    HTTP_HEADER_VALUE,
+    HTTP_BODY,
+    HTTP_REQUEST,
+    HTTP_RESPONSE_READ,
+    HTTP_RESPONSE_LIMIT,
+];
 
 /// Platform-support error dictionary.
 pub struct UtilitiesErrors;

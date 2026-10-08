@@ -100,7 +100,7 @@ pub async fn list_objects(
     let resource = format!("/{bucket}");
     let result = async {
         service.begin(&method, &uri, &headers).await?;
-        let query = auth::decode_query(uri.query().unwrap_or(""));
+        let query = runinator_platform::http::decode_query(uri.query().unwrap_or(""));
         let request = ListRequest {
             prefix: auth::query_param(&query, "prefix").filter(|value| !value.is_empty()),
             delimiter: auth::query_param(&query, "delimiter").filter(|value| !value.is_empty()),

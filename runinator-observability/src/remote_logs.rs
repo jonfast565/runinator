@@ -79,10 +79,12 @@ pub fn prepare(source: &str) -> Option<RemoteLogMakeWriter> {
     let _ = std::thread::Builder::new()
         .name("runinator-diagnostics-export".into())
         .spawn(move || {
-            let client = reqwest::blocking::Client::builder()
-                .timeout(Duration::from_secs(10))
-                .build()
-                .ok();
+            let client = runinator_platform::http::timed_blocking_client_builder(
+                Duration::from_secs(10),
+                None,
+            )
+            .build()
+            .ok();
             let Some(client) = client else { return };
             let mut pending = None;
             loop {
@@ -102,7 +104,8 @@ pub fn prepare(source: &str) -> Option<RemoteLogMakeWriter> {
                     request = request.bearer_auth(token);
                 }
                 if request
-                    .send()
+                    .build()
+                    .and_then(|request| runinator_platform::http::send_blocking(&client, request))
                     .and_then(|response| response.error_for_status())
                     .is_err()
                 {

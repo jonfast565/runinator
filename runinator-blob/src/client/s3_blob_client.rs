@@ -53,7 +53,7 @@ impl S3BlobClient {
         headers: Vec<(String, String)>,
         body: Option<RequestBody>,
     ) -> Result<Response> {
-        let encoded_path = encode_path_segments(path);
+        let encoded_path = runinator_platform::encoding::percent_encode(path, false);
         let mut url = self
             .endpoint
             .join(&encoded_path)
@@ -128,8 +128,7 @@ impl S3BlobClient {
                 }
             }
         }
-        let response = request
-            .send()
+        let response = runinator_platform::http::send_async_builder(request)
             .await
             .map_err(|err| BlobError::Transport(format!("{method} {url}: {err}")))?;
         drop(temporary_path);

@@ -5,6 +5,7 @@
 //! normalize signed headers, and join the canonical request with `\n`.
 
 use runinator_hash::sha256_hex;
+use runinator_platform::encoding::percent_encode as uri_encode;
 
 /// Payload hash used when the body is not signed. S3 accepts it for HTTPS and presigned URLs.
 /// It lets the server verify the request without buffering the body.
@@ -86,23 +87,6 @@ pub fn string_to_sign(amz_date: &str, scope: &str, canonical_request_hash: &str)
     format!("{ALGORITHM}\n{amz_date}\n{scope}\n{canonical_request_hash}")
 }
 
-/// Percent-encode a value using AWS rules. Keep unreserved characters and encode the rest as
-/// uppercase hex. For S3, leave slashes intact and do not encode the path twice.
-pub fn uri_encode(value: &str, encode_slash: bool) -> String {
-    let mut out = String::with_capacity(value.len());
-    for byte in value.as_bytes() {
-        let character = *byte as char;
-        if character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.' | '~') {
-            out.push(character);
-        } else if character == '/' && !encode_slash {
-            out.push('/');
-        } else {
-            out.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    out
-}
-
 /// the canonical path. the wire path is already encoded, so the only normalisation is the empty
 /// path, which S3 signs as `/`.
 fn canonical_path(path: &str) -> &str {
@@ -110,15 +94,6 @@ fn canonical_path(path: &str) -> &str {
         return "/";
     }
     path
-}
-
-/// percent-encode an object key into a URL path, leaving separators intact. the counterpart a client
-/// uses when it builds the URL whose path it will then sign verbatim.
-pub fn encode_path_segments(path: &str) -> String {
-    path.split('/')
-        .map(|segment| uri_encode(segment, true))
-        .collect::<Vec<_>>()
-        .join("/")
 }
 
 /// trim and collapse internal runs of spaces, as the spec requires for signed header values.

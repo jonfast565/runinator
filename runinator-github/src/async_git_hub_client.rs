@@ -24,8 +24,7 @@ impl AsyncGitHubClient {
         token: impl Into<String>,
         timeout: Duration,
     ) -> Result<Self, GitHubError> {
-        let client = reqwest::Client::builder()
-            .timeout(timeout)
+        let client = runinator_platform::http::timed_async_client_builder(timeout, None)
             .user_agent("runinator")
             .build()
             .map_err(GitHubError::request)?;
@@ -50,18 +49,25 @@ impl AsyncGitHubClient {
     }
 
     pub async fn execute(&self, operation: GitHubOperation) -> Result<Value, GitHubError> {
-        let spec = operation.request();
         match &self.transport {
             GitHubTransport::Http {
                 client,
                 token,
                 api_root,
-            } => execute_http(client, token, api_root, spec).await,
+            } => execute_http(client, token, operation.request(api_root)?).await,
             GitHubTransport::Cli {
                 token,
                 timeout,
                 max_output_bytes,
-            } => execute_cli(token.as_deref(), *timeout, *max_output_bytes, spec).await,
+            } => {
+                execute_cli(
+                    token.as_deref(),
+                    *timeout,
+                    *max_output_bytes,
+                    operation.request(&Url::parse(API_ROOT).map_err(GitHubError::config)?)?,
+                )
+                .await
+            }
         }
     }
 }

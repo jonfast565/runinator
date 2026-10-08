@@ -11,21 +11,19 @@ where
     T: serde::de::DeserializeOwned,
 {
     let url = build_state_url(state, path).await?;
-    let response = state.client.read().await.get(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.get(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<T>().await?)
 }
 
 pub async fn post_empty(state: &CommandCenterState, path: &str) -> CommandResult<Value> {
     let url = build_state_url(state, path).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(&json!({}))
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(&json!({})),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -38,22 +36,25 @@ pub async fn post_bytes(
     body: Vec<u8>,
 ) -> CommandResult<Value> {
     let url = build_state_url(state, path).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .header(reqwest::header::CONTENT_TYPE, content_type)
-        .body(body)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state
+            .client
+            .read()
+            .await
+            .post(url.clone())
+            .header(reqwest::header::CONTENT_TYPE, content_type)
+            .body(body),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
 
 pub async fn get_bytes(state: &CommandCenterState, path: &str) -> CommandResult<Vec<u8>> {
     let url = build_state_url(state, path).await?;
-    let response = state.client.read().await.get(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.get(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.bytes().await?.to_vec())
 }
@@ -64,14 +65,10 @@ pub async fn post_json(
     body: &Value,
 ) -> CommandResult<Value> {
     let url = build_state_url(state, path).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .post(url.clone())
-        .json(body)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.post(url.clone()).json(body),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -83,14 +80,10 @@ pub async fn put_json(
     body: &Value,
 ) -> CommandResult<Value> {
     let url = build_state_url(state, path).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .put(url.clone())
-        .json(body)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.put(url.clone()).json(body),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -105,14 +98,10 @@ pub async fn patch_json(
     body: &Value,
 ) -> CommandResult<Value> {
     let url = build_state_url(state, path).await?;
-    let response = state
-        .client
-        .read()
-        .await
-        .patch(url.clone())
-        .json(body)
-        .send()
-        .await?;
+    let response = runinator_platform::http::send_async_builder(
+        state.client.read().await.patch(url.clone()).json(body),
+    )
+    .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<Value>().await?)
 }
@@ -123,7 +112,9 @@ where
     T: serde::de::DeserializeOwned,
 {
     let url = build_state_url(state, path).await?;
-    let response = state.client.read().await.delete(url.clone()).send().await?;
+    let response =
+        runinator_platform::http::send_async_builder(state.client.read().await.delete(url.clone()))
+            .await?;
     let response = handle_response(url, response).await?;
     Ok(response.json::<T>().await?)
 }
@@ -139,19 +130,7 @@ pub async fn build_state_url(state: &CommandCenterState, path: &str) -> CommandR
 }
 
 pub fn build_url(base_url: &str, path: &str) -> CommandResult<Url> {
-    let mut url = Url::parse(base_url)?;
-    let trimmed = path.trim_start_matches('/');
-    let (path_part, query) = trimmed
-        .split_once('?')
-        .map(|(left, right)| (left, Some(right)))
-        .unwrap_or((trimmed, None));
-    let mut base_path = url.path().to_string();
-    if !base_path.ends_with('/') {
-        base_path.push('/');
-    }
-    url.set_path(&(base_path + path_part));
-    url.set_query(query);
-    Ok(url)
+    Ok(runinator_platform::http::append_url_path(base_url, path)?)
 }
 
 pub async fn handle_response(

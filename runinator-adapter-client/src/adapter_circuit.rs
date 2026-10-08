@@ -73,14 +73,13 @@ impl AdapterCircuit {
         let request = builder.build().map_err(AdapterClientError::Request)?;
         let client = client.clone();
         if !self.enabled {
-            return client
-                .execute(request)
+            return runinator_platform::http::send_async(&client, request)
                 .await
                 .map_err(AdapterClientError::Request);
         }
         let service = service_fn(move |request| {
             let client = client.clone();
-            async move { client.execute(request).await }
+            async move { runinator_platform::http::send_async(&client, request).await }
         });
         match self.layer.layer_fn(service).oneshot(request).await {
             Ok(response) => Ok(response),

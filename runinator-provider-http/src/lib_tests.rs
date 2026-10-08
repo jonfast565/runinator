@@ -102,15 +102,20 @@ fn metadata_address_is_already_link_local() {
 
 #[test]
 fn invalid_authored_headers_fail_before_injected_overrides() {
-    let builder = Client::new().get("http://127.0.0.1/");
-    let error = apply_headers(
-        builder,
-        &BTreeMap::from([("Authorization".into(), "invalid\nvalue".into())]),
-        &BTreeMap::from([("Authorization".into(), "Bearer injected".into())]),
-    )
+    let error = http::header_map([
+        ("Authorization", "invalid\nvalue"),
+        ("Authorization", "Bearer injected"),
+    ])
     .err()
     .unwrap();
     assert!(error.to_string().contains("invalid header value"));
+    assert_eq!(
+        runinator_platform::errors::extract_error_code(
+            INVALID_PARAMS.error(error.detail()).as_ref()
+        )
+        .as_deref(),
+        Some("HTTP001")
+    );
 }
 
 #[test]
