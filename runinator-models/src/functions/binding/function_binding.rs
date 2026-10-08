@@ -35,15 +35,7 @@ impl FunctionBinding {
 
     /// the authoring provider name this call was written as, e.g. `functions.image_tools`.
     pub fn provider_name(&self) -> String {
-        match &self.namespace {
-            Some(namespace) => {
-                format!(
-                    "{FUNCTIONS_NAMESPACE_PREFIX}{namespace}.{}",
-                    self.package_name
-                )
-            }
-            None => format!("{FUNCTIONS_NAMESPACE_PREFIX}{}", self.package_name),
-        }
+        super::super::packaged_provider_name(self.namespace.as_deref(), &self.package_name)
     }
 
     /// the dotted call this binding decompiles back to, e.g. `functions.image_tools.resize`.

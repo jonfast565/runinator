@@ -14,11 +14,7 @@ pub struct FileDescriptor {
 
 impl FileDescriptor {
     pub fn to_value(&self) -> Value {
-        let mut value = Value::encode(self).unwrap_or(Value::Null);
-        if let Value::Object(map) = &mut value {
-            map.remove("local_path");
-        }
-        value
+        Value::encode(self).unwrap_or(Value::Null)
     }
 
     pub fn from_value(value: &Value) -> Result<Self, String> {
@@ -38,3 +34,7 @@ impl FileDescriptor {
         Ok(descriptor)
     }
 }
+
+#[cfg(test)]
+#[path = "file_descriptor_tests.rs"]
+mod tests;

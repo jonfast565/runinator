@@ -28,9 +28,7 @@ impl CallableTarget {
         match self {
             Self::Intrinsic { name } | Self::Local { name } => name.clone(),
             Self::Provider { provider, function } => format!("{provider}.{function}"),
-            Self::Packaged { binding } => {
-                format!("{}.{}", binding.provider_name(), binding.export_name)
-            }
+            Self::Packaged { binding } => binding.call_path(),
         }
     }
 

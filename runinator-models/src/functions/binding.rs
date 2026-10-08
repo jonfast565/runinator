@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{FUNCTIONS_NAMESPACE_PREFIX, PROVISIONAL_FUNCTION_VERSION};
+use super::PROVISIONAL_FUNCTION_VERSION;
 
 mod function_binding;
 pub use function_binding::FunctionBinding;

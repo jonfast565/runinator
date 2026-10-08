@@ -68,6 +68,13 @@ pub const FUNCTIONS_INVOKE: &str = "invoke";
 /// the prefix a per-package authoring provider carries in the catalog, e.g. `functions.image_tools`.
 pub const FUNCTIONS_NAMESPACE_PREFIX: &str = "functions.";
 
+fn packaged_provider_name(namespace: Option<&str>, package_name: &str) -> String {
+    match namespace {
+        Some(namespace) => format!("{FUNCTIONS_NAMESPACE_PREFIX}{namespace}.{package_name}"),
+        None => format!("{FUNCTIONS_NAMESPACE_PREFIX}{package_name}"),
+    }
+}
+
 /// the routing label a worker must advertise to run packaged functions. execution needs a container
 /// runtime, which not every worker has, so an unlabelled pool must not receive these actions.
 pub const FUNCTIONS_RUNNER_LABEL: &str = "functions";

@@ -35,6 +35,30 @@ fn derives_the_authoring_provider_name() {
 }
 
 #[test]
+fn catalog_binding_and_callable_preserve_authored_names() {
+    use crate::invocation::CallableTarget;
+
+    for (namespace, expected) in [
+        (None, "functions.image_tools"),
+        (Some("media"), "functions.media.image_tools"),
+        (Some("acme.shared"), "functions.acme.shared.image_tools"),
+        (Some(""), "functions..image_tools"),
+    ] {
+        let mut entry = entry();
+        entry.namespace = namespace.map(str::to_string);
+        let binding = entry.binding();
+        let call_path = format!("{expected}.resize");
+        assert_eq!(entry.provider_name(), expected);
+        assert_eq!(binding.provider_name(), expected);
+        assert_eq!(binding.call_path(), call_path);
+        assert_eq!(
+            CallableTarget::Packaged { binding }.display_name(),
+            call_path
+        );
+    }
+}
+
+#[test]
 fn derives_action_metadata_a_compiler_can_type_against() {
     let metadata = entry().action_metadata();
     assert_eq!(metadata.function_name, "resize");

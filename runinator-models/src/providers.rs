@@ -151,61 +151,69 @@ fn validate_action_metadata(
                 ))
             })?;
     }
-    if let Some(authentication) = &action.authentication {
-        if authentication.alternatives.is_empty() {
+    validate_authentication_metadata(provider, action)
+}
+
+fn validate_authentication_metadata(
+    provider: &ProviderMetadata,
+    action: &ActionMetadata,
+) -> Result<(), String> {
+    let Some(authentication) = &action.authentication else {
+        return Ok(());
+    };
+    if authentication.alternatives.is_empty() {
+        return Err(format!(
+            "provider '{}.{}' authentication must declare at least one alternative",
+            provider.name, action.function_name
+        ));
+    }
+    let mut alternatives = std::collections::BTreeSet::new();
+    for alternative in &authentication.alternatives {
+        let key = serde_json::to_string(alternative).map_err(|error| error.to_string())?;
+        if !alternatives.insert(key) {
             return Err(format!(
-                "provider '{}.{}' authentication must declare at least one alternative",
+                "provider '{}.{}' has a duplicate authentication alternative",
                 provider.name, action.function_name
             ));
         }
-        let mut alternatives = std::collections::BTreeSet::new();
-        for alternative in &authentication.alternatives {
-            let key = serde_json::to_string(alternative).map_err(|error| error.to_string())?;
-            if !alternatives.insert(key) {
-                return Err(format!(
-                    "provider '{}.{}' has a duplicate authentication alternative",
-                    provider.name, action.function_name
-                ));
-            }
-            match alternative {
-                ActionAuthenticationAlternative::Secrets { parameters } => {
-                    if parameters.is_empty() {
+        match alternative {
+            ActionAuthenticationAlternative::Secrets { parameters } => {
+                if parameters.is_empty() {
+                    return Err(format!(
+                        "provider '{}.{}' has an empty secret authentication alternative",
+                        provider.name, action.function_name
+                    ));
+                }
+                let mut secret_names = std::collections::BTreeSet::new();
+                for name in parameters {
+                    let parameter = action.parameters.iter().find(|item| item.name == *name);
+                    if !secret_names.insert(name) {
                         return Err(format!(
-                            "provider '{}.{}' has an empty secret authentication alternative",
-                            provider.name, action.function_name
+                            "provider '{}.{}' repeats secret parameter '{}' in one authentication alternative",
+                            provider.name, action.function_name, name
                         ));
                     }
-                    let mut secret_names = std::collections::BTreeSet::new();
-                    for name in parameters {
-                        let parameter = action.parameters.iter().find(|item| item.name == *name);
-                        if !secret_names.insert(name) {
-                            return Err(format!(
-                                "provider '{}.{}' repeats secret parameter '{}' in one authentication alternative",
-                                provider.name, action.function_name, name
-                            ));
-                        }
-                        if !parameter
-                            .is_some_and(|item| item.secret && item.ty == RuninatorType::String)
-                        {
-                            return Err(format!(
-                                "provider '{}.{}' authentication references non-secret string parameter '{}'",
-                                provider.name, action.function_name, name
-                            ));
-                        }
-                    }
-                }
-                ActionAuthenticationAlternative::ExecutionProfile => {
-                    if provider.metadata.execution_profile == ExecutionProfileSupport::Unsupported {
+                    if !parameter
+                        .is_some_and(|item| item.secret && item.ty == RuninatorType::String)
+                    {
                         return Err(format!(
-                            "provider '{}.{}' requires an execution profile but the provider does not support one",
-                            provider.name, action.function_name
+                            "provider '{}.{}' authentication references non-secret string parameter '{}'",
+                            provider.name, action.function_name, name
                         ));
                     }
                 }
-                // nothing to check: the provider is asserting it can authenticate from the machine
-                // it runs on, which no other metadata can confirm ahead of execution.
-                ActionAuthenticationAlternative::LocalMachine => {}
             }
+            ActionAuthenticationAlternative::ExecutionProfile => {
+                if provider.metadata.execution_profile == ExecutionProfileSupport::Unsupported {
+                    return Err(format!(
+                        "provider '{}.{}' requires an execution profile but the provider does not support one",
+                        provider.name, action.function_name
+                    ));
+                }
+            }
+            // nothing to check: the provider is asserting it can authenticate from the machine
+            // it runs on, which no other metadata can confirm ahead of execution.
+            ActionAuthenticationAlternative::LocalMachine => {}
         }
     }
     Ok(())
@@ -332,3 +340,7 @@ pub use parameter_metadata::ParameterMetadata;
 
 mod result_metadata;
 pub use result_metadata::ResultMetadata;
+
+#[cfg(test)]
+#[path = "providers_tests.rs"]
+mod tests;

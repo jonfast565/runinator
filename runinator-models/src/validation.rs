@@ -27,10 +27,10 @@ pub fn required_text(path: &str, value: &str, max: usize) -> Result<(), Validati
 }
 
 pub fn optional_text(path: &str, value: Option<&str>, max: usize) -> Result<(), ValidationError> {
-    if let Some(value) = value {
-        required_text(path, value, max)?;
-    }
-    Ok(())
+    let Some(value) = value else {
+        return Ok(());
+    };
+    required_text(path, value, max)
 }
 
 pub fn bounded_text(path: &str, value: &str, max: usize) -> Result<(), ValidationError> {
@@ -97,10 +97,10 @@ pub fn email(path: &str, value: &str) -> Result<(), ValidationError> {
 }
 
 pub fn optional_email(path: &str, value: Option<&str>) -> Result<(), ValidationError> {
-    if let Some(value) = value {
-        email(path, value)?;
-    }
-    Ok(())
+    let Some(value) = value else {
+        return Ok(());
+    };
+    email(path, value)
 }
 
 pub fn string_map(
@@ -173,59 +173,14 @@ pub fn dynamic_value(path: &str, value: &Value) -> Result<(), ValidationError> {
 
 /// Apply the dynamic JSON bounds to any serializable request type.
 pub fn serialized(path: &str, value: &impl Serialize) -> Result<(), ValidationError> {
-    let value = serde_json::to_value(value)
-        .map(Value::from)
+    let value = Value::encode(value)
         .map_err(|error| ValidationError::new(path, format!("could not be inspected: {error}")))?;
     dynamic_value(path, &value)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn required_text_rejects_whitespace_and_overflow() {
-        assert_eq!(
-            required_text("name", "  ", 10).unwrap_err().to_string(),
-            "name: is required"
-        );
-        assert!(required_text("name", "eleven chars", 10).is_err());
-    }
-
-    #[test]
-    fn identifiers_reject_shell_and_space_characters() {
-        assert!(identifier("key", "valid/key-1.0").is_ok());
-        assert!(identifier("key", "not valid").is_err());
-        assert!(identifier("key", "$(unsafe)").is_err());
-    }
-
-    #[test]
-    fn urls_require_an_absolute_http_scheme() {
-        assert!(http_url("url", "https://runinator.example/api").is_ok());
-        assert!(http_url("url", "https://").is_err());
-        assert!(http_url("url", "file:///tmp/runinator").is_err());
-        assert!(http_url("url", "runinator.example").is_err());
-    }
-
-    #[test]
-    fn emails_require_a_local_and_domain_part() {
-        assert!(email("email", "operator@runinator.example").is_ok());
-        assert!(email("email", "operator").is_err());
-        assert!(email("email", "operator@@runinator.example").is_err());
-    }
-
-    #[test]
-    fn dynamic_values_reject_excessive_nesting() {
-        let mut value = Value::Null;
-        for _ in 0..DYNAMIC_VALUE_MAX_DEPTH {
-            value = Value::Array(vec![value]);
-        }
-        assert_eq!(
-            value.validate().unwrap_err().to_string(),
-            "payload: must be nested at most 64 levels"
-        );
-    }
-}
+#[path = "validation_tests.rs"]
+mod tests;
 
 mod validation_error;
 pub use validation_error::ValidationError;

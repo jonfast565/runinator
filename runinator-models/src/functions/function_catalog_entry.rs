@@ -36,13 +36,7 @@ impl FunctionCatalogEntry {
     /// the namespace is folded in so two orgs' packages of the same name stay distinguishable in a
     /// catalog that is keyed by provider name.
     pub fn provider_name(&self) -> String {
-        match &self.namespace {
-            Some(namespace) => format!(
-                "{FUNCTIONS_NAMESPACE_PREFIX}{namespace}.{}",
-                self.package_name
-            ),
-            None => format!("{FUNCTIONS_NAMESPACE_PREFIX}{}", self.package_name),
-        }
+        super::packaged_provider_name(self.namespace.as_deref(), &self.package_name)
     }
 
     /// the action metadata a compiler and the editor type this call against.
