@@ -130,32 +130,6 @@ pub const DATABASE_TABLE_POLICIES: &[DatabaseTablePolicy] = &[
     table_policy!("workspace_pins", ServiceRetention),
 ];
 
-#[cfg(test)]
-mod tests {
-    use std::str::FromStr;
-
-    use super::ArchiveTable;
-
-    #[test]
-    fn archive_tables_round_trip_through_the_persisted_table_name() {
-        for table in ArchiveTable::ALL {
-            assert_eq!(ArchiveTable::from_str(table.as_str()), Ok(table));
-        }
-    }
-
-    #[test]
-    fn only_effect_output_events_use_an_event_id_primary_key() {
-        assert_eq!(
-            ArchiveTable::WorkflowEffectOutputEvents.primary_key_column(),
-            "event_id"
-        );
-        assert_eq!(
-            ArchiveTable::WorkflowJournalEntries.primary_key_column(),
-            "id"
-        );
-    }
-}
-
 mod database_table_policy;
 pub use database_table_policy::DatabaseTablePolicy;
 

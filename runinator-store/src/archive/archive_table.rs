@@ -137,45 +137,13 @@ impl FromStr for ArchiveTable {
     type Err = String;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value {
-            "workflow_vm_modules" => Ok(ArchiveTable::WorkflowVmModules),
-            "workflow_continuations" => Ok(ArchiveTable::WorkflowContinuations),
-            "workflow_effects" => Ok(ArchiveTable::WorkflowEffects),
-            "workflow_effect_output_events" => Ok(ArchiveTable::WorkflowEffectOutputEvents),
-            "workflow_ai_usage" => Ok(ArchiveTable::WorkflowAiUsage),
-            "workflow_effect_dispatches" => Ok(ArchiveTable::WorkflowEffectDispatches),
-            "workflow_journal_entries" => Ok(ArchiveTable::WorkflowJournalEntries),
-            "workflow_runs" => Ok(ArchiveTable::WorkflowRuns),
-            "workflow_trigger_firings" => Ok(ArchiveTable::WorkflowTriggerFirings),
-            "pipeline_runs" => Ok(ArchiveTable::PipelineRuns),
-            "pipeline_member_attempts" => Ok(ArchiveTable::PipelineMemberAttempts),
-            "pipeline_trigger_firings" => Ok(ArchiveTable::PipelineTriggerFirings),
-            "pipeline_revisions" => Ok(ArchiveTable::PipelineRevisions),
-            "notifications" => Ok(ArchiveTable::Notifications),
-            "notification_deliveries" => Ok(ArchiveTable::NotificationDeliveries),
-            "automation_records" => Ok(ArchiveTable::AutomationRecords),
-            "gates" => Ok(ArchiveTable::Gates),
-            "org_usage_ledger" => Ok(ArchiveTable::OrgUsageLedger),
-            "workflow_revisions" => Ok(ArchiveTable::WorkflowRevisions),
-            "workflow_files" => Ok(ArchiveTable::WorkflowFiles),
-            "ingress_admissions" => Ok(ArchiveTable::IngressAdmissions),
-            "ingress_events" => Ok(ArchiveTable::IngressEvents),
-            "orchestration_bindings" => Ok(ArchiveTable::OrchestrationBindings),
-            "orchestration_epochs" => Ok(ArchiveTable::OrchestrationEpochs),
-            "orchestration_event_reductions" => Ok(ArchiveTable::OrchestrationEventReductions),
-            "orchestration_pending_intents" => Ok(ArchiveTable::OrchestrationPendingIntents),
-            "orchestration_commands" => Ok(ArchiveTable::OrchestrationCommands),
-            "orchestration_evidence" => Ok(ArchiveTable::OrchestrationEvidence),
-            "external_operations" => Ok(ArchiveTable::ExternalOperations),
-            "workspace_leases" => Ok(ArchiveTable::WorkspaceLeases),
-            "orchestration_correlation_aliases" => {
-                Ok(ArchiveTable::OrchestrationCorrelationAliases)
-            }
-            "agent_directives" => Ok(ArchiveTable::AgentDirectives),
-            "dead_letters" => Ok(ArchiveTable::DeadLetters),
-            "audit_log" => Ok(ArchiveTable::AuditLog),
-            "idempotency_keys" => Ok(ArchiveTable::IdempotencyKeys),
-            other => Err(format!("unsupported archive table '{other}'")),
-        }
+        Self::ALL
+            .into_iter()
+            .find(|table| table.as_str() == value)
+            .ok_or_else(|| format!("unsupported archive table '{value}'"))
     }
 }
+
+#[cfg(test)]
+#[path = "archive_table_tests.rs"]
+mod archive_table_tests;
