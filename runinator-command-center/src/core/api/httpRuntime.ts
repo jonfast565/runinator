@@ -31,6 +31,7 @@ export interface HttpRuntimeOptions {
   wsBaseUrl?: () => string;
   fetch?: typeof globalThis.fetch;
 }
+
 export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
   const fetch: typeof globalThis.fetch = options.fetch ?? ((...args) => globalThis.fetch(...args));
 
@@ -1516,7 +1517,10 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
   }
 
   function apiBaseUrl(): string {
-    if (options.apiBaseUrl) return options.apiBaseUrl();
+    if (options.apiBaseUrl) {
+      return options.apiBaseUrl();
+    }
+
     const override = (import.meta as { env?: Record<string, string | undefined> }).env
       ?.VITE_RUNINATOR_WS_URL;
 
@@ -1528,7 +1532,10 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
   }
 
   function wsBaseUrl(): string {
-    if (options.wsBaseUrl) return options.wsBaseUrl();
+    if (options.wsBaseUrl) {
+      return options.wsBaseUrl();
+    }
+
     const override = (import.meta as { env?: Record<string, string | undefined> }).env
       ?.VITE_RUNINATOR_WS_URL;
 
@@ -1644,6 +1651,7 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
 
     return (descriptor.transform ? descriptor.transform(raw) : raw) as T;
   }
+
   return {
     setHttpAuthToken,
     httpAuthToken,

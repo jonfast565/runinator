@@ -1,5 +1,8 @@
 import type { WorkflowTimelineEntry } from "../../../core/domain/models";
 
+import { timelineStartMs } from "../../../core/workflow/timeline-order";
+export { compareTimelineEntries as compareStepsAscending } from "../../../core/workflow/timeline-order";
+
 const FAILED_STATUSES = new Set(["failed", "timed_out"]);
 
 const stepTimestampFormatter = new Intl.DateTimeFormat(undefined, {
@@ -12,60 +15,16 @@ const stepTimestampFormatter = new Intl.DateTimeFormat(undefined, {
   fractionalSecondDigits: 3,
 });
 
-function stepTime(node: WorkflowTimelineEntry): string | null {
-  const timestamps = [node.started_at, node.created_at];
-  return (
-    timestamps.find((value) => typeof value === "string" && Number.isFinite(Date.parse(value))) ??
-    null
-  );
-}
-
-function timelineSequence(node: WorkflowTimelineEntry): number | null {
-  const value = node.state?.timeline_sequence;
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 /** The time at which this step began, or was queued when it has not started yet. */
 export function stepTimestamp(node: WorkflowTimelineEntry): string {
-  const value = stepTime(node);
+  const value = timelineStartMs(node);
 
-  if (!value) {
+  if (value === null) {
     return "";
   }
 
   const timestamp = new Date(value);
-  return Number.isNaN(timestamp.getTime()) ? value : stepTimestampFormatter.format(timestamp);
-}
-
-/** Ascending execution order, with a stable ID fallback for simultaneous or unknown times. */
-export function compareStepsAscending(
-  left: WorkflowTimelineEntry,
-  right: WorkflowTimelineEntry,
-): number {
-  const leftTime = Date.parse(stepTime(left) ?? "");
-  const rightTime = Date.parse(stepTime(right) ?? "");
-
-  if (Number.isFinite(leftTime) && Number.isFinite(rightTime) && leftTime !== rightTime) {
-    return leftTime - rightTime;
-  }
-
-  if (Number.isFinite(leftTime) !== Number.isFinite(rightTime)) {
-    return Number.isFinite(leftTime) ? -1 : 1;
-  }
-
-  const leftSequence = timelineSequence(left);
-  const rightSequence = timelineSequence(right);
-
-  if (leftSequence !== null && rightSequence !== null && leftSequence !== rightSequence) {
-    return leftSequence - rightSequence;
-  }
-
-  if (leftSequence !== null || rightSequence !== null) {
-    return leftSequence !== null ? -1 : 1;
-  }
-
-  // UUIDv7 IDs preserve the finer ordering when two events share a timestamp.
-  return left.id.localeCompare(right.id);
+  return stepTimestampFormatter.format(timestamp);
 }
 
 export function isFailedNode(node: WorkflowTimelineEntry): boolean {

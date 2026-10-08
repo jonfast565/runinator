@@ -48,7 +48,10 @@ describe("independent application sessions", () => {
       apiBaseUrl: () => "",
       wsBaseUrl: () => "",
       async invoke<T>() {
-        if (!recovered) throw new Error("401 unauthorized");
+        if (!recovered) {
+          throw new Error("401 unauthorized");
+        }
+
         return "ok" as T;
       },
     };

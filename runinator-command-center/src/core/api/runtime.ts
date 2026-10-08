@@ -101,6 +101,7 @@ export function assertTransportSafe(
 
 export function createCommandSession(resolveRuntime: () => CommandRuntime) {
   let unauthorizedHandler: (() => Promise<boolean>) | null = null;
+
   async function command<T>(name: string, args?: Record<string, unknown>) {
     assertTransportSafe(args, "args", new WeakSet(), 0);
 
@@ -133,6 +134,7 @@ export function createCommandSession(resolveRuntime: () => CommandRuntime) {
     },
   };
 }
+
 export type CommandSession = ReturnType<typeof createCommandSession>;
 export const defaultCommandSession = createCommandSession(getCommandRuntime);
 export const command = defaultCommandSession.command;

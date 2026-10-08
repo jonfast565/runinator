@@ -521,6 +521,7 @@ export interface CommandCenterApiOptions {
   http?: HttpRuntime;
   fetch?: typeof globalThis.fetch;
 }
+
 export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
   const http = options.http ?? createHttpRuntime();
   const session =
@@ -2520,6 +2521,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
       { key },
     );
   }
+
   return {
     fetchIngressAdmission,
     fetchIngressTimeline,

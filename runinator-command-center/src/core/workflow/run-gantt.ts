@@ -1,3 +1,4 @@
+import { compareTimelineEntries, timelineStartMs } from "./timeline-order";
 import type { WorkflowTimelineEntry, WorkflowRunDetail } from "../domain/models";
 import { runWorkflowSnapshot } from "../domain/models";
 import { type InterruptOrigin, interruptRegionOrigins } from "./interrupt-regions";
@@ -69,16 +70,6 @@ function parseMs(value: string | null | undefined): number | null {
   return Number.isFinite(ms) ? ms : null;
 }
 
-/** node start = when it went active (started_at), falling back to when it was created. */
-function nodeStart(node: WorkflowTimelineEntry): number | null {
-  return parseMs(node.started_at) ?? parseMs(node.created_at);
-}
-
-function timelineSequence(node: WorkflowTimelineEntry): number | null {
-  const value = node.state?.timeline_sequence;
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 /** node end = finished_at, or `now` while still in flight, or its start for an instant node. */
 function nodeEnd(node: WorkflowTimelineEntry, now: number): number {
   const finished = parseMs(node.finished_at);
@@ -87,7 +78,7 @@ function nodeEnd(node: WorkflowTimelineEntry, now: number): number {
     return finished;
   }
 
-  const start = nodeStart(node) ?? now;
+  const start = timelineStartMs(node) ?? now;
   return isRunning(node) ? Math.max(now, start) : start;
 }
 
@@ -144,7 +135,7 @@ export function buildGanttLayout(
   let t1 = runFinish ?? Number.NEGATIVE_INFINITY;
 
   for (const node of nodes) {
-    const start = nodeStart(node);
+    const start = timelineStartMs(node);
     const created = parseMs(node.created_at);
     const lower = Math.min(start ?? Number.POSITIVE_INFINITY, created ?? Number.POSITIVE_INFINITY);
 
@@ -170,33 +161,13 @@ export function buildGanttLayout(
     return ((clamped - t0) / span) * 100;
   };
 
-  const ordered = [...nodes].sort((left, right) => {
-    const leftStart = nodeStart(left) ?? parseMs(left.created_at) ?? 0;
-    const rightStart = nodeStart(right) ?? parseMs(right.created_at) ?? 0;
-
-    if (leftStart !== rightStart) {
-      return leftStart - rightStart;
-    }
-
-    const leftSequence = timelineSequence(left);
-    const rightSequence = timelineSequence(right);
-
-    if (leftSequence !== null && rightSequence !== null && leftSequence !== rightSequence) {
-      return leftSequence - rightSequence;
-    }
-
-    if (leftSequence !== null || rightSequence !== null) {
-      return leftSequence !== null ? -1 : 1;
-    }
-
-    return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
-  });
+  const ordered = [...nodes].sort(compareTimelineEntries);
 
   const regions = interruptRegionOrigins(runWorkflowSnapshot(detail));
 
   const rows: GanttRow[] = ordered.map((node) => {
-    const created = parseMs(node.created_at) ?? nodeStart(node) ?? t0;
-    const start = nodeStart(node) ?? created;
+    const created = parseMs(node.created_at) ?? timelineStartMs(node) ?? t0;
+    const start = timelineStartMs(node) ?? created;
     const end = nodeEnd(node, now);
     const barLeftPct = pct(start);
     const waitLeftPct = pct(created);

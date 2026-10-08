@@ -179,3 +179,27 @@ describe("formatDuration", () => {
     expect(formatDuration(90_000)).toBe("1m 30s");
   });
 });
+
+it("uses the core timeline order without mutating the input", () => {
+  const nodes = [
+    node({ id: "unknown", node_id: "unknown" }),
+    node({
+      id: "b",
+      node_id: "b",
+      created_at: "2026-07-16T00:00:00Z",
+      state: { timeline_sequence: 2 },
+    }),
+    node({
+      id: "a",
+      node_id: "a",
+      started_at: "invalid",
+      created_at: "2026-07-16T00:00:00Z",
+      state: { timeline_sequence: 2 },
+    }),
+  ];
+  const before = [...nodes];
+  expect(
+    buildGanttLayout(detail(nodes), Date.parse("2026-07-16T00:00:10Z")).rows.map((row) => row.id),
+  ).toEqual(["a", "b", "unknown"]);
+  expect(nodes).toEqual(before);
+});
