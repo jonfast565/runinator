@@ -5,18 +5,11 @@ use super::*;
 pub struct Config {
     pub tui: bool,
     pub dll_paths: Vec<String>,
-    /// how this worker reaches the broker. `Direct` uses `broker_backend`/`broker_endpoint` as
-    /// given; `Relay` ignores both and tunnels through the web service instead.
+    /// Plain transport configuration shared with the desktop agent.
+    pub broker: runinator_broker::BrokerClientConfig,
+    pub broker_relay_path: String,
+    /// Direct uses the configured backend; relay reaches it through the authenticated service.
     pub broker_mode: BrokerMode,
-    pub broker_backend: String,
-    pub broker_endpoint: String,
-    pub broker_control_topic: String,
-    pub broker_agent_topic: String,
-    pub broker_effect_topic: String,
-    pub broker_infrastructure_effect_topic: String,
-    pub broker_effect_result_topic: String,
-    pub broker_ingress_topic: String,
-    pub broker_client_id: String,
     pub broker_consumer_id: String,
     pub max_concurrent_actions: usize,
     pub shutdown_grace_seconds: u64,
@@ -37,6 +30,12 @@ pub struct Config {
 }
 
 impl Config {
+    pub(crate) fn broker_client_config(&self) -> runinator_broker::BrokerClientConfig {
+        let mut client = self.broker.clone();
+        client.relay_credential = self.api_key.clone();
+        client
+    }
+
     /// map this worker's CLI config onto the shared agent lifecycle.
     ///
     /// the worker is a general-pool, non-exclusive replica: it takes untargeted work, keeps the
@@ -47,16 +46,8 @@ impl Config {
         let (broker, broker_description) = BrokerSelection {
             mode: self.broker_mode,
             service_url: self.api_base_url.clone(),
-            direct_backend: self.broker_backend.clone(),
-            direct_endpoint: self.broker_endpoint.clone(),
-            control_topic: self.broker_control_topic.clone(),
-            agent_topic: self.broker_agent_topic.clone(),
-            effect_topic: self.broker_effect_topic.clone(),
-            infrastructure_effect_topic: self.broker_infrastructure_effect_topic.clone(),
-            effect_result_topic: self.broker_effect_result_topic.clone(),
-            ingress_topic: self.broker_ingress_topic.clone(),
-            client_id: self.broker_client_id.clone(),
-            api_key: self.api_key.clone(),
+            client: self.broker_client_config(),
+            relay_path: Some(self.broker_relay_path.clone()),
         }
         .resolve()?;
 
@@ -79,7 +70,7 @@ impl Config {
             exclusive: false,
             consumer_id: Some(self.broker_consumer_id.clone()),
             attributes: runinator_models::json!({
-                "broker_client_id": self.broker_client_id,
+                "broker_client_id": self.broker.client_id,
                 "broker_consumer_id": self.broker_consumer_id,
             }),
             broker,

@@ -10,11 +10,11 @@ fn config_parser_uses_local_development_defaults() {
     assert_eq!(config.waker_consumer_group, "runinator-waker");
     assert!(config.waker_id.starts_with("waker-"));
     assert_eq!(config.max_wake_sleep_seconds, 20);
-    assert_eq!(config.broker_backend, "tcp");
-    assert_eq!(config.broker_endpoint, "127.0.0.1:7070");
-    assert_eq!(config.broker_mode, "direct");
-    assert_eq!(config.broker_wake_topic, "runinator.wake");
-    assert_eq!(config.broker_ingress_topic, "runinator.ingress");
+    assert_eq!(config.broker.broker_backend, "tcp");
+    assert_eq!(config.broker.broker_endpoint, "127.0.0.1:7070");
+    assert_eq!(config.broker.broker_mode, "direct");
+    assert_eq!(config.broker.broker_wake_topic, "runinator.wake");
+    assert_eq!(config.broker.broker_ingress_topic, "runinator.ingress");
     assert_eq!(config.broker_heartbeat_seconds, 10);
 }
 
@@ -48,15 +48,15 @@ fn config_parser_accepts_waker_and_broker_overrides() {
     assert_eq!(config.waker_consumer_group, "wake-workers");
     assert_eq!(config.waker_id, "relay-1");
     assert_eq!(config.max_wake_sleep_seconds, 5);
-    assert_eq!(config.broker_backend, "http");
-    assert_eq!(config.broker_endpoint, "127.0.0.1:9090");
+    assert_eq!(config.broker.broker_backend, "http");
+    assert_eq!(config.broker.broker_endpoint, "127.0.0.1:9090");
     assert_eq!(config.broker_client_id, "relay-1");
-    assert_eq!(config.broker_mode, "relay");
+    assert_eq!(config.broker.broker_mode, "relay");
     assert_eq!(
-        config.service_url.as_deref(),
+        config.broker.service_url.as_deref(),
         Some("https://runinator.example.test/")
     );
-    assert_eq!(config.api_key.as_deref(), Some("relay-key"));
+    assert_eq!(config.broker.api_key.as_deref(), Some("relay-key"));
     assert_eq!(config.broker_heartbeat_seconds, 5);
 }
 

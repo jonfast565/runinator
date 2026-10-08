@@ -32,18 +32,7 @@ pub struct BrokerConfig {
 impl config::Config {
     /// the broker-relevant slice of this worker's full CLI config, for [`build_broker`].
     pub fn broker_config(&self) -> BrokerConfig {
-        BrokerConfig {
-            broker_backend: self.broker_backend.clone(),
-            broker_endpoint: self.broker_endpoint.clone(),
-            broker_control_topic: self.broker_control_topic.clone(),
-            broker_agent_topic: self.broker_agent_topic.clone(),
-            broker_effect_topic: self.broker_effect_topic.clone(),
-            broker_infrastructure_effect_topic: self.broker_infrastructure_effect_topic.clone(),
-            broker_effect_result_topic: self.broker_effect_result_topic.clone(),
-            broker_ingress_topic: self.broker_ingress_topic.clone(),
-            broker_client_id: self.broker_client_id.clone(),
-            api_key: self.api_key.clone(),
-        }
+        self.broker_client_config().into()
     }
 }
 
@@ -103,4 +92,21 @@ pub(crate) fn broker_error(context: &'static str, err: BrokerError) -> SendableE
             descriptor.code, descriptor.summary
         ),
     ))
+}
+
+impl From<BrokerClientConfig> for BrokerConfig {
+    fn from(client: BrokerClientConfig) -> Self {
+        Self {
+            broker_backend: client.backend,
+            broker_endpoint: client.endpoint,
+            broker_effect_topic: client.effect_topic,
+            broker_infrastructure_effect_topic: client.infrastructure_effect_topic,
+            broker_control_topic: client.control_topic,
+            broker_agent_topic: client.agent_topic.unwrap_or_default(),
+            broker_effect_result_topic: client.effect_result_topic,
+            broker_ingress_topic: client.ingress_topic.unwrap_or_default(),
+            broker_client_id: client.client_id,
+            api_key: client.relay_credential,
+        }
+    }
 }

@@ -86,19 +86,18 @@ where
     }
 
     fn worker_config(&self, node_id: &str, labels: BTreeMap<String, String>) -> WorkerConfig {
+        let broker_args = runinator_broker::BrokerArgs {
+            broker_endpoint: format!("127.0.0.1:{}", self.config.broker_port),
+            api_key: Some("localdev.runinator-local-dev-service-key".into()),
+            ..Default::default()
+        };
         WorkerConfig {
             tui: false,
             dll_paths: Vec::new(),
             broker_mode: BrokerMode::Direct,
-            broker_backend: "tcp".into(),
-            broker_endpoint: format!("127.0.0.1:{}", self.config.broker_port),
-            broker_control_topic: "runinator.control".into(),
-            broker_agent_topic: "runinator.agent".into(),
-            broker_effect_topic: "runinator.effects".into(),
-            broker_infrastructure_effect_topic: "runinator.effects.infrastructure".into(),
-            broker_effect_result_topic: "runinator.effect-results".into(),
-            broker_ingress_topic: "runinator.ingress".into(),
-            broker_client_id: node_id.into(),
+            broker: broker_args
+                .client_config(node_id, runinator_broker::BrokerConsumerProfile::Worker),
+            broker_relay_path: broker_args.broker_relay_path,
             broker_consumer_id: node_id.into(),
             max_concurrent_actions: self.config.worker_concurrency,
             shutdown_grace_seconds: 30,
@@ -131,18 +130,10 @@ where
                     waker_consumer_group: "runinator-waker".into(),
                     max_wake_sleep_seconds: 20,
                     max_concurrent_wakes: 32,
-                    broker_backend: "tcp".into(),
-                    broker_endpoint: String::new(),
-                    broker_mode: "direct".into(),
-                    service_url: None,
-                    api_key: None,
-                    broker_relay_path: runinator_broker::DEFAULT_BROKER_RELAY_PATH.into(),
-                    broker_effect_topic: "runinator.effects".into(),
-                    broker_infrastructure_effect_topic: "runinator.effects.infrastructure".into(),
-                    broker_control_topic: "runinator.control".into(),
-                    broker_effect_result_topic: "runinator.effect-results".into(),
-                    broker_wake_topic: "runinator.wake".into(),
-                    broker_ingress_topic: "runinator.ingress".into(),
+                    broker: runinator_broker::BrokerArgs {
+                        broker_endpoint: String::new(),
+                        ..Default::default()
+                    },
                     broker_client_id: node_id.clone(),
                     advertise_host: "127.0.0.1".into(),
                     broker_heartbeat_seconds: 10,

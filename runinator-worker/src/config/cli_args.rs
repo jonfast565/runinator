@@ -11,36 +11,8 @@ pub(super) struct CliArgs {
     #[arg(long = "dll-path")]
     pub(super) dll_paths: Vec<String>,
 
-    /// how to reach the broker: `direct` (the default — connect to `--broker-backend` at
-    /// `--broker-endpoint`) or `relay` (tunnel through the web service's `/ws/broker`
-    /// endpoint, derived from the service URL). use `relay` for a worker outside the cluster's
-    /// trusted network, which only needs outbound access to the web service.
-    #[arg(long, env = "RUNINATOR_BROKER_MODE", default_value = "direct")]
-    pub(super) broker_mode: String,
-
-    #[arg(long, default_value = "tcp")]
-    pub(super) broker_backend: String,
-
-    #[arg(long, default_value = "127.0.0.1:7070")]
-    pub(super) broker_endpoint: String,
-
-    #[arg(long, default_value = "runinator.effects")]
-    pub(super) broker_effect_topic: String,
-
-    #[arg(long, default_value = "runinator.effects.infrastructure")]
-    pub(super) broker_infrastructure_effect_topic: String,
-
-    #[arg(long, default_value = "runinator.control")]
-    pub(super) broker_control_topic: String,
-
-    #[arg(long, default_value = "runinator.agent")]
-    pub(super) broker_agent_topic: String,
-
-    #[arg(long, default_value = "runinator.effect-results")]
-    pub(super) broker_effect_result_topic: String,
-
-    #[arg(long, default_value = "runinator.ingress")]
-    pub(super) broker_ingress_topic: String,
+    #[command(flatten)]
+    pub(super) broker: runinator_broker::BrokerArgs,
 
     #[arg(long, default_value = "runinator-worker")]
     pub(super) broker_client_id: String,
@@ -69,11 +41,6 @@ pub(super) struct CliArgs {
     #[arg(long, default_value = "http://127.0.0.1:8080/")]
     pub(super) api_base_url: String,
 
-    /// the web service URL, spelled the same way the desktop agent spells it. an alias for
-    /// `--api-base-url`; when both are given this one wins.
-    #[arg(long, env = "RUNINATOR_SERVICE_URL")]
-    pub(super) service_url: Option<String>,
-
     /// discover a LAN/local-dev service announcement. automatic selection requires an enrollment
     /// token whose cluster id matches the announcement.
     #[arg(long, env = "RUNINATOR_DISCOVER")]
@@ -84,10 +51,6 @@ pub(super) struct CliArgs {
 
     #[arg(long, env = "RUNINATOR_GOSSIP_PORT", default_value_t = 5000)]
     pub(super) gossip_port: u16,
-
-    /// Service API key presented to the web service when auth is enabled.
-    #[arg(long, env = "RUNINATOR_API_KEY")]
-    pub(super) api_key: Option<String>,
 
     /// single-use first-start enrollment token. ignored once an issued credential is stored.
     #[arg(long = "enroll", env = "RUNINATOR_ENROLLMENT_TOKEN")]

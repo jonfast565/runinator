@@ -21,7 +21,7 @@ runinator-auth = { path = "../runinator-auth" }
 runinator-adapter-host = { path = "../runinator-adapter-host" }
 runinator-blob = { path = "../runinator-blob", features = ["client", "server"] }
 runinator-blob-core = { path = "../runinator-blob-core" }
-runinator-broker = { path = "../runinator-broker", features = ["tcp"] }
+runinator-broker = { path = "../runinator-broker", features = ["tcp", "cli"] }
 runinator-broker-core = { path = "../runinator-broker-core" }
 runinator-comm = { path = "../runinator-comm" }
 runinator-database = { path = "../runinator-database", default-features = false }

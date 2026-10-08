@@ -9,6 +9,7 @@ name = "runinator-broker"
 path = "src/bin/main.rs"
 
 [dependencies]
+clap = { version = "4", features = ["derive", "env"], optional = true }
 runinator-observability = { path = "../runinator-observability" }
 async-trait = "0.1"
 axum = { version = "0.8.9", default-features = false, features = ["json", "tokio", "http1"], optional = true }
@@ -46,6 +47,7 @@ uuid = { version = "1", features = ["serde", "v4"] }
 url = "2"
 
 [features]
+cli = ["dep:clap"]
 default = ["http", "tcp"]
 http = ["runinator-platform/http-async", "dep:axum", "dep:reqwest"]
 tcp = []

@@ -29,56 +29,8 @@ pub struct Cli {
     )]
     pub liveness_file: String,
 
-    /// Broker transport used for lifecycle announcements.
-    #[arg(long, env = "RUNINATOR_BROKER_BACKEND", default_value = "tcp")]
-    pub broker_backend: String,
-
-    /// Broker endpoint used for lifecycle announcements.
-    #[arg(
-        long,
-        env = "RUNINATOR_BROKER_ENDPOINT",
-        default_value = "127.0.0.1:7070"
-    )]
-    pub broker_endpoint: String,
-
-    /// How this process reaches the broker: `direct` (the configured backend) or `relay`
-    /// (through the web service's authenticated WebSocket endpoint).
-    #[arg(long, env = "RUNINATOR_BROKER_MODE", default_value = "direct")]
-    pub broker_mode: String,
-
-    /// Web-service base URL used only with `--broker-mode relay`.
-    #[arg(long, env = "RUNINATOR_SERVICE_URL")]
-    pub service_url: Option<String>,
-
-    /// Bearer credential for the WebSocket relay, used only with `--broker-mode relay`.
-    #[arg(long, env = "RUNINATOR_API_KEY")]
-    pub api_key: Option<String>,
-
-    /// Relay path relative to `--service-url`; override during a staged endpoint migration.
-    #[arg(
-        long,
-        env = "RUNINATOR_BROKER_RELAY_PATH",
-        default_value = DEFAULT_BROKER_RELAY_PATH
-    )]
-    pub broker_relay_path: String,
-
-    #[arg(long, default_value = "runinator.effects")]
-    pub broker_effect_topic: String,
-
-    #[arg(long, default_value = "runinator.effects.infrastructure")]
-    pub broker_infrastructure_effect_topic: String,
-
-    #[arg(long, default_value = "runinator.control")]
-    pub broker_control_topic: String,
-
-    #[arg(long, default_value = "runinator.effect-results")]
-    pub broker_effect_result_topic: String,
-
-    #[arg(long, default_value = "runinator.wake")]
-    pub broker_wake_topic: String,
-
-    #[arg(long, default_value = "runinator.ingress")]
-    pub broker_ingress_topic: String,
+    #[command(flatten)]
+    pub broker: runinator_broker::BrokerArgs,
 
     #[arg(long, default_value = "runinator-archiver")]
     pub broker_client_id: String,

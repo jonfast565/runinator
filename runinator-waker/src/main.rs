@@ -1,6 +1,4 @@
-use runinator_broker::{
-    BrokerClientConfig, BrokerConnectionMode, BrokerConsumerProfile, select_broker_connection,
-};
+use runinator_broker::BrokerConsumerProfile;
 use runinator_observability::startup::ProcessResources;
 use runinator_platform::errors::SendableError;
 use tracing::{error, info};
@@ -22,41 +20,25 @@ async fn main() -> Result<(), SendableError> {
 async fn run_process() -> Result<(), SendableError> {
     info!("parsing waker config");
     let config = parse_config()?;
-    if let Some(service_url) = &config.service_url {
+    if let Some(service_url) = &config.broker.service_url {
         runinator_observability::remote_logs::configure(
             service_url.clone(),
-            config.api_key.clone(),
+            config.broker.api_key.clone(),
         );
     }
     let tui = runinator_tui::prepare(config.tui);
     info!(
-        broker_mode = %config.broker_mode,
+        broker_mode = %config.broker.broker_mode,
         broker_client_id = %config.broker_client_id,
         consumer_group = %config.waker_consumer_group,
         "waker starting as a broker wake consumer"
     );
 
     let process = ProcessResources::start("Runinator Waker")?;
-    let broker_mode = BrokerConnectionMode::parse(&config.broker_mode)
-        .ok_or_else(|| format!("unknown --broker-mode '{}'", config.broker_mode))?;
-    let connection = select_broker_connection(
-        broker_mode,
-        BrokerClientConfig {
-            backend: config.broker_backend.clone(),
-            endpoint: config.broker_endpoint.clone(),
-            effect_topic: config.broker_effect_topic.clone(),
-            infrastructure_effect_topic: config.broker_infrastructure_effect_topic.clone(),
-            control_topic: config.broker_control_topic.clone(),
-            agent_topic: None,
-            effect_result_topic: config.broker_effect_result_topic.clone(),
-            client_id: config.broker_client_id.clone(),
-            relay_credential: config.api_key.clone(),
-            wake_topic: Some(config.broker_wake_topic.clone()),
-            ingress_topic: Some(config.broker_ingress_topic.clone()),
-        },
-        config.service_url.clone().unwrap_or_default(),
-        Some(&config.broker_relay_path),
-    );
+    let connection = config.broker.connection(
+        config.broker_client_id.clone(),
+        BrokerConsumerProfile::Waker,
+    )?;
     let broker_connection = connection.description()?;
     let broker_backend = connection.client_config()?.backend;
     let broker = connection.connect(BrokerConsumerProfile::Waker).await?;
@@ -70,7 +52,7 @@ async fn run_process() -> Result<(), SendableError> {
             [
                 format!(
                     "broker {} via {}",
-                    config.broker_backend, config.broker_mode
+                    config.broker.broker_backend, config.broker.broker_mode
                 ),
                 format!("wake group {}", config.waker_consumer_group),
             ],

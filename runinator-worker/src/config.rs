@@ -12,7 +12,10 @@ use crate::agent::{
 use crate::provider_repository::default_provider_factory;
 
 pub fn parse_config() -> Result<Config, SendableError> {
-    let args = CliArgs::parse();
+    config_from_args(CliArgs::parse())
+}
+
+fn config_from_args(args: CliArgs) -> Result<Config, SendableError> {
     // A non-UUID identity, such as a stable Kubernetes pod name, is folded into a deterministic UUID.
     // The same pod keeps the same replica identity across restarts; a fresh UUID is minted only when no
     // identity is supplied.
@@ -23,35 +26,40 @@ pub fn parse_config() -> Result<Config, SendableError> {
     };
 
     let consumer_id = args.broker_consumer_id.unwrap_or_else(|| {
-        if args.broker_backend == "kafka" {
+        if args.broker.broker_backend == "kafka" {
             "runinator-workers".to_string()
         } else {
             worker_id.to_string()
         }
     });
 
-    let broker_mode = BrokerMode::parse(&args.broker_mode).ok_or_else(|| {
-        crate::errors::BROKER_UNKNOWN_BACKEND
-            .error(format!("unknown --broker-mode '{}'", args.broker_mode))
-    })?;
+    let broker_mode = args
+        .broker
+        .mode()
+        .map_err(|error| crate::errors::BROKER_UNKNOWN_BACKEND.error(error.to_string()))?;
     let api_base_url = args
+        .broker
         .service_url
+        .clone()
         .filter(|value| !value.trim().is_empty())
         .unwrap_or(args.api_base_url);
 
+    let api_key = args
+        .broker
+        .api_key
+        .clone()
+        .filter(|value| !value.trim().is_empty());
+    let mut broker = args.broker.client_config(
+        args.broker_client_id,
+        runinator_broker::BrokerConsumerProfile::Worker,
+    );
+    broker.relay_credential = api_key.clone();
     Ok(Config {
+        broker,
+        broker_relay_path: args.broker.broker_relay_path,
         tui: args.tui,
         dll_paths: plugin_search_paths(args.dll_paths),
         broker_mode,
-        broker_backend: args.broker_backend,
-        broker_endpoint: args.broker_endpoint,
-        broker_control_topic: args.broker_control_topic,
-        broker_agent_topic: args.broker_agent_topic,
-        broker_effect_topic: args.broker_effect_topic,
-        broker_infrastructure_effect_topic: args.broker_infrastructure_effect_topic,
-        broker_effect_result_topic: args.broker_effect_result_topic,
-        broker_ingress_topic: args.broker_ingress_topic,
-        broker_client_id: args.broker_client_id,
         broker_consumer_id: consumer_id,
         max_concurrent_actions: args.max_concurrent_actions.max(1),
         shutdown_grace_seconds: args.shutdown_grace_seconds.max(1),
@@ -64,7 +72,7 @@ pub fn parse_config() -> Result<Config, SendableError> {
         },
         gossip_bind: args.gossip_bind,
         gossip_port: args.gossip_port,
-        api_key: args.api_key.filter(|value| !value.trim().is_empty()),
+        api_key,
         enrollment_token: args
             .enrollment_token
             .filter(|value| !value.trim().is_empty()),
@@ -114,3 +122,7 @@ pub use config::Config;
 
 mod cli_args;
 use cli_args::CliArgs;
+
+#[cfg(test)]
+#[path = "config_tests.rs"]
+mod tests;

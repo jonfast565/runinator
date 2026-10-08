@@ -35,3 +35,8 @@ use runinator_broker_core::{
     ControlDelivery, EffectDelivery, EffectMessage, EffectResultDelivery, EffectResultMessage,
     EventDelivery, EventMessage, IngressDelivery, IngressMessage, WakeDelivery, WakeMessage,
 };
+
+#[cfg(feature = "cli")]
+mod broker_args;
+#[cfg(feature = "cli")]
+pub use broker_args::BrokerArgs;

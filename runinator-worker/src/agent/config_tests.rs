@@ -6,16 +6,20 @@ fn selection(mode: BrokerMode) -> BrokerSelection {
     BrokerSelection {
         mode,
         service_url: "https://runinator.example.com/".to_string(),
-        direct_backend: "tcp".to_string(),
-        direct_endpoint: "10.0.0.4:7070".to_string(),
-        effect_topic: "runinator.effects".to_string(),
-        infrastructure_effect_topic: "runinator.effects.infrastructure".to_string(),
-        control_topic: "runinator.control".to_string(),
-        agent_topic: "runinator.agent".to_string(),
-        effect_result_topic: "runinator.effect-results".to_string(),
-        ingress_topic: "runinator.ingress".to_string(),
-        client_id: "test-agent".to_string(),
-        api_key: Some("secret".to_string()),
+        relay_path: None,
+        client: runinator_broker::BrokerClientConfig {
+            backend: "tcp".to_string(),
+            endpoint: "10.0.0.4:7070".to_string(),
+            effect_topic: "runinator.effects".to_string(),
+            infrastructure_effect_topic: "runinator.effects.infrastructure".to_string(),
+            control_topic: "runinator.control".to_string(),
+            agent_topic: Some("runinator.agent".to_string()),
+            effect_result_topic: "runinator.effect-results".to_string(),
+            ingress_topic: Some("runinator.ingress".to_string()),
+            client_id: "test-agent".to_string(),
+            relay_credential: Some("secret".to_string()),
+            wake_topic: None,
+        },
     }
 }
 
@@ -62,4 +66,15 @@ fn broker_mode_parses_its_own_spelling() {
     }
     assert_eq!(BrokerMode::parse("  RELAY "), Some(BrokerMode::Relay));
     assert_eq!(BrokerMode::parse("sideways"), None);
+}
+
+#[test]
+fn relay_path_override_reaches_the_shared_transport() {
+    let mut selection = selection(BrokerMode::Relay);
+    selection.relay_path = Some("custom/broker".into());
+    let (config, _) = selection.resolve().unwrap();
+    assert_eq!(
+        config.broker_endpoint,
+        "wss://runinator.example.com/custom/broker"
+    );
 }

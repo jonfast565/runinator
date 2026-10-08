@@ -38,7 +38,7 @@ fn run_process() -> Result<(), SendableError> {
                 [
                     format!(
                         "broker {} via {:?}",
-                        config.broker_backend, config.broker_mode
+                        config.broker.backend, config.broker_mode
                     ),
                     format!("max actions {}", config.max_concurrent_actions),
                 ],

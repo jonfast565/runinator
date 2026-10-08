@@ -33,3 +33,5 @@ pub use relay::{RELAY_PATH, derive_relay_url, derive_relay_url_with_path};
 pub use runtime::{AgentHandle, AgentRuntime};
 pub use shutdown::Shutdown;
 pub use status::{AgentConnection, AgentMetrics, AgentStatus, CompletedAction, short_id};
+
+pub use runinator_broker::BrokerClientConfig;

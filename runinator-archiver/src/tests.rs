@@ -156,8 +156,8 @@ fn config_with_liveness(liveness_file: &str) -> crate::config::Config {
 #[test]
 fn registration_uses_the_default_broker_ingress() {
     let config = config_with_liveness("");
-    assert_eq!(config.broker_backend, "tcp");
-    assert_eq!(config.broker_ingress_topic, "runinator.ingress");
+    assert_eq!(config.broker.broker_backend, "tcp");
+    assert_eq!(config.broker.broker_ingress_topic, "runinator.ingress");
 }
 
 #[tokio::test]

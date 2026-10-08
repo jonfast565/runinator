@@ -11,9 +11,7 @@ use tokio::sync::Notify;
 
 use chrono::{Duration as ChronoDuration, Utc};
 use clap::Parser;
-use runinator_broker::{
-    BrokerClientConfig, BrokerConnectionMode, BrokerConsumerProfile, select_broker_connection,
-};
+use runinator_broker::BrokerConsumerProfile;
 use runinator_broker_core::{Broker, BrokerError, IngressMessage};
 use runinator_comm::WsIngressCommand;
 use runinator_db_cli::dispatch_database;
@@ -67,28 +65,10 @@ async fn run_process() -> ExitCode {
 
 async fn run() -> Result<(), SendableError> {
     let config = Config::from_cli(Cli::parse())?;
-    let broker_mode = BrokerConnectionMode::parse(&config.broker_mode)
-        .ok_or_else(|| format!("unknown --broker-mode '{}'", config.broker_mode))?;
-    let connection = select_broker_connection(
-        broker_mode,
-        BrokerClientConfig {
-            backend: config.broker_backend.clone(),
-            endpoint: config.broker_endpoint.clone(),
-            effect_topic: config.broker_effect_topic.clone(),
-            infrastructure_effect_topic: config.broker_infrastructure_effect_topic.clone(),
-            control_topic: config.broker_control_topic.clone(),
-            agent_topic: None,
-            effect_result_topic: config.broker_effect_result_topic.clone(),
-            client_id: config.broker_client_id.clone(),
-            relay_credential: config.api_key.clone(),
-            // Direct broker adapters initialize the ingress topology only when both orchestration
-            // names are supplied. The archiver publishes ingress only and never consumes wakes.
-            wake_topic: Some(config.broker_wake_topic.clone()),
-            ingress_topic: Some(config.broker_ingress_topic.clone()),
-        },
-        config.service_url.clone().unwrap_or_default(),
-        Some(&config.broker_relay_path),
-    );
+    let connection = config.broker.connection(
+        config.broker_client_id.clone(),
+        BrokerConsumerProfile::IngressPublisher,
+    )?;
     let broker_connection = connection.description()?;
     let broker_backend = connection.client_config()?.backend;
     let broker = connection

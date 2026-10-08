@@ -2,11 +2,10 @@ mod config;
 mod service;
 use clap::Parser;
 use log::info;
-use runinator_broker::{BrokerConnectionMode, select_broker_connection};
 use runinator_platform::errors::SendableError;
 use runinator_service_bootstrap::{
-    BlobRequest, BrokerClientConfig, BrokerConsumerProfile, DatabaseRequest, ServerBootstrapError,
-    ServerResources, dispatch_server_database,
+    BlobRequest, BrokerConsumerProfile, DatabaseRequest, ServerBootstrapError, ServerResources,
+    dispatch_server_database,
 };
 use uuid::Uuid;
 
@@ -51,19 +50,7 @@ async fn run_process() -> Result<(), SendableError> {
         cluster_id,
         announce_spki_pin,
         gossip_interval_seconds,
-        broker_backend,
-        broker_endpoint,
-        broker_mode,
-        service_url,
-        api_key,
-        broker_relay_path,
-        broker_effect_topic,
-        broker_infrastructure_effect_topic,
-        broker_control_topic,
-        broker_agent_topic,
-        broker_effect_result_topic,
-        broker_wake_topic,
-        broker_ingress_topic,
+        broker,
         broker_client_id,
         advertise_host,
         instance_id,
@@ -141,29 +128,8 @@ async fn run_process() -> Result<(), SendableError> {
         let trimmed = advertise_host.trim();
         (!trimmed.is_empty()).then(|| trimmed.to_string())
     };
-    let broker_mode = BrokerConnectionMode::parse(&broker_mode)
-        .ok_or_else(|| format!("unknown --broker-mode '{broker_mode}'"))?;
     let broker_client_id_display = broker_client_id.clone();
-    let connection = select_broker_connection(
-        broker_mode,
-        BrokerClientConfig {
-            backend: broker_backend,
-            endpoint: broker_endpoint,
-            effect_topic: broker_effect_topic,
-            infrastructure_effect_topic: broker_infrastructure_effect_topic,
-            control_topic: broker_control_topic,
-            agent_topic: Some(broker_agent_topic),
-            effect_result_topic: broker_effect_result_topic,
-            client_id: broker_client_id,
-            relay_credential: api_key,
-            // the engine arms timer wakes and consumes ingress, so it opts into both
-            // orchestration channels rather than leaving them at the backend defaults.
-            wake_topic: Some(broker_wake_topic),
-            ingress_topic: Some(broker_ingress_topic),
-        },
-        service_url.unwrap_or_default(),
-        Some(&broker_relay_path),
-    );
+    let connection = broker.connection(broker_client_id, BrokerConsumerProfile::WorkflowRuntime)?;
     let broker_connection = connection.description()?;
     let broker_config = connection.client_config()?;
     let broker_backend_display = broker_config.backend.clone();

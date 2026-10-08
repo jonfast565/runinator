@@ -304,16 +304,20 @@ pub fn runtime_config(config: &AgentConfig) -> Result<AgentRuntimeConfig, Sendab
     let (broker, broker_description) = BrokerSelection {
         mode: config.broker_mode.into(),
         service_url: config.service_url.clone(),
-        direct_backend: config.direct_broker_backend.clone(),
-        direct_endpoint: config.direct_broker_endpoint.clone(),
-        effect_topic: DEFAULT_EFFECT_TOPIC.to_string(),
-        infrastructure_effect_topic: DEFAULT_INFRASTRUCTURE_EFFECT_TOPIC.to_string(),
-        control_topic: DEFAULT_CONTROL_TOPIC.to_string(),
-        agent_topic: DEFAULT_AGENT_TOPIC.to_string(),
-        effect_result_topic: DEFAULT_EFFECT_RESULT_TOPIC.to_string(),
-        ingress_topic: DEFAULT_INGRESS_TOPIC.to_string(),
-        client_id: DEFAULT_BROKER_CLIENT_ID.to_string(),
-        api_key: config.api_key.clone(),
+        relay_path: None,
+        client: runinator_worker::agent::BrokerClientConfig {
+            backend: config.direct_broker_backend.clone(),
+            endpoint: config.direct_broker_endpoint.clone(),
+            effect_topic: DEFAULT_EFFECT_TOPIC.to_string(),
+            infrastructure_effect_topic: DEFAULT_INFRASTRUCTURE_EFFECT_TOPIC.to_string(),
+            control_topic: DEFAULT_CONTROL_TOPIC.to_string(),
+            agent_topic: Some(DEFAULT_AGENT_TOPIC.to_string()),
+            effect_result_topic: DEFAULT_EFFECT_RESULT_TOPIC.to_string(),
+            ingress_topic: Some(DEFAULT_INGRESS_TOPIC.to_string()),
+            client_id: DEFAULT_BROKER_CLIENT_ID.to_string(),
+            relay_credential: config.api_key.clone(),
+            wake_topic: None,
+        },
     }
     .resolve()?;
 
