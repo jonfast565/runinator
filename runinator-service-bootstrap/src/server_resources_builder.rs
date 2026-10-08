@@ -1,6 +1,12 @@
-#[allow(unused_imports)]
-use super::*;
+use runinator_broker::build_broker_client;
+use runinator_platform::startup::ProcessResources;
 
+use crate::{
+    BlobRequest, BrokerClientConfig, BrokerConsumerProfile, DatabaseRequest, DatabaseResource,
+    ServerBootstrapError, ServerResources,
+};
+
+/// Selects exactly the shared resources a server needs before creating them.
 pub struct ServerResourcesBuilder {
     pub(super) name: String,
     pub(super) broker: Option<(BrokerClientConfig, BrokerConsumerProfile)>,
@@ -44,21 +50,11 @@ impl ServerResourcesBuilder {
             None => None,
         };
         let blobs = match self.blobs {
-            Some(request) => {
-                let store = runinator_blob::from_env()
-                    .await
-                    .map_err(ServerBootstrapError::Blob)?;
-                if request.ensure_buckets {
-                    runinator_blob::ensure_buckets(&store)
-                        .await
-                        .map_err(ServerBootstrapError::Blob)?;
-                }
-                Some(store)
-            }
+            Some(request) => Some(request.build().await?),
             None => None,
         };
         let database = match self.database {
-            Some(request) => Some(resolve_database(request).await?),
+            Some(request) => Some(DatabaseResource::resolve(request).await?),
             None => None,
         };
         Ok(ServerResources {
@@ -69,3 +65,7 @@ impl ServerResourcesBuilder {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "server_resources_builder_tests.rs"]
+mod server_resources_builder_tests;

@@ -1,6 +1,12 @@
-#[allow(unused_imports)]
-use super::*;
+use std::sync::Arc;
 
+use runinator_blob_core::BlobStore;
+use runinator_broker_core::Broker;
+use runinator_platform::startup::ProcessResources;
+
+use crate::{DatabaseResource, ServerResourcesBuilder};
+
+/// A completed set of the infrastructure resources requested by a service.
 pub struct ServerResources {
     pub(super) process: ProcessResources,
     pub(super) broker: Option<Arc<dyn Broker>>,
