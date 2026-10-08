@@ -1,8 +1,10 @@
+use runinator_github::{GitHubClient, GitHubOperation};
 use runinator_models::{
     errors::SendableError,
     providers::{ParameterMetadata, ResultMetadata, RuninatorType},
-    runs::TaskExecutionResult,
+    runs::{ProviderExecutionRequest, TaskExecutionResult},
 };
+use runinator_provider_support::polling::{PollPage, poll_pages};
 use serde_json::{Value, json};
 
 use crate::errors::REVISION_MISMATCH;
@@ -64,10 +66,10 @@ pub(crate) fn summarize_check_runs(raw: Value) -> Value {
     let check_runs = raw
         .get("check_runs")
         .and_then(Value::as_array)
-        .cloned()
+        .map(Vec::as_slice)
         .unwrap_or_default();
 
-    for run in &check_runs {
+    for run in check_runs {
         let status = run
             .get("status")
             .and_then(Value::as_str)
@@ -81,9 +83,13 @@ pub(crate) fn summarize_check_runs(raw: Value) -> Value {
             "failure" | "timed_out" | "cancelled" | "action_required"
         ) {
             failed += 1;
-        } else if status != "completed" || conclusion.is_empty() {
+            continue;
+        }
+        if status != "completed" || conclusion.is_empty() {
             pending += 1;
-        } else if matches!(conclusion, "success" | "neutral" | "skipped") {
+            continue;
+        }
+        if matches!(conclusion, "success" | "neutral" | "skipped") {
             passed += 1;
         } else {
             failed += 1;
@@ -157,3 +163,55 @@ pub(crate) fn pull_request_results() -> Vec<ResultMetadata> {
             .with_description("Raw GitHub API response body."),
     ]
 }
+
+pub(crate) fn operation_key(
+    explicit: Option<String>,
+    request: &ProviderExecutionRequest,
+) -> Result<String, SendableError> {
+    explicit
+        .or_else(|| request.idempotency_key.clone())
+        .filter(|key| !key.trim().is_empty())
+        .ok_or_else(|| crate::errors::MISSING_OPERATION_KEY.bare())
+}
+
+pub(crate) fn marked_pull_body(body: &str, operation_key: &str) -> String {
+    let marker = format!("<!-- runinator-operation:{operation_key} -->");
+    if body.contains(&marker) {
+        return body.to_string();
+    }
+    if body.is_empty() {
+        return marker;
+    }
+    format!("{body}\n\n{marker}")
+}
+
+pub(crate) fn read_all_comments(
+    client: &GitHubClient,
+    repository: &str,
+    issue_number: &str,
+) -> Result<Vec<Value>, SendableError> {
+    poll_pages(
+        Some(1u32),
+        usize::MAX,
+        |page| {
+            let page = page.unwrap_or(1);
+            let value = crate::github_call(
+                client,
+                GitHubOperation::IssueComments {
+                    repository: repository.to_string(),
+                    issue_number: issue_number.to_string(),
+                    per_page: 100,
+                    page,
+                },
+            )?;
+            let items = value.as_array().cloned().unwrap_or_default();
+            let next_cursor = (items.len() == 100).then_some(page + 1);
+            Ok::<_, SendableError>(PollPage { items, next_cursor })
+        },
+        |limit| crate::errors::HTTP_ERROR.error(format!("comment pagination failed: {limit:?}")),
+    )
+}
+
+#[cfg(test)]
+#[path = "helpers_tests.rs"]
+mod tests;

@@ -17,12 +17,12 @@ use runinator_models::{
     runs::{ProviderExecutionRequest, TaskExecutionResult},
 };
 use runinator_plugin::provider::{Provider, ProviderEventSink};
-use runinator_provider_support::polling::{PollPage, poll_pages};
 use serde_json::{Value, json};
 
 use helpers::{
     auth_param, checks_summary_response, exact_revision_checks_summary_response, first_pull_number,
-    json_response, json_results, parse_params, pull_request_results, repo_owner_param, repo_param,
+    json_response, json_results, marked_pull_body, operation_key, parse_params,
+    pull_request_results, read_all_comments, repo_owner_param, repo_param,
 };
 use params::{
     AddAssigneesParams, AddCommentParams, CheckRunParams, CreatePrParams, DispatchParams,
@@ -317,22 +317,10 @@ impl Provider for GitHubProvider {
         let response = match function {
             "create_or_update_pr" | "create_pr" | "ensure_pr" => {
                 let p: CreatePrParams = parse_params(&request)?;
-                let repository = format!("{}/{}", p.base.owner, p.base.repo);
+                let repository = p.base.repository();
                 let body = if function == "ensure_pr" {
-                    let operation_key = p
-                        .operation_key
-                        .or_else(|| request.idempotency_key.clone())
-                        .filter(|key| !key.trim().is_empty())
-                        .ok_or_else(|| errors::MISSING_OPERATION_KEY.bare())?;
-                    let marker = format!("<!-- runinator-operation:{operation_key} -->");
-                    let body = p.body.as_deref().unwrap_or_default();
-                    if body.contains(&marker) {
-                        body.to_string()
-                    } else if body.is_empty() {
-                        marker
-                    } else {
-                        format!("{body}\n\n{marker}")
-                    }
+                    let operation_key = operation_key(p.operation_key, &request)?;
+                    marked_pull_body(p.body.as_deref().unwrap_or_default(), &operation_key)
                 } else {
                     p.body.unwrap_or_default()
                 };
@@ -380,7 +368,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::Reviews {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         pull_number: p.pull_number,
                     },
                 )?
@@ -404,7 +392,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::MergePull {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         pull_number: p.pull_number,
                         body: Value::Object(body),
                     },
@@ -415,7 +403,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::IssueComments {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         issue_number: p.issue_number,
                         per_page: 100,
                         page: 1,
@@ -427,7 +415,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::AddComment {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         issue_number: p.issue_number,
                         body: p.body,
                     },
@@ -435,36 +423,10 @@ impl Provider for GitHubProvider {
             }
             "ensure_comment" => {
                 let p: EnsureCommentParams = parse_params(&request)?;
-                let operation_key = p
-                    .operation_key
-                    .or_else(|| request.idempotency_key.clone())
-                    .filter(|key| !key.trim().is_empty())
-                    .ok_or_else(|| errors::MISSING_OPERATION_KEY.bare())?;
+                let operation_key = operation_key(p.operation_key, &request)?;
                 let marker = format!("<!-- runinator-operation:{operation_key} -->");
-                let repository = format!("{}/{}", p.base.owner, p.base.repo);
-                let issue_number = p.issue_number.clone();
-                let comments = poll_pages(
-                    Some(1u32),
-                    usize::MAX,
-                    |page| {
-                        let page = page.unwrap_or(1);
-                        let value = github_call(
-                            &client,
-                            GitHubOperation::IssueComments {
-                                repository: repository.clone(),
-                                issue_number: issue_number.clone(),
-                                per_page: 100,
-                                page,
-                            },
-                        )?;
-                        let items = value.as_array().cloned().unwrap_or_default();
-                        let next_cursor = (items.len() == 100).then_some(page + 1);
-                        Ok::<_, SendableError>(PollPage { items, next_cursor })
-                    },
-                    |limit| {
-                        errors::HTTP_ERROR.error(format!("comment pagination failed: {limit:?}"))
-                    },
-                )?;
+                let repository = p.base.repository();
+                let comments = read_all_comments(&client, &repository, &p.issue_number)?;
                 if let Some(comment) = comments.iter().find(|comment| {
                     comment
                         .get("body")
@@ -503,7 +465,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::RequestReviewers {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         pull_number: p.pull_number,
                         reviewers: p.reviewers,
                         team_reviewers: p.team_reviewers,
@@ -515,7 +477,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::AddAssignees {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         issue_number: p.issue_number,
                         assignees: p.assignees,
                     },
@@ -526,7 +488,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::CheckRuns {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         git_ref: p.git_ref,
                         per_page: None,
                         page: None,
@@ -538,7 +500,7 @@ impl Provider for GitHubProvider {
                 let response = github_call(
                     &client,
                     GitHubOperation::CheckRuns {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         git_ref: p.git_ref,
                         per_page: None,
                         page: None,
@@ -551,7 +513,7 @@ impl Provider for GitHubProvider {
                 let response = github_call(
                     &client,
                     GitHubOperation::CheckRuns {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         git_ref: p.revision.clone(),
                         per_page: Some(100),
                         page: None,
@@ -564,7 +526,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::DispatchWorkflow {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         workflow_id: p.workflow_id,
                         git_ref: p.git_ref,
                         inputs: p.inputs.unwrap_or_else(|| json!({})),
@@ -576,7 +538,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::WorkflowRuns {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         workflow_id: p.workflow_id,
                         branch: p.branch,
                         event: p.event,
@@ -591,7 +553,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::RerunWorkflow {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         run_id: p.run_id,
                     },
                 )?
@@ -601,7 +563,7 @@ impl Provider for GitHubProvider {
                 github_call(
                     &client,
                     GitHubOperation::RerequestCheck {
-                        repository: format!("{}/{}", p.base.owner, p.base.repo),
+                        repository: p.base.repository(),
                         check_run_id: p.check_run_id,
                     },
                 )?
