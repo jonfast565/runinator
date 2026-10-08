@@ -530,6 +530,7 @@
 </template>
 
 <script setup lang="ts">
+import { describeType as describeTypedValue } from "../../core/utils/typed-value";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type {
   ActionMetadata,
@@ -728,36 +729,8 @@ function pluralize(count: number, noun: string): string {
   return count === 1 ? noun : `${noun}s`;
 }
 
-function describeType(ty: RuninatorType | undefined, depth = 0): string {
-  if (!ty) {
-    return "any";
-  }
-
-  switch (ty.type) {
-    case "array":
-      return `${describeType(ty.items, depth + 1)}[]`;
-    case "map":
-      return `map<${describeType(ty.values, depth + 1)}>`;
-    case "union":
-      return ty.variants.map((variant) => describeType(variant, depth + 1)).join(" | ");
-    case "enum":
-      return `enum[${ty.values.map((value) => JSON.stringify(value)).join(", ")}]`;
-    case "range":
-      return `${describeType(ty.base, depth + 1)} range ${String(ty.min ?? "")}..${String(ty.max ?? "")}`;
-
-    case "struct": {
-      const entries = Object.entries(ty.fields);
-
-      if (depth > 0 || entries.length > 4) {
-        return "struct";
-      }
-
-      return `{ ${entries.map(([name, field]) => `${name}${field.required ? "" : "?"}: ${describeType(field.ty, depth + 1)}`).join("; ")} }`;
-    }
-
-    default:
-      return ty.type;
-  }
+function describeType(ty: RuninatorType | undefined): string {
+  return describeTypedValue(ty, 0, { maxStructFields: 4, mapKeys: false });
 }
 
 function shortJson(value: unknown): string {

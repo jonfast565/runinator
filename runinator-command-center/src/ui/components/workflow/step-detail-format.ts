@@ -1,3 +1,4 @@
+import { describeType as describeTypedValue } from "../../../core/utils/typed-value";
 import type {
   ActionParameterMetadata,
   JsonRecord,
@@ -33,26 +34,7 @@ export function refLabel(value: unknown): string {
 
 // render a runinator type into a short readable signature (e.g. array<string>, map<integer>).
 export function renderType(ty: RuninatorType | null | undefined): string {
-  if (!ty) {
-    return "any";
-  }
-
-  switch (ty.type) {
-    case "array":
-      return `array<${renderType(ty.items)}>`;
-    case "map":
-      return `map<${renderType(ty.values)}>`;
-    case "struct":
-      return "struct";
-    case "union":
-      return ty.variants.map(renderType).join(" | ");
-    case "enum":
-      return `enum[${ty.values.map((value) => JSON.stringify(value)).join(", ")}]`;
-    case "range":
-      return `${renderType(ty.base)} range ${String(ty.min ?? "")}..${String(ty.max ?? "")}`;
-    default:
-      return ty.type;
-  }
+  return describeTypedValue(ty, 0, { maxStructFields: 0, arrayStyle: "generic", mapKeys: false });
 }
 
 export function valueLabel(value: unknown): string {

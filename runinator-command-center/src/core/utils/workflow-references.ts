@@ -1,3 +1,4 @@
+import { describeType as describeTypedValue } from "./typed-value";
 import type {
   JsonRecord,
   JsonValue,
@@ -322,31 +323,6 @@ export function buildSampleContext(
   };
 }
 
-// a compact, human-readable rendering of a runinator type.
 export function describeType(ty: RuninatorType | undefined): string {
-  if (!ty) {
-    return "any";
-  }
-
-  if (ty.type === "array") {
-    return `${describeType(ty.items)}[]`;
-  }
-
-  if (ty.type === "map") {
-    return `map<string, ${describeType(ty.values)}>`;
-  }
-
-  if (ty.type === "union") {
-    return ty.variants.map(describeType).join(" | ");
-  }
-
-  if (ty.type === "enum") {
-    return `enum[${ty.values.map((value) => JSON.stringify(value)).join(", ")}]`;
-  }
-
-  if (ty.type === "range") {
-    return `${describeType(ty.base)} range ${String(ty.min ?? "")}..${String(ty.max ?? "")}`;
-  }
-
-  return ty.type;
+  return describeTypedValue(ty, 0, { maxStructFields: 0 });
 }

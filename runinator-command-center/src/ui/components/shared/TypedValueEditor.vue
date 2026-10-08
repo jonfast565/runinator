@@ -344,7 +344,7 @@ const selectedUnionVariant = computed(
   () => unionVariants.value[unionVariantIndex.value] ?? { type: "any" },
 );
 const unionValue = computed(() =>
-  matchesType(props.modelValue, selectedUnionVariant.value)
+  matchesType(props.modelValue, selectedUnionVariant.value, { depth: "shallow" })
     ? props.modelValue
     : defaultValueForType(selectedUnionVariant.value),
 );

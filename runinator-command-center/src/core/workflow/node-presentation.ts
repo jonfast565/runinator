@@ -1,3 +1,4 @@
+import { isWorkflowExpressionValue as isExpressionValue } from "../utils/rexrap-expression";
 import type {
   ActionResultMetadata,
   JsonRecord,
@@ -31,22 +32,6 @@ export function workflowNodeActionInputs(node: JsonRecord): JsonRecord {
   const configuration = action && isJsonRecord(action.configuration) ? action.configuration : {};
   const parameters = isJsonRecord(node.parameters) ? node.parameters : {};
   return { ...configuration, ...parameters };
-}
-
-function isExpressionValue(value: unknown): boolean {
-  if (!isJsonRecord(value)) {
-    return false;
-  }
-
-  return [
-    "$ref",
-    "$concat",
-    "$coalesce",
-    "$literal",
-    "$to_string",
-    "$to_json_string",
-    "$node",
-  ].some((key) => key in value);
 }
 
 export function isEmptyInputValue(value: unknown): boolean {

@@ -1,6 +1,6 @@
+import { defaultValueForType } from "../utils/typed-value";
 import type {
   JsonRecord,
-  JsonValue,
   RuninatorType,
   ArtifactIdentity,
   WorkflowDefinition,
@@ -8,9 +8,8 @@ import type {
   WorkflowTrigger,
   WorkflowTriggerKind,
 } from "../domain/models";
-import { asJsonValue } from "../domain/json";
 import { pretty } from "../utils/format";
-import { displayValue, isBlankValue } from "../utils/values";
+import { displayValue } from "../utils/values";
 import { findNodeKindMetadata, findTriggerKindMetadata } from "./catalog-registry";
 import { cloneTemplate } from "./field-location";
 import { asArray, asRecord, nodeRef, nodeRefId, valueRef } from "./index";
@@ -128,37 +127,10 @@ export function buildInputSkeleton(ty: RuninatorType | null): JsonRecord {
   const skeleton: JsonRecord = {};
 
   for (const [name, field] of Object.entries(ty.fields)) {
-    skeleton[name] = defaultValueForInputType(field.ty);
+    skeleton[name] = defaultValueForType(field.ty, { populateStructs: true });
   }
 
   return skeleton;
-}
-
-function defaultValueForInputType(ty: RuninatorType): JsonValue {
-  switch (ty.type) {
-    case "string":
-      return "";
-    case "boolean":
-      return false;
-    case "integer":
-    case "duration":
-    case "number":
-      return 0;
-    case "enum":
-      return ty.values[0] ?? null;
-    case "range":
-      return ty.min ?? defaultValueForInputType(ty.base);
-    case "array":
-      return [];
-    case "map":
-      return {};
-    case "struct":
-      return asJsonValue(buildInputSkeleton(ty));
-    case "union":
-      return ty.variants.length ? defaultValueForInputType(ty.variants[0]) : null;
-    default:
-      return null;
-  }
 }
 
 export function dateTimeLocalToIso(value: string | null | undefined): string | null {
@@ -286,155 +258,7 @@ export function normalizeNewNodeTargets(node: JsonRecord, endId: string) {
   }
 }
 
-export function validateJsonValueType(
-  value: unknown,
-  ty: RuninatorType | undefined,
-  label: string,
-): string {
-  if (!ty || ty.type === "any" || isWorkflowExpression(value)) {
-    return "";
-  }
-
-  if (ty.type === "null") {
-    return value === null ? "" : `${label} must be null`;
-  }
-
-  if (ty.type === "string") {
-    return typeof value === "string" ? "" : `${label} must be a string`;
-  }
-
-  if (ty.type === "boolean") {
-    return typeof value === "boolean" ? "" : `${label} must be true or false`;
-  }
-
-  if (ty.type === "integer") {
-    return typeof value === "number" && Number.isInteger(value)
-      ? ""
-      : `${label} must be an integer`;
-  }
-
-  if (ty.type === "number") {
-    return typeof value === "number" && !Number.isNaN(value) ? "" : `${label} must be a number`;
-  }
-
-  if (ty.type === "duration") {
-    return typeof value === "number" && Number.isInteger(value)
-      ? ""
-      : `${label} must be a duration in seconds`;
-  }
-
-  if (ty.type === "enum") {
-    return ty.values.some((candidate) => JSON.stringify(candidate) === JSON.stringify(value))
-      ? ""
-      : `${label} must be one of ${ty.values.map((item) => JSON.stringify(item)).join(", ")}`;
-  }
-
-  if (ty.type === "range") {
-    const baseError = validateJsonValueType(value, ty.base, label);
-
-    if (baseError) {
-      return baseError;
-    }
-
-    if (typeof value === "number" && ty.min !== undefined && value < ty.min) {
-      return `${label} must be at least ${String(ty.min)}`;
-    }
-
-    if (typeof value === "number" && ty.max !== undefined && value > ty.max) {
-      return `${label} must be at most ${String(ty.max)}`;
-    }
-
-    return "";
-  }
-
-  if (ty.type === "array") {
-    if (!Array.isArray(value)) {
-      return `${label} must be a list`;
-    }
-
-    for (let index = 0; index < value.length; index++) {
-      const error = validateJsonValueType(value[index], ty.items, `${label}[${String(index)}]`);
-
-      if (error) {
-        return error;
-      }
-    }
-
-    return "";
-  }
-
-  if (ty.type === "map") {
-    if (!isJsonRecord(value)) {
-      return `${label} must be an object`;
-    }
-
-    for (const [key, nested] of Object.entries(value)) {
-      const error = validateJsonValueType(nested, ty.values, `${label}.${key}`);
-
-      if (error) {
-        return error;
-      }
-    }
-
-    return "";
-  }
-
-  if (ty.type === "struct") {
-    if (!isJsonRecord(value)) {
-      return `${label} must be an object`;
-    }
-
-    for (const [key, field] of Object.entries(ty.fields)) {
-      const nested = value[key];
-
-      if (isBlankValue(nested)) {
-        if (field.required) {
-          return `${label}.${key} is required`;
-        }
-
-        continue;
-      }
-
-      const error = validateJsonValueType(nested, field.ty, `${label}.${key}`);
-
-      if (error) {
-        return error;
-      }
-    }
-
-    for (const [key, nested] of Object.entries(value)) {
-      if (key in ty.fields) {
-        continue;
-      }
-
-      if (!ty.additional) {
-        return `${label}.${key} is not allowed`;
-      }
-
-      const error = validateJsonValueType(nested, ty.additional, `${label}.${key}`);
-
-      if (error) {
-        return error;
-      }
-    }
-
-    return "";
-  }
-
-  if (ty.type === "file") {
-    return isJsonRecord(value) && typeof value.id === "string" && typeof value.path === "string"
-      ? ""
-      : `${label} must be a file descriptor`;
-  }
-
-  return ty.variants.some((variant) => !validateJsonValueType(value, variant, label))
-    ? ""
-    : `${label} must match one of ${ty.variants.map((variant) => variant.type).join(", ")}`;
-}
-
-function isJsonRecord(value: unknown): value is JsonRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+export { validateJsonValueType } from "../utils/typed-value";
 
 export function isProtectedWorkflowNode(node: JsonRecord | null | undefined): boolean {
   return protectedWorkflowNodeKinds.has(displayValue(node?.kind));
@@ -457,22 +281,6 @@ export function isKindLockedWorkflowNode(node: JsonRecord | null | undefined): b
     isLockedWorkflowNode(node) ||
     findNodeKindMetadata(displayValue(node?.kind))?.entry_point === true
   );
-}
-
-function isWorkflowExpression(value: unknown): boolean {
-  if (!isJsonRecord(value)) {
-    return false;
-  }
-
-  return [
-    "$ref",
-    "$concat",
-    "$coalesce",
-    "$literal",
-    "$to_string",
-    "$to_json_string",
-    "$node",
-  ].some((key) => Object.prototype.hasOwnProperty.call(value, key));
 }
 
 export function nextNodePosition(count: number): { x: number; y: number } {

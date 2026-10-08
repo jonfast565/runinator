@@ -78,7 +78,11 @@ import type {
   RuninatorType,
 } from "../../../core/domain/models";
 import type { WorkflowExpressionEditorContext } from "../../../ui/adapters/codemirror/workflow-expression-completion";
-import { isWorkflowExpressionValue } from "../../../ui/adapters/codemirror/workflow-expression-completion";
+import {
+  describeType,
+  validateJsonValueType as validateValueType,
+} from "../../../core/utils/typed-value";
+import { isWorkflowExpressionValue } from "../../../core/utils/rexrap-expression";
 import { parseSecretRef, secretRef, secretRefLabel } from "../../../core/utils/secrets";
 import { isBlankValue, displayValue } from "../../../core/utils/values";
 import { asJsonValue } from "../../../core/domain/json";
@@ -203,50 +207,6 @@ function isEmpty(value: unknown): boolean {
   return isBlankValue(value);
 }
 
-function describeType(ty: RuninatorType | undefined, depth = 0): string {
-  if (!ty) {
-    return "any";
-  }
-
-  if (ty.type === "array") {
-    return `${describeType(ty.items, depth + 1)}[]`;
-  }
-
-  if (ty.type === "map") {
-    return `map<string, ${describeType(ty.values, depth + 1)}>`;
-  }
-
-  if (ty.type === "union") {
-    return ty.variants.map((variant) => describeType(variant, depth + 1)).join(" | ");
-  }
-
-  if (ty.type === "enum") {
-    return `enum[${ty.values.map((value) => JSON.stringify(value)).join(", ")}]`;
-  }
-
-  if (ty.type === "range") {
-    return `${describeType(ty.base, depth + 1)} range ${String(ty.min ?? "")}..${String(ty.max ?? "")}`;
-  }
-
-  if (ty.type !== "struct") {
-    return ty.type;
-  }
-
-  const entries = Object.entries(ty.fields);
-
-  if (depth > 0 || entries.length > 3) {
-    return "struct";
-  }
-
-  const fields = entries
-    .map(
-      ([name, field]) =>
-        `${name}${field.required ? "" : "?"}: ${describeType(field.ty, depth + 1)}`,
-    )
-    .join("; ");
-  return `{ ${fields} }`;
-}
-
 function typeRows(
   parameter: ActionParameterMetadata,
 ): { path: string; required: boolean; type: string }[] {
@@ -288,159 +248,5 @@ function collectTypeRows(
   if (ty.additional) {
     collectTypeRows(ty.additional, `${path}.*`, true, rows);
   }
-}
-
-function validateValueType(value: unknown, ty: RuninatorType | undefined, label: string): string {
-  if (!ty || ty.type === "any") {
-    return "";
-  }
-
-  if (isExpressionValue(value)) {
-    return "";
-  }
-
-  if (ty.type === "null") {
-    return value === null ? "" : `${label} must be null`;
-  }
-
-  if (ty.type === "string") {
-    return typeof value === "string" ? "" : `${label} must be a string`;
-  }
-
-  if (ty.type === "boolean") {
-    return typeof value === "boolean" ? "" : `${label} must be true or false`;
-  }
-
-  if (ty.type === "integer") {
-    return typeof value === "number" && Number.isInteger(value)
-      ? ""
-      : `${label} must be an integer`;
-  }
-
-  if (ty.type === "number") {
-    return typeof value === "number" && !Number.isNaN(value) ? "" : `${label} must be a number`;
-  }
-
-  if (ty.type === "duration") {
-    return typeof value === "number" && Number.isInteger(value)
-      ? ""
-      : `${label} must be a duration in seconds`;
-  }
-
-  if (ty.type === "enum") {
-    return ty.values.some((candidate) => JSON.stringify(candidate) === JSON.stringify(value))
-      ? ""
-      : `${label} must be one of ${describeType(ty)}`;
-  }
-
-  if (ty.type === "range") {
-    const baseError = validateValueType(value, ty.base, label);
-
-    if (baseError) {
-      return baseError;
-    }
-
-    if (typeof value === "number" && ty.min !== undefined && value < ty.min) {
-      return `${label} must be at least ${String(ty.min)}`;
-    }
-
-    if (typeof value === "number" && ty.max !== undefined && value > ty.max) {
-      return `${label} must be at most ${String(ty.max)}`;
-    }
-
-    return "";
-  }
-
-  if (ty.type === "array") {
-    if (!Array.isArray(value)) {
-      return `${label} must be a list`;
-    }
-
-    for (let i = 0; i < value.length; i++) {
-      const error = validateValueType(value[i], ty.items, `${label}[${String(i)}]`);
-
-      if (error) {
-        return error;
-      }
-    }
-
-    return "";
-  }
-
-  if (ty.type === "map") {
-    if (!isPlainRecord(value)) {
-      return `${label} must be an object`;
-    }
-
-    for (const [key, nested] of Object.entries(value)) {
-      const error = validateValueType(nested, ty.values, `${label}.${key}`);
-
-      if (error) {
-        return error;
-      }
-    }
-
-    return "";
-  }
-
-  if (ty.type === "struct") {
-    if (!isPlainRecord(value)) {
-      return `${label} must be an object`;
-    }
-
-    for (const [key, field] of Object.entries(ty.fields)) {
-      const nested = value[key];
-
-      if (isEmpty(nested)) {
-        if (field.required) {
-          return `${label}.${key} is required`;
-        }
-
-        continue;
-      }
-
-      const error = validateValueType(nested, field.ty, `${label}.${key}`);
-
-      if (error) {
-        return error;
-      }
-    }
-
-    for (const [key, nested] of Object.entries(value)) {
-      if (key in ty.fields) {
-        continue;
-      }
-
-      if (!ty.additional) {
-        return `${label}.${key} is not allowed`;
-      }
-
-      const error = validateValueType(nested, ty.additional, `${label}.${key}`);
-
-      if (error) {
-        return error;
-      }
-    }
-
-    return "";
-  }
-
-  if (ty.type === "file") {
-    return isPlainRecord(value) && typeof value.id === "string" && typeof value.path === "string"
-      ? ""
-      : `${label} must be a file descriptor`;
-  }
-
-  return ty.variants.some((variant) => !validateValueType(value, variant, label))
-    ? ""
-    : `${label} must match ${describeType(ty)}`;
-}
-
-function isPlainRecord(value: unknown): value is JsonRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isExpressionValue(value: unknown): boolean {
-  return isWorkflowExpressionValue(value);
 }
 </script>
