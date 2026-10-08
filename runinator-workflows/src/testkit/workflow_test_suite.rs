@@ -20,8 +20,8 @@ impl<'de> Deserialize<'de> for WorkflowTestSuite {
             #[serde(default)]
             workflow: Option<String>,
             #[serde(default)]
-            fixtures: std::collections::BTreeMap<String, serde_json::Value>,
-            tests: Vec<serde_json::Value>,
+            fixtures: std::collections::BTreeMap<String, Value>,
+            tests: Vec<Value>,
         }
 
         use serde::de::Error as _;
@@ -34,11 +34,11 @@ impl<'de> Deserialize<'de> for WorkflowTestSuite {
                 .and_then(|object| object.remove("fixture"));
             let resolved = match fixture {
                 None => case,
-                Some(serde_json::Value::String(name)) => {
+                Some(Value::String(name)) => {
                     let mut base = wire.fixtures.get(&name).cloned().ok_or_else(|| {
                         D::Error::custom(format!("test case references unknown fixture '{name}'"))
                     })?;
-                    merge_override(&mut base, case);
+                    base.merge_overlay(case);
                     base
                 }
                 Some(_) => {
@@ -47,26 +47,11 @@ impl<'de> Deserialize<'de> for WorkflowTestSuite {
                     ));
                 }
             };
-            tests.push(serde_json::from_value(resolved).map_err(D::Error::custom)?);
+            tests.push(serde_json::from_value(resolved.into()).map_err(D::Error::custom)?);
         }
         Ok(Self {
             workflow: wire.workflow,
             tests,
         })
-    }
-}
-
-fn merge_override(base: &mut serde_json::Value, override_value: serde_json::Value) {
-    match (base, override_value) {
-        (serde_json::Value::Object(base), serde_json::Value::Object(overrides)) => {
-            for (key, value) in overrides {
-                if let Some(existing) = base.get_mut(&key) {
-                    merge_override(existing, value);
-                } else {
-                    base.insert(key, value);
-                }
-            }
-        }
-        (base, value) => *base = value,
     }
 }

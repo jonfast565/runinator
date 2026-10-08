@@ -101,7 +101,7 @@ fn named_fixture_is_deep_merged_with_case_overrides() {
         "fixtures": {
             "review": {
                 "workflow": "approval-flow",
-                "input": { "amount": 500, "actor": { "name": "default", "role": "author" } },
+                "input": { "amount": 500, "actor": { "name": "default", "role": "author" }, "items": [1, 2], "optional": "default" },
                 "mocks": { "review": { "output": { "approved": true } } },
                 "expect": { "status": "succeeded", "reached": ["review"] }
             }
@@ -110,7 +110,7 @@ fn named_fixture_is_deep_merged_with_case_overrides() {
             {
                 "fixture": "review",
                 "name": "fixture with one nested input override",
-                "input": { "actor": { "name": "case" } },
+                "input": { "actor": { "name": "case" }, "items": [3], "optional": null },
                 "expect": { "output_contains": { "approved": true } }
             }
         ]
@@ -122,6 +122,8 @@ fn named_fixture_is_deep_merged_with_case_overrides() {
     assert_eq!(case.input["amount"], 500);
     assert_eq!(case.input["actor"]["name"], "case");
     assert_eq!(case.input["actor"]["role"], "author");
+    assert_eq!(case.input["items"], runinator_models::json!([3]));
+    assert!(case.input["optional"].is_null());
     assert_eq!(case.expect.reached, ["review"]);
     assert!(case.expect.output_contains.is_some());
     assert!(case.mocks.contains_key("review"));
