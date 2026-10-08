@@ -3,7 +3,7 @@ use std::path::{Component, Path, PathBuf};
 use runinator_models::errors::SendableError;
 use runinator_platform::env;
 
-use crate::errors::{IO, PATH_OUTSIDE_ROOT, ROOT_NOT_CONFIGURED};
+use crate::errors::{IO, NOT_FOUND, PATH_OUTSIDE_ROOT, ROOT_NOT_CONFIGURED};
 
 /// env var naming the directory this worker is confined to. set by the desktop host, never by the
 /// server, so a workflow can never widen the sandbox.
@@ -44,25 +44,15 @@ fn safe_join(root: &Path, rel: &str) -> Result<PathBuf, SendableError> {
 
 // confirm a canonicalized path is contained by the canonical root, defeating symlink escapes.
 fn ensure_within(root: &Path, resolved: &Path, rel: &str) -> Result<(), SendableError> {
-    if resolved.starts_with(root) {
-        Ok(())
-    } else {
-        Err(PATH_OUTSIDE_ROOT.error(rel))
+    if !resolved.starts_with(root) {
+        return Err(PATH_OUTSIDE_ROOT.error(rel));
     }
+    Ok(())
 }
 
 /// resolve `rel` to an existing path strictly inside `root`. used by read/list/stat/delete.
 pub(crate) fn resolve_existing(root: &Path, rel: &str) -> Result<PathBuf, SendableError> {
-    let candidate = safe_join(root, rel)?;
-    let resolved = std::fs::canonicalize(&candidate).map_err(|err| {
-        if err.kind() == std::io::ErrorKind::NotFound {
-            crate::errors::NOT_FOUND.error(rel)
-        } else {
-            IO.error(format!("{rel}: {err}"))
-        }
-    })?;
-    ensure_within(root, &resolved, rel)?;
-    Ok(resolved)
+    resolve_optional(root, rel)?.ok_or_else(|| NOT_FOUND.error(rel))
 }
 
 /// resolve `rel` to a (possibly not-yet-existing) write target strictly inside `root`, creating its

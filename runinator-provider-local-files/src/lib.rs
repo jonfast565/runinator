@@ -11,4 +11,4 @@ mod sandbox;
 pub use provider::LocalProvider;
 
 #[cfg(test)]
-mod tests;
+mod provider_tests;

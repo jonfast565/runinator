@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use runinator_models::{
     errors::SendableError,
@@ -29,15 +29,21 @@ pub(crate) fn execute(
     }
 }
 
+// read and delete require the same sandboxed regular-file target.
+fn resolve_file(root: &Path, path: &str) -> Result<PathBuf, SendableError> {
+    let target = sandbox::resolve_existing(root, path)?;
+    if !target.is_file() {
+        return Err(NOT_A_FILE.error(path));
+    }
+    Ok(target)
+}
+
 fn read_file(
     request: &ProviderExecutionRequest,
     root: &Path,
 ) -> Result<TaskExecutionResult, SendableError> {
     let params: PathParams = parse_params(request)?;
-    let target = sandbox::resolve_existing(root, &params.path)?;
-    if !target.is_file() {
-        return Err(NOT_A_FILE.error(&params.path));
-    }
+    let target = resolve_file(root, &params.path)?;
 
     let bytes =
         std::fs::read(&target).map_err(|err| IO.error(format!("{}: {err}", params.path)))?;
@@ -202,10 +208,7 @@ fn delete(
         return Err(WRITE_DISABLED.error("delete"));
     }
     let params: PathParams = parse_params(request)?;
-    let target = sandbox::resolve_existing(root, &params.path)?;
-    if !target.is_file() {
-        return Err(NOT_A_FILE.error(&params.path));
-    }
+    let target = resolve_file(root, &params.path)?;
     std::fs::remove_file(&target).map_err(|err| IO.error(format!("{}: {err}", params.path)))?;
 
     Ok(TaskExecutionResult {

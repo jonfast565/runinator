@@ -180,3 +180,75 @@ fn write_is_disabled_without_the_flag() {
         .expect_err("writes must be disabled by default");
     assert!(err.to_string().contains("LOCALFS006"));
 }
+
+#[test]
+fn missing_paths_preserve_action_specific_results() {
+    let sb = Sandbox::new(true);
+    for function in ["read_file", "list_dir", "delete"] {
+        let err = LocalProvider
+            .execute_service(
+                sb.request(function, json!({ "path": "missing.txt" })),
+                None,
+                CancellationToken::new(),
+            )
+            .expect_err("existing-path actions must reject a missing path");
+        assert!(err.to_string().contains("LOCALFS004"), "{function}: {err}");
+    }
+    assert_eq!(
+        sb.call("stat", json!({ "path": "missing.txt" })),
+        json!({ "path": "missing.txt", "exists": false, "location": "local" })
+    );
+}
+
+#[test]
+fn read_and_delete_reject_directories_without_removing_them() {
+    let sb = Sandbox::new(true);
+    std::fs::create_dir(sb.root.join("sub")).unwrap();
+    for function in ["read_file", "delete"] {
+        let err = LocalProvider
+            .execute_service(
+                sb.request(function, json!({ "path": "sub" })),
+                None,
+                CancellationToken::new(),
+            )
+            .expect_err("regular-file actions must reject directories");
+        assert!(err.to_string().contains("LOCALFS008"), "{function}: {err}");
+    }
+    assert!(sb.root.join("sub").is_dir());
+}
+
+#[test]
+fn disabled_mutations_reject_before_parsing_parameters() {
+    let sb = Sandbox::new(false);
+    for function in ["write_file", "delete"] {
+        let err = LocalProvider
+            .execute_service(
+                sb.request(function, json!({})),
+                None,
+                CancellationToken::new(),
+            )
+            .expect_err("write permission must be checked before parameters");
+        assert!(err.to_string().contains("LOCALFS006"), "{function}: {err}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn existing_and_optional_resolution_reject_symlink_escapes() {
+    let sb = Sandbox::new(true);
+    let outside = sb.artifacts.join("outside.txt");
+    std::fs::write(&outside, b"outside").unwrap();
+    std::os::unix::fs::symlink(&outside, sb.root.join("link.txt")).unwrap();
+    for function in ["read_file", "stat", "delete"] {
+        let err = LocalProvider
+            .execute_service(
+                sb.request(function, json!({ "path": "link.txt" })),
+                None,
+                CancellationToken::new(),
+            )
+            .expect_err("canonical targets must remain inside the sandbox");
+        assert!(err.to_string().contains("LOCALFS003"), "{function}: {err}");
+    }
+    assert_eq!(std::fs::read(outside).unwrap(), b"outside");
+    assert!(sb.root.join("link.txt").symlink_metadata().is_ok());
+}
