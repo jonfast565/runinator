@@ -1094,12 +1094,8 @@ where
     /// JWTs and API keys are accepted as bearer tokens by the web service.
     pub fn with_credentials(locator: L, token: Option<String>) -> reqwest::Result<Self> {
         let mut builder = timed_client_builder();
-        if let Some(token) = token.filter(|t| !t.is_empty()) {
-            if let Ok(value) = reqwest::header::HeaderValue::from_str(&format!("Bearer {token}")) {
-                let mut headers = reqwest::header::HeaderMap::new();
-                headers.insert(reqwest::header::AUTHORIZATION, value);
-                builder = builder.default_headers(headers);
-            }
+        if let Some(headers) = crate::client_support::bearer_headers(token.as_deref()) {
+            builder = builder.default_headers(headers);
         }
         Ok(Self {
             client: builder.build()?,
@@ -2784,13 +2780,7 @@ where
             .await?;
         let response = Self::handle_response(url, response).await?;
         let body = response.json::<Value>().await?;
-        serde_json::from_value(
-            body.get("run")
-                .cloned()
-                .ok_or_else(|| ApiError::UnexpectedResponse("missing run".into()))?
-                .into(),
-        )
-        .map_err(|err| ApiError::UnexpectedResponse(err.to_string()))
+        super::response_payload::workflow_run(&body)
     }
 
     pub async fn create_workflow_run_with_debug(
@@ -2819,13 +2809,7 @@ where
             .await?;
         let response = Self::handle_response(url, response).await?;
         let body = response.json::<Value>().await?;
-        serde_json::from_value(
-            body.get("run")
-                .cloned()
-                .ok_or_else(|| ApiError::UnexpectedResponse("missing run".into()))?
-                .into(),
-        )
-        .map_err(|err| ApiError::UnexpectedResponse(err.to_string()))
+        super::response_payload::workflow_run(&body)
     }
 
     pub async fn fetch_workflow_runs_by_status(
@@ -3153,13 +3137,7 @@ where
         let response = self.send(self.http_post(url.clone()).json(options)).await?;
         let response = Self::handle_response(url, response).await?;
         let body = response.json::<Value>().await?;
-        serde_json::from_value(
-            body.get("run")
-                .cloned()
-                .ok_or_else(|| ApiError::UnexpectedResponse("missing run".into()))?
-                .into(),
-        )
-        .map_err(|err| ApiError::UnexpectedResponse(err.to_string()))
+        super::response_payload::workflow_run(&body)
     }
 
     pub(super) async fn post_workflow_run_command(
@@ -3182,13 +3160,7 @@ where
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
         let body = response.json::<Value>().await?;
-        serde_json::from_value(
-            body.get("run")
-                .cloned()
-                .ok_or_else(|| ApiError::UnexpectedResponse("missing run".into()))?
-                .into(),
-        )
-        .map_err(|err| ApiError::UnexpectedResponse(err.to_string()))
+        super::response_payload::workflow_run(&body)
     }
 
     pub async fn delete_workflow_run(&self, workflow_run_id: Uuid) -> Result<TaskResponse> {
@@ -3967,10 +3939,7 @@ where
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
         let body = response.json::<Value>().await?;
-        body.get("value")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| ApiError::UnexpectedResponse("missing credential secret".into()))
+        super::response_payload::credential_secret(&body)
     }
 
     /// Fetch a secret through its durable logical identity. UUID-backed workflow bindings use
@@ -3980,10 +3949,7 @@ where
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
         let body = response.json::<Value>().await?;
-        body.get("value")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| ApiError::UnexpectedResponse("missing credential secret".into()))
+        super::response_payload::credential_secret(&body)
     }
 
     pub async fn fetch_credential_by_id_for_run(&self, id: Uuid, run_id: Uuid) -> Result<String> {
@@ -3993,10 +3959,7 @@ where
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
         let body = response.json::<Value>().await?;
-        body.get("value")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| ApiError::UnexpectedResponse("missing credential secret".into()))
+        super::response_payload::credential_secret(&body)
     }
 
     pub(super) async fn build_url(&self, path: &str) -> Result<Url> {
@@ -4005,34 +3968,22 @@ where
             .wait_for_service_url()
             .await
             .map_err(ApiError::discovery)?;
-        let base_url = Url::parse(&base).map_err(|source| ApiError::InvalidBaseUrl {
-            url: base.clone(),
-            source,
-        })?;
-        let trimmed_path = path.trim_start_matches('/');
-        base_url
-            .join(trimmed_path)
-            .map_err(|source| ApiError::InvalidPath {
-                base: base_url.clone(),
-                path: trimmed_path.to_string(),
-                source,
-            })
+        crate::client_support::join_service_url(&base, path)
     }
 
     pub(super) async fn handle_response(url: Url, response: Response) -> Result<Response> {
         let status = response.status();
         if status.is_success() {
-            Ok(response)
-        } else {
-            let message = response
-                .text()
-                .await
-                .unwrap_or_else(|_| "<unable to read body>".into());
-            Err(ApiError::Http {
-                status,
-                url,
-                message,
-            })
+            return Ok(response);
         }
+        let message = response
+            .text()
+            .await
+            .unwrap_or_else(|_| "<unable to read body>".into());
+        Err(ApiError::Http {
+            status,
+            url,
+            message,
+        })
     }
 }

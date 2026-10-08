@@ -42,12 +42,8 @@ where
     /// Construct a client that presents `token` as `Authorization: Bearer …` on every request.
     pub fn with_credentials(locator: L, token: Option<String>) -> reqwest::Result<Self> {
         let mut builder = Client::builder();
-        if let Some(token) = token.filter(|t| !t.is_empty()) {
-            if let Ok(value) = reqwest::header::HeaderValue::from_str(&format!("Bearer {token}")) {
-                let mut headers = reqwest::header::HeaderMap::new();
-                headers.insert(reqwest::header::AUTHORIZATION, value);
-                builder = builder.default_headers(headers);
-            }
+        if let Some(headers) = crate::client_support::bearer_headers(token.as_deref()) {
+            builder = builder.default_headers(headers);
         }
         Ok(Self {
             client: builder.build()?,
@@ -214,33 +210,21 @@ where
             .locator
             .wait_for_service_url()
             .map_err(ApiError::discovery)?;
-        let base_url = Url::parse(&base).map_err(|source| ApiError::InvalidBaseUrl {
-            url: base.clone(),
-            source,
-        })?;
-        let trimmed_path = path.trim_start_matches('/');
-        base_url
-            .join(trimmed_path)
-            .map_err(|source| ApiError::InvalidPath {
-                base: base_url.clone(),
-                path: trimmed_path.to_string(),
-                source,
-            })
+        crate::client_support::join_service_url(&base, path)
     }
 
     fn handle_response(url: Url, response: Response) -> Result<Response> {
         let status = response.status();
         if status.is_success() {
-            Ok(response)
-        } else {
-            let message = response
-                .text()
-                .unwrap_or_else(|_| "<unable to read body>".into());
-            Err(ApiError::Http {
-                status,
-                url,
-                message,
-            })
+            return Ok(response);
         }
+        let message = response
+            .text()
+            .unwrap_or_else(|_| "<unable to read body>".into());
+        Err(ApiError::Http {
+            status,
+            url,
+            message,
+        })
     }
 }
