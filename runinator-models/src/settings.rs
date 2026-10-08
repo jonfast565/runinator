@@ -41,3 +41,6 @@ pub use setting_record::SettingRecord;
 
 mod setting_binding;
 pub use setting_binding::SettingBinding;
+
+mod secret_reference;
+pub use secret_reference::SecretReference;

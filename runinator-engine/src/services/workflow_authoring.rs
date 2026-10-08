@@ -29,12 +29,22 @@ use crate::repository;
 #[derive(Clone)]
 pub struct WorkflowAuthoring<T> {
     store: Arc<T>,
+    cipher: runinator_secrets::secret_cipher::SecretCipher,
     events: UiEventPublisher,
 }
 
 impl<T> WorkflowAuthoring<T> {
+    pub fn with_cipher(mut self, cipher: runinator_secrets::secret_cipher::SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
+    }
+
     pub fn new(store: Arc<T>, events: UiEventPublisher) -> Self {
-        Self { store, events }
+        Self {
+            store,
+            events,
+            cipher: runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        }
     }
 
     fn publish_changed(&self, org_id: Option<Uuid>) {
@@ -62,7 +72,13 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
     where
         T: ExecutionProfileStore,
     {
-        let saved = repository::upsert_workflow(self.store.as_ref(), workflow, author).await?;
+        let saved = repository::upsert_workflow_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            workflow,
+            author,
+        )
+        .await?;
         self.publish_changed(saved.org_id);
         Ok(saved)
     }
@@ -83,7 +99,8 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
         author: &RevisionAuthor,
     ) -> Result<WorkflowDefinition, SendableError> {
         let known_subflows = workflow.id.into_iter().collect();
-        let saved = repository::upsert_prepared_workflow(
+        let saved = repository::upsert_prepared_workflow_with_cipher(
+            &self.cipher,
             self.store.as_ref(),
             workflow,
             &known_subflows,
@@ -105,7 +122,12 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
         &self,
         workflow: &WorkflowDefinition,
     ) -> Result<WorkflowDefinition, SendableError> {
-        repository::validate_workflow_definition_with_catalog(self.store.as_ref(), workflow).await
+        repository::validate_workflow_definition_with_catalog_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            workflow,
+        )
+        .await
     }
 
     /// Import a compiled definition bundle and invalidate the effective authoring scope only once
@@ -119,8 +141,13 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
     where
         T: ExecutionProfileStore,
     {
-        let imported =
-            repository::import_workflow_bundle_with(self.store.as_ref(), bundle, overwrite).await?;
+        let imported = repository::import_workflow_bundle_with_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            bundle,
+            overwrite,
+        )
+        .await?;
         let org_id = imported
             .workflows
             .first()
@@ -139,7 +166,8 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
     where
         T: ExecutionProfileStore,
     {
-        let restored = repository::restore_workflow_revision(
+        let restored = repository::restore_workflow_revision_with_cipher(
+            &self.cipher,
             self.store.as_ref(),
             workflow_id,
             revision,
@@ -160,8 +188,14 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
     where
         T: ExecutionProfileStore,
     {
-        let copy =
-            repository::duplicate_workflow(self.store.as_ref(), workflow_id, bump, author).await?;
+        let copy = repository::duplicate_workflow_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            workflow_id,
+            bump,
+            author,
+        )
+        .await?;
         self.publish_changed(copy.org_id.or(fallback_org_id));
         Ok(copy)
     }
@@ -234,6 +268,13 @@ impl<
         inputs: runinator_models::value::Value,
         replay_run: Option<Uuid>,
     ) -> Result<runinator_workflows::SimulationRun, SendableError> {
-        crate::simulate::simulate_run(self.store.as_ref(), workflow, inputs, replay_run).await
+        crate::simulate::simulate_run_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            workflow,
+            inputs,
+            replay_run,
+        )
+        .await
     }
 }

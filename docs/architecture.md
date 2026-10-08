@@ -301,3 +301,7 @@ and expiry scans retain the engine's supplied cipher. Compatibility entry points
 immutable process default resolved once at host startup, instead of rereading environment keys
 while processing requests. Rotate primary/previous keys by restarting the host, or construct
 an explicit context with `SecretCipher::with_secondaries` for an embedded instance.
+
+Settings codecs and cipher-bound readers live in `runinator-settings`; engine and runtime retain
+compatibility exports. Models own secret URI parsing and workflows owns authored reference traversal.
+Encrypted settings and admitted resource UUIDs retain their existing persistence contracts.

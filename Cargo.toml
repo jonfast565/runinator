@@ -66,6 +66,7 @@ members = [
     "runinator-observability",
     "runinator-tui",
     "runinator-secrets",
+    "runinator-settings",
     "runinator-scheduling",
     "runinator-platform",
     "runinator-pack-wire",
@@ -89,7 +90,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.52.962"
+version = "0.53.966"
 
 [profile.release]
 strip = "symbols"

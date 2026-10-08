@@ -1,6 +1,6 @@
 use runinator_models::settings::SettingKind;
 use runinator_models::value::Value;
-use runinator_store::DatabaseImpl;
+use runinator_store::{DatabaseImpl, roles::SettingStore};
 
 use super::{
     ServerSettingsHandle, decode_config_schema, decode_config_value, decode_secret,
@@ -405,4 +405,68 @@ async fn settings_refresh_keeps_its_injected_cipher() {
             .is_err()
     );
     let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn shared_reader_uses_the_injected_cipher_and_hides_reserved_schema() {
+    use runinator_secrets::secret_cipher::SecretCipher;
+    let directory = tempfile::tempdir().unwrap();
+    let db = runinator_database::sqlite::SqliteDb::new(
+        directory.path().join("settings.db").to_str().unwrap(),
+    )
+    .await
+    .unwrap();
+    db.run_init_scripts(&Vec::new()).await.unwrap();
+    let cipher = SecretCipher::new("reader-specific-key");
+    let value = runinator_models::json!(42);
+    let bytes =
+        validate_and_encode(SettingKind::Config, "scope", "answer", &value, None, None).unwrap();
+    db.upsert_setting(
+        None,
+        SettingKind::Config,
+        "scope".into(),
+        "answer".into(),
+        cipher.encrypt(&bytes),
+        1,
+    )
+    .await
+    .unwrap();
+    let reader = runinator_settings::SettingsReader::new(&db, &cipher);
+    assert_eq!(
+        reader.config_value(None, "scope", "answer").await.unwrap(),
+        Some(value.clone())
+    );
+    assert_eq!(
+        reader.config_tree(None).await,
+        runinator_models::json!({"scope": {"answer": 42}})
+    );
+    let other = SecretCipher::new("wrong-key");
+    assert!(
+        runinator_settings::SettingsReader::new(&db, &other)
+            .config_value(None, "scope", "answer")
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let policy = runinator_models::server_settings::ServerSettings::default();
+    super::save_server_settings_with_cipher(&cipher, &db, &policy)
+        .await
+        .unwrap();
+    let types = reader.config_type_tree(None).await;
+    assert_eq!(
+        types,
+        runinator_models::types::RuninatorType::open_structure(
+            [(
+                "scope",
+                runinator_models::types::RuninatorType::open_structure(
+                    [(
+                        "answer",
+                        runinator_models::types::RuninatorType::infer_from_value(&value)
+                    )],
+                    runinator_models::types::RuninatorType::Any
+                )
+            )],
+            runinator_models::types::RuninatorType::Any
+        )
+    );
 }

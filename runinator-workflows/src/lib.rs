@@ -84,3 +84,5 @@ mod conformance_tests;
 mod tests;
 #[cfg(test)]
 mod workflow_ast_tests;
+
+pub mod setting_references;

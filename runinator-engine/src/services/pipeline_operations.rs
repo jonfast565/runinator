@@ -34,12 +34,18 @@ use crate::repository;
 #[derive(Clone)]
 pub struct PipelineOperations<T> {
     pub(super) store: Arc<T>,
+    pub(super) cipher: runinator_secrets::secret_cipher::SecretCipher,
     pub(super) broker: Arc<dyn Broker>,
     events: UiEventPublisher,
     signals: Option<EmbeddedEngineSignals>,
 }
 
 impl<T> PipelineOperations<T> {
+    pub fn with_cipher(mut self, cipher: runinator_secrets::secret_cipher::SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
+    }
+
     pub fn new(
         store: Arc<T>,
         broker: Arc<dyn Broker>,
@@ -47,6 +53,7 @@ impl<T> PipelineOperations<T> {
         signals: Option<EmbeddedEngineSignals>,
     ) -> Self {
         Self {
+            cipher: runinator_secrets::secret_cipher::SecretCipher::process_default(),
             store,
             broker,
             events,
@@ -301,7 +308,8 @@ impl<T: DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore> Pipelin
         start_member: Option<String>,
         requested_run_id: Option<Uuid>,
     ) -> Result<PipelineRun, SendableError> {
-        let run = repository::create_manual_pipeline_run(
+        let run = repository::create_manual_pipeline_run_with_cipher(
+            &self.cipher,
             self.store.as_ref(),
             pipeline_id,
             parameters,
@@ -327,7 +335,8 @@ impl<T: DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore> Pipelin
         parameters: Value,
         actor_display_name: Option<String>,
     ) -> Result<PipelineRun, SendableError> {
-        let run = repository::create_pipeline_run_for_trigger(
+        let run = repository::create_pipeline_run_for_trigger_with_cipher(
+            &self.cipher,
             self.store.as_ref(),
             trigger_id,
             parameters,
@@ -380,8 +389,12 @@ impl<T: DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore> Pipelin
     }
 
     pub async fn resume_run(&self, pipeline_run_id: Uuid) -> Result<TaskResponse, SendableError> {
-        let response =
-            repository::resume_pipeline_run(self.store.as_ref(), pipeline_run_id).await?;
+        let response = repository::resume_pipeline_run_with_cipher(
+            &self.cipher,
+            self.store.as_ref(),
+            pipeline_run_id,
+        )
+        .await?;
         self.publish_run_changed(pipeline_run_id).await;
         self.nudge_workflow_vm();
         Ok(response)
@@ -394,7 +407,8 @@ impl<T: DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore> Pipelin
         resolved_by: Option<String>,
         message: Option<String>,
     ) -> Result<PipelineRun, SendableError> {
-        let run = repository::resolve_pipeline_run_inquiry(
+        let run = repository::resolve_pipeline_run_inquiry_with_cipher(
+            &self.cipher,
             self.store.as_ref(),
             pipeline_run_id,
             continue_pipeline,
@@ -414,7 +428,8 @@ impl<T: DefinitionStore + EngineStore + ScheduleStore + WorkflowVmStore> Pipelin
         member_key: String,
         parameter_override: Value,
     ) -> Result<PipelineMemberAttempt, SendableError> {
-        let attempt = repository::retry_pipeline_run_member(
+        let attempt = repository::retry_pipeline_run_member_with_cipher(
+            &self.cipher,
             self.store.as_ref(),
             pipeline_run_id,
             member_key,

@@ -116,6 +116,21 @@ pub(crate) async fn resolve_ingress_policy_settings<T: EngineStore>(
     org_id: Option<Uuid>,
     policy: &IngressPolicy,
 ) -> Result<IngressPolicy, SendableError> {
+    resolve_ingress_policy_settings_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        org_id,
+        policy,
+    )
+    .await
+}
+
+pub(crate) async fn resolve_ingress_policy_settings_with_cipher<T: EngineStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    org_id: Option<Uuid>,
+    policy: &IngressPolicy,
+) -> Result<IngressPolicy, SendableError> {
     let mut values = std::collections::HashMap::new();
     for binding in &policy.setting_bindings {
         let path = binding.reference.authored_path.as_ref().ok_or_else(|| {
@@ -124,7 +139,8 @@ pub(crate) async fn resolve_ingress_policy_settings<T: EngineStore>(
         })?;
         values.insert(
             path.clone(),
-            crate::settings::config_value_for_binding(db, org_id, binding).await?,
+            crate::settings::config_value_for_binding_with_cipher(cipher, db, org_id, binding)
+                .await?,
         );
     }
     let mut resolved = policy.clone();
@@ -945,6 +961,31 @@ pub async fn create_manual_pipeline_run<T: DefinitionStore + EngineStore + Workf
     actor_display_name: Option<String>,
     execution: PipelineExecutionContext,
 ) -> Result<PipelineRun, SendableError> {
+    create_manual_pipeline_run_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        pipeline_id,
+        parameters,
+        revision,
+        actor_replica_id,
+        actor_display_name,
+        execution,
+    )
+    .await
+}
+
+pub async fn create_manual_pipeline_run_with_cipher<
+    T: DefinitionStore + EngineStore + WorkflowVmStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    pipeline_id: Uuid,
+    parameters: Value,
+    revision: Option<i64>,
+    actor_replica_id: Option<Uuid>,
+    actor_display_name: Option<String>,
+    execution: PipelineExecutionContext,
+) -> Result<PipelineRun, SendableError> {
     let current = db
         .fetch_pipeline(pipeline_id)
         .await?
@@ -977,8 +1018,8 @@ pub async fn create_manual_pipeline_run<T: DefinitionStore + EngineStore + Workf
         request_ip: None,
         metadata: Value::Object(Default::default()),
     };
-    pipeline_orchestration::create_and_start_pipeline_run(
-        db, &pipeline, parameters, provenance, execution,
+    pipeline_orchestration::create_and_start_pipeline_run_with_cipher(
+        cipher, db, &pipeline, parameters, provenance, execution,
     )
     .await
 }
@@ -987,6 +1028,27 @@ pub async fn create_manual_pipeline_run<T: DefinitionStore + EngineStore + Workf
 pub async fn create_pipeline_run_for_trigger<
     T: DefinitionStore + ScheduleStore + EngineStore + WorkflowVmStore,
 >(
+    db: &T,
+    trigger_id: Uuid,
+    parameters: Value,
+    actor_replica_id: Option<Uuid>,
+    actor_display_name: Option<String>,
+) -> Result<PipelineRun, SendableError> {
+    create_pipeline_run_for_trigger_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        trigger_id,
+        parameters,
+        actor_replica_id,
+        actor_display_name,
+    )
+    .await
+}
+
+pub async fn create_pipeline_run_for_trigger_with_cipher<
+    T: DefinitionStore + ScheduleStore + EngineStore + WorkflowVmStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     trigger_id: Uuid,
     parameters: Value,
@@ -1007,7 +1069,8 @@ pub async fn create_pipeline_run_for_trigger<
         } else {
             parameters
         };
-    create_manual_pipeline_run(
+    create_manual_pipeline_run_with_cipher(
+        cipher,
         db,
         trigger.pipeline_id,
         effective,
@@ -1028,13 +1091,31 @@ pub async fn claim_due_pipeline_trigger_firings<
     scheduler_id: String,
     limit: i64,
 ) -> Result<Vec<PipelineRun>, SendableError> {
+    claim_due_pipeline_trigger_firings_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        scheduler_id,
+        limit,
+    )
+    .await
+}
+
+pub async fn claim_due_pipeline_trigger_firings_with_cipher<
+    T: ScheduleStore + EngineStore + WorkflowVmStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    scheduler_id: String,
+    limit: i64,
+) -> Result<Vec<PipelineRun>, SendableError> {
     db.refresh_freeze_windows(Utc::now()).await?;
     let runs = db
         .claim_due_pipeline_trigger_firings(scheduler_id, Utc::now(), limit)
         .await?;
     let mut admitted = Vec::with_capacity(runs.len());
     for run in runs {
-        let outcome = pipeline_orchestration::start_pipeline_run(db, &run).await?;
+        let outcome =
+            pipeline_orchestration::start_pipeline_run_with_cipher(cipher, db, &run).await?;
         if outcome != pipeline_orchestration::PipelineStartOutcome::Skipped {
             admitted.push(run);
         }
@@ -1056,11 +1137,24 @@ pub async fn advance_pipeline_from_vm_terminal<T: EngineStore + WorkflowVmStore>
     db: &T,
     workflow_run_id: Uuid,
 ) -> Result<(), SendableError> {
+    advance_pipeline_from_vm_terminal_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        workflow_run_id,
+    )
+    .await
+}
+
+pub async fn advance_pipeline_from_vm_terminal_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    workflow_run_id: Uuid,
+) -> Result<(), SendableError> {
     let Some(run) = db.fetch_workflow_run(workflow_run_id).await? else {
         return Ok(());
     };
     if run.pipeline_run_id.is_some() {
-        pipeline_orchestration::settle_pipeline_member_run(db, &run).await?;
+        pipeline_orchestration::settle_pipeline_member_run_with_cipher(cipher, db, &run).await?;
     }
     Ok(())
 }
@@ -1249,6 +1343,19 @@ pub async fn resume_pipeline_run<T: EngineStore + WorkflowVmStore>(
     db: &T,
     pipeline_run_id: Uuid,
 ) -> Result<TaskResponse, SendableError> {
+    resume_pipeline_run_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        pipeline_run_id,
+    )
+    .await
+}
+
+pub async fn resume_pipeline_run_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    pipeline_run_id: Uuid,
+) -> Result<TaskResponse, SendableError> {
     let Some(run) = db.fetch_pipeline_run(pipeline_run_id).await? else {
         return Err(crate::errors::PIPELINE_RESUME_NOT_FOUND.error(pipeline_run_id));
     };
@@ -1266,7 +1373,7 @@ pub async fn resume_pipeline_run<T: EngineStore + WorkflowVmStore>(
             super::resume_workflow_run(db, member.id).await?;
         }
     }
-    pipeline_orchestration::resume_pipeline_run(db, pipeline_run_id).await?;
+    pipeline_orchestration::resume_pipeline_run_with_cipher(cipher, db, pipeline_run_id).await?;
     Ok(TaskResponse {
         success: true,
         message: format!("Pipeline run {pipeline_run_id} resumed"),
@@ -1283,12 +1390,32 @@ pub async fn resolve_pipeline_run_inquiry<T: EngineStore + WorkflowVmStore>(
     resolved_by: Option<String>,
     message: Option<String>,
 ) -> Result<PipelineRun, SendableError> {
+    resolve_pipeline_run_inquiry_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        pipeline_run_id,
+        continue_pipeline,
+        resolved_by,
+        message,
+    )
+    .await
+}
+
+pub async fn resolve_pipeline_run_inquiry_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    pipeline_run_id: Uuid,
+    continue_pipeline: bool,
+    resolved_by: Option<String>,
+    message: Option<String>,
+) -> Result<PipelineRun, SendableError> {
     let decision = if continue_pipeline {
         pipeline_orchestration::PipelineInquiryDecision::Continue
     } else {
         pipeline_orchestration::PipelineInquiryDecision::Abort
     };
-    pipeline_orchestration::resolve_pipeline_run_inquiry(
+    pipeline_orchestration::resolve_pipeline_run_inquiry_with_cipher(
+        cipher,
         db,
         pipeline_run_id,
         decision,
@@ -1304,7 +1431,25 @@ pub async fn retry_pipeline_run_member<T: EngineStore + WorkflowVmStore>(
     member_key: String,
     parameter_override: Value,
 ) -> Result<runinator_models::pipelines::PipelineMemberAttempt, SendableError> {
-    pipeline_orchestration::retry_pipeline_member(
+    retry_pipeline_run_member_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        pipeline_run_id,
+        member_key,
+        parameter_override,
+    )
+    .await
+}
+
+pub async fn retry_pipeline_run_member_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    pipeline_run_id: Uuid,
+    member_key: String,
+    parameter_override: Value,
+) -> Result<runinator_models::pipelines::PipelineMemberAttempt, SendableError> {
+    pipeline_orchestration::retry_pipeline_member_with_cipher(
+        cipher,
         db,
         pipeline_run_id,
         &member_key,

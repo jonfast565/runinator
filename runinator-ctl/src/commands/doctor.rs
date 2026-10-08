@@ -389,47 +389,4 @@ fn inspect_setting_paths(
     }
 }
 
-fn collect_setting_paths(
-    value: &serde_json::Value,
-    paths: &mut BTreeSet<(SettingKind, String, String)>,
-) {
-    match value {
-        serde_json::Value::String(text) => {
-            let path = text.strip_prefix("secret://").or_else(|| {
-                text.strip_prefix("secret+uuid://")
-                    .and_then(|rest| rest.split_once('/').map(|(_, path)| path))
-            });
-            if let Some((scope, name)) = path.and_then(|path| path.split_once('/'))
-                && !scope.is_empty()
-                && !name.is_empty()
-            {
-                paths.insert((SettingKind::Secret, scope.into(), name.into()));
-            }
-        }
-        serde_json::Value::Array(values) => {
-            for value in values {
-                collect_setting_paths(value, paths);
-            }
-        }
-        serde_json::Value::Object(object) => {
-            if let Some(parts) = object
-                .get("$ref")
-                .and_then(serde_json::Value::as_object)
-                .and_then(|reference| reference.get("config"))
-                .and_then(serde_json::Value::as_array)
-                && let (Some(scope), Some(name)) = (
-                    parts.first().and_then(serde_json::Value::as_str),
-                    parts.get(1).and_then(serde_json::Value::as_str),
-                )
-            {
-                paths.insert((SettingKind::Config, scope.into(), name.into()));
-            }
-            for (key, value) in object {
-                if key != "artifact_refs" {
-                    collect_setting_paths(value, paths);
-                }
-            }
-        }
-        _ => {}
-    }
-}
+use runinator_workflows::setting_references::collect_setting_paths;

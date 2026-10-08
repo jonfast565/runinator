@@ -45,7 +45,38 @@ pub async fn create_workflow_run<T: EngineStore + WorkflowVmStore>(
     name: Option<String>,
     provenance: runinator_models::replicas::WorkflowRunProvenance,
 ) -> Result<WorkflowRun, SendableError> {
-    create_workflow_run_with_id(db, workflow_id, parameters, debug, name, provenance, None).await
+    create_workflow_run_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        workflow_id,
+        parameters,
+        debug,
+        name,
+        provenance,
+    )
+    .await
+}
+
+pub async fn create_workflow_run_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    workflow_id: Uuid,
+    parameters: Value,
+    debug: bool,
+    name: Option<String>,
+    provenance: runinator_models::replicas::WorkflowRunProvenance,
+) -> Result<WorkflowRun, SendableError> {
+    create_workflow_run_with_id_with_cipher(
+        cipher,
+        db,
+        workflow_id,
+        parameters,
+        debug,
+        name,
+        provenance,
+        None,
+    )
+    .await
 }
 
 pub async fn create_workflow_run_with_id<T: EngineStore + WorkflowVmStore>(
@@ -57,9 +88,33 @@ pub async fn create_workflow_run_with_id<T: EngineStore + WorkflowVmStore>(
     provenance: runinator_models::replicas::WorkflowRunProvenance,
     requested_run_id: Option<Uuid>,
 ) -> Result<WorkflowRun, SendableError> {
+    create_workflow_run_with_id_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        workflow_id,
+        parameters,
+        debug,
+        name,
+        provenance,
+        requested_run_id,
+    )
+    .await
+}
+
+pub async fn create_workflow_run_with_id_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    workflow_id: Uuid,
+    parameters: Value,
+    debug: bool,
+    name: Option<String>,
+    provenance: runinator_models::replicas::WorkflowRunProvenance,
+    requested_run_id: Option<Uuid>,
+) -> Result<WorkflowRun, SendableError> {
     let workflow_snapshot = support::fetch_workflow_snapshot(db, workflow_id).await?;
     let trimmed = support::normalized_run_name(name);
-    create_workflow_vm_run(
+    create_workflow_vm_run_with_cipher(
+        cipher,
         db,
         WorkflowVmRunRequest {
             requested_run_id,
@@ -76,6 +131,19 @@ pub async fn create_workflow_run_with_id<T: EngineStore + WorkflowVmStore>(
     .await
 }
 pub(crate) async fn create_workflow_vm_run<T: EngineStore + WorkflowVmStore>(
+    db: &T,
+    request: WorkflowVmRunRequest,
+) -> Result<WorkflowRun, SendableError> {
+    create_workflow_vm_run_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        request,
+    )
+    .await
+}
+
+pub(crate) async fn create_workflow_vm_run_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     request: WorkflowVmRunRequest,
 ) -> Result<WorkflowRun, SendableError> {
@@ -104,7 +172,9 @@ pub(crate) async fn create_workflow_vm_run<T: EngineStore + WorkflowVmStore>(
     };
     // Configuration is a run input, just like parameters: retain one resolved snapshot so an
     // in-flight run neither loses its settings nor changes behaviour after an edit.
-    let config = runinator_runtime::config::config_tree_for_workflow(db, &workflow_snapshot).await;
+    let config =
+        runinator_settings::config_tree_for_workflow_with_cipher(cipher, db, &workflow_snapshot)
+            .await;
     db.create_workflow_vm_run(NewWorkflowVmRun {
         requested_run_id,
         replay_seed: None,

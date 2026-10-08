@@ -201,11 +201,35 @@ pub async fn create_workflow_run_for_trigger<T: ScheduleStore + EngineStore + Wo
     actor_replica_id: Option<Uuid>,
     actor_display_name: Option<String>,
 ) -> Result<WorkflowRun, SendableError> {
+    create_workflow_run_for_trigger_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        trigger_id,
+        parameters,
+        debug,
+        actor_replica_id,
+        actor_display_name,
+    )
+    .await
+}
+
+pub async fn create_workflow_run_for_trigger_with_cipher<
+    T: ScheduleStore + EngineStore + WorkflowVmStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    trigger_id: Uuid,
+    parameters: Value,
+    debug: bool,
+    actor_replica_id: Option<Uuid>,
+    actor_display_name: Option<String>,
+) -> Result<WorkflowRun, SendableError> {
     let Some(trigger) = db.fetch_workflow_trigger(trigger_id).await? else {
         return Err(runinator_runtime::errors::WORKFLOW_TRIGGER_NOT_FOUND.error(trigger_id));
     };
     let workflow_snapshot = support::fetch_workflow_snapshot(db, trigger.workflow_id).await?;
-    super::runs::create_workflow_vm_run(
+    super::runs::create_workflow_vm_run_with_cipher(
+        cipher,
         db,
         super::runs::WorkflowVmRunRequest {
             requested_run_id: None,

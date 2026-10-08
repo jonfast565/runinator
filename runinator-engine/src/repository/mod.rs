@@ -41,7 +41,7 @@ pub use execution_profiles::*;
 pub use notification_policies::*;
 pub use notifications::*;
 pub use org_scope::{org_id_for_pipeline_run, org_id_for_workflow_run};
-pub(crate) use pipeline_orchestration::maybe_start_chained_pipelines;
+pub(crate) use pipeline_orchestration::maybe_start_chained_pipelines_with_cipher;
 pub use pipelines::*;
 pub use provider_meta::{
     provider_catalog_item, provider_catalog_uri, provider_metadata_from_item,

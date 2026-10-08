@@ -110,6 +110,7 @@ pub async fn run_correlated_orchestration_reducer<
             Ok(commands) => {
                 for command in commands {
                     let outcome = execute_orchestration_command(
+                        settings.cipher(),
                         db.clone(),
                         broker.as_ref(),
                         &command,
@@ -174,6 +175,7 @@ async fn execute_orchestration_command<
         + WorkspaceStore
         + ReplicaStore,
 >(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: Arc<T>,
     broker: &dyn Broker,
     command: &runinator_models::orchestration::OrchestrationCommand,
@@ -229,7 +231,8 @@ async fn execute_orchestration_command<
                 .unwrap_or_default();
             let parameters =
                 prepare_epoch_workspaces(db.clone(), &binding, &epoch, parameters).await?;
-            let run = repository::create_manual_pipeline_run(
+            let run = repository::create_manual_pipeline_run_with_cipher(
+                cipher,
                 db.as_ref(),
                 binding.pipeline_id,
                 parameters,
@@ -1276,7 +1279,7 @@ pub async fn run_workflow_vm_driver<
                         _ => None,
                     };
                     if let Some(run_id) = settled_run_id {
-                        settle_terminal_vm_run(db.as_ref(), run_id).await;
+                        settle_terminal_vm_run(settings.cipher(), db.as_ref(), run_id).await;
                     }
                     emit_workflow_run_resolved(db.as_ref(), &events, workflow_run_id).await;
                 }
@@ -1290,8 +1293,12 @@ pub async fn run_workflow_vm_driver<
         match db.fetch_unsettled_vm_pipeline_members(claim_limit).await {
             Ok(run_ids) => {
                 for run_id in run_ids {
-                    if let Err(err) =
-                        repository::advance_pipeline_from_vm_terminal(db.as_ref(), run_id).await
+                    if let Err(err) = repository::advance_pipeline_from_vm_terminal_with_cipher(
+                        settings.cipher(),
+                        db.as_ref(),
+                        run_id,
+                    )
+                    .await
                     {
                         warn!(workflow_run_id = %run_id, error = %err, "VM pipeline reconciliation failed");
                     }
@@ -1305,7 +1312,9 @@ pub async fn run_workflow_vm_driver<
         // A startup failure releases its claim back to the FIFO head. Reconciliation retries one
         // such head each driver pass, including after process restart.
         match db.claim_queued_ingress_event(chrono::Utc::now()).await {
-            Ok(Some(promotion)) => start_ingress_promotion(db.as_ref(), promotion).await,
+            Ok(Some(promotion)) => {
+                start_ingress_promotion(settings.cipher(), db.as_ref(), promotion).await
+            }
             Ok(None) => {}
             Err(err) => warn!(error = %err, "failed to reconcile queued ingress event"),
         }
@@ -1322,6 +1331,7 @@ pub async fn run_workflow_vm_driver<
 async fn settle_terminal_vm_run<
     T: EngineStore + WorkflowVmStore + IngressStore + DefinitionStore,
 >(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     run_id: uuid::Uuid,
 ) {
@@ -1329,13 +1339,15 @@ async fn settle_terminal_vm_run<
         .settle_and_promote_ingress_workflow_run(run_id, chrono::Utc::now())
         .await
     {
-        Ok(Some(promotion)) => start_ingress_promotion(db, promotion).await,
+        Ok(Some(promotion)) => start_ingress_promotion(cipher, db, promotion).await,
         Ok(None) => {}
         Err(err) => {
             warn!(workflow_run_id = %run_id, error = %err, "ingress workflow settlement failed")
         }
     }
-    if let Err(err) = repository::advance_pipeline_from_vm_terminal(db, run_id).await {
+    if let Err(err) =
+        repository::advance_pipeline_from_vm_terminal_with_cipher(cipher, db, run_id).await
+    {
         warn!(workflow_run_id = %run_id, error = %err, "VM pipeline advancement failed");
     }
     let run = match db.fetch_workflow_run(run_id).await {
@@ -1347,9 +1359,10 @@ async fn settle_terminal_vm_run<
         }
     };
     if let Some(pipeline_run_id) = run.pipeline_run_id {
-        settle_terminal_pipeline_ingress(db, pipeline_run_id).await;
+        settle_terminal_pipeline_ingress(cipher, db, pipeline_run_id).await;
     }
-    if let Err(err) = repository::maybe_start_chained_pipelines(db, &run).await {
+    if let Err(err) = repository::maybe_start_chained_pipelines_with_cipher(cipher, db, &run).await
+    {
         warn!(workflow_run_id = %run_id, error = %err, "VM chained pipeline advancement failed");
     }
 }
@@ -1357,6 +1370,7 @@ async fn settle_terminal_vm_run<
 async fn settle_terminal_pipeline_ingress<
     T: EngineStore + WorkflowVmStore + IngressStore + DefinitionStore,
 >(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     pipeline_run_id: uuid::Uuid,
 ) {
@@ -1375,7 +1389,7 @@ async fn settle_terminal_pipeline_ingress<
         .settle_and_promote_ingress_pipeline_run(pipeline_run_id, chrono::Utc::now())
         .await
     {
-        Ok(Some(promotion)) => start_ingress_promotion(db, promotion).await,
+        Ok(Some(promotion)) => start_ingress_promotion(cipher, db, promotion).await,
         Ok(None) => {}
         Err(err) => {
             warn!(pipeline_run_id = %pipeline_run_id, error = %err, "ingress pipeline settlement failed")
@@ -1386,6 +1400,7 @@ async fn settle_terminal_pipeline_ingress<
 async fn start_ingress_promotion<
     T: EngineStore + WorkflowVmStore + IngressStore + DefinitionStore,
 >(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     promotion: IngressPromotion,
 ) {
@@ -1406,7 +1421,8 @@ async fn start_ingress_promotion<
                     "ingress_generation": promotion.admission.generation,
                 }),
             };
-            match repository::create_workflow_run(
+            match repository::create_workflow_run_with_cipher(
+                cipher,
                 db,
                 promotion.admission.target.id,
                 promotion.event.payload.clone(),
@@ -1431,7 +1447,8 @@ async fn start_ingress_promotion<
                 Err(err) => Err(err),
             }
         }
-        IngressTargetKind::Pipeline => match repository::create_manual_pipeline_run(
+        IngressTargetKind::Pipeline => match repository::create_manual_pipeline_run_with_cipher(
+            cipher,
             db,
             promotion.admission.target.id,
             promotion.event.payload.clone(),
@@ -2613,7 +2630,8 @@ pub async fn run_trigger_loop<
         }
 
         // fire due cron pipeline triggers and start each created pipeline run's entry members.
-        match repository::claim_due_pipeline_trigger_firings(
+        match repository::claim_due_pipeline_trigger_firings_with_cipher(
+            settings.cipher(),
             db.as_ref(),
             instance_id.clone(),
             policy.orchestration.claim_batch_size as i64,

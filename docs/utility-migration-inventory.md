@@ -95,6 +95,7 @@ Generic algorithms have one owner. A retained adapter can supply domain defaults
 | `runinator-observability` | platform | Telemetry startup/resources, logger configuration, export batching, W3C trace propagation, and opt-in environment policy remain observability responsibilities. |
 | `runinator-tui` | platform | Command dispatch, output placeholders/labels, terminal capture/rendering, GUI actions, completion spans, and agent execution policy retain their presentation/execution owners. |
 | `runinator-secrets` | platform, hash | Password hashing, encryption, key management, signed token/enrollment formats, authorization policy, and licensing protocols retain their owners. |
+| `runinator-settings` | models, store, secrets, platform | Canonical setting codecs and cipher-bound readers; no service or concrete persistence dependency. |
 | `runinator-scheduling` | platform | RRULE/timezone/calendar interpretation and iCalendar duration/date syntax remain scheduling responsibilities. |
 | `runinator-platform` | canonical owner | Canonical portable utilities plus explicitly enabled native, runtime, and HTTP mechanics; no domain dependencies. |
 | `runinator-pack-wire` | hash | Domain and wire types, typed validation implementations, protocol envelopes, and domain dictionaries stay with their contracts. |

@@ -29,7 +29,24 @@ impl DbSimulationEnv {
         org_id: Option<Uuid>,
         replay_run: Option<Uuid>,
     ) -> Self {
-        let config = runinator_runtime::config::config_tree(db, org_id).await;
+        Self::load_with_cipher(
+            &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+            db,
+            org_id,
+            replay_run,
+        )
+        .await
+    }
+
+    pub async fn load_with_cipher<T: WorkflowVmStore + EngineStore>(
+        cipher: &runinator_secrets::secret_cipher::SecretCipher,
+        db: &T,
+        org_id: Option<Uuid>,
+        replay_run: Option<Uuid>,
+    ) -> Self {
+        let config = runinator_settings::SettingsReader::new(db, cipher)
+            .config_tree(org_id)
+            .await;
         let mut recorded = HashMap::new();
         if let Some(run_id) = replay_run
             && let (Ok(Some(module)), Ok(effects)) = (
@@ -92,6 +109,23 @@ pub async fn simulate_run<T: WorkflowVmStore + EngineStore>(
     inputs: Value,
     replay_run: Option<Uuid>,
 ) -> Result<SimulationRun, SendableError> {
-    let mut env = DbSimulationEnv::load(db, workflow.org_id, replay_run).await;
+    simulate_run_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        workflow,
+        inputs,
+        replay_run,
+    )
+    .await
+}
+
+pub async fn simulate_run_with_cipher<T: WorkflowVmStore + EngineStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    workflow: &WorkflowDefinition,
+    inputs: Value,
+    replay_run: Option<Uuid>,
+) -> Result<SimulationRun, SendableError> {
+    let mut env = DbSimulationEnv::load_with_cipher(cipher, db, workflow.org_id, replay_run).await;
     simulate_workflow(workflow, inputs, &mut env).map_err(|err| -> SendableError { Box::new(err) })
 }

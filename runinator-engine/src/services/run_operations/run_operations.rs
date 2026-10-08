@@ -6,12 +6,18 @@ use super::*;
 #[derive(Clone)]
 pub struct RunOperations<T> {
     pub(super) store: Arc<T>,
+    pub(super) cipher: runinator_secrets::secret_cipher::SecretCipher,
     pub(super) broker: Arc<dyn Broker>,
     pub(super) events: UiEventPublisher,
     pub(super) signals: Option<EmbeddedEngineSignals>,
 }
 
 impl<T> RunOperations<T> {
+    pub fn with_cipher(mut self, cipher: runinator_secrets::secret_cipher::SecretCipher) -> Self {
+        self.cipher = cipher;
+        self
+    }
+
     pub fn new(
         store: Arc<T>,
         broker: Arc<dyn Broker>,
@@ -19,6 +25,7 @@ impl<T> RunOperations<T> {
         signals: Option<EmbeddedEngineSignals>,
     ) -> Self {
         Self {
+            cipher: runinator_secrets::secret_cipher::SecretCipher::process_default(),
             store,
             broker,
             events,
@@ -170,7 +177,8 @@ impl<
                 )));
             }
         }
-        let run = repository::create_workflow_run_with_id(
+        let run = repository::create_workflow_run_with_id_with_cipher(
+            &self.cipher,
             self.store.as_ref(),
             workflow_id,
             parameters,
@@ -225,7 +233,8 @@ impl<
                 )) as SendableError
             })?;
         repository::validate_workflow_dependency_access(self.store.as_ref(), &workflow).await?;
-        let run = repository::create_workflow_run_for_trigger(
+        let run = repository::create_workflow_run_for_trigger_with_cipher(
+            &self.cipher,
             self.store.as_ref(),
             trigger_id,
             parameters,

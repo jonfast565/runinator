@@ -1,4 +1,4 @@
-use runinator_platform::encoding::percent_decode;
+use runinator_models::settings::SecretReference as SecretRef;
 use std::collections::{BTreeSet, HashMap};
 
 use runinator_api::capabilities::{CapabilityError, CapabilityErrorKind, RunSecretReader};
@@ -99,44 +99,8 @@ fn replace_secret_refs(value: Value, secrets: &HashMap<SecretRef, String>) -> Va
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct SecretRef {
-    id: Option<Uuid>,
-    scope: String,
-    name: String,
-}
-
 fn parse_secret_ref(raw: &str) -> Option<SecretRef> {
-    let (id, path) = if let Some(path) = raw.strip_prefix("secret+uuid://") {
-        let (id, path) = path.split_once('/')?;
-        (Some(Uuid::parse_str(id).ok()?), path)
-    } else {
-        (None, raw.strip_prefix("secret://")?)
-    };
-    let (scope, name) = path.split_once('/')?;
-    if scope.is_empty() || name.is_empty() {
-        return None;
-    }
-    Some(SecretRef {
-        id,
-        scope: percent_decode(scope)?,
-        name: percent_decode(name)?,
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_uuid_backed_secret_references() {
-        let id = Uuid::new_v4();
-        let reference =
-            parse_secret_ref(&format!("secret+uuid://{id}/acme.shared/api%2Ftoken")).unwrap();
-        assert_eq!(reference.id, Some(id));
-        assert_eq!(reference.scope, "acme.shared");
-        assert_eq!(reference.name, "api/token");
-    }
+    SecretRef::parse(raw)
 }
 
 #[cfg(test)]

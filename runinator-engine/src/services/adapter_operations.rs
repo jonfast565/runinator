@@ -231,7 +231,8 @@ impl<T: DefinitionStore + IngressStore + EngineStore> AdapterOperations<T> {
                         pipeline.name
                     ))
                 })?;
-            let policy = repository::resolve_ingress_policy_settings(
+            let policy = repository::resolve_ingress_policy_settings_with_cipher(
+                &self.cipher,
                 self.store.as_ref(),
                 pipeline.org_id,
                 &policy,
@@ -433,7 +434,8 @@ impl<T: DefinitionStore + IngressStore + OrchestrationStore + EngineStore> Adapt
             let Some(ingress) = ingress else {
                 continue;
             };
-            let ingress = match repository::resolve_ingress_policy_settings(
+            let ingress = match repository::resolve_ingress_policy_settings_with_cipher(
+                &self.cipher,
                 self.store.as_ref(),
                 admission
                     .as_ref()

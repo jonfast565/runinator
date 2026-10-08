@@ -6,7 +6,6 @@
 // is the one database-reading helper, used by workflow validation to type-check `config.*` refs.
 
 use std::{
-    collections::BTreeMap,
     sync::{
         Arc, RwLock,
         atomic::{AtomicBool, Ordering},
@@ -14,7 +13,7 @@ use std::{
     time::Duration,
 };
 
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use runinator_models::artifacts::ArtifactPath;
 use runinator_models::billing::AI_RATE_CARD_NAME;
 use runinator_models::billing::AI_RATE_CARD_SCOPE;
@@ -35,107 +34,21 @@ use runinator_models::server_settings::SERVER_SETTINGS_SCOPE;
 use runinator_models::server_settings::ServerSettings;
 use runinator_models::settings::SettingBinding;
 use runinator_models::settings::SettingKind;
-use runinator_models::types::RuninatorType;
 use runinator_models::value::Value;
 use runinator_platform::errors::SendableError;
 use runinator_secrets::secret_cipher::SecretCipher;
-use runinator_secrets::stored_secret::StoredSecret;
 use runinator_store::{
     EngineStore,
     roles::{DefinitionStore, SettingStore},
 };
 
-use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
 use uuid::Uuid;
 
-pub use runinator_runtime::config::{
-    decode_config_schema, decode_config_value, stored_config_type,
+pub use runinator_settings::{
+    config_type_tree, config_type_tree_with_cipher, decode_config_schema, decode_config_value,
+    decode_secret, stored_config_type, validate_and_encode, validate_and_encode_with_expiry,
 };
-
-/// validate a value for its kind and produce the bytes to persist. config validates against a
-/// schema (the request's, else `stored_schema` pinned on the first write, else one inferred from
-/// the value on first write) and must conform to it; secrets must be a non-empty string.
-/// `stored_schema` is the schema decoded from this slot's previously-stored bytes, if any.
-pub fn validate_and_encode(
-    kind: SettingKind,
-    scope: &str,
-    name: &str,
-    value: &Value,
-    schema: Option<&Value>,
-    stored_schema: Option<&Value>,
-) -> Result<Vec<u8>, String> {
-    validate_and_encode_with_expiry(kind, scope, name, value, schema, stored_schema, None)
-}
-
-/// validate and encode a setting, attaching optional expiry metadata to secrets.
-pub fn validate_and_encode_with_expiry(
-    kind: SettingKind,
-    scope: &str,
-    name: &str,
-    value: &Value,
-    schema: Option<&Value>,
-    stored_schema: Option<&Value>,
-    expires_at: Option<DateTime<Utc>>,
-) -> Result<Vec<u8>, String> {
-    if kind == SettingKind::Config && expires_at.is_some() {
-        return Err(format!(
-            "config '{scope}/{name}' cannot carry secret expiry metadata"
-        ));
-    }
-    match kind {
-        SettingKind::Secret => {
-            let Value::String(text) = value else {
-                return Err(format!(
-                    "secret '{scope}/{name}' value must be a string, got {}",
-                    value_type(value)
-                ));
-            };
-            if text.trim().is_empty() {
-                return Err(format!("secret '{scope}/{name}' value must not be empty"));
-            }
-            StoredSecret::new(text.clone(), expires_at)
-                .encode()
-                .map_err(|err| format!("failed to encode secret '{scope}/{name}': {err}"))
-        }
-        SettingKind::Config => {
-            // a caller-supplied schema is checked as untrusted input; a stored schema (pinned on
-            // the first write) is trusted; with neither, infer the schema from the value itself.
-            let ty = match schema {
-                Some(schema) => RuninatorType::from_json_schema_checked(schema)
-                    .map_err(|err| format!("invalid config schema for '{scope}/{name}': {err}"))?,
-                None => match stored_schema {
-                    Some(stored) => RuninatorType::from_json_schema(stored),
-                    None => RuninatorType::infer_from_value(value),
-                },
-            };
-            ty.validate_value(value).map_err(|violation| {
-                format!("config '{scope}/{name}' value does not match schema: {violation}")
-            })?;
-            serde_json::to_vec(&StoredConfig {
-                value: value.clone(),
-                schema: ty.to_json_schema(),
-            })
-            .map_err(|err| format!("failed to encode config '{scope}/{name}': {err}"))
-        }
-    }
-}
-
-/// Decode a stored versioned secret envelope and its optional expiry metadata.
-pub fn decode_secret(bytes: &[u8]) -> Result<StoredSecret, String> {
-    StoredSecret::decode(bytes)
-}
-
-fn value_type(value: &Value) -> &'static str {
-    match value {
-        Value::Null => "null",
-        Value::Bool(_) => "boolean",
-        Value::Number(_) => "number",
-        Value::String(_) => "string",
-        Value::Array(_) => "array",
-        Value::Object(_) => "object",
-    }
-}
 
 // the cipher that protects setting values at rest, keyed by `RUNINATOR_CREDENTIAL_KEY` (plus any
 // rotation-overlap keys in `RUNINATOR_CREDENTIAL_KEY_PREVIOUS`). the value column holds ciphertext;
@@ -250,63 +163,8 @@ fn redacted_entry(setting: &SettingBundleEntry) -> SettingBundleEntry {
     }
 }
 
-/// the config type tree `{ <scope>: { <name>: <type> } }` used to type-check `config.*` references
-/// at workflow validation. each level is an open struct, so a not-yet-configured scope or name
-/// stays permissive (`any`) rather than failing validation.
-pub async fn config_type_tree<T: EngineStore>(db: &T, org_id: Option<Uuid>) -> RuninatorType {
-    config_type_tree_with_cipher(&settings_cipher(), db, org_id).await
-}
-
-pub async fn config_type_tree_with_cipher<T: EngineStore>(
-    cipher: &SecretCipher,
-    db: &T,
-    org_id: Option<Uuid>,
-) -> RuninatorType {
-    let Ok(entries) = db.list_settings(org_id).await else {
-        return RuninatorType::map(RuninatorType::Any);
-    };
-    let mut scopes: BTreeMap<String, BTreeMap<String, RuninatorType>> = BTreeMap::new();
-    for entry in entries {
-        if entry.kind != SettingKind::Config {
-            continue;
-        }
-        if runinator_models::server_settings::is_reserved_server_setting(
-            entry.kind,
-            &entry.scope,
-            &entry.name,
-        ) {
-            continue;
-        }
-        let Some(plaintext) = cipher.try_decrypt(&entry.value) else {
-            continue;
-        };
-        let Some(ty) = stored_config_type(&plaintext) else {
-            continue;
-        };
-        scopes
-            .entry(entry.scope)
-            .or_default()
-            .insert(entry.name, ty);
-    }
-    let scope_fields = scopes.into_iter().map(|(scope, names)| {
-        (
-            scope,
-            RuninatorType::open_structure(names, RuninatorType::Any),
-        )
-    });
-    RuninatorType::open_structure(scope_fields, RuninatorType::Any)
-}
-
 /// Resolve one UUID-bound config setting for an ingress policy. The binding UUID is authoritative;
 /// the authored path is retained solely for source round-tripping and matching the policy reference.
-pub(crate) async fn config_value_for_binding<T: EngineStore>(
-    db: &T,
-    org_id: Option<Uuid>,
-    binding: &SettingBinding,
-) -> Result<Value, SendableError> {
-    config_value_for_binding_with_cipher(&settings_cipher(), db, org_id, binding).await
-}
-
 pub(crate) async fn config_value_for_binding_with_cipher<T: EngineStore>(
     cipher: &SecretCipher,
     db: &T,
@@ -827,9 +685,6 @@ pub async fn run_server_settings_refresher<T: EngineStore + SettingStore>(
 #[cfg(test)]
 #[path = "settings_tests.rs"]
 mod tests;
-
-mod stored_config;
-use stored_config::StoredConfig;
 
 mod setting_bundle_import_error;
 pub use setting_bundle_import_error::SettingBundleImportError;

@@ -21,7 +21,9 @@ const MAX_PIPELINE_CHAIN_DEPTH: i64 = 32;
 /// Create a run for `pipeline` and start its entry members.
 /// Manual/API starts and chained triggers use this path. Return the run after it starts or fails
 /// because the pipeline has no entry members.
-pub async fn create_and_start_pipeline_run<T: EngineStore + WorkflowVmStore>(
+
+pub async fn create_and_start_pipeline_run_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     pipeline: &Pipeline,
     parameters: Value,
@@ -32,7 +34,7 @@ pub async fn create_and_start_pipeline_run<T: EngineStore + WorkflowVmStore>(
         && let Some(run) = db.fetch_pipeline_run(id).await?
     {
         if run.status == WorkflowStatus::Queued {
-            start_pipeline_run(db, &run).await?;
+            start_pipeline_run_with_cipher(cipher, db, &run).await?;
         }
         return Ok(run);
     }
@@ -110,7 +112,7 @@ pub async fn create_and_start_pipeline_run<T: EngineStore + WorkflowVmStore>(
             execution,
         )
         .await?;
-    if start_pipeline_run(db, &run).await? == PipelineStartOutcome::Skipped {
+    if start_pipeline_run_with_cipher(cipher, db, &run).await? == PipelineStartOutcome::Skipped {
         return Err(crate::errors::PIPELINE_CONCURRENCY_REJECTED
             .error("pipeline concurrency limit reached"));
     }
@@ -143,7 +145,9 @@ pub use self::pipeline_start_outcome::PipelineStartOutcome;
 /// start a pipeline run's entry members. the pipeline_runs row already exists (queued). computes the
 /// entry members (members with no in-pipeline inbound link), starts each as a tagged workflow run, and
 /// flips the pipeline run to `running`; settles `failed` when there are no entry members to start.
-pub async fn start_pipeline_run<T: EngineStore + WorkflowVmStore>(
+
+pub async fn start_pipeline_run_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     run: &PipelineRun,
 ) -> Result<PipelineStartOutcome, SendableError> {
@@ -252,15 +256,18 @@ pub async fn start_pipeline_run<T: EngineStore + WorkflowVmStore>(
     db.update_pipeline_run_status(run.id, WorkflowStatus::Running, None, None)
         .await?;
     for member in entry {
-        let _ = start_member_run(db, run, member, run.parameters.clone(), 1).await?;
+        let _ = start_member_run_with_cipher(cipher, db, run, member, run.parameters.clone(), 1)
+            .await?;
     }
-    advance_pipeline_graph(db, run, &pipeline).await?;
-    settle_pipeline_run_if_complete(db, run, &pipeline).await?;
+    advance_pipeline_graph_with_cipher(cipher, db, run, &pipeline).await?;
+    settle_pipeline_run_if_complete_with_cipher(cipher, db, run, &pipeline).await?;
     Ok(PipelineStartOutcome::Started)
 }
 
 /// Retry a failed/timed-out frontier member inside the same pipeline run.
-pub async fn retry_pipeline_member<T: EngineStore + WorkflowVmStore>(
+
+pub async fn retry_pipeline_member_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     pipeline_run_id: Uuid,
     member_key: &str,
@@ -327,9 +334,17 @@ pub async fn retry_pipeline_member<T: EngineStore + WorkflowVmStore>(
     }
     db.reopen_pipeline_run(pipeline_run_id, "Pipeline member retry started".into())
         .await?;
-    let _ = start_member_run(db, &pipeline_run, member, parameters, latest.attempt + 1).await?;
-    advance_pipeline_graph(db, &pipeline_run, &pipeline).await?;
-    settle_pipeline_run_if_complete(db, &pipeline_run, &pipeline).await?;
+    let _ = start_member_run_with_cipher(
+        cipher,
+        db,
+        &pipeline_run,
+        member,
+        parameters,
+        latest.attempt + 1,
+    )
+    .await?;
+    advance_pipeline_graph_with_cipher(cipher, db, &pipeline_run, &pipeline).await?;
+    settle_pipeline_run_if_complete_with_cipher(cipher, db, &pipeline_run, &pipeline).await?;
     db.fetch_pipeline_member_attempts(pipeline_run_id)
         .await?
         .into_iter()
@@ -339,7 +354,9 @@ pub async fn retry_pipeline_member<T: EngineStore + WorkflowVmStore>(
 }
 
 /// Resume a manually paused pipeline and advance any newly-unblocked frontier members.
-pub async fn resume_pipeline_run<T: EngineStore + WorkflowVmStore>(
+
+pub async fn resume_pipeline_run_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     pipeline_run_id: Uuid,
 ) -> Result<PipelineRun, SendableError> {
@@ -369,8 +386,8 @@ pub async fn resume_pipeline_run<T: EngineStore + WorkflowVmStore>(
     .await?;
     let mut resumed = run;
     resumed.status = WorkflowStatus::Running;
-    advance_pipeline_graph(db, &resumed, &pipeline).await?;
-    settle_pipeline_run_if_complete(db, &resumed, &pipeline).await?;
+    advance_pipeline_graph_with_cipher(cipher, db, &resumed, &pipeline).await?;
+    settle_pipeline_run_if_complete_with_cipher(cipher, db, &resumed, &pipeline).await?;
     db.fetch_pipeline_run(pipeline_run_id)
         .await?
         .ok_or_else(|| crate::errors::PIPELINE_NOT_FOUND.error(pipeline_run_id))
@@ -421,7 +438,8 @@ fn reachable_member_keys(pipeline: &Pipeline, start_member: Option<&str>) -> Has
 }
 
 /// Start a single member as an atomically bootstrapped VM workflow run.
-async fn start_member_run<T: EngineStore + WorkflowVmStore>(
+async fn start_member_run_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     pipeline_run: &PipelineRun,
     member: &PipelineMember,
@@ -482,7 +500,8 @@ async fn start_member_run<T: EngineStore + WorkflowVmStore>(
     }
     let module = runinator_workflows::compile_workflow_module(&snapshot)
         .map_err(|error| -> SendableError { Box::new(error) })?;
-    let config = runinator_runtime::config::config_tree_for_workflow(db, &snapshot).await;
+    let config =
+        runinator_settings::config_tree_for_workflow_with_cipher(cipher, db, &snapshot).await;
     db.create_workflow_vm_run(NewWorkflowVmRun {
         requested_run_id: None,
         replay_seed: None,
@@ -574,7 +593,9 @@ pub use self::pipeline_inquiry_decision::PipelineInquiryDecision;
 
 /// resolve a pipeline run's pending inquiry. errors if the run has no pending inquiry recorded
 /// (already resolved, or the run was never paused).
-pub async fn resolve_pipeline_run_inquiry<T: EngineStore + WorkflowVmStore>(
+
+pub async fn resolve_pipeline_run_inquiry_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     pipeline_run_id: Uuid,
     decision: PipelineInquiryDecision,
@@ -623,7 +644,7 @@ pub async fn resolve_pipeline_run_inquiry<T: EngineStore + WorkflowVmStore>(
             .await?;
             let mut settled = pipeline_run.clone();
             settled.status = WorkflowStatus::Failed;
-            maybe_start_chained_pipelines_from_pipeline(db, &settled).await?;
+            maybe_start_chained_pipelines_from_pipeline_with_cipher(cipher, db, &settled).await?;
         }
         PipelineInquiryDecision::Continue => {
             let member_run = db.fetch_workflow_run(member_run_id).await?.ok_or_else(|| {
@@ -638,9 +659,9 @@ pub async fn resolve_pipeline_run_inquiry<T: EngineStore + WorkflowVmStore>(
             .await?;
             settle_member_attempt(db, &member_run).await?;
             if let Some(pipeline) = pipeline_for_run(db, &pipeline_run).await? {
-                advance_pipeline_graph(db, &pipeline_run, &pipeline).await?;
+                advance_pipeline_graph_with_cipher(cipher, db, &pipeline_run, &pipeline).await?;
             }
-            maybe_settle_pipeline_run(db, &member_run).await?;
+            maybe_settle_pipeline_run_with_cipher(cipher, db, &member_run).await?;
         }
     }
 
@@ -652,7 +673,9 @@ pub async fn resolve_pipeline_run_inquiry<T: EngineStore + WorkflowVmStore>(
 /// when a member workflow run reaches terminal, settle its owning pipeline run if the whole reachable
 /// member graph is now terminal. no-op for runs not tagged with a pipeline run, already-settled runs,
 /// or a run currently paused on a pending inquiry.
-pub(super) async fn maybe_settle_pipeline_run<T: EngineStore + WorkflowVmStore>(
+
+pub(super) async fn maybe_settle_pipeline_run_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     member_run: &WorkflowRun,
 ) -> Result<(), SendableError> {
@@ -690,19 +713,22 @@ pub(super) async fn maybe_settle_pipeline_run<T: EngineStore + WorkflowVmStore>(
         return Ok(());
     }
     settle_member_attempt(db, member_run).await?;
-    advance_pipeline_graph(db, &pipeline_run, &pipeline).await?;
-    settle_pipeline_run_if_complete(db, &pipeline_run, &pipeline).await
+    advance_pipeline_graph_with_cipher(cipher, db, &pipeline_run, &pipeline).await?;
+    settle_pipeline_run_if_complete_with_cipher(cipher, db, &pipeline_run, &pipeline).await
 }
 
 /// Apply the pipeline-side consequences of a terminal member workflow run.
-pub async fn settle_pipeline_member_run<T: EngineStore + WorkflowVmStore>(
+
+pub async fn settle_pipeline_member_run_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     member_run: &WorkflowRun,
 ) -> Result<(), SendableError> {
-    maybe_settle_pipeline_run(db, member_run).await
+    maybe_settle_pipeline_run_with_cipher(cipher, db, member_run).await
 }
 
-async fn settle_pipeline_run_if_complete<T: EngineStore + WorkflowVmStore>(
+async fn settle_pipeline_run_if_complete_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     pipeline_run: &PipelineRun,
     pipeline: &Pipeline,
@@ -765,12 +791,13 @@ async fn settle_pipeline_run_if_complete<T: EngineStore + WorkflowVmStore>(
     // a settled pipeline can itself be the source of a chained-to-pipeline trigger.
     let mut settled = pipeline_run.clone();
     settled.status = status;
-    maybe_start_chained_pipelines_from_pipeline(db, &settled).await?;
-    start_next_queued_pipeline_run(db, pipeline).await?;
+    maybe_start_chained_pipelines_from_pipeline_with_cipher(cipher, db, &settled).await?;
+    start_next_queued_pipeline_run_with_cipher(cipher, db, pipeline).await?;
     Ok(())
 }
 
-async fn start_next_queued_pipeline_run<T: EngineStore + WorkflowVmStore>(
+async fn start_next_queued_pipeline_run_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     pipeline: &Pipeline,
 ) -> Result<(), SendableError> {
@@ -790,7 +817,7 @@ async fn start_next_queued_pipeline_run<T: EngineStore + WorkflowVmStore>(
         .into_iter()
         .find(|run| run.status == WorkflowStatus::Queued)
     {
-        let _ = Box::pin(start_pipeline_run(db, &queued)).await?;
+        let _ = Box::pin(start_pipeline_run_with_cipher(cipher, db, &queued)).await?;
     }
     Ok(())
 }
@@ -899,7 +926,8 @@ async fn member_result<T: EngineStore + WorkflowVmStore>(
     }))
 }
 
-async fn advance_pipeline_graph<T: EngineStore + WorkflowVmStore>(
+async fn advance_pipeline_graph_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     pipeline_run: &PipelineRun,
     pipeline: &Pipeline,
@@ -977,8 +1005,15 @@ async fn advance_pipeline_graph<T: EngineStore + WorkflowVmStore>(
                 match resolve_member_parameters(&pipeline_run.parameters, mapping, source, &latest)
                 {
                     Ok(parameters) => {
-                        changed |=
-                            start_member_run(db, pipeline_run, member, parameters, 1).await?;
+                        changed |= start_member_run_with_cipher(
+                            cipher,
+                            db,
+                            pipeline_run,
+                            member,
+                            parameters,
+                            1,
+                        )
+                        .await?;
                     }
                     Err(err) => {
                         if let Some(attempt) = db
@@ -1089,7 +1124,8 @@ fn resolve_member_parameters(
 
 /// start any pipelines chained to a terminal workflow run via an enabled `chained` pipeline trigger
 /// whose resolved `configuration.source_workflow_id` matches. deduped per (trigger, source run).
-pub(crate) async fn maybe_start_chained_pipelines<T: EngineStore + WorkflowVmStore>(
+pub(crate) async fn maybe_start_chained_pipelines_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     source_run: &WorkflowRun,
 ) -> Result<(), SendableError> {
@@ -1103,14 +1139,25 @@ pub(crate) async fn maybe_start_chained_pipelines<T: EngineStore + WorkflowVmSto
         if !matches_source {
             continue;
         }
-        start_chained_pipeline(db, &trigger, source_run.status, source_run.id, 0).await?;
+        start_chained_pipeline_with_cipher(
+            cipher,
+            db,
+            &trigger,
+            source_run.status,
+            source_run.id,
+            0,
+        )
+        .await?;
     }
     Ok(())
 }
 
 /// start any pipelines chained to a terminal pipeline run via a `chained` pipeline trigger whose
 /// resolved `configuration.source_pipeline_id` matches. bounds cycles with a chain-depth guard.
-async fn maybe_start_chained_pipelines_from_pipeline<T: EngineStore + WorkflowVmStore>(
+async fn maybe_start_chained_pipelines_from_pipeline_with_cipher<
+    T: EngineStore + WorkflowVmStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     source_run: &PipelineRun,
 ) -> Result<(), SendableError> {
@@ -1133,14 +1180,23 @@ async fn maybe_start_chained_pipelines_from_pipeline<T: EngineStore + WorkflowVm
         if !matches_source {
             continue;
         }
-        start_chained_pipeline(db, &trigger, source_run.status, source_run.id, depth + 1).await?;
+        start_chained_pipeline_with_cipher(
+            cipher,
+            db,
+            &trigger,
+            source_run.status,
+            source_run.id,
+            depth + 1,
+        )
+        .await?;
     }
     Ok(())
 }
 
 /// shared chained-pipeline start: match the `on` selector, dedupe per (trigger, source run), then
 /// create and start a pipeline run for the trigger's pipeline.
-async fn start_chained_pipeline<T: EngineStore + WorkflowVmStore>(
+async fn start_chained_pipeline_with_cipher<T: EngineStore + WorkflowVmStore>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     trigger: &PipelineTrigger,
     source_status: WorkflowStatus,
@@ -1183,7 +1239,8 @@ async fn start_chained_pipeline<T: EngineStore + WorkflowVmStore>(
             "pipeline_chain_depth": depth,
         }),
     };
-    Box::pin(create_and_start_pipeline_run(
+    Box::pin(create_and_start_pipeline_run_with_cipher(
+        cipher,
         db,
         &pipeline,
         parameters,

@@ -28,13 +28,12 @@ pub async fn run_adapter_control_loop<T: BackgroundEngineStore>(
     settings: ServerSettingsHandle,
     shutdown: Arc<Notify>,
 ) {
-    let pipelines = PipelineOperations::new(store.clone(), broker.clone(), events.clone(), None);
-    let runs = Arc::new(RunOperations::new(
-        store.clone(),
-        broker.clone(),
-        events,
-        None,
-    ));
+    let pipelines = PipelineOperations::new(store.clone(), broker.clone(), events.clone(), None)
+        .with_cipher(settings.cipher().clone());
+    let runs = Arc::new(
+        RunOperations::new(store.clone(), broker.clone(), events, None)
+            .with_cipher(settings.cipher().clone()),
+    );
     let mut last_cleanup = Utc::now();
     loop {
         if let Err(error) = store.expire_adapter_poll_attempts(Utc::now()).await {

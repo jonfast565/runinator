@@ -39,9 +39,26 @@ pub async fn upsert_workflow<
     workflow: &WorkflowDefinition,
     author: &RevisionAuthor,
 ) -> Result<WorkflowDefinition, SendableError> {
+    upsert_workflow_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        workflow,
+        author,
+    )
+    .await
+}
+
+pub async fn upsert_workflow_with_cipher<
+    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    workflow: &WorkflowDefinition,
+    author: &RevisionAuthor,
+) -> Result<WorkflowDefinition, SendableError> {
     let workflow = prepare_workflow_for_save(db, workflow).await?;
     let known_subflows = workflow.id.into_iter().collect();
-    upsert_prepared_workflow(db, &workflow, &known_subflows, author).await
+    upsert_prepared_workflow_with_cipher(cipher, db, &workflow, &known_subflows, author).await
 }
 
 pub async fn prepare_workflow_for_save<T: DefinitionStore + EngineStore + ExecutionProfileStore>(
@@ -70,9 +87,32 @@ pub async fn upsert_prepared_workflow<T: DefinitionStore + EngineStore + Functio
     known_subflows: &HashSet<Uuid>,
     author: &RevisionAuthor,
 ) -> Result<WorkflowDefinition, SendableError> {
-    let workflow =
-        validate_workflow_definition_with_catalog_and_known_subflows(db, workflow, known_subflows)
-            .await?;
+    upsert_prepared_workflow_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        workflow,
+        known_subflows,
+        author,
+    )
+    .await
+}
+
+pub async fn upsert_prepared_workflow_with_cipher<
+    T: DefinitionStore + EngineStore + FunctionStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    workflow: &WorkflowDefinition,
+    known_subflows: &HashSet<Uuid>,
+    author: &RevisionAuthor,
+) -> Result<WorkflowDefinition, SendableError> {
+    let workflow = validate_workflow_definition_with_catalog_and_known_subflows_with_cipher(
+        cipher,
+        db,
+        workflow,
+        known_subflows,
+    )
+    .await?;
     let workflow_id = workflow
         .id
         .ok_or_else(|| crate::errors::CONTRACT_PUBLICATION.error("prepared workflow has no id"))?;
@@ -253,6 +293,25 @@ pub async fn restore_workflow_revision<
     revision: i64,
     author: &RevisionAuthor,
 ) -> Result<WorkflowDefinition, SendableError> {
+    restore_workflow_revision_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        workflow_id,
+        revision,
+        author,
+    )
+    .await
+}
+
+pub async fn restore_workflow_revision_with_cipher<
+    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    workflow_id: Uuid,
+    revision: i64,
+    author: &RevisionAuthor,
+) -> Result<WorkflowDefinition, SendableError> {
     let Some(current) = fetch_workflow(db, workflow_id).await? else {
         return Err(
             runinator_runtime::errors::WORKFLOW_NOT_FOUND.error(format!("id {workflow_id}"))
@@ -272,7 +331,7 @@ pub async fn restore_workflow_revision<
             .or_else(|| Some(format!("restored revision {revision}"))),
         ..author.clone()
     };
-    upsert_workflow(db, &restored, &author).await
+    upsert_workflow_with_cipher(cipher, db, &restored, &author).await
 }
 
 pub async fn validate_workflow_definition_with_catalog<
@@ -281,13 +340,34 @@ pub async fn validate_workflow_definition_with_catalog<
     db: &T,
     workflow: &WorkflowDefinition,
 ) -> Result<WorkflowDefinition, SendableError> {
-    validate_workflow_definition_with_catalog_and_known_subflows(db, workflow, &HashSet::new())
-        .await
+    validate_workflow_definition_with_catalog_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        workflow,
+    )
+    .await
 }
 
-async fn validate_workflow_definition_with_catalog_and_known_subflows<
+pub async fn validate_workflow_definition_with_catalog_with_cipher<
     T: DefinitionStore + EngineStore + FunctionStore,
 >(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    workflow: &WorkflowDefinition,
+) -> Result<WorkflowDefinition, SendableError> {
+    validate_workflow_definition_with_catalog_and_known_subflows_with_cipher(
+        cipher,
+        db,
+        workflow,
+        &HashSet::new(),
+    )
+    .await
+}
+
+async fn validate_workflow_definition_with_catalog_and_known_subflows_with_cipher<
+    T: DefinitionStore + EngineStore + FunctionStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     workflow: &WorkflowDefinition,
     known_subflows: &HashSet<Uuid>,
@@ -296,7 +376,8 @@ async fn validate_workflow_definition_with_catalog_and_known_subflows<
     let providers = catalog::fetch_catalog_items(db, Some("provider_metadata".into())).await?;
     let providers = provider_metadata_from_items(providers)?;
     // type-check `config.*` references against the stored settings schema.
-    let config_type = crate::settings::config_type_tree(db, workflow.org_id).await;
+    let config_type =
+        crate::settings::config_type_tree_with_cipher(cipher, db, workflow.org_id).await;
     runinator_workflows::validate_workflow_with_config(&workflow, &providers, &config_type)
         .map_err(|err| -> SendableError { Box::new(err) })?;
     validate_workflow_subflows(db, &workflow, known_subflows).await?;
@@ -544,7 +625,27 @@ pub async fn import_workflow_bundle<
     db: &T,
     bundle: WorkflowBundle,
 ) -> Result<WorkflowBundle, SendableError> {
-    import_workflow_bundle_with(db, bundle, false).await
+    import_workflow_bundle_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        bundle,
+    )
+    .await
+}
+
+pub async fn import_workflow_bundle_with_cipher<
+    T: DefinitionStore
+        + EngineStore
+        + FunctionStore
+        + NotificationStore
+        + ScheduleStore
+        + ExecutionProfileStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    bundle: WorkflowBundle,
+) -> Result<WorkflowBundle, SendableError> {
+    import_workflow_bundle_with_with_cipher(cipher, db, bundle, false).await
 }
 
 // `overwrite` makes an explicit re-apply authoritative: existing items are updated in place even
@@ -562,7 +663,30 @@ pub async fn import_workflow_bundle_with<
     bundle: WorkflowBundle,
     overwrite: bool,
 ) -> Result<WorkflowBundle, SendableError> {
-    import_workflow_bundle_authored(
+    import_workflow_bundle_with_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        bundle,
+        overwrite,
+    )
+    .await
+}
+
+pub async fn import_workflow_bundle_with_with_cipher<
+    T: DefinitionStore
+        + EngineStore
+        + FunctionStore
+        + NotificationStore
+        + ScheduleStore
+        + ExecutionProfileStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    bundle: WorkflowBundle,
+    overwrite: bool,
+) -> Result<WorkflowBundle, SendableError> {
+    import_workflow_bundle_authored_with_cipher(
+        cipher,
         db,
         bundle,
         overwrite,
@@ -579,6 +703,30 @@ pub async fn import_workflow_bundle_authored<
         + ScheduleStore
         + ExecutionProfileStore,
 >(
+    db: &T,
+    bundle: WorkflowBundle,
+    overwrite: bool,
+    pack_author: &RevisionAuthor,
+) -> Result<WorkflowBundle, SendableError> {
+    import_workflow_bundle_authored_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        bundle,
+        overwrite,
+        pack_author,
+    )
+    .await
+}
+
+pub async fn import_workflow_bundle_authored_with_cipher<
+    T: DefinitionStore
+        + EngineStore
+        + FunctionStore
+        + NotificationStore
+        + ScheduleStore
+        + ExecutionProfileStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     bundle: WorkflowBundle,
     overwrite: bool,
@@ -632,8 +780,14 @@ pub async fn import_workflow_bundle_authored<
             workflows.push(existing);
             continue;
         }
-        let imported =
-            upsert_prepared_workflow(db, &workflow, &known_subflows, pack_author).await?;
+        let imported = upsert_prepared_workflow_with_cipher(
+            cipher,
+            db,
+            &workflow,
+            &known_subflows,
+            pack_author,
+        )
+        .await?;
         // materialize this workflow's declared `trigger cron` schedules (idempotent).
         materialize_workflow_triggers(db, &imported).await?;
         // and its declared `notify on ...` alerting policies, reconciled the same way.
@@ -901,64 +1055,17 @@ async fn resolve_setting_bindings<T: EngineStore>(
     Ok(())
 }
 
-pub(crate) fn collect_setting_paths(
-    value: &serde_json::Value,
-    paths: &mut std::collections::BTreeSet<(SettingKind, String, String)>,
-) {
-    match value {
-        serde_json::Value::String(text) => {
-            if let Some((scope, name)) = secret_authored_path(text) {
-                paths.insert((SettingKind::Secret, scope.to_string(), name.to_string()));
-            }
-        }
-        serde_json::Value::Array(values) => {
-            for value in values {
-                collect_setting_paths(value, paths);
-            }
-        }
-        serde_json::Value::Object(object) => {
-            if let Some(parts) = object
-                .get("$ref")
-                .and_then(serde_json::Value::as_object)
-                .and_then(|reference| reference.get("config"))
-                .and_then(serde_json::Value::as_array)
-                && let (Some(scope), Some(name)) = (
-                    parts.first().and_then(serde_json::Value::as_str),
-                    parts.get(1).and_then(serde_json::Value::as_str),
-                )
-            {
-                paths.insert((SettingKind::Config, scope.to_string(), name.to_string()));
-            }
-            for (key, value) in object {
-                if key != "artifact_refs" {
-                    collect_setting_paths(value, paths);
-                }
-            }
-        }
-        _ => {}
-    }
-}
-
-fn secret_authored_path(text: &str) -> Option<(&str, &str)> {
-    let rest = if let Some(rest) = text.strip_prefix("secret+uuid://") {
-        let (id, path) = rest.split_once('/')?;
-        Uuid::parse_str(id).ok()?;
-        path
-    } else {
-        text.strip_prefix("secret://")?
-    };
-    let (scope, name) = rest.split_once('/')?;
-    (!scope.is_empty() && !name.is_empty()).then_some((scope, name))
-}
+pub(crate) use runinator_workflows::setting_references::collect_setting_paths;
 
 fn pin_secret_refs(value: &mut Value, ids: &BTreeMap<(String, String), Uuid>) {
     match value {
         Value::String(text) => {
-            if !text.starts_with("secret+uuid://")
-                && let Some((scope, name)) = secret_authored_path(text)
-                && let Some(id) = ids.get(&(scope.to_string(), name.to_string()))
+            if let Some(reference) = runinator_models::settings::SecretReference::parse(text)
+                && reference.id.is_none()
+                && let Some(id) = ids.get(&(reference.scope, reference.name))
+                && let Some(path) = text.strip_prefix("secret://")
             {
-                *text = format!("secret+uuid://{id}/{scope}/{name}");
+                *text = format!("secret+uuid://{id}/{path}");
             }
         }
         Value::Array(values) => {
@@ -1432,6 +1539,25 @@ pub async fn duplicate_workflow<
     bump: SemVerBump,
     author: &RevisionAuthor,
 ) -> Result<WorkflowDefinition, SendableError> {
+    duplicate_workflow_with_cipher(
+        &runinator_secrets::secret_cipher::SecretCipher::process_default(),
+        db,
+        workflow_id,
+        bump,
+        author,
+    )
+    .await
+}
+
+pub async fn duplicate_workflow_with_cipher<
+    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
+>(
+    cipher: &runinator_secrets::secret_cipher::SecretCipher,
+    db: &T,
+    workflow_id: Uuid,
+    bump: SemVerBump,
+    author: &RevisionAuthor,
+) -> Result<WorkflowDefinition, SendableError> {
     let Some(existing) = fetch_workflow(db, workflow_id).await? else {
         return Err(
             runinator_runtime::errors::WORKFLOW_NOT_FOUND.error(format!("id {workflow_id}"))
@@ -1443,7 +1569,7 @@ pub async fn duplicate_workflow<
     copy.enabled = false;
     copy.created_at = None;
     copy.updated_at = None;
-    let copy = validate_workflow_definition_with_catalog(db, &copy).await?;
+    let copy = validate_workflow_definition_with_catalog_with_cipher(cipher, db, &copy).await?;
     let created = db.insert_workflow(&copy).await?;
     // the copy is a new workflow, so it starts its own history at revision 1 rather than inheriting
     // the original's — the two rows diverge from here.
