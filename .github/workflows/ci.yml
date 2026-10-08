@@ -99,11 +99,38 @@ jobs:
       - name: Check Rust type layout
         run: python3 scripts/check-rust-type-layout.py
 
+      - name: Check utility ownership
+        run: python3 scripts/check-utility-ownership.py
+
       - name: Check removed compatibility identifiers
         run: python3 scripts/check-removed-compatibility.py
 
       - name: Run workspace tests
         run: cargo test --workspace
+
+  portable-utilities:
+    name: Portable utilities and WASM
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2.9.2
+      - name: Test utility features
+        run: cargo test --locked -p runinator-platform -p runinator-hash --all-features
+      - name: Lint utility features
+        run: cargo clippy --locked -p runinator-platform -p runinator-hash --all-targets --all-features -- -D warnings
+      - name: Build portable platform and CLI
+        run: |
+          cargo build --locked -p runinator-platform --target wasm32-unknown-unknown --no-default-features
+          cargo build --locked -p runinator-platform --target wasm32-unknown-unknown --no-default-features --features http
+          cargo build --locked -p runinator-ctl-wasm --target wasm32-unknown-unknown
 
   # Live connector tests are ignored by the workspace job, so run them explicitly against the
   # retained server-backed engines. Keep the MariaDB check name stable for branch protection.
@@ -399,6 +426,9 @@ jobs:
       # crate, a couple of seconds) that it is not worth narrowing to a filter that would go stale.
       - name: Test runinator-ctl
         run: cargo test -p runinator-ctl
+
+      - name: Test native shared utilities
+        run: cargo test --locked -p runinator-platform -p runinator-hash --all-features
 
       - name: Test portable workspace storage
         run: cargo test -p runinator-workspace-storage -p runinator-workspace

@@ -41,7 +41,7 @@ referenced by the repository-wide `AGENTS.md`.
   its typed operations, authentication, endpoint construction, transport, response decoding, and
   error dictionary. Expose blocking and async clients over the same operation contract, then use
   that crate from every provider, adapter, and other consumer. Implement pagination or polling with
-  the generic `runinator-provider-support::polling` helpers over a supplied fetch function; do not
+  the generic `runinator-platform::polling` helpers over a supplied fetch function; do not
   duplicate service-specific calling or polling loops in consumers.
 - Prefer one purpose-named context or request object when an operation needs several related inputs.
   Do not retain a long positional parameter list merely to avoid introducing a small domain type.

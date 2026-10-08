@@ -192,6 +192,13 @@ The `effect`, `control`, and `agent` paths are target-routed. `events` is the ex
 
 ### Persistence and artifacts
 
+`runinator-platform` owns portable generic errors, validation, codecs, strings, time, and optional
+native/runtime/HTTP mechanics. It has no dependency on models, observability, or services.
+`runinator-hash` independently owns hashing, digest encodings, and authentication primitives.
+Telemetry startup belongs to `runinator-observability`; generic shutdown belongs to platform.
+See [shared utility ownership](utility-consolidation.md) and the
+[83-crate migration inventory](utility-migration-inventory.md).
+
 `runinator-models` and `runinator-comm` are the shared domain and wire-contract foundations.
 `runinator-store` declares persistence roles, including `WorkflowVmStore` for modules,
 continuations, effects, and journal entries, plus the focused `EngineStore` used by engine-level

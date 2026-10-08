@@ -52,3 +52,41 @@ response envelopes, and retry behavior remain with each caller.
 Local fixtures verify blocking/async body/query parity, validation before header overrides,
 per-request timeouts, caller-owned redirect policies, byte limits, JSON decoding, and non-cloneable
 streaming builders. Existing consumer suites preserve their error mappings and circuit behavior.
+
+## Native support and audit completion
+
+Generic process runners and line capture now live in platform behind `native`; provider support
+adapts generic chunks into provider events. Platform owns bounded/positional reads, durable sibling
+temporary-file replacement, explicit Unix file mode, recursive copy, PATH lookup, process lifecycle
+probes/signals, and readiness polling. Storage and secrets keep typed errors, content identities,
+private-mode policy, immutable-install checks, and their directory layout.
+
+Platform also owns reusable table/byte/command formatting and borrowed UTF-8 byte prefixes.
+Filename filters and display labels remain caller-selected. Hash owns the existing rollout
+polynomial algorithm, BLAKE3, incremental HMAC and the OCI hashing writer. The superseded workspace
+digest, supervisor process exports, and provider-support utility exports are removed.
+
+The [migration inventory](utility-migration-inventory.md) covers every workspace member and records
+helper destinations and retained domain responsibilities. `scripts/check-utility-ownership.py`
+enforces dependency direction, removed exports, codec/crypto ownership, and inventory coverage.
+CI now explicitly builds portable platform and CLI WASM and tests native utilities on macOS/Windows.
+
+## Verification
+
+Focused utility and migrated-consumer suites, workspace checks/tests/build, formatting, type layout,
+compatibility guard, and Clippy pass. Destination crates pass Clippy with warnings denied; the
+workspace retains existing unrelated Clippy warnings. The existing deployed RabbitMQ/Kubernetes,
+Kafka, WebSocket, and driverless database compile matrix and affected optional features pass.
+Portable platform (default and `http`) and `runinator-ctl-wasm` compile for WASM; native platform
+with lifecycle support compiles for Windows MSVC. Local fixtures exercise HTTP transport policies,
+process deadlines/cancellation, file replacement/limits, and hash/codec compatibility.
+
+Server-backed database and ignored Kafka/RabbitMQ tests require the CI services; local default
+workspace tests do not establish live-server behavior. Windows runtime execution is covered by
+the native CI job rather than the macOS cross-compile. No cluster deployment is part of this change.
+
+Local verification completed with 2570 workspace tests passing and 27 existing ignored tests,
+plus the explicit 57-test platform and 10-test hash feature suites. The operator confirmed that
+monthly GitHub Actions quota is exhausted and requested that hosted checks be skipped. Native
+Windows compilation is verified; Windows runtime execution and live-server integration tests
+remain unexecuted here. CI configuration includes those checks for a future run.
