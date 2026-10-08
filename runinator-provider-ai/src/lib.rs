@@ -2,6 +2,7 @@ mod claude_code;
 mod codex;
 mod copilot;
 mod errors;
+mod json_rpc_writer;
 mod mission;
 mod params;
 mod provider;

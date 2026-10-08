@@ -2,7 +2,7 @@ use runinator_platform::bounded_line::BoundedLine;
 use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     collections::BTreeMap,
-    io::{BufReader, Read, Write},
+    io::{BufReader, Read},
     process::ChildStdin,
     sync::{Arc, mpsc},
     thread,
@@ -42,35 +42,14 @@ pub(super) fn spawn_reader<R: Read + Send + 'static>(
     })
 }
 
-pub(super) fn send_request(
+pub(super) fn protocol_writer(
     stdin: &mut ChildStdin,
-    id: i64,
-    method: &str,
-    params: Value,
-) -> Result<(), SendableError> {
-    send_value(
+) -> crate::json_rpc_writer::JsonRpcWriter<'_, ChildStdin> {
+    crate::json_rpc_writer::JsonRpcWriter::new(
         stdin,
-        json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }),
+        CODEX_PROTOCOL,
+        Some("could not write Codex request"),
     )
-}
-
-pub(super) fn send_notification(
-    stdin: &mut ChildStdin,
-    method: &str,
-    params: Value,
-) -> Result<(), SendableError> {
-    send_value(
-        stdin,
-        json!({ "jsonrpc": "2.0", "method": method, "params": params }),
-    )
-}
-
-fn send_value(stdin: &mut ChildStdin, value: Value) -> Result<(), SendableError> {
-    serde_json::to_writer(&mut *stdin, &value).map_err(|error| CODEX_PROTOCOL.error(error))?;
-    stdin
-        .write_all(b"\n")
-        .and_then(|()| stdin.flush())
-        .map_err(|error| CODEX_PROTOCOL.error(format!("could not write Codex request: {error}")))
 }
 
 pub(super) fn agent_message_text(item: Option<&Value>) -> Option<String> {

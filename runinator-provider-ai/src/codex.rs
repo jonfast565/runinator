@@ -15,7 +15,7 @@ use runinator_platform::errors::SendableError;
 
 mod protocol;
 
-use protocol::{AppSession, agent_message_text, send_notification, send_request, spawn_reader};
+use protocol::{AppSession, agent_message_text, protocol_writer, spawn_reader};
 use runinator_platform::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
 use runinator_plugin::provider::ProviderEventSink;
 
@@ -271,9 +271,7 @@ fn run_app_server(
     let _stderr_reader = spawn_reader(stderr, "stderr", sender);
     let mut session = AppSession::new(sink.clone(), request.timeout_secs, token);
 
-    send_request(
-        &mut stdin,
-        1,
+    protocol_writer(&mut stdin).request(1,
         "initialize",
         json!({
             "clientInfo": { "name": "runinator", "title": "Runinator", "version": env!("CARGO_PKG_VERSION") },
@@ -281,7 +279,7 @@ fn run_app_server(
         }),
     )?;
     session.wait_response(&mut child, &mut stdin, &receiver, 1)?;
-    send_notification(&mut stdin, "initialized", json!({}))?;
+    protocol_writer(&mut stdin).notification("initialized", json!({}))?;
 
     let saved_thread = home.load_thread()?;
     let resume_thread = params.resume_thread.clone().or(saved_thread);
@@ -311,7 +309,7 @@ fn run_app_server(
             "serviceName": "runinator",
         }),
     };
-    send_request(&mut stdin, 2, method, thread_params)?;
+    protocol_writer(&mut stdin).request(2, method, thread_params)?;
     let thread_response = session.wait_response(&mut child, &mut stdin, &receiver, 2)?;
     let thread_id = thread_response
         .pointer("/result/thread/id")
@@ -321,8 +319,7 @@ fn run_app_server(
     home.save_thread(&thread_id)?;
 
     let sandbox_policy = sandbox_policy(&params.sandbox, working_dir.as_deref());
-    send_request(
-        &mut stdin,
+    protocol_writer(&mut stdin).request(
         3,
         "turn/start",
         json!({
@@ -346,8 +343,7 @@ fn run_app_server(
         sink.as_ref(),
         codex_usage(&completed.usage, params.model.as_deref()),
     );
-    let _ = send_request(
-        &mut stdin,
+    let _ = protocol_writer(&mut stdin).request(
         4,
         "thread/unsubscribe",
         json!({ "threadId": thread_id }),

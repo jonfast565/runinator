@@ -3,7 +3,7 @@ use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     collections::VecDeque,
     fs,
-    io::{BufReader, Read, Write},
+    io::{BufReader, Read},
     path::{Path, PathBuf},
     process::{ChildStdin, Command, Stdio},
     sync::{Arc, mpsc},
@@ -197,9 +197,7 @@ fn run_acp(
     let _stderr_reader = spawn_reader(stderr, "stderr", sender);
     let mut session = AcpSession::new(sink.clone(), request.timeout_secs, token);
 
-    send_request(
-        &mut stdin,
-        1,
+    protocol_writer(&mut stdin).request(1,
         "initialize",
         json!({
             "protocolVersion": 1,
@@ -238,7 +236,7 @@ fn run_acp(
             json!({ "cwd": cwd_text, "mcpServers": mcp_servers }),
         ),
     };
-    send_request(&mut stdin, 2, method, values)?;
+    protocol_writer(&mut stdin).request(2, method, values)?;
     let opened = session.wait_response(&mut child, &mut stdin, &receiver, 2)?;
     let session_id = opened
         .pointer("/result/sessionId")
@@ -419,35 +417,10 @@ fn parse_jsonl(
     })
 }
 
-fn send_request(
+fn protocol_writer(
     stdin: &mut ChildStdin,
-    id: i64,
-    method: &str,
-    params: Value,
-) -> Result<(), SendableError> {
-    send_value(
-        stdin,
-        json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }),
-    )
-}
-
-fn send_notification(
-    stdin: &mut ChildStdin,
-    method: &str,
-    params: Value,
-) -> Result<(), SendableError> {
-    send_value(
-        stdin,
-        json!({ "jsonrpc": "2.0", "method": method, "params": params }),
-    )
-}
-
-fn send_value(stdin: &mut ChildStdin, value: Value) -> Result<(), SendableError> {
-    serde_json::to_writer(&mut *stdin, &value).map_err(|error| COPILOT_PROTOCOL.error(error))?;
-    stdin
-        .write_all(b"\n")
-        .and_then(|_| stdin.flush())
-        .map_err(|error| COPILOT_PROTOCOL.error(error))
+) -> crate::json_rpc_writer::JsonRpcWriter<'_, ChildStdin> {
+    crate::json_rpc_writer::JsonRpcWriter::new(stdin, COPILOT_PROTOCOL, None)
 }
 
 fn spawn_reader(

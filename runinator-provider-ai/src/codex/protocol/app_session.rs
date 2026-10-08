@@ -153,14 +153,11 @@ impl AppSession {
     ) -> Result<bool, SendableError> {
         if event.get("method").is_some() && event.get("id").is_some() {
             let id = event.get("id").cloned().unwrap_or(Value::Null);
-            send_value(
-                stdin,
-                json!({
-                    "jsonrpc": "2.0",
-                    "id": id,
-                    "error": { "code": -32000, "message": "Runinator denies interactive approvals" }
-                }),
-            )?;
+            protocol_writer(stdin).value(json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "error": { "code": -32000, "message": "Runinator denies interactive approvals" }
+            }))?;
             return Err(CODEX_PROTOCOL.error("Codex requested an approval or interactive input"));
         }
         if let Some(id) = event.get("id").and_then(Value::as_i64)
@@ -232,8 +229,7 @@ impl AppSession {
                     })?;
                     let id = self.next_id;
                     self.next_id += 1;
-                    send_request(
-                        stdin,
+                    protocol_writer(stdin).request(
                         id,
                         "turn/steer",
                         json!({

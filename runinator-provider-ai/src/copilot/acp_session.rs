@@ -109,8 +109,7 @@ impl AcpSession {
     ) -> Result<i64, SendableError> {
         let id = self.next_id;
         self.next_id += 1;
-        send_request(
-            stdin,
+        protocol_writer(stdin).request(
             id,
             "session/prompt",
             json!({
@@ -183,22 +182,17 @@ impl AcpSession {
             && event.get("id").is_some()
         {
             let id = event.get("id").cloned().unwrap_or(Value::Null);
-            send_value(
-                stdin,
-                json!({
-                    "jsonrpc": "2.0",
-                    "id": id,
-                    "result": { "outcome": { "outcome": "cancelled" } },
-                }),
-            )?;
+            protocol_writer(stdin).value(json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "result": { "outcome": { "outcome": "cancelled" } },
+            }))?;
             self.emit_progress("copilot.permission_denied", event);
             return Ok(());
         }
         if event.get("method").is_some() && event.get("id").is_some() {
             let id = event.get("id").cloned().unwrap_or(Value::Null);
-            send_value(
-                stdin,
-                json!({
+            protocol_writer(stdin).value(json!({
                     "jsonrpc": "2.0",
                     "id": id,
                     "error": { "code": -32601, "message": "Runinator does not implement this ACP client method" },
@@ -241,7 +235,8 @@ impl AcpSession {
         loop {
             match receiver.try_recv() {
                 Ok(ProviderTerminalControl::Input { data }) => {
-                    send_notification(stdin, "session/cancel", json!({ "sessionId": session_id }))?;
+                    protocol_writer(stdin)
+                        .notification("session/cancel", json!({ "sessionId": session_id }))?;
                     self.pending_prompts.push_back(data.clone());
                     self.emit_progress("copilot.steering", json!({ "message": data }));
                 }
