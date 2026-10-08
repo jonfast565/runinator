@@ -530,7 +530,7 @@
 import { isTauriRuntime } from "../../core/api/runtime";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { DurableWorkspace } from "../../core/domain/models/workspaces";
-import { formatDate } from "../../core/utils/format";
+import { errorMessage, formatDate } from "../../core/utils/format";
 import { useWorkspacesStore } from "../adapters/pinia/workspaces";
 import { useAppStore } from "../adapters/pinia/app";
 import { downloadUrl } from "../adapters/browser/files";
@@ -649,7 +649,7 @@ async function operation(work: () => Promise<void>) {
   try {
     await work();
   } catch (reason) {
-    error.value = reason instanceof Error ? reason.message : String(reason);
+    error.value = errorMessage(reason);
   } finally {
     busy.value = false;
   }

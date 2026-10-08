@@ -458,7 +458,7 @@ import type {
   PipelineRunDetail,
   RunSummary,
 } from "../../core/domain/models";
-import { formatDate } from "../../core/utils/format";
+import { errorMessage, formatDate } from "../../core/utils/format";
 import { countActiveRuns, isActiveRunStatus } from "../../core/utils/status";
 import { describeBulkResult } from "../../core/utils/bulk";
 
@@ -527,7 +527,7 @@ async function resolveInquiry(decision: "continue" | "abort"): Promise<void> {
   try {
     await store.resolveRun(run.id, decision);
   } catch (err) {
-    app.setError(err instanceof Error ? err.message : String(err));
+    app.setError(errorMessage(err));
   } finally {
     resolving.value = false;
   }
@@ -649,7 +649,7 @@ async function dispatchManagedIntent(intent: string): Promise<void> {
       await store.selectRun(pipelineRunId);
     }
   } catch (err) {
-    app.setError(err instanceof Error ? err.message : String(err));
+    app.setError(errorMessage(err));
   } finally {
     managedIntentBusy.value = false;
   }
@@ -665,7 +665,7 @@ async function retryAttempt(attempt: PipelineMemberAttempt): Promise<void> {
   try {
     await store.retryMember(store.detail.run.id, attempt.member_key);
   } catch (err) {
-    app.setError(err instanceof Error ? err.message : String(err));
+    app.setError(errorMessage(err));
   } finally {
     retrying.value = null;
   }
@@ -699,7 +699,7 @@ async function forceRetryAttempt(attempt: PipelineMemberAttempt): Promise<void> 
     );
     managedReason.value = "";
   } catch (err) {
-    app.setError(err instanceof Error ? err.message : String(err));
+    app.setError(errorMessage(err));
   } finally {
     retrying.value = null;
   }
@@ -767,7 +767,7 @@ async function runControl(action: () => Promise<void>): Promise<void> {
   try {
     await action();
   } catch (err) {
-    app.setError(err instanceof Error ? err.message : String(err));
+    app.setError(errorMessage(err));
   } finally {
     runControlBusy.value = false;
   }

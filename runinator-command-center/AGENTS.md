@@ -16,6 +16,8 @@ The frontend has a framework-agnostic core and a Vue presentation layer:
 | UI    | `src/ui/`   | Views, components, composables, and framework/platform adapters.  |
 
 Business logic belongs in `src/core/services/` or pure `src/core/utils/`; Pinia adapters remain thin.
+Reuse `src/core/utils/format.ts` for thrown-error messages and file-size display rather than adding
+local view or dialog copies.
 Graph transforms live in `src/core/workflow/`, Vue Flow rendering in `src/ui/adapters/vue-flow/`, browser
 file/download helpers in `src/ui/adapters/browser/`, and desktop invokes in `src/ui/adapters/tauri/`.
 Bootstrap selects the platform adapter and registers the CodeMirror text-editor factory before

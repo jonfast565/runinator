@@ -248,6 +248,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import { errorMessage } from "../../core/utils/format";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import HelpBubble from "../components/shared/HelpBubble.vue";
 import Icon from "../components/shared/Icon.vue";
@@ -345,7 +346,7 @@ const editorError = computed(() => {
     JSON.parse(secrets.draft.secret);
     return "";
   } catch (error) {
-    return `Config value must be valid JSON: ${error instanceof Error ? error.message : String(error)}`;
+    return `Config value must be valid JSON: ${errorMessage(error)}`;
   }
 });
 

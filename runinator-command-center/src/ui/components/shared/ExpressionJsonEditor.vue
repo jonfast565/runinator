@@ -60,7 +60,7 @@ import {
 } from "../../../ui/adapters/codemirror/expression-insert-target";
 import { rexrap } from "../../../ui/adapters/codemirror/codemirror-lang-rexrap";
 import { osCodeMirrorTheme } from "../../../ui/adapters/codemirror/codemirror-theme";
-import { pretty } from "../../../core/utils/format";
+import { errorMessage, pretty } from "../../../core/utils/format";
 import {
   expressionJsonToRexRap,
   parseRexRapExpression,
@@ -148,7 +148,7 @@ async function runPreview() {
       return;
     }
 
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessage(err);
     previewResult.value = "";
 
     // an unresolved reference (WORKFLOW017) is expected for refs not captured in the sample run.
@@ -335,7 +335,7 @@ function updateLoweredJson(source: string) {
     lastEmitted = next;
     emit("update:modelValue", next);
   } catch (err) {
-    parseError.value = err instanceof Error ? err.message : String(err);
+    parseError.value = errorMessage(err);
   }
 }
 </script>

@@ -108,6 +108,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../../core/utils/format";
 import { computed, ref, watch } from "vue";
 import type { MissionAgentRuntime, QuickTaskKind } from "../../../core/services";
 import {
@@ -213,7 +214,7 @@ async function checkReadiness() {
   try {
     readiness.value = await personalAgentReadiness(agent.value);
   } catch (cause) {
-    localError.value = cause instanceof Error ? cause.message : String(cause);
+    localError.value = errorMessage(cause);
   }
 }
 
@@ -229,7 +230,7 @@ async function pickFolder() {
       dirty.value = source.dirty;
     }
   } catch (cause) {
-    localError.value = cause instanceof Error ? cause.message : String(cause);
+    localError.value = errorMessage(cause);
   }
 }
 

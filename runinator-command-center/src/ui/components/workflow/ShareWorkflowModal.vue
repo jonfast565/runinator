@@ -77,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../../core/utils/format";
 import { computed, onMounted, ref } from "vue";
 import { workflowSharingService } from "../../../core/services";
 import Modal from "../shared/Modal.vue";
@@ -104,7 +105,7 @@ async function refresh() {
   try {
     grants.value = await workflowSharingService.listGrants(props.workflowId);
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    error.value = errorMessage(err);
   }
 }
 
@@ -126,7 +127,7 @@ async function add() {
     principalId.value = "";
     await refresh();
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    error.value = errorMessage(err);
   } finally {
     busy.value = false;
   }
@@ -146,7 +147,7 @@ async function revoke(grantId: string) {
     await workflowSharingService.revokeGrant(props.workflowId, grantId);
     await refresh();
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    error.value = errorMessage(err);
   }
 }
 

@@ -86,6 +86,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../../core/utils/format";
 import { computed, ref, watch } from "vue";
 import { archiveDigest } from "../../../core/services/functions";
 import { useFunctionsStore } from "../../adapters/pinia/functions";
@@ -163,7 +164,7 @@ watch(manifestText, () => {
   try {
     parseManifest(manifestText.value);
   } catch (cause) {
-    error.value = message(cause);
+    error.value = errorMessage(cause);
   }
 });
 
@@ -240,14 +241,10 @@ async function publish() {
     emit("published");
     emit("close");
   } catch (cause) {
-    error.value = message(cause);
+    error.value = errorMessage(cause);
   } finally {
     busy.value = false;
   }
-}
-
-function message(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
 }
 
 function formatBytes(value: number): string {

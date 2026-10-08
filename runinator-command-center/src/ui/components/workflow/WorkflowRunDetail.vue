@@ -22,7 +22,7 @@ import DebugControlBar from "./DebugControlBar.vue";
 import RunControlBar from "./RunControlBar.vue";
 import JsonDiff from "./JsonDiff.vue";
 import WatchExpressions from "./WatchExpressions.vue";
-import { formatDate, formatErrorMessage, pretty } from "../../../core/utils/format";
+import { errorMessage, formatDate, formatErrorMessage, pretty } from "../../../core/utils/format";
 import { computed, nextTick, ref, watch } from "vue";
 import type {
   ActionResultMetadata,
@@ -142,7 +142,7 @@ async function forceManagedControl(
     });
     managedOverrideReason.value = "";
   } catch (err) {
-    app.setError(err instanceof Error ? err.message : String(err));
+    app.setError(errorMessage(err));
   } finally {
     managedOverrideBusy.value = false;
   }

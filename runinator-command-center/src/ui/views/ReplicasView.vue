@@ -793,7 +793,7 @@ import type {
   ReplicaKind,
   ReplicaRecord,
 } from "../../core/domain/models";
-import { formatDate, pretty } from "../../core/utils/format";
+import { errorMessage, formatDate, pretty } from "../../core/utils/format";
 
 const app = useAppStore();
 const actions = useActionsStore();
@@ -855,7 +855,7 @@ async function issueDirective(kind: AgentDirectiveKind) {
     await agentDirectivesService.issue(replica.replica_id, kind);
     await loadDirectives(replica.replica_id);
   } catch (error) {
-    directiveError.value = error instanceof Error ? error.message : String(error);
+    directiveError.value = errorMessage(error);
   } finally {
     directiveBusy.value = false;
   }
@@ -878,7 +878,7 @@ async function kickSelectedReplica() {
     await agentDirectivesService.kick(replica.replica_id);
     await refresh();
   } catch (error) {
-    directiveError.value = error instanceof Error ? error.message : String(error);
+    directiveError.value = errorMessage(error);
   } finally {
     directiveBusy.value = false;
   }
@@ -903,7 +903,7 @@ async function invalidateSelectedMachine() {
     await agentEnrollmentService.invalidate(machineId);
     await refresh();
   } catch (error) {
-    directiveError.value = error instanceof Error ? error.message : String(error);
+    directiveError.value = errorMessage(error);
   } finally {
     directiveBusy.value = false;
   }
@@ -932,7 +932,7 @@ async function refreshEnrollmentManagement() {
     enrollmentMachines.value = machines;
     enrollmentTokens.value = tokens;
   } catch (error) {
-    enrollmentManagementError.value = error instanceof Error ? error.message : String(error);
+    enrollmentManagementError.value = errorMessage(error);
   } finally {
     enrollmentsLoading.value = false;
   }
@@ -963,7 +963,7 @@ async function kickMachineReplicas(machine: AgentMachineEnrollment) {
     await Promise.all(replicas.map((replica) => agentDirectivesService.kick(replica.replica_id)));
     await Promise.all([refresh(), refreshEnrollmentManagement()]);
   } catch (error) {
-    enrollmentManagementError.value = error instanceof Error ? error.message : String(error);
+    enrollmentManagementError.value = errorMessage(error);
   } finally {
     enrollmentActionBusy.value = false;
   }
@@ -985,7 +985,7 @@ async function invalidateMachine(machine: AgentMachineEnrollment) {
     await agentEnrollmentService.invalidate(machine.machine_id);
     await Promise.all([refresh(), refreshEnrollmentManagement()]);
   } catch (error) {
-    enrollmentManagementError.value = error instanceof Error ? error.message : String(error);
+    enrollmentManagementError.value = errorMessage(error);
   } finally {
     enrollmentActionBusy.value = false;
   }
@@ -1034,7 +1034,7 @@ async function revokeEnrollmentToken(token: AgentEnrollmentToken) {
     await agentEnrollmentService.revoke(token.token_id);
     await refreshEnrollmentManagement();
   } catch (error) {
-    enrollmentManagementError.value = error instanceof Error ? error.message : String(error);
+    enrollmentManagementError.value = errorMessage(error);
   } finally {
     enrollmentActionBusy.value = false;
   }
@@ -1277,7 +1277,7 @@ async function createEnrollmentToken() {
     });
     createdEnrollmentToken.value = response.token;
   } catch (error) {
-    enrollmentError.value = error instanceof Error ? error.message : String(error);
+    enrollmentError.value = errorMessage(error);
   } finally {
     creatingEnrollment.value = false;
   }

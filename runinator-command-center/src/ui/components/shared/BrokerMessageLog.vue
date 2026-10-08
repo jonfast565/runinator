@@ -69,7 +69,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listBrokerMessages } from "../../../core/api/commandCenterApi";
 import type { JsonRecord } from "../../../core/domain/models";
-import { formatDate, pretty } from "../../../core/utils/format";
+import { errorMessage, formatDate, pretty } from "../../../core/utils/format";
 import Icon from "./Icon.vue";
 
 const props = withDefaults(
@@ -163,7 +163,7 @@ async function refresh(resetScroll = false): Promise<void> {
     await nextTick();
     restoreScrollAnchor(anchor, resetScroll);
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    error.value = errorMessage(err);
   } finally {
     loading.value = false;
   }

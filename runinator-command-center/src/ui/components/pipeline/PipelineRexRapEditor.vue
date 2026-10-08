@@ -36,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../../core/utils/format";
 import { ref, watch } from "vue";
 import type { Pipeline } from "../../../core/domain/models";
 import { fetchPipelineRexRap } from "../../../core/services/pipeline";
@@ -75,7 +76,7 @@ async function refresh(): Promise<void> {
     }
   } catch (cause) {
     if (request === refreshRequest) {
-      error.value = cause instanceof Error ? cause.message : String(cause);
+      error.value = errorMessage(cause);
     }
   } finally {
     if (request === refreshRequest) {

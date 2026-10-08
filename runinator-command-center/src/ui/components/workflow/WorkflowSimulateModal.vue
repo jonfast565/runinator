@@ -58,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../../core/utils/format";
 import { onMounted, ref } from "vue";
 import type { SimulationRun, WorkflowDefinition } from "../../../core/domain/models";
 import { asJsonValue } from "../../../core/domain/models";
@@ -85,7 +86,7 @@ async function runSimulation() {
     });
     preview.value = buildSimPreview(run);
   } catch (error) {
-    requestError.value = error instanceof Error ? error.message : String(error);
+    requestError.value = errorMessage(error);
     preview.value = null;
   } finally {
     running.value = false;

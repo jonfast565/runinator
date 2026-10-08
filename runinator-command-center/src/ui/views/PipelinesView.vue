@@ -437,6 +437,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../core/utils/format";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { usePipelineStore } from "../adapters/pinia/pipeline";
 import { usePipelineRunsStore } from "../adapters/pinia/pipeline-runs";
@@ -526,7 +527,7 @@ function parseMapping(
     setError(null);
     return parsed as Record<string, unknown>;
   } catch (error) {
-    setError(error instanceof Error ? error.message : String(error));
+    setError(errorMessage(error));
     return null;
   }
 }
@@ -773,7 +774,7 @@ async function startRun() {
     app.activeTab = "PipelineRuns";
     app.setStatus(`Started ${current.name}`);
   } catch (error) {
-    app.setError(error instanceof Error ? error.message : String(error));
+    app.setError(errorMessage(error));
   } finally {
     starting.value = false;
   }

@@ -28,6 +28,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../../core/utils/format";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import {
   controlWorkflowEffectTerminal,
@@ -66,7 +67,7 @@ function queue(control: WorkflowTerminalControl) {
       error.value = "";
     })
     .catch((reason: unknown) => {
-      error.value = reason instanceof Error ? reason.message : String(reason);
+      error.value = errorMessage(reason);
     });
 }
 

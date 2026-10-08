@@ -34,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../../core/utils/format";
 import { onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import Icon from "../shared/Icon.vue";
@@ -72,7 +73,7 @@ async function retryRuntime() {
   try {
     await invoke<string>("retry_personal_runtime");
   } catch (cause) {
-    startupError.value = cause instanceof Error ? cause.message : String(cause);
+    startupError.value = errorMessage(cause);
   } finally {
     retrying.value = false;
   }

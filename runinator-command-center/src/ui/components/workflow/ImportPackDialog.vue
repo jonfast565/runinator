@@ -35,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatFileSize as formatBytes } from "../../../core/utils/format";
+import { errorMessage, formatFileSize as formatBytes } from "../../../core/utils/format";
 import { ref } from "vue";
 import { useWorkflowsStore } from "../../adapters/pinia/workflows";
 import Button from "../shared/Button.vue";
@@ -66,7 +66,7 @@ async function importPack() {
     emit("imported");
     emit("close");
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause);
+    error.value = errorMessage(cause);
   } finally {
     busy.value = false;
   }

@@ -1762,6 +1762,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../core/utils/format";
 import AdapterIngressPanel from "../components/orchestration/AdapterIngressPanel.vue";
 import OrchestrationDebugControls from "../components/orchestration/OrchestrationDebugControls.vue";
 import { fetchAdapterAttempts } from "../../core/api/commandCenterApi";
@@ -2415,7 +2416,7 @@ async function refreshDefinitions(): Promise<void> {
       definitionError.value = pipelines.error ?? store.error;
     }
   } catch (cause) {
-    definitionError.value = cause instanceof Error ? cause.message : String(cause);
+    definitionError.value = errorMessage(cause);
   } finally {
     definitionLoading.value = false;
   }
@@ -2521,7 +2522,7 @@ async function performAction(action: () => Promise<void>): Promise<boolean> {
     await action();
     return true;
   } catch (cause) {
-    actionError.value = cause instanceof Error ? cause.message : String(cause);
+    actionError.value = errorMessage(cause);
     return false;
   } finally {
     actionPending.value = false;
@@ -2905,7 +2906,7 @@ async function saveAdapter(): Promise<void> {
     await store.saveAdapter(input, editingAdapterId.value ?? undefined);
     adapterFormOpen.value = false;
   } catch (cause) {
-    adapterFormError.value = cause instanceof Error ? cause.message : String(cause);
+    adapterFormError.value = errorMessage(cause);
   } finally {
     adapterFormSaving.value = false;
   }

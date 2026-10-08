@@ -372,6 +372,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../core/utils/format";
 import { storeToRefs } from "pinia";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { asJsonRecord } from "../../core/domain/json";
@@ -560,7 +561,7 @@ async function submitRecipe(draft: MissionRecipeDraft): Promise<void> {
     recipeOpen.value = false;
     await refresh();
   } catch (cause) {
-    recipeError.value = cause instanceof Error ? cause.message : String(cause);
+    recipeError.value = errorMessage(cause);
   } finally {
     recipeSaving.value = false;
   }
@@ -583,7 +584,7 @@ async function submitSteering(): Promise<void> {
     steeringMessage.value = "";
     await select(selectedId.value);
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause);
+    error.value = errorMessage(cause);
   } finally {
     steering.value = false;
   }
@@ -603,7 +604,7 @@ async function submitStart(input: StartMissionInput): Promise<void> {
 
     await refresh();
   } catch (cause) {
-    startError.value = cause instanceof Error ? cause.message : String(cause);
+    startError.value = errorMessage(cause);
   } finally {
     starting.value = false;
   }
@@ -651,7 +652,7 @@ async function submitPersonalStart(input: {
 
     await refresh();
   } catch (cause) {
-    startError.value = cause instanceof Error ? cause.message : String(cause);
+    startError.value = errorMessage(cause);
   } finally {
     starting.value = false;
   }
@@ -671,7 +672,7 @@ async function submitIntent(): Promise<void> {
     intentReason.value = "";
     await refresh();
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause);
+    error.value = errorMessage(cause);
   } finally {
     intentSubmitting.value = false;
   }

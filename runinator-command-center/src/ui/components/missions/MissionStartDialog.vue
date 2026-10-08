@@ -175,6 +175,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from "../../../core/utils/format";
 import { computed, ref, watch } from "vue";
 import { asJsonRecord, type JsonRecord, type JsonValue } from "../../../core/domain/json";
 import type { Pipeline } from "../../../core/domain/models";
@@ -287,7 +288,7 @@ function submit(): void {
           },
         };
   } catch (cause) {
-    advancedPayloadError.value = cause instanceof Error ? cause.message : String(cause);
+    advancedPayloadError.value = errorMessage(cause);
     return;
   }
 
