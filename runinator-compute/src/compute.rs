@@ -510,13 +510,10 @@ fn truthy(value: &Value) -> bool {
     !matches!(value, Value::Null | Value::Bool(false))
 }
 
-// stringify a scalar for join/format; objects and arrays serialize to json.
+// render intrinsic values: strings stay unquoted; all other values use their json form.
 fn stringify(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
-        Value::Null => "null".into(),
-        Value::Bool(value) => value.to_string(),
-        Value::Number(value) => value.to_string(),
         other => other.to_string(),
     }
 }
@@ -570,6 +567,20 @@ fn clamp_index(index: i64, len: usize) -> usize {
     (index as usize).min(len)
 }
 
+// parse start before end, including for an empty or reversed slice.
+fn slice_range(
+    name: &str,
+    args: &[Value],
+    len: usize,
+) -> Result<std::ops::Range<usize>, WorkflowValidationError> {
+    let start = clamp_index(int_at(name, args, 1)?, len);
+    let end = match args.get(2) {
+        Some(_) => clamp_index(int_at(name, args, 2)?, len),
+        None => len,
+    };
+    Ok(start..end.max(start))
+}
+
 fn intrinsic_split(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let text = string_at("split", args, 0)?;
     let sep = string_at("split", args, 1)?;
@@ -599,17 +610,8 @@ fn intrinsic_replace(args: &[Value]) -> Result<Value, WorkflowValidationError> {
 
 fn intrinsic_substring(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let chars = string_at("substring", args, 0)?.chars().collect::<Vec<_>>();
-    let start = clamp_index(int_at("substring", args, 1)?, chars.len());
-    let end = match args.get(2) {
-        Some(_) => clamp_index(int_at("substring", args, 2)?, chars.len()),
-        None => chars.len(),
-    };
-    let slice = if start <= end {
-        chars[start..end].iter().collect::<String>()
-    } else {
-        String::new()
-    };
-    Ok(Value::String(slice))
+    let range = slice_range("substring", args, chars.len())?;
+    Ok(Value::String(chars[range].iter().collect()))
 }
 
 fn intrinsic_values(args: &[Value]) -> Result<Value, WorkflowValidationError> {
@@ -725,17 +727,8 @@ fn intrinsic_flatten(args: &[Value]) -> Result<Value, WorkflowValidationError> {
 
 fn intrinsic_slice(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let items = array_at("slice", args, 0)?;
-    let start = clamp_index(int_at("slice", args, 1)?, items.len());
-    let end = match args.get(2) {
-        Some(_) => clamp_index(int_at("slice", args, 2)?, items.len()),
-        None => items.len(),
-    };
-    let slice = if start <= end {
-        items[start..end].to_vec()
-    } else {
-        Vec::new()
-    };
-    Ok(Value::Array(slice))
+    let range = slice_range("slice", args, items.len())?;
+    Ok(Value::Array(items[range].to_vec()))
 }
 
 fn intrinsic_first(args: &[Value]) -> Result<Value, WorkflowValidationError> {
@@ -820,30 +813,34 @@ fn intrinsic_from_entries(args: &[Value]) -> Result<Value, WorkflowValidationErr
     let items = array_at("from_entries", args, 0)?;
     let mut out = Map::new();
     for item in items {
-        // accept both {key, value} objects and [key, value] pairs.
-        let (key, value) = if let Some(object) = item.as_object() {
-            let key = object
-                .get("key")
-                .and_then(Value::as_str)
-                .ok_or_else(|| err("from_entries", "entry object needs a string 'key'"))?;
-            (
-                key.to_string(),
-                object.get("value").cloned().unwrap_or(Value::Null),
-            )
-        } else if let Some(pair) = item.as_array().filter(|pair| pair.len() == 2) {
-            let key = pair[0]
-                .as_str()
-                .ok_or_else(|| err("from_entries", "entry pair key must be a string"))?;
-            (key.to_string(), pair[1].clone())
-        } else {
-            return Err(err(
-                "from_entries",
-                "entry must be {key, value} or [key, value]",
-            ));
-        };
+        let (key, value) = parse_entry(&item)?;
         out.insert(key, value);
     }
     Ok(Value::Object(out))
+}
+
+// accept both {key, value} objects and [key, value] pairs.
+fn parse_entry(item: &Value) -> Result<(String, Value), WorkflowValidationError> {
+    if let Some(object) = item.as_object() {
+        let key = object
+            .get("key")
+            .and_then(Value::as_str)
+            .ok_or_else(|| err("from_entries", "entry object needs a string 'key'"))?;
+        return Ok((
+            key.to_string(),
+            object.get("value").cloned().unwrap_or(Value::Null),
+        ));
+    }
+    let Some(pair) = item.as_array().filter(|pair| pair.len() == 2) else {
+        return Err(err(
+            "from_entries",
+            "entry must be {key, value} or [key, value]",
+        ));
+    };
+    let key = pair[0]
+        .as_str()
+        .ok_or_else(|| err("from_entries", "entry pair key must be a string"))?;
+    Ok((key.to_string(), pair[1].clone()))
 }
 
 fn intrinsic_parse_json(args: &[Value]) -> Result<Value, WorkflowValidationError> {
@@ -868,16 +865,6 @@ fn intrinsic_base64_decode(args: &[Value]) -> Result<Value, WorkflowValidationEr
         .map_err(|e| err("base64_decode", e.to_string()))
 }
 
-// canonicalize a value to the bytes hashed by `hash`/`hash_percent`: strings hash their raw
-// contents, every other value hashes its json form. this keeps a bare string key and its json
-// spelling distinct only where json quoting differs, and is stable across processes.
-fn hash_bytes(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        other => other.to_string(),
-    }
-}
-
 // fnv-1a 64-bit over `text`, folded to a non-negative 63-bit integer. hand-rolled so the result is
 // stable across processes and releases (unlike std's DefaultHasher), with no extra dependency.
 fn fnv1a_63(text: &str) -> i64 {
@@ -891,12 +878,12 @@ fn fnv1a_63(text: &str) -> i64 {
 
 fn intrinsic_hash(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let value = arg("hash", args, 0)?;
-    Ok(Value::from(fnv1a_63(&hash_bytes(&value))))
+    Ok(Value::from(fnv1a_63(&stringify(&value))))
 }
 
 fn intrinsic_hash_percent(args: &[Value]) -> Result<Value, WorkflowValidationError> {
     let value = arg("hash_percent", args, 0)?;
-    Ok(Value::from(fnv1a_63(&hash_bytes(&value)) % 100))
+    Ok(Value::from(fnv1a_63(&stringify(&value)) % 100))
 }
 
 // parse an RFC 3339 timestamp; `now`-style strings produced by the std library round-trip here.
@@ -991,3 +978,7 @@ pub use intrinsic_library::IntrinsicLibrary;
 
 mod pure_intrinsics;
 pub use pure_intrinsics::PureIntrinsics;
+
+#[cfg(test)]
+#[path = "compute_tests.rs"]
+mod tests;

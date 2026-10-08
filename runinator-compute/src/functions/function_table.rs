@@ -85,9 +85,10 @@ impl FunctionTable {
                     )
                 })
                 .collect::<Vec<_>>();
-        let module = assemble_module(&ComputeProgram::default(), &functions, &self.catalog())?;
+        let catalog = self.catalog();
+        let module = assemble_module(&ComputeProgram::default(), &functions, &catalog)?;
         Ok(InvocationModule {
-            entry: assemble_expression(expression, &self.catalog())?,
+            entry: assemble_expression(expression, &catalog)?,
             ..module
         })
     }
