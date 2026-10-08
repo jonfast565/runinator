@@ -94,3 +94,5 @@ remain unexecuted here. CI configuration includes those checks for a future run.
 Portable `BoundedLine` owns draining newline-delimited reads and payload byte limits. Interactive AI providers share it while retaining their own frame parsing, truncation display, and numbered protocol errors. Line terminators do not consume the payload budget; oversized frames are drained before the next frame is read.
 
 Native `ConfinedRoot` centralizes lexical and canonical path checks for desktop directives and local-files operations. Write resolution checks existing leaf symlinks and the nearest existing parent before creating directories; optional probes retain missing-path behavior inside the root.
+
+The shared `CancellationToken` offers a portable async cancellation wait. Blocking/native code and async futures observe the same sticky flag; registration and cancellation share a locked waiter registry to avoid lost wakeups. Dropped waits remove their wakers, and the token layout stays consistent across Cargo feature sets.
