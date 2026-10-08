@@ -19,9 +19,6 @@ pub(super) fn page(
     let prefix = request.prefix.as_deref().unwrap_or("");
     let after = request.continuation_token.as_deref();
     let limit = request.effective_max_keys();
-    if limit == 0 {
-        return Ok((ListResponse::default(), ListingStats::default()));
-    }
     let mut state = PageState {
         bucket,
         request,

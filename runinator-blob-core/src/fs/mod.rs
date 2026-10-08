@@ -75,6 +75,31 @@ async fn load_buckets(root: &Path) -> Result<HashMap<String, DateTime<Utc>>> {
     Ok(buckets)
 }
 
+fn verify_length(expected: Option<u64>, actual: u64, kind: &str) -> Result<()> {
+    let Some(expected) = expected else {
+        return Ok(());
+    };
+    if expected == actual {
+        return Ok(());
+    }
+    Err(BlobError::BadRequest(format!(
+        "{kind} length declared {expected} bytes but received {actual}"
+    )))
+}
+
+fn verify_digest(expected: Option<&str>, actual: &str) -> Result<()> {
+    let Some(expected) = expected else {
+        return Ok(());
+    };
+    if expected.eq_ignore_ascii_case(actual) {
+        return Ok(());
+    }
+    Err(BlobError::DigestMismatch {
+        expected: expected.to_string(),
+        actual: actual.to_string(),
+    })
+}
+
 async fn copy_hashed(
     reader: &mut (dyn AsyncRead + Send + Unpin),
     writer: &mut fs::File,

@@ -81,6 +81,24 @@ pub(super) async fn create_staged(
     Ok((path, file))
 }
 
+pub(super) async fn commit_object(
+    tmp: &Path,
+    paths: &BucketPaths,
+    key: &ObjectKey,
+    if_none_match: bool,
+) -> Result<(), BlobError> {
+    let final_path = paths.object(key);
+    if !if_none_match {
+        return commit_replace(tmp, &final_path).await;
+    }
+    commit_exclusive(tmp, &final_path)
+        .await
+        .map_err(|err| match err {
+            BlobError::AlreadyExists(_) => BlobError::AlreadyExists(key.to_string()),
+            other => other,
+        })
+}
+
 pub(super) async fn commit_replace(tmp: &Path, final_path: &Path) -> Result<(), BlobError> {
     ensure_parent(final_path).await?;
     fs::rename(tmp, final_path).await.map_err(|err| {

@@ -536,3 +536,100 @@ async fn rejects_pre_047_bucket_layouts_without_mutating_them() {
     assert!(bucket_root.join("data/object").exists());
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[tokio::test]
+async fn length_failure_precedes_digest_failure_and_cleans_staging() {
+    let fixture = fixture().await;
+    let target = key("rejected.bin");
+    let options = PutOptions::content_addressed("0".repeat(64));
+    let mut body = std::io::Cursor::new(b"abc".to_vec());
+    let error = fixture
+        .store
+        .put_stream(BUCKET, &target, &mut body, Some(4), options.clone())
+        .await
+        .unwrap_err();
+    assert!(matches!(error, BlobError::BadRequest(detail)
+        if detail == "content length declared 4 bytes but received 3"));
+
+    let upload = fixture
+        .store
+        .create_multipart(BUCKET, &target, PutOptions::default())
+        .await
+        .unwrap();
+    let mut body = std::io::Cursor::new(b"abc".to_vec());
+    let error = fixture
+        .store
+        .upload_part_stream(BUCKET, &target, &upload, 1, &mut body, Some(4), options)
+        .await
+        .unwrap_err();
+    assert!(matches!(error, BlobError::BadRequest(detail)
+        if detail == "part length declared 4 bytes but received 3"));
+    assert!(!fixture.store.exists(BUCKET, &target).await.unwrap());
+    assert_eq!(
+        std::fs::read_dir(fixture.root.join(BUCKET).join(".tmp"))
+            .unwrap()
+            .count(),
+        0
+    );
+}
+
+#[tokio::test]
+async fn multipart_conflict_preserves_object_and_upload_for_retry() {
+    let fixture = fixture().await;
+    let target = key("immutable.bin");
+    fixture
+        .store
+        .put(BUCKET, &target, b"original".to_vec(), PutOptions::default())
+        .await
+        .unwrap();
+    let upload = fixture
+        .store
+        .create_multipart(
+            BUCKET,
+            &target,
+            PutOptions::content_addressed(crate::sha256_hex(b"replacement").to_uppercase()),
+        )
+        .await
+        .unwrap();
+    let etag = fixture
+        .store
+        .upload_part(BUCKET, &target, &upload, 1, b"replacement".to_vec())
+        .await
+        .unwrap();
+    let parts = [CompletedPart {
+        part_number: 1,
+        etag,
+    }];
+    let error = fixture
+        .store
+        .complete_multipart(BUCKET, &target, &upload, &parts)
+        .await
+        .unwrap_err();
+    assert!(matches!(error, BlobError::AlreadyExists(detail) if detail == target.as_str()));
+    assert_eq!(
+        fixture.store.get(BUCKET, &target, None).await.unwrap().data,
+        b"original"
+    );
+    assert_eq!(
+        std::fs::read_dir(fixture.root.join(BUCKET).join(".tmp"))
+            .unwrap()
+            .count(),
+        0
+    );
+    fixture.store.delete(BUCKET, &target).await.unwrap();
+    fixture
+        .store
+        .complete_multipart(BUCKET, &target, &upload, &parts)
+        .await
+        .unwrap();
+    assert_eq!(
+        fixture.store.get(BUCKET, &target, None).await.unwrap().data,
+        b"replacement"
+    );
+    assert!(!fixture
+        .root
+        .join(BUCKET)
+        .join("uploads")
+        .join(upload)
+        .exists());
+}

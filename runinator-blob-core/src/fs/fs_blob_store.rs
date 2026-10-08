@@ -103,24 +103,11 @@ impl FsBlobStore {
             .await
             .map_err(|_| BlobError::Io("blob write limiter closed".into()))?;
         let _key_guard = self.key_lock(bucket, key).lock().await;
-        let (staged, mut file) =
-            paths::create_staged(paths, &format!("object-{}", uuid::Uuid::now_v7())).await?;
+        let (staged, mut file) = paths::create_staged(paths, &staging_name("object")).await?;
         let result = async {
             let (size, sha256) = copy_hashed(body, &mut file, self.options.io_buffer_bytes).await?;
-            if content_length.is_some_and(|expected| expected != size) {
-                return Err(BlobError::BadRequest(format!(
-                    "content length declared {} bytes but received {size}",
-                    content_length.unwrap_or_default()
-                )));
-            }
-            if let Some(expected) = &options.expected_sha256 {
-                if !expected.eq_ignore_ascii_case(&sha256) {
-                    return Err(BlobError::DigestMismatch {
-                        expected: expected.clone(),
-                        actual: sha256,
-                    });
-                }
-            }
+            verify_length(content_length, size, "content")?;
+            verify_digest(options.expected_sha256.as_deref(), &sha256)?;
             let meta = ObjectMeta {
                 key: key.as_str().to_string(),
                 size,
@@ -134,17 +121,7 @@ impl FsBlobStore {
             };
             let encoded_len = format::append_footer(&mut file, size, &meta, OBJECT_MAGIC).await?;
             drop(file);
-            let final_path = paths.object(key);
-            if options.if_none_match {
-                paths::commit_exclusive(&staged, &final_path)
-                    .await
-                    .map_err(|err| match err {
-                        BlobError::AlreadyExists(_) => BlobError::AlreadyExists(key.to_string()),
-                        other => other,
-                    })?;
-            } else {
-                paths::commit_replace(&staged, &final_path).await?;
-            }
+            paths::commit_object(&staged, paths, key, options.if_none_match).await?;
             self.cache.insert(bucket, meta.clone(), encoded_len);
             Ok(meta)
         }
@@ -445,24 +422,11 @@ impl BlobStore for FsBlobStore {
             .acquire()
             .await
             .map_err(|_| BlobError::Io("blob write limiter closed".into()))?;
-        let (staged, mut file) =
-            paths::create_staged(&paths, &format!("part-{}", uuid::Uuid::now_v7())).await?;
+        let (staged, mut file) = paths::create_staged(&paths, &staging_name("part")).await?;
         let result = async {
             let (size, sha256) = copy_hashed(body, &mut file, self.options.io_buffer_bytes).await?;
-            if content_length.is_some_and(|expected| expected != size) {
-                return Err(BlobError::BadRequest(format!(
-                    "part length declared {} bytes but received {size}",
-                    content_length.unwrap_or_default()
-                )));
-            }
-            if let Some(expected) = options.expected_sha256 {
-                if !expected.eq_ignore_ascii_case(&sha256) {
-                    return Err(BlobError::DigestMismatch {
-                        expected,
-                        actual: sha256,
-                    });
-                }
-            }
+            verify_length(content_length, size, "part")?;
+            verify_digest(options.expected_sha256.as_deref(), &sha256)?;
             format::append_footer(
                 &mut file,
                 size,
@@ -511,8 +475,7 @@ impl BlobStore for FsBlobStore {
             .await
             .map_err(|_| BlobError::Io("blob write limiter closed".into()))?;
         let _guard = self.key_lock(bucket, key).lock().await;
-        let (staged, mut target) =
-            paths::create_staged(&paths, &format!("complete-{}", uuid::Uuid::now_v7())).await?;
+        let (staged, mut target) = paths::create_staged(&paths, &staging_name("complete")).await?;
         let result = async {
             let mut hasher = Sha256::new();
             let mut size = 0u64;
@@ -566,14 +529,7 @@ impl BlobStore for FsBlobStore {
                 }
             }
             let sha256 = hex::encode(hasher.finalize());
-            if let Some(expected) = &manifest.expected_sha256 {
-                if !expected.eq_ignore_ascii_case(&sha256) {
-                    return Err(BlobError::DigestMismatch {
-                        expected: expected.clone(),
-                        actual: sha256,
-                    });
-                }
-            }
+            verify_digest(manifest.expected_sha256.as_deref(), &sha256)?;
             let meta = ObjectMeta {
                 key: key.as_str().to_string(),
                 size,
@@ -587,16 +543,7 @@ impl BlobStore for FsBlobStore {
             };
             let encoded_len = format::append_footer(&mut target, size, &meta, OBJECT_MAGIC).await?;
             drop(target);
-            if manifest.if_none_match {
-                paths::commit_exclusive(&staged, &paths.object(key))
-                    .await
-                    .map_err(|err| match err {
-                        BlobError::AlreadyExists(_) => BlobError::AlreadyExists(key.to_string()),
-                        other => other,
-                    })?;
-            } else {
-                paths::commit_replace(&staged, &paths.object(key)).await?;
-            }
+            paths::commit_object(&staged, &paths, key, manifest.if_none_match).await?;
             self.cache.insert(bucket, meta.clone(), encoded_len);
             Ok(meta)
         }
