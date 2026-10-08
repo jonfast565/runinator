@@ -53,6 +53,33 @@ fn descriptor(
     Ok((id, path))
 }
 
+fn native_revision(root: &Path, manifest: &serde_json::Value) -> Result<Id, SendableError> {
+    let (_, config_path) = descriptor(root, &manifest["config"], CONFIG)?;
+    let config = json(&config_path)?;
+    if config["format_version"] != 1 {
+        return Err(WORKSPACE_INVALID.error("unsupported workspace format"));
+    }
+    Ok(config["revision_id"]
+        .as_str()
+        .ok_or_else(|| WORKSPACE_INVALID.error("missing revision"))?
+        .parse()?)
+}
+
+fn validate_native_revision<S: ReadStore>(
+    store: &S,
+    revision: Id,
+    scratch: &Path,
+    limits: WorkspaceLimits,
+) -> Result<WorkspaceUsage, SendableError> {
+    storage::gc::verify_roots(store, &[revision], scratch, false)?;
+    let view = View::new(store, revision)?;
+    let usage = crate::revision::usage(&view)?;
+    limits.check(usage)?;
+    crate::revision::validate_results(&view)?;
+    crate::revision::validate_links(&view)?;
+    Ok(usage)
+}
+
 fn extract<R: Read>(
     input: R,
     scratch: &Path,
@@ -249,15 +276,7 @@ pub fn import_packed<R: Read>(
     if manifest["config"]["mediaType"] != CONFIG {
         return Err(WORKSPACE_INVALID.error("checkout restore requires a native workspace archive"));
     }
-    let (_, config_path) = descriptor(directory.path(), &manifest["config"], CONFIG)?;
-    let config = json(&config_path)?;
-    if config["format_version"] != 1 {
-        return Err(WORKSPACE_INVALID.error("unsupported workspace format"));
-    }
-    let revision: Id = config["revision_id"]
-        .as_str()
-        .ok_or_else(|| WORKSPACE_INVALID.error("missing revision"))?
-        .parse()?;
+    let revision = native_revision(directory.path(), &manifest)?;
     let mut packs = Vec::new();
     let mut objects = HashMap::new();
     for layer in manifest["layers"]
@@ -295,12 +314,7 @@ pub fn import_packed<R: Read>(
         objects,
         blocks: ByteCache::new(32 * 1024 * 1024),
     };
-    storage::gc::verify_roots(&store, &[revision], scratch, false)?;
-    let view = View::new(&store, revision)?;
-    let usage = crate::revision::usage(&view)?;
-    limits.check(usage)?;
-    crate::revision::validate_results(&view)?;
-    crate::revision::validate_links(&view)?;
+    let usage = validate_native_revision(&store, revision, scratch, limits)?;
     Ok((store, revision, usage))
 }
 
@@ -339,15 +353,7 @@ pub fn import_with_format<R: Read>(
         storage::gc::verify_roots(&edit.store, &[revision], scratch, false)?;
         return Ok((edit.store, revision, usage, "oci"));
     }
-    let (_, config_path) = descriptor(directory.path(), &manifest["config"], CONFIG)?;
-    let config = json(&config_path)?;
-    if config["format_version"] != 1 {
-        return Err(WORKSPACE_INVALID.error("unsupported workspace format"));
-    }
-    let revision: Id = config["revision_id"]
-        .as_str()
-        .ok_or_else(|| WORKSPACE_INVALID.error("missing revision"))?
-        .parse()?;
+    let revision = native_revision(directory.path(), &manifest)?;
     let store = Staging::new(EmptyStore, scratch)?;
     for layer in manifest["layers"]
         .as_array()
@@ -364,12 +370,7 @@ pub fn import_with_format<R: Read>(
             Ok(())
         })?;
     }
-    storage::gc::verify_roots(&store, &[revision], scratch, false)?;
-    let view = View::new(&store, revision)?;
-    let usage = crate::revision::usage(&view)?;
-    limits.check(usage)?;
-    crate::revision::validate_results(&view)?;
-    crate::revision::validate_links(&view)?;
+    let usage = validate_native_revision(&store, revision, scratch, limits)?;
     Ok((store, revision, usage, "native"))
 }
 

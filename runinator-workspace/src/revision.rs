@@ -54,15 +54,7 @@ pub fn save_results<S: WriteStore>(
     })?;
     let mut root = None;
     for (name, value) in results {
-        if name.is_empty() || name.len() > 4096 {
-            return Err(WORKSPACE_INVALID.error("result names must contain 1 to 4096 UTF-8 bytes"));
-        }
-        let mut file = tempfile::tempfile_in(scratch)?;
-        serde_json::to_writer(&mut file, value)?;
-        let length = file.stream_position()?;
-        file.seek(SeekFrom::Start(0))?;
-        let id = pages::ingest(&edit.store, Layout::for_size(length), file)?;
-        root = radix::set(&edit.store, root, name.as_bytes(), Some(id))?;
+        root = write_result(&edit.store, root, name, value, scratch)?;
     }
     edit.attachments = root;
     Ok(count.0)
@@ -81,18 +73,37 @@ pub fn checkpoint_result_updates<S: WriteStore>(
     let mut edit = Edit::new(store, Some(base), Layout::default(), 16 * 1024 * 1024)?;
     let mut root = edit.attachments;
     for (name, value) in updates {
-        if name.is_empty() || name.len() > 4096 {
-            return Err(WORKSPACE_INVALID.error("result names must contain 1 to 4096 UTF-8 bytes"));
-        }
-        let mut file = tempfile::tempfile_in(scratch)?;
-        serde_json::to_writer(&mut file, value)?;
-        let length = file.stream_position()?;
-        file.seek(SeekFrom::Start(0))?;
-        let id = pages::ingest(&edit.store, Layout::for_size(length), file)?;
-        root = radix::set(&edit.store, root, name.as_bytes(), Some(id))?;
+        root = write_result(&edit.store, root, name, value, scratch)?;
     }
     edit.attachments = root;
     let results_bytes = result_namespace_bytes(&edit.store, edit.attachments)?;
+    let usage = updated_result_usage(base_usage, results_bytes, limits)?;
+    Ok((edit, usage))
+}
+
+fn write_result<S: WriteStore>(
+    store: &S,
+    root: Option<storage::Id>,
+    name: &str,
+    value: &Value,
+    scratch: &Path,
+) -> Result<Option<storage::Id>, SendableError> {
+    if name.is_empty() || name.len() > 4096 {
+        return Err(WORKSPACE_INVALID.error("result names must contain 1 to 4096 UTF-8 bytes"));
+    }
+    let mut file = tempfile::tempfile_in(scratch)?;
+    serde_json::to_writer(&mut file, value)?;
+    let length = file.stream_position()?;
+    file.seek(SeekFrom::Start(0))?;
+    let id = pages::ingest(store, Layout::for_size(length), file)?;
+    Ok(radix::set(store, root, name.as_bytes(), Some(id))?)
+}
+
+fn updated_result_usage(
+    base_usage: WorkspaceUsage,
+    results_bytes: u64,
+    limits: WorkspaceLimits,
+) -> Result<WorkspaceUsage, SendableError> {
     let logical_bytes = base_usage
         .logical_bytes
         .checked_sub(base_usage.results_bytes)
@@ -104,7 +115,7 @@ pub fn checkpoint_result_updates<S: WriteStore>(
         entries: base_usage.entries,
     };
     limits.check(usage)?;
-    Ok((edit, usage))
+    Ok(usage)
 }
 
 fn result_namespace_bytes<S: ReadStore>(
@@ -242,9 +253,7 @@ pub fn capture_from<S: WriteStore>(
         return crate::initial_capture::capture(store, &root, results, limits, scratch);
     }
     let mut edit = Edit::new(store, base, Layout::default(), 16 * 1024 * 1024)?;
-    if base.is_some() {
-        super::reconcile::prepare(&mut edit, &root)?;
-    }
+    super::reconcile::prepare(&mut edit, &root)?;
     edit.set_metadata("", stored_metadata(&fs::metadata(&root)?))?;
     let results_bytes = save_results(&mut edit, results, limits, scratch)?;
     let mut usage = WorkspaceUsage {
@@ -269,17 +278,7 @@ pub fn checkpoint_results<S: WriteStore>(
     limits.validate()?;
     let mut edit = Edit::new(store, Some(base), Layout::default(), 16 * 1024 * 1024)?;
     let results_bytes = save_results(&mut edit, results, limits, scratch)?;
-    let logical_bytes = base_usage
-        .logical_bytes
-        .checked_sub(base_usage.results_bytes)
-        .and_then(|bytes| bytes.checked_add(results_bytes))
-        .ok_or_else(|| WORKSPACE_INVALID.error("workspace result size overflow"))?;
-    let usage = WorkspaceUsage {
-        logical_bytes,
-        results_bytes,
-        entries: base_usage.entries,
-    };
-    limits.check(usage)?;
+    let usage = updated_result_usage(base_usage, results_bytes, limits)?;
     Ok((edit, usage))
 }
 
@@ -498,7 +497,7 @@ fn restore_directory<S: ReadStore>(
                     )?;
                     restore_metadata(&dest, &entry.inode.metadata, false)?;
                 }
-                InodeData::File(_) => {
+                InodeData::File(file_id) => {
                     if let Some(source) = hardlinks.get(&entry.inode_number) {
                         fs::hard_link(source, &dest)?;
                     } else {
@@ -506,9 +505,6 @@ fn restore_directory<S: ReadStore>(
                             .create_new(true)
                             .write(true)
                             .open(&dest)?;
-                        let InodeData::File(file_id) = &entry.inode.data else {
-                            return Err(WORKSPACE_INVALID.error("invalid projected file"));
-                        };
                         view.materialize_file_id(*file_id, &mut file)?;
                         file.flush()?;
                         hardlinks.insert(entry.inode_number, dest.clone());

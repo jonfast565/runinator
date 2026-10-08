@@ -304,3 +304,37 @@ fn conventional_oci_roundtrip_excludes_named_results() -> Result<(), SendableErr
     assert!(read_results(&view)?.is_empty());
     Ok(())
 }
+
+#[test]
+fn reconciliation_removes_descendants_before_replacing_a_directory() -> Result<(), SendableError> {
+    let source = tempfile::tempdir()?;
+    let scratch = tempfile::tempdir()?;
+    fs::create_dir_all(source.path().join("replaced/nested"))?;
+    fs::write(source.path().join("replaced/nested/file"), "old")?;
+    let (first, _) = capture(
+        Staging::new(EmptyStore, scratch.path())?,
+        source.path(),
+        &BTreeMap::new(),
+        WorkspaceLimits::default(),
+        scratch.path(),
+    )?;
+    let base = first.finish("directory", None)?;
+    fs::remove_dir_all(source.path().join("replaced"))?;
+    fs::write(source.path().join("replaced"), "new")?;
+    let (changed, expected) = capture_from(
+        Staging::new(&first.store, scratch.path())?,
+        Some(base),
+        source.path(),
+        &BTreeMap::new(),
+        WorkspaceLimits::default(),
+        scratch.path(),
+    )?;
+    let view = View::new(&changed.store, changed.finish("file", Some(base))?)?;
+    assert_eq!(view.read_range("replaced", 0, 100)?, b"new");
+    assert_eq!(usage(&view)?, expected);
+    assert_eq!(expected.entries, 1);
+    let output = tempfile::tempdir()?;
+    materialize(&view, output.path())?;
+    assert_eq!(fs::read(output.path().join("replaced"))?, b"new");
+    Ok(())
+}

@@ -27,7 +27,7 @@ pub(crate) fn prepare<S: WriteStore>(edit: &mut Edit<S>, root: &Path) -> Result<
             }
         }
     }
-    purge(edit, root, "", &split)
+    purge(edit, root, "", &split, false)
 }
 fn inventory<S: WriteStore>(
     edit: &Edit<S>,
@@ -52,14 +52,6 @@ fn inventory<S: WriteStore>(
     Ok(())
 }
 fn purge<S: WriteStore>(
-    edit: &mut Edit<S>,
-    root: &Path,
-    path: &str,
-    split: &std::collections::BTreeSet<String>,
-) -> Result<(), SendableError> {
-    purge_inner(edit, root, path, split, false)
-}
-fn purge_inner<S: WriteStore>(
     edit: &mut Edit<S>,
     root: &Path,
     path: &str,
@@ -100,15 +92,14 @@ fn purge_inner<S: WriteStore>(
             } else {
                 format!("{path}/{name}")
             };
-            purge_inner(edit, root, &child, split, !keep)?;
+            purge(edit, root, &child, split, !keep)?;
         }
     }
-    if !keep {
-        match edit.unlink(path) {
-            Ok(()) => {}
-            Err(storage::Error::NotFound(_)) => {}
-            Err(error) => return Err(error.into()),
-        }
+    if keep {
+        return Ok(());
     }
-    Ok(())
+    match edit.unlink(path) {
+        Ok(()) | Err(storage::Error::NotFound(_)) => Ok(()),
+        Err(error) => Err(error.into()),
+    }
 }
