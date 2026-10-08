@@ -2,29 +2,10 @@
 
 pub use runinator_adapter_contract as contract;
 
-use contract::{
-    AdapterPollRequest, AdapterPollResponse, AdapterRequest, AdapterResponse,
-    AdapterValidationRequest, AdapterValidationResponse,
-};
-use runinator_models::orchestration::AdapterKindMetadata;
+mod adapter;
+pub use adapter::Adapter;
 
-pub trait Adapter: Default {
-    fn metadata(&self) -> AdapterKindMetadata;
-    fn validate(&self, request: AdapterValidationRequest) -> AdapterValidationResponse;
-    fn handle(&self, request: AdapterRequest) -> AdapterResponse;
-
-    /// Polling is optional for webhook-only adapters; ABI v2 validation remains required.
-    fn poll(&self, _request: AdapterPollRequest) -> AdapterPollResponse {
-        AdapterPollResponse {
-            host_version: None,
-            kind_version: None,
-            events: Vec::new(),
-            checkpoint: serde_json::Value::Null,
-            retry_after_seconds: None,
-            error: Some("adapter does not support polling".into()),
-        }
-    }
-}
+use serde::{Serialize, de::DeserializeOwned};
 
 /// Export the stable file-based ABI for an [`Adapter`] implementation.
 #[macro_export]
@@ -84,19 +65,14 @@ pub unsafe fn validate_files<T: Adapter>(
     request_path: *const std::ffi::c_char,
     response_path: *const std::ffi::c_char,
 ) -> i32 {
-    let result = (|| {
-        // SAFETY: the adapter host passes non-null, NUL-terminated paths for this invocation.
-        let request = unsafe { contract::cstr_to_rust_string(request_path) }?;
-        // SAFETY: same contract as above.
-        let response = unsafe { contract::cstr_to_rust_string(response_path) }?;
-        let request: AdapterValidationRequest = serde_json::from_slice(&std::fs::read(request)?)?;
-        std::fs::write(
-            response,
-            serde_json::to_vec(&T::default().validate(request))?,
-        )?;
-        Ok::<(), Box<dyn std::error::Error>>(())
-    })();
-    if result.is_ok() { 0 } else { 1 }
+    // SAFETY: the caller upholds the file-path pointer contract.
+    unsafe {
+        invoke_files::<T, _, _>(
+            request_path,
+            response_path,
+            |adapter, request: contract::AdapterValidationRequest| adapter.validate(request),
+        )
+    }
 }
 
 /// Called by the generated ABI wrapper; plugins should use [`export_adapter!`] instead.
@@ -113,10 +89,9 @@ pub unsafe fn write_metadata<T: Adapter>(response_path: *const std::ffi::c_char)
             abi_version: contract::ADAPTER_ABI_VERSION,
             metadata: T::default().metadata(),
         };
-        std::fs::write(response, serde_json::to_vec(&envelope)?)?;
-        Ok::<(), Box<dyn std::error::Error>>(())
+        write_response(response, &envelope)
     })();
-    if result.is_ok() { 0 } else { 1 }
+    i32::from(result.is_err())
 }
 
 /// Called by the generated ABI wrapper; plugins should use [`export_adapter!`] instead.
@@ -129,16 +104,14 @@ pub unsafe fn handle_files<T: Adapter>(
     request_path: *const std::ffi::c_char,
     response_path: *const std::ffi::c_char,
 ) -> i32 {
-    let result = (|| {
-        // SAFETY: the adapter host passes non-null, NUL-terminated paths for this invocation.
-        let request = unsafe { contract::cstr_to_rust_string(request_path) }?;
-        // SAFETY: same contract as above.
-        let response = unsafe { contract::cstr_to_rust_string(response_path) }?;
-        let request: AdapterRequest = serde_json::from_slice(&std::fs::read(request)?)?;
-        std::fs::write(response, serde_json::to_vec(&T::default().handle(request))?)?;
-        Ok::<(), Box<dyn std::error::Error>>(())
-    })();
-    if result.is_ok() { 0 } else { 1 }
+    // SAFETY: the caller upholds the file-path pointer contract.
+    unsafe {
+        invoke_files::<T, _, _>(
+            request_path,
+            response_path,
+            |adapter, request: contract::AdapterRequest| adapter.handle(request),
+        )
+    }
 }
 
 /// Called by the generated ABI wrapper for a durable polling invocation.
@@ -151,13 +124,42 @@ pub unsafe fn poll_files<T: Adapter>(
     request_path: *const std::ffi::c_char,
     response_path: *const std::ffi::c_char,
 ) -> i32 {
-    let result = (|| {
-        // SAFETY: same bounded-file contract as `handle_files`.
-        let request = unsafe { contract::cstr_to_rust_string(request_path) }?;
-        let response = unsafe { contract::cstr_to_rust_string(response_path) }?;
-        let request: AdapterPollRequest = serde_json::from_slice(&std::fs::read(request)?)?;
-        std::fs::write(response, serde_json::to_vec(&T::default().poll(request))?)?;
-        Ok::<(), Box<dyn std::error::Error>>(())
-    })();
-    if result.is_ok() { 0 } else { 1 }
+    // SAFETY: the caller upholds the file-path pointer contract.
+    unsafe {
+        invoke_files::<T, _, _>(
+            request_path,
+            response_path,
+            |adapter, request: contract::AdapterPollRequest| adapter.poll(request),
+        )
+    }
 }
+
+// Path conversion precedes file reading; the adapter lives through serialization and writing.
+unsafe fn invoke_files<T: Adapter, Request: DeserializeOwned, Response: Serialize>(
+    request_path: *const std::ffi::c_char,
+    response_path: *const std::ffi::c_char,
+    invoke: impl FnOnce(&T, Request) -> Response,
+) -> i32 {
+    let result = (|| {
+        // SAFETY: the caller upholds the file-path pointer contract.
+        let request = unsafe { contract::cstr_to_rust_string(request_path) }?;
+        // SAFETY: the caller upholds the same contract for the response path.
+        let response = unsafe { contract::cstr_to_rust_string(response_path) }?;
+        let request = serde_json::from_slice(&std::fs::read(request)?)?;
+        let adapter = T::default();
+        write_response(response, &invoke(&adapter, request))
+    })();
+    i32::from(result.is_err())
+}
+
+fn write_response(
+    path: String,
+    response: &impl Serialize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    std::fs::write(path, serde_json::to_vec(response)?)?;
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "lib_tests.rs"]
+mod lib_tests;

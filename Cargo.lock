@@ -8131,6 +8131,7 @@ version = "0.50.872"
 dependencies = [
  "runinator-adapter-contract",
  "runinator-models",
+ "serde",
  "serde_json",
 ]
 
