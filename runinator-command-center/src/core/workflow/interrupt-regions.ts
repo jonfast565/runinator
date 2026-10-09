@@ -1,4 +1,5 @@
-import type { JsonRecord, JsonValue } from "../domain/json";
+import { asJsonRecord as asRecord, asJsonArray as asArray } from "../domain/json";
+import type { JsonRecord } from "../domain/json";
 import type { WorkflowDefinition } from "../domain/models";
 import { directTransitionKeys, nodeRefId } from "./node-refs";
 
@@ -16,14 +17,6 @@ export interface InterruptOrigin {
   source: string;
   handler: string;
   enabled: boolean;
-}
-
-function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
-}
-
-function asArray(value: unknown): JsonValue[] {
-  return Array.isArray(value) ? (value as JsonValue[]) : [];
 }
 
 /**

@@ -1,3 +1,4 @@
+import { asJsonRecord as asRecord } from "../domain/json";
 // client-side validation for the four workflow header declarations.
 //
 // two things make this load-bearing rather than cosmetic. saving round-trips the definition through
@@ -52,10 +53,6 @@ const CONDITION_COMPARISONS = new Set([
 
 /** the rexrap `ident` production, which is what a `watch -> target` has to be spelled as. */
 const REXRAP_IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
-function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
-}
 
 /** a node's kind as written. unlike the graph builder's coercion, an unrecognized kind stays itself
  * here -- the catalog lookup then misses, which is exactly the "not allowed in a region" answer. */

@@ -32,8 +32,8 @@ export function asJsonObject(value: JsonValue | undefined): JsonObject {
   return isJsonObject(value) ? value : {};
 }
 
-export function asJsonArray(value: JsonValue | undefined): JsonArray {
-  return isJsonArray(value) ? value : [];
+export function asJsonArray(value: unknown): JsonArray {
+  return Array.isArray(value) ? (value as JsonArray) : [];
 }
 
 /** narrow an unknown wire/editor value to JsonValue for assignment into typed json fields. */

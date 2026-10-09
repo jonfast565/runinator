@@ -1,3 +1,4 @@
+import { asJsonRecord as asRecord, asJsonArray as asArray } from "../domain/json";
 // the workflow *header*: the four declarations that belong to a workflow rather than to any one
 // node -- interrupt handlers, watch guards, the concurrency policy, and the correlation key.
 //
@@ -28,14 +29,6 @@ export interface WorkflowHeader {
   concurrency: ConcurrencyHeader | null;
   /** the expression stamped write-once onto a run's correlation key; null means no key. */
   correlation: JsonValue | null;
-}
-
-function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
-}
-
-function asArray(value: unknown): JsonValue[] {
-  return Array.isArray(value) ? (value as JsonValue[]) : [];
 }
 
 export function emptyWorkflowHeader(): WorkflowHeader {
