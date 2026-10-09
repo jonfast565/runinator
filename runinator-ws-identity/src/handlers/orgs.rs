@@ -1,3 +1,4 @@
+use runinator_ws_core::responses::json_success as ok_value;
 use std::sync::Arc;
 
 use axum::{Extension, Json, extract::Path, http::StatusCode};
@@ -6,9 +7,7 @@ use runinator_models::orgs::{
     AddOrgMemberRequest, CreateOrgRequest, OrgContextResponse, OrgMembershipView, OrgRole,
     PlatformContextResponse, SwitchOrgRequest, UpdateOrgMemberRequest, UpdateOrgRequest, slugify,
 };
-use runinator_models::value::Value;
 use runinator_store::{EngineStore, roles::OrgStore};
-use serde::Serialize;
 use uuid::Uuid;
 
 fn org_scope(org_id: Uuid) -> runinator_models::rbac::ScopeRef {
@@ -36,15 +35,6 @@ fn forbidden() -> Reply {
     )
 }
 
-fn ok_value<T: Serialize>(value: &T) -> Reply {
-    match serde_json::to_value(value) {
-        Ok(value) => (
-            StatusCode::OK,
-            Json(ApiResponse::JsonValue(Value::from(value))),
-        ),
-        Err(err) => api_error(err.to_string()),
-    }
-}
 fn require_principal(ctx: &AuthContext) -> Result<Uuid, GuardError> {
     ctx.principal_id.ok_or_else(|| {
         {

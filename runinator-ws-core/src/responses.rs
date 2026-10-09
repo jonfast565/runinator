@@ -51,3 +51,15 @@ pub fn task_response_success(message: impl Into<String>) -> (StatusCode, Json<Ap
         })),
     )
 }
+
+/// Serialize a successful API payload using the shared response envelope.
+pub fn json_success<T: serde::Serialize + ?Sized>(value: &T) -> (StatusCode, Json<ApiResponse>) {
+    match serde_json::to_value(value) {
+        Ok(value) => (StatusCode::OK, Json(ApiResponse::JsonValue(value.into()))),
+        Err(error) => api_error(error.to_string()),
+    }
+}
+
+#[cfg(test)]
+#[path = "responses_tests.rs"]
+mod tests;

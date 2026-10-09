@@ -1,5 +1,6 @@
 //! Canonical hierarchical RBAC administration and generic resource ACL endpoints.
 
+use runinator_ws_core::responses::json_success as ok;
 use std::sync::Arc;
 
 use axum::{Extension, Json, extract::Path, http::StatusCode};
@@ -57,16 +58,6 @@ async fn audit_change<T: AuthorizationStore>(
         ),
     )
     .await;
-}
-
-fn ok<T: Serialize>(value: &T) -> Reply {
-    match serde_json::to_value(value) {
-        Ok(value) => (
-            StatusCode::OK,
-            Json(ApiResponse::JsonValue(Value::from(value))),
-        ),
-        Err(err) => api_error(err.to_string()),
-    }
 }
 
 fn forbidden(message: &str) -> Reply {

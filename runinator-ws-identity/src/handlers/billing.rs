@@ -1,3 +1,4 @@
+use runinator_ws_core::responses::json_success as ok_value;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -9,13 +10,11 @@ use runinator_models::billing::{
 };
 use runinator_models::provisioning::{NodeSpec, ProvisionBackend};
 use runinator_models::replicas::ReplicaKind;
-use runinator_models::value::Value;
 use runinator_provisioner::ProvisionerRegistry;
 use runinator_store::{
     EngineStore,
     roles::{OrgStore, SettingStore},
 };
-use serde::Serialize;
 use uuid::Uuid;
 
 fn org_scope(org_id: Uuid) -> runinator_models::rbac::ScopeRef {
@@ -35,16 +34,6 @@ type Reply = (StatusCode, Json<ApiResponse>);
 
 /// billing month approximation used to project a monthly cost from an hourly rate.
 pub const HOURS_PER_MONTH: u64 = 730;
-
-fn ok_value<T: Serialize>(value: &T) -> Reply {
-    match serde_json::to_value(value) {
-        Ok(value) => (
-            StatusCode::OK,
-            Json(ApiResponse::JsonValue(Value::from(value))),
-        ),
-        Err(err) => api_error(err.to_string()),
-    }
-}
 
 fn quota_error(message: impl Into<String>) -> Reply {
     (
