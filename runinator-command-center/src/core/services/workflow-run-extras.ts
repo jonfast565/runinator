@@ -1,3 +1,4 @@
+import { workflowEffectArtifacts } from "../domain/models/artifact/workflow-effect-artifact";
 import { defaultApi, type WorkflowRunExtrasApi } from "../api/ports/workflow-run-extras";
 
 import type {
@@ -16,18 +17,7 @@ export function createWorkflowRunExtrasService(
     fetchEffectArtifacts(effectId: string) {
       return app
         .runOperation("Loading workflow effect artifacts", async () =>
-          (await api.fetchWorkflowEffectOutput(effectId))
-            .filter((event) => event.output.type === "artifact")
-            .map((event) => {
-              const artifact = event.output.type === "artifact" ? event.output.artifact : {};
-              return {
-                ...(artifact as Record<string, unknown>),
-                event_id: event.event_id,
-                effect_id: event.effect_id,
-                workflow_run_id: event.workflow_run_id,
-                created_at: new Date(event.created_at * 1000).toISOString(),
-              } as WorkflowEffectArtifact;
-            }),
+          workflowEffectArtifacts(await api.fetchWorkflowEffectOutput(effectId)),
         )
         .catch(() => [] as WorkflowEffectArtifact[]);
     },

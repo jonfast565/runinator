@@ -6,7 +6,7 @@ import type { ReplayPlan, WorkflowContractImpact } from "../domain/models/workfl
 
 import { defaultHttpRuntime, createHttpRuntime, type HttpRuntime } from "./httpRuntime";
 
-import { asJsonRecord } from "../domain/json";
+import { workflowEffectArtifacts } from "../domain/models/artifact/workflow-effect-artifact";
 
 import { vmTimelineEntries } from "../workflow/vm-timeline-events";
 
@@ -80,7 +80,6 @@ import type {
   WorkflowDefinition,
   WorkflowRevision,
   WorkflowRunCreated,
-  WorkflowEffectArtifact,
   WorkflowFile,
   WorkflowRunDetail,
   WorkflowTimelineEntry,
@@ -932,31 +931,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     const effects = await fetchWorkflowEffects(workflowRunId);
     const output = await Promise.all(effects.map((effect) => fetchWorkflowEffectOutput(effect.id)));
 
-    return output.flatMap((events) =>
-      events.flatMap((event) => {
-        if (event.output.type !== "artifact") {
-          return [];
-        }
-
-        const artifact = asJsonRecord(event.output.artifact);
-        return [
-          {
-            event_id: event.event_id,
-            workflow_run_id: event.workflow_run_id,
-            effect_id: event.effect_id,
-            name: typeof artifact.name === "string" ? artifact.name : "artifact",
-            mime_type:
-              typeof artifact.mime_type === "string"
-                ? artifact.mime_type
-                : "application/octet-stream",
-            size_bytes: typeof artifact.size_bytes === "number" ? artifact.size_bytes : 0,
-            uri: typeof artifact.uri === "string" ? artifact.uri : "",
-            metadata: asJsonRecord(artifact.metadata),
-            created_at: new Date(event.created_at * 1000).toISOString(),
-          } satisfies WorkflowEffectArtifact,
-        ];
-      }),
-    );
+    return workflowEffectArtifacts(output.flat());
   }
 
   async function fetchWorkflowContinuations(workflowRunId: string) {
