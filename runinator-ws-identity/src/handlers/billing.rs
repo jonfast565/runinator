@@ -17,14 +17,6 @@ use runinator_store::{
 };
 use uuid::Uuid;
 
-fn org_scope(org_id: Uuid) -> runinator_models::rbac::ScopeRef {
-    runinator_models::rbac::ScopeRef::new(
-        runinator_models::rbac::ScopeKind::Organization,
-        Some(org_id),
-    )
-    .unwrap()
-}
-
 use runinator_ws_core::ValidatedJson;
 use runinator_ws_core::models::{ApiError, ApiResponse};
 use runinator_ws_core::responses::{api_error, bad_request};
@@ -91,9 +83,10 @@ pub async fn get_org_nodes<T: OrgStore + EngineStore>(
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
 ) -> Reply {
-    if let Err(reply) =
-        ctx.require_scope_action(runinator_models::rbac::Action::View, org_scope(org_id))
-    {
+    if let Err(reply) = ctx.require_scope_action(
+        runinator_models::rbac::Action::View,
+        runinator_models::rbac::ScopeRef::organization(org_id),
+    ) {
         return reply.into_reply();
     }
     let groups = match db.list_org_resource_groups(org_id).await {
@@ -119,7 +112,7 @@ pub async fn scale_org_nodes<T: OrgStore + EngineStore>(
 ) -> Reply {
     if let Err(reply) = ctx.require_scope_action(
         runinator_models::rbac::Action::NodesOperate,
-        org_scope(org_id),
+        runinator_models::rbac::ScopeRef::organization(org_id),
     ) {
         return reply.into_reply();
     }
@@ -198,9 +191,10 @@ pub async fn get_org_quota<T: OrgStore + EngineStore>(
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
 ) -> Reply {
-    if let Err(reply) =
-        ctx.require_scope_action(runinator_models::rbac::Action::View, org_scope(org_id))
-    {
+    if let Err(reply) = ctx.require_scope_action(
+        runinator_models::rbac::Action::View,
+        runinator_models::rbac::ScopeRef::organization(org_id),
+    ) {
         return reply.into_reply();
     }
     let quota = match db.fetch_org_quota(org_id).await {
@@ -252,9 +246,10 @@ pub async fn get_org_usage<T: OrgStore + EngineStore>(
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
 ) -> Reply {
-    if let Err(reply) =
-        ctx.require_scope_action(runinator_models::rbac::Action::View, org_scope(org_id))
-    {
+    if let Err(reply) = ctx.require_scope_action(
+        runinator_models::rbac::Action::View,
+        runinator_models::rbac::ScopeRef::organization(org_id),
+    ) {
         return reply.into_reply();
     }
     let since = chrono::Utc::now() - chrono::Duration::days(30);

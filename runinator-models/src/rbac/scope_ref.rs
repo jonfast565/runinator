@@ -9,6 +9,13 @@ pub struct ScopeRef {
 }
 
 impl ScopeRef {
+    pub const fn organization(id: Uuid) -> Self {
+        Self {
+            kind: ScopeKind::Organization,
+            id: Some(id),
+        }
+    }
+
     pub const PLATFORM: Self = Self {
         kind: ScopeKind::Platform,
         id: None,

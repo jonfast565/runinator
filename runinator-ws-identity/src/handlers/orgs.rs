@@ -10,14 +10,6 @@ use runinator_models::orgs::{
 use runinator_store::{EngineStore, roles::OrgStore};
 use uuid::Uuid;
 
-fn org_scope(org_id: Uuid) -> runinator_models::rbac::ScopeRef {
-    runinator_models::rbac::ScopeRef::new(
-        runinator_models::rbac::ScopeKind::Organization,
-        Some(org_id),
-    )
-    .unwrap()
-}
-
 use runinator_ws_core::ValidatedJson;
 use runinator_ws_core::models::{ApiError, ApiResponse};
 use runinator_ws_core::responses::{api_error, bad_request, not_found};
@@ -135,9 +127,10 @@ pub async fn get_org<T: OrgStore + EngineStore>(
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
 ) -> Reply {
-    if let Err(reply) =
-        ctx.require_scope_action(runinator_models::rbac::Action::View, org_scope(org_id))
-    {
+    if let Err(reply) = ctx.require_scope_action(
+        runinator_models::rbac::Action::View,
+        runinator_models::rbac::ScopeRef::organization(org_id),
+    ) {
         return reply.into_reply();
     }
     match db.fetch_org(org_id).await {
@@ -154,9 +147,10 @@ pub async fn update_org<T: OrgStore + EngineStore>(
     Path(org_id): Path<Uuid>,
     ValidatedJson(request): ValidatedJson<UpdateOrgRequest>,
 ) -> Reply {
-    if let Err(reply) =
-        ctx.require_scope_action(runinator_models::rbac::Action::Own, org_scope(org_id))
-    {
+    if let Err(reply) = ctx.require_scope_action(
+        runinator_models::rbac::Action::Own,
+        runinator_models::rbac::ScopeRef::organization(org_id),
+    ) {
         return reply.into_reply();
     }
     let name = request.name.map(|n| n.trim().to_string());
@@ -175,9 +169,10 @@ pub async fn delete_org<T: OrgStore + EngineStore>(
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
 ) -> Reply {
-    if let Err(reply) =
-        ctx.require_scope_action(runinator_models::rbac::Action::Own, org_scope(org_id))
-    {
+    if let Err(reply) = ctx.require_scope_action(
+        runinator_models::rbac::Action::Own,
+        runinator_models::rbac::ScopeRef::organization(org_id),
+    ) {
         return reply.into_reply();
     }
     match db.delete_org(org_id).await {
@@ -192,9 +187,10 @@ pub async fn list_org_members<T: OrgStore + EngineStore>(
     Extension(ctx): Extension<AuthContext>,
     Path(org_id): Path<Uuid>,
 ) -> Reply {
-    if let Err(reply) =
-        ctx.require_scope_action(runinator_models::rbac::Action::View, org_scope(org_id))
-    {
+    if let Err(reply) = ctx.require_scope_action(
+        runinator_models::rbac::Action::View,
+        runinator_models::rbac::ScopeRef::organization(org_id),
+    ) {
         return reply.into_reply();
     }
     match db.list_org_members(org_id).await {
@@ -215,7 +211,10 @@ pub async fn add_org_member<T: OrgStore + EngineStore>(
     } else {
         runinator_models::rbac::Action::MembersManage
     };
-    if let Err(reply) = ctx.require_scope_action(action, org_scope(org_id)) {
+    if let Err(reply) = ctx.require_scope_action(
+        action,
+        runinator_models::rbac::ScopeRef::organization(org_id),
+    ) {
         return reply.into_reply();
     }
     if db
@@ -247,7 +246,10 @@ pub async fn update_org_member<T: OrgStore + EngineStore>(
     } else {
         runinator_models::rbac::Action::MembersManage
     };
-    if let Err(reply) = ctx.require_scope_action(action, org_scope(org_id)) {
+    if let Err(reply) = ctx.require_scope_action(
+        action,
+        runinator_models::rbac::ScopeRef::organization(org_id),
+    ) {
         return reply.into_reply();
     }
     // guard the last owner: an org must always retain at least one owner.
@@ -268,7 +270,7 @@ pub async fn remove_org_member<T: OrgStore + EngineStore>(
 ) -> Reply {
     if let Err(reply) = ctx.require_scope_action(
         runinator_models::rbac::Action::MembersManage,
-        org_scope(org_id),
+        runinator_models::rbac::ScopeRef::organization(org_id),
     ) {
         return reply.into_reply();
     }
