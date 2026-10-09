@@ -16,6 +16,8 @@ The frontend has a framework-agnostic core and a Vue presentation layer:
 | UI    | `src/ui/`   | Views, components, composables, and framework/platform adapters.  |
 
 Business logic belongs in `src/core/services/` or pure `src/core/utils/`; Pinia adapters remain thin.
+Async service reads must discard superseded results; clearing an organization or endpoint scope
+invalidates its in-flight reads, including separately loaded detail values.
 Reuse `src/core/utils/format.ts` for thrown-error messages and file-size display rather than adding
 local view or dialog copies.
 Graph transforms live in `src/core/workflow/`, Vue Flow rendering in `src/ui/adapters/vue-flow/`, browser

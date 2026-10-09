@@ -34,6 +34,9 @@ export function blankSecretDraft(kind: SettingKind = "secret"): SecretDraft {
 }
 
 export function createSecretsService(app: AppService, api: SecretsApi = defaultApi) {
+  let generation = 0;
+  let refreshRevision = 0;
+  const configRevisions = new Map<string, number>();
   const store = createStore<SecretsState>({
     secrets: [],
     configValues: {},
@@ -112,9 +115,15 @@ export function createSecretsService(app: AppService, api: SecretsApi = defaultA
       store.setState((state) => ({ ...state, selectedSecretKey: "" }));
     },
     async refreshSecrets() {
+      const revision = ++refreshRevision;
       let secrets = await app
         .runOperation("Refreshing secrets", () => api.fetchCredentials(), { retryable: true })
         .catch(() => []);
+
+      if (revision !== refreshRevision) {
+        return;
+      }
+
       secrets = [...secrets].sort(
         (left, right) =>
           left.scope.localeCompare(right.scope) || left.name.localeCompare(right.name),
@@ -137,6 +146,9 @@ export function createSecretsService(app: AppService, api: SecretsApi = defaultA
       }));
     },
     clearSecrets() {
+      generation += 1;
+      refreshRevision += 1;
+      configRevisions.clear();
       store.setState(() => ({
         secrets: [],
         configValues: {},
@@ -150,9 +162,17 @@ export function createSecretsService(app: AppService, api: SecretsApi = defaultA
       }
 
       const key = secretKey(setting);
+      const scopeGeneration = generation;
+      const revision = (configRevisions.get(key) ?? 0) + 1;
+      configRevisions.set(key, revision);
       const detail = await app.runOperation("Loading config value", () =>
         api.fetchCredential(setting.scope, setting.name, "config"),
       );
+
+      if (scopeGeneration !== generation || revision !== configRevisions.get(key)) {
+        return;
+      }
+
       store.setState((state) => ({
         ...state,
         configValues: {
