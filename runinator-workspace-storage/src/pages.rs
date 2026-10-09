@@ -106,7 +106,7 @@ pub fn pin_page<S: ReadStore + ?Sized>(
     page_size: u32,
 ) -> Result<Arc<Vec<u8>>> {
     // Validate even on cache hits; malformed sizes must not alias a cached page.
-    if !page_size.is_power_of_two() || !(4096..=8 * 1024 * 1024).contains(&page_size) {
+    if !Layout::valid_page_size(page_size) {
         return Err(corrupt("invalid requested page size"));
     }
     let result = cache.get_or_load(id, page_size as usize, || {

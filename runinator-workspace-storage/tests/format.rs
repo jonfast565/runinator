@@ -99,3 +99,35 @@ fn truncated_pack_is_rejected() -> Result<()> {
     assert!(record::visit_pack(f.path(), |_, _| Ok(())).is_err());
     Ok(())
 }
+
+#[test]
+fn pages_and_layouts_share_the_same_geometry_limits() {
+    use runinator_workspace_storage::model::{ChunkRef, Layout, PageExtent};
+    for (size, valid) in [
+        (0, false),
+        (4095, false),
+        (4096, true),
+        (4097, false),
+        (8192, true),
+        (8 * 1024 * 1024, true),
+        (8 * 1024 * 1024 + 1, false),
+        (16 * 1024 * 1024, false),
+    ] {
+        let layout = Layout {
+            page_size: size,
+            min: 64,
+            avg: 256,
+            max: 1024,
+        };
+        let page = Page {
+            page_size: size,
+            used: 1,
+            extents: vec![PageExtent::Data(ChunkRef {
+                id: Id::default(),
+                len: 1,
+            })],
+        };
+        assert_eq!(layout.validate().is_ok(), valid, "layout size {size}");
+        assert_eq!(page.encode().is_ok(), valid, "page size {size}");
+    }
+}

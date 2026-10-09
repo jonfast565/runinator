@@ -21,6 +21,10 @@ impl Default for Layout {
 }
 
 impl Layout {
+    pub(crate) fn valid_page_size(size: u32) -> bool {
+        size.is_power_of_two() && (4096..=8 * 1024 * 1024).contains(&size)
+    }
+
     /// Select a page size before ingestion. It remains fixed for this file.
     /// A caller with an unknown input length uses the default 4 MiB layout.
     pub fn for_size(size: u64) -> Self {
@@ -38,8 +42,7 @@ impl Layout {
     }
 
     pub fn validate(&self) -> Result<()> {
-        if !self.page_size.is_power_of_two() || !(4096..=8 * 1024 * 1024).contains(&self.page_size)
-        {
+        if !Self::valid_page_size(self.page_size) {
             return Err(invalid(
                 "page size must be a power of two from 4 KiB through 8 MiB",
             ));

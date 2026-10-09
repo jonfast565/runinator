@@ -10,12 +10,11 @@ pub struct Page {
 
 impl Page {
     pub(super) fn validate(&self) -> Result<()> {
-        if !(4096..=8 * 1024 * 1024).contains(&self.page_size)
-            || !self.page_size.is_power_of_two()
+        if !Layout::valid_page_size(self.page_size)
             || self.used == 0
             || self.used > self.page_size
             || self.extents.is_empty()
-            || self.extents.len() > 131072
+            || self.extents.len() > MAX_PAGE_EXTENTS
         {
             return Err(corrupt("invalid page manifest"));
         }
@@ -66,7 +65,7 @@ impl Binary for Page {
         let page_size = d.u32()?;
         let used = d.u32()?;
         let n = d.u32()?;
-        if n == 0 || n > 131072 {
+        if n == 0 || n as usize > MAX_PAGE_EXTENTS {
             return Err(corrupt("invalid extent count"));
         }
         let mut extents = Vec::new();

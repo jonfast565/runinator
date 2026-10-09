@@ -12,6 +12,7 @@ pub const INLINE_LIMIT: usize = 128;
 pub const TINY_LIMIT: usize = 64 * 1024;
 pub const ZERO_RUN_MIN: usize = 4096;
 pub(crate) const MAX_SYMLINK_TARGET_BYTES: usize = 4096;
+pub(crate) const MAX_PAGE_EXTENTS: usize = 131_072;
 
 mod page_extent;
 pub use self::page_extent::PageExtent;
