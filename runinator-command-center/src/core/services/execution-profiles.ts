@@ -39,9 +39,11 @@ export function createExecutionProfilesService(
           ]),
         { retryable: true },
       );
+
       if (startedGeneration !== generation) {
         return;
       }
+
       store.setState(() => ({ profiles, collectionStatuses: indexStatuses(statuses) }));
     },
     scheduleCollectionStatusRefresh() {
@@ -85,9 +87,11 @@ export function createExecutionProfilesService(
     },
     clear() {
       generation += 1;
+
       if (refreshTimer !== undefined) {
         timers.clearTimeout(refreshTimer);
       }
+
       refreshTimer = undefined;
       store.setState(() => ({ profiles: [], collectionStatuses: {} }));
     },

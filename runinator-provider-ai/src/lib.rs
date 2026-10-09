@@ -3,6 +3,7 @@ mod codex;
 mod command_process_errors;
 mod copilot;
 mod errors;
+mod events;
 mod json_rpc_writer;
 mod mission;
 mod params;

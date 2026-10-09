@@ -74,18 +74,24 @@ export function createWorkspacesService(
   ): Promise<WorkspaceTransfer | null> {
     while (generation === detailGeneration) {
       store.setState((current) => ({ ...current, transfer: job }));
+
       if (job.state === "ready") {
         return job;
       }
+
       if (["failed", "cancelled"].includes(job.state)) {
         throw new Error(job.error ?? `${label} ${job.state}`);
       }
+
       await new Promise<void>((resolve) => timers.setTimeout(resolve, 1500));
+
       if (generation !== detailGeneration) {
         return null;
       }
+
       job = await api.fetchWorkspaceTransfer(job.id);
     }
+
     return null;
   }
 
@@ -277,9 +283,11 @@ export function createWorkspacesService(
     async importArchive(key: string, file: File | null) {
       const generation = detailGeneration;
       const job = await api.importWorkspaceArchive(key, file);
+
       if (!job) {
         return;
       }
+
       await waitForTransfer(job, generation, "Import");
     },
     async cancelTransfer() {

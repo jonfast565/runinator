@@ -35,11 +35,13 @@ export function createConsoleService(
 
   let sessionRevision = 0;
   const following = new Map<string, AbortController>();
+
   function stopFollowing(cellId?: string) {
     for (const [id, controller] of following) {
       if (cellId !== undefined && cellId !== id) {
         continue;
       }
+
       following.delete(id);
       controller.abort();
       markPending(id, false);
@@ -75,6 +77,7 @@ export function createConsoleService(
     if (store.getState().pendingCellIds.includes(cellId)) {
       return;
     }
+
     const controller = new AbortController();
     following.set(cellId, controller);
     markPending(cellId, true);
@@ -83,9 +86,11 @@ export function createConsoleService(
     try {
       while (Date.now() < deadline) {
         await delay(POLL_INTERVAL_MS, controller.signal, timers);
+
         if (controller.signal.aborted) {
           return;
         }
+
         const cell = await api.fetchConsoleCell(cellId).catch(() => null);
 
         if (!cell || controller.signal.aborted) {
@@ -153,12 +158,15 @@ export function createConsoleService(
       const detail = await app
         .runOperation("Opening console session", () => api.fetchConsoleSession(sessionId))
         .catch(() => null);
+
       if (revision !== sessionRevision) {
         return;
       }
+
       if (store.getState().activeSession?.id !== sessionId) {
         stopFollowing();
       }
+
       store.setState((state) => ({ ...state, activeSession: detail }));
 
       // a session reopened while a cell was still running picks the follow back up, so a reload
@@ -200,6 +208,7 @@ export function createConsoleService(
       if (store.getState().activeSession?.id === sessionId) {
         stopFollowing();
       }
+
       // Make the reset immediate, including while a deleted running cell's poll is winding down.
       // The re-read below supplies the authoritative session timestamps and empty collections.
       store.setState((state) => {
@@ -238,6 +247,7 @@ export function createConsoleService(
       if (store.getState().activeSession?.id === sessionId) {
         stopFollowing();
       }
+
       store.setState((state) =>
         state.activeSession?.id === sessionId ? { ...state, activeSession: null } : state,
       );

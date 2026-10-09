@@ -11,6 +11,7 @@ export function delay(
   if (signal.aborted) {
     return Promise.resolve();
   }
+
   return new Promise((resolve) => {
     const timer = timers.setTimeout(finish, milliseconds);
 

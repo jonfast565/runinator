@@ -149,9 +149,11 @@ export function createResourcesService(app: AppService, api: ResourcesApi = defa
           retryable: true,
         })
         .catch(() => []);
+
       if (revision !== refreshRevision || endpoint !== store.getState().selectedResourceEndpoint) {
         return;
       }
+
       store.setState((state) => ({
         ...state,
         resourceRecords: records,
@@ -281,6 +283,7 @@ export function createResourcesService(app: AppService, api: ResourcesApi = defa
         app.setError(errorMessage(error));
         return;
       }
+
       store.setState((state) => ({
         ...state,
         resourceRecords: state.resourceRecords.filter((record) => record.id !== id),

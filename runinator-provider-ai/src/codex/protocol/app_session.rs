@@ -258,20 +258,10 @@ impl AppSession {
     }
 
     pub(super) fn emit_progress(&self, kind: &str, payload: Value) {
-        if let Some(sink) = &self.sink {
-            sink.emit(ProviderExecutionEvent::Progress {
-                kind: kind.into(),
-                payload,
-            });
-        }
+        crate::events::progress(self.sink.as_deref(), kind, payload);
     }
 
     pub(super) fn emit_chunk(&self, stream: &str, content: String) {
-        if let Some(sink) = &self.sink {
-            sink.emit(ProviderExecutionEvent::Chunk {
-                stream: stream.into(),
-                content,
-            });
-        }
+        crate::events::chunk(self.sink.as_deref(), stream, content);
     }
 }
