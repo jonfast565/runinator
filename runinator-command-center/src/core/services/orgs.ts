@@ -1,3 +1,4 @@
+import { errorMessage } from "../utils/format";
 import { browserPreferences, type PreferenceStorage } from "./preference-storage";
 import { defaultApi, type OrgsApi } from "../api/ports/orgs";
 import type { OrgMembershipView, OrgRole } from "../api/commandCenterApi";
@@ -125,7 +126,7 @@ export function createOrgsService(
         app.setStatus(`Active organization: ${context.org.name}`);
         return true;
       } catch (err) {
-        app.setError(err instanceof Error ? err.message : String(err));
+        app.setError(errorMessage(err));
         return false;
       }
     },

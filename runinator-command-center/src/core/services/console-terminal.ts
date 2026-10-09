@@ -1,3 +1,4 @@
+import { errorMessage } from "../utils/format";
 import { defaultApi, type ConsoleApi } from "../api/ports/console";
 // the console tab's terminal: a transcript, a line of input, and what each line turned into.
 //
@@ -110,7 +111,7 @@ export function createConsoleTerminalService(
   function fail(entryId: string, error: unknown) {
     update(entryId, {
       status: "error",
-      error: error instanceof Error ? error.message : String(error),
+      error: errorMessage(error),
     });
   }
 

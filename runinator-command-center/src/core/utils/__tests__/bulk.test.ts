@@ -119,3 +119,28 @@ describe("describeBulkResult", () => {
     expect(text).toBe("Deleted 0 of 1 workflow (1 failed: boom)");
   });
 });
+
+it("normalizes invalid concurrency without silently skipping the selection", async () => {
+  for (const concurrency of [NaN, Infinity, -Infinity, 0, -1, 0.5, 1.9]) {
+    let active = 0;
+    let peak = 0;
+    const result = await runBulk(
+      [1, 2, 3, 4, 5],
+      async () => {
+        active += 1;
+        peak = Math.max(peak, active);
+        await Promise.resolve();
+        active -= 1;
+      },
+      { concurrency },
+    );
+    expect(result.succeeded).toHaveLength(5);
+    expect(peak).toBeLessThanOrEqual(
+      Number.isFinite(concurrency) ? Math.max(1, Math.floor(concurrency)) : 4,
+    );
+  }
+});
+it("uses the shared error formatter for serialized API failures", async () => {
+  const result = await runBulk([1], () => Promise.reject({ message: "unavailable" }));
+  expect(result.failed[0]?.message).toBe("unavailable");
+});

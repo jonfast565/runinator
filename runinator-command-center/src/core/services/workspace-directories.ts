@@ -1,3 +1,4 @@
+import { errorMessage } from "../utils/format";
 import type { WorkspaceDirectory } from "../domain/models/workspaces";
 import type { WorkspacesApi } from "../api/ports/workspaces";
 
@@ -181,7 +182,7 @@ export function createDirectoryLoader(
 
                 directories[path] = {
                   ...current,
-                  error: reason instanceof Error ? reason.message : String(reason),
+                  error: errorMessage(reason),
                 };
               })
               .finally(() => {

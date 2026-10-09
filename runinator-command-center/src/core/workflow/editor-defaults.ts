@@ -192,28 +192,7 @@ export function boundedIndex(current: number, delta: number, length: number): nu
   return Math.min(length - 1, Math.max(0, current + delta));
 }
 
-// tauri command rejections surface as the serialized CommandError string; fall back to
-// String() for native errors.
-export function errorMessage(err: unknown): string {
-  if (typeof err === "string") {
-    return err;
-  }
-
-  if (err instanceof Error) {
-    return err.message;
-  }
-
-  return String(err);
-}
-
-export function formatMaybeDate(value?: string | null): string {
-  if (!value) {
-    return "-";
-  }
-
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
+export { errorMessage, formatDate as formatMaybeDate } from "../utils/format";
 
 export function normalizeNewNodeTargets(node: JsonRecord, endId: string) {
   const transitions = asRecord(node.transitions);

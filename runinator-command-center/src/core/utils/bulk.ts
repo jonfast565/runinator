@@ -1,3 +1,4 @@
+import { errorMessage } from "./format";
 // running one action over a selection of rows. a bulk action is many independent calls, not one
 // transaction — the backend has no batch endpoints — so partial failure is the normal outcome and
 // the result has to carry enough detail to report and retry exactly the items that failed.
@@ -15,14 +16,6 @@ export interface BulkResult<T> {
   allFailed: boolean;
 }
 
-function messageFor(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return String(error);
-}
-
 class BulkOperation<T> {
   private static readonly DEFAULT_CONCURRENCY = 4;
 
@@ -36,7 +29,11 @@ class BulkOperation<T> {
     private readonly operation: (item: T) => Promise<unknown>,
     options: { concurrency?: number; signal?: AbortSignal },
   ) {
-    this.concurrency = Math.max(1, options.concurrency ?? BulkOperation.DEFAULT_CONCURRENCY);
+    const limit = options.concurrency ?? BulkOperation.DEFAULT_CONCURRENCY;
+    this.concurrency = Math.max(
+      1,
+      Math.floor(Number.isFinite(limit) ? limit : BulkOperation.DEFAULT_CONCURRENCY),
+    );
     this.signal = options.signal;
   }
 
@@ -66,7 +63,7 @@ class BulkOperation<T> {
         await this.operation(item);
         this.succeeded.push(item);
       } catch (error) {
-        this.failed.push({ item, error, message: messageFor(error) });
+        this.failed.push({ item, error, message: errorMessage(error) });
       }
     }
   }

@@ -1,3 +1,4 @@
+import { errorMessage } from "../utils/format";
 import { defaultApi, type AuthApi } from "../api/ports/auth";
 import type * as Api from "../api/commandCenterApi";
 import type { LoginResult, OperatingProfile, RuntimeCapability } from "../api/commandCenterApi";
@@ -310,7 +311,7 @@ export function createAuthService(
       } catch (err) {
         store.setState((state) => ({
           ...state,
-          error: err instanceof Error ? err.message : String(err),
+          error: errorMessage(err),
         }));
         return false;
       }
