@@ -1344,7 +1344,7 @@ impl Formatter {
             );
             out.push(']');
         }
-        out.push_str(&format!(" {}", format_branch_policy(parallel.join)));
+        out.push_str(&format!(" {}", parallel.join.keyword()));
         out
     }
 
@@ -1362,7 +1362,7 @@ impl Formatter {
     }
 
     fn race(&mut self, race: &RaceStmt) -> String {
-        let mut out = format!("race winner {} {{\n", format_branch_policy(race.winner));
+        let mut out = format!("race winner {} {{\n", race.winner.keyword());
         self.indent += 1;
         for branch in &race.branches {
             self.push_indent(&mut out);
@@ -2044,14 +2044,6 @@ fn format_target(target: &Target) -> String {
         Target::Label(label) => label.clone(),
         Target::End => "end".to_string(),
         Target::Fail => "fail".to_string(),
-    }
-}
-
-fn format_branch_policy(policy: BranchPolicy) -> &'static str {
-    match policy {
-        BranchPolicy::All => "all",
-        BranchPolicy::Any => "any",
-        BranchPolicy::FirstSuccess => "first_success",
     }
 }
 

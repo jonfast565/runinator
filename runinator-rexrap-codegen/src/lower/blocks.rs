@@ -374,10 +374,7 @@ impl Lowerer {
 
         let mut join_params = Map::new();
         join_params.insert("wait_for".into(), Value::Array(wait_for));
-        join_params.insert(
-            "mode".into(),
-            Value::String(policy_str(parallel.join).into()),
-        );
+        join_params.insert("mode".into(), Value::String(parallel.join.keyword().into()));
         let mut join_transitions = Map::new();
         join_transitions.insert("next".into(), node_ref(cont));
         self.push(node(
@@ -432,10 +429,7 @@ impl Lowerer {
         }
         let mut params = Map::new();
         params.insert("branches".into(), Value::Array(branch_refs));
-        params.insert(
-            "winner".into(),
-            Value::String(policy_str(race.winner).into()),
-        );
+        params.insert("winner".into(), Value::String(race.winner.keyword().into()));
         let mut transitions = Map::new();
         transitions.insert("next".into(), node_ref(cont));
         let mut fields = vec![
@@ -481,13 +475,5 @@ impl Lowerer {
         self.apply_annotations(&mut fields, stmt);
         self.push(node(id, "try", fields));
         Ok(())
-    }
-}
-
-fn policy_str(policy: BranchPolicy) -> &'static str {
-    match policy {
-        BranchPolicy::All => "all",
-        BranchPolicy::Any => "any",
-        BranchPolicy::FirstSuccess => "first_success",
     }
 }
