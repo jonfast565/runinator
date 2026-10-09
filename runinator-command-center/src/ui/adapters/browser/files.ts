@@ -1,12 +1,12 @@
 export function downloadBlob(fileName: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+
+  try {
+    downloadUrl(fileName, url);
+  } finally {
+    // Let the browser consume the click before releasing its backing bytes.
+    setTimeout(() => { URL.revokeObjectURL(url); }, 0);
+  }
 }
 
 export function downloadTextFile(fileName: string, contents: string, mimeType = "text/plain") {
@@ -20,24 +20,30 @@ export function pickFileFromBrowser(): Promise<File | null> {
     input.style.display = "none";
     document.body.appendChild(input);
     let settled = false;
-    input.addEventListener("change", () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const settle = (file: File | null) => {
+      if (settled) {return;}
       settled = true;
-      const file = input.files?.[0] ?? null;
+      clearTimeout(timer);
+      window.removeEventListener("focus", onFocus);
+      input.removeEventListener("change", onChange);
+      input.removeEventListener("cancel", onCancel);
       input.remove();
       resolve(file);
-    });
+    };
 
-    window.addEventListener("focus", function onFocus() {
+    const onChange = () => { settle(input.files?.[0] ?? null); };
+    const onCancel = () => { settle(null); };
+
+    const onFocus = () => {
       window.removeEventListener("focus", onFocus);
-      setTimeout(() => {
-        if (settled) {
-          return;
-        }
+      timer = setTimeout(() => { settle(null); }, 250);
+    };
 
-        input.remove();
-        resolve(null);
-      }, 250);
-    });
+    input.addEventListener("change", onChange);
+    input.addEventListener("cancel", onCancel);
+    window.addEventListener("focus", onFocus);
     input.click();
   });
 }
@@ -48,8 +54,12 @@ export function downloadUrl(fileName: string, url: string) {
   anchor.download = fileName;
   anchor.rel = "noreferrer";
   document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
+
+  try {
+    anchor.click();
+  } finally {
+    anchor.remove();
+  }
 }
 
 /** Browser directory selection paths retain their components for validation. */
@@ -67,9 +77,11 @@ export function workflowUploadSelectionError(
       path.length > 512 ||
       path.split("/").some((part) => !part || part === "." || part === ".."),
   );
+
   if (invalid !== undefined) {
     return `“${invalid || "Unnamed file"}” does not have a valid relative path.`;
   }
+
   return new Set(paths).size === paths.length
     ? ""
     : "The selection contains duplicate relative file paths.";
