@@ -201,3 +201,18 @@ it("does not restore a session whose opening was invalidated by clear", async ()
   await opening;
   expect(service.getState().activeSession).toBeNull();
 });
+
+it("releases pending cell timers when the console is cleared", async () => {
+  vi.useFakeTimers();
+  vi.mocked(fetchConsoleCell).mockClear();
+  vi.mocked(fetchConsoleSession).mockResolvedValue(
+    session([cell({ status: "running", workflow_run_id: "run-1" })]),
+  );
+  const service = createConsoleService(app);
+  await service.openSession("session-1");
+  service.clearConsole();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(fetchConsoleCell).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
+  vi.useRealTimers();
+});

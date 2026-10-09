@@ -1,3 +1,4 @@
+import { delay } from "../console/wait";
 import { defaultServiceTimers, type ServiceTimers } from "./service-timers";
 import { defaultApi, type ConsoleSessionsApi } from "../api/ports/console-sessions";
 
@@ -33,6 +34,17 @@ export function createConsoleService(
   });
 
   let sessionRevision = 0;
+  const following = new Map<string, AbortController>();
+  function stopFollowing(cellId?: string) {
+    for (const [id, controller] of following) {
+      if (cellId !== undefined && cellId !== id) {
+        continue;
+      }
+      following.delete(id);
+      controller.abort();
+      markPending(id, false);
+    }
+  }
 
   function markPending(cellId: string, pending: boolean) {
     store.setState((state) => ({
@@ -63,15 +75,20 @@ export function createConsoleService(
     if (store.getState().pendingCellIds.includes(cellId)) {
       return;
     }
+    const controller = new AbortController();
+    following.set(cellId, controller);
     markPending(cellId, true);
     const deadline = Date.now() + POLL_TIMEOUT_MS;
 
     try {
       while (Date.now() < deadline) {
-        await new Promise((resolve) => timers.setTimeout(resolve, POLL_INTERVAL_MS));
+        await delay(POLL_INTERVAL_MS, controller.signal, timers);
+        if (controller.signal.aborted) {
+          return;
+        }
         const cell = await api.fetchConsoleCell(cellId).catch(() => null);
 
-        if (!cell) {
+        if (!cell || controller.signal.aborted) {
           return;
         }
 
@@ -85,7 +102,10 @@ export function createConsoleService(
         }
       }
     } finally {
-      markPending(cellId, false);
+      if (following.get(cellId) === controller) {
+        following.delete(cellId);
+        markPending(cellId, false);
+      }
     }
   }
 
@@ -136,6 +156,9 @@ export function createConsoleService(
       if (revision !== sessionRevision) {
         return;
       }
+      if (store.getState().activeSession?.id !== sessionId) {
+        stopFollowing();
+      }
       store.setState((state) => ({ ...state, activeSession: detail }));
 
       // a session reopened while a cell was still running picks the follow back up, so a reload
@@ -174,6 +197,9 @@ export function createConsoleService(
         return false;
       }
 
+      if (store.getState().activeSession?.id === sessionId) {
+        stopFollowing();
+      }
       // Make the reset immediate, including while a deleted running cell's poll is winding down.
       // The re-read below supplies the authoritative session timestamps and empty collections.
       store.setState((state) => {
@@ -209,6 +235,9 @@ export function createConsoleService(
         return false;
       }
 
+      if (store.getState().activeSession?.id === sessionId) {
+        stopFollowing();
+      }
       store.setState((state) =>
         state.activeSession?.id === sessionId ? { ...state, activeSession: null } : state,
       );
@@ -266,7 +295,7 @@ export function createConsoleService(
     },
     async cancelCell(cellId: string) {
       await app.runOperation("Canceling cell", () => api.cancelConsoleCell(cellId));
-      markPending(cellId, false);
+      stopFollowing(cellId);
       await service.refreshActiveSession();
     },
     async replayCell(cellId: string) {
@@ -282,6 +311,7 @@ export function createConsoleService(
       return cell;
     },
     clearConsole() {
+      stopFollowing();
       sessionRevision++;
       store.setState(() => ({ sessions: [], activeSession: null, pendingCellIds: [] }));
     },
