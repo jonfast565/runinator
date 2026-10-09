@@ -1,3 +1,4 @@
+import { defaultServiceTimers, type ServiceTimers } from "./service-timers";
 import { defaultApi, type ConsoleSessionsApi } from "../api/ports/console-sessions";
 
 import type { ConsoleCell, ConsoleSession, ConsoleSessionDetail } from "../domain/models";
@@ -20,7 +21,11 @@ const POLL_INTERVAL_MS = 1000;
 /// bounded so a wedged run cannot leave a timer running for the life of the tab.
 const POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
-export function createConsoleService(app: AppService, api: ConsoleSessionsApi = defaultApi) {
+export function createConsoleService(
+  app: AppService,
+  api: ConsoleSessionsApi = defaultApi,
+  timers: ServiceTimers = defaultServiceTimers,
+) {
   const store = createStore<ConsoleState>({
     sessions: [],
     activeSession: null,
@@ -53,12 +58,15 @@ export function createConsoleService(app: AppService, api: ConsoleSessionsApi = 
   // attributes the finished run back to the cell when asked, so a poll never shows `running`
   // forever — but the poll is still bounded, since a wedged run must not leave a timer behind.
   async function followCell(cellId: string) {
+    if (store.getState().pendingCellIds.includes(cellId)) {
+      return;
+    }
     markPending(cellId, true);
     const deadline = Date.now() + POLL_TIMEOUT_MS;
 
     try {
       while (Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+        await new Promise((resolve) => timers.setTimeout(resolve, POLL_INTERVAL_MS));
         const cell = await api.fetchConsoleCell(cellId).catch(() => null);
 
         if (!cell) {

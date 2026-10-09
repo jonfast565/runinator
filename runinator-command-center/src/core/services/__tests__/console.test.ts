@@ -171,3 +171,18 @@ describe("console service", () => {
     expect(service.getState().activeSession?.bindings).toEqual([]);
   });
 });
+
+it("coalesces multiple requests to follow the same pending cell", async () => {
+  vi.useFakeTimers();
+  vi.mocked(fetchConsoleSession).mockResolvedValue(
+    session([cell({ status: "running", workflow_run_id: "run-1" })]),
+  );
+  vi.mocked(fetchConsoleCell).mockResolvedValue(cell({ status: "succeeded" }));
+  const service = createConsoleService(app);
+  await service.openSession("session-1");
+  await service.openSession("session-1");
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(fetchConsoleCell).toHaveBeenCalledTimes(1);
+  service.clearConsole();
+  vi.useRealTimers();
+});
