@@ -212,6 +212,7 @@
 </template>
 
 <script setup lang="ts">
+import { timelineExecutionOrdinals } from "../../../core/workflow/execution-counts";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import Icon from "./Icon.vue";
 import StatusBadge from "./StatusBadge.vue";
@@ -311,36 +312,7 @@ const displayNodes = computed(() =>
   ),
 );
 
-const executionOrdinals = computed(() => {
-  const totals = new Map<string, number>();
-  const ordinals = new Map<string, number>();
-
-  for (const node of orderedNodes.value) {
-    const executions = nodeExecutionCount(node);
-
-    if (executions <= 0) {
-      continue;
-    }
-
-    const next = (totals.get(node.node_id) ?? 0) + executions;
-    totals.set(node.node_id, next);
-    ordinals.set(node.id, next);
-  }
-
-  return ordinals;
-});
-
-function nodeExecutionCount(node: WorkflowTimelineEntry): number {
-  if (typeof node.state?.vm_event_type === "string") {
-    return 0;
-  }
-
-  if (Number.isFinite(node.attempt) && node.attempt > 0) {
-    return Math.floor(node.attempt);
-  }
-
-  return node.status === "queued" ? 0 : 1;
-}
+const executionOrdinals = computed(() => timelineExecutionOrdinals(orderedNodes.value));
 
 function executionOrdinal(node: WorkflowTimelineEntry): number {
   return executionOrdinals.value.get(node.id) ?? 0;

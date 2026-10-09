@@ -1,3 +1,4 @@
+import { workflowRunExecutionCounts, isVmLifecycleEvent } from "./execution-counts";
 import type {
   JsonRecord,
   WorkflowDefinition,
@@ -224,69 +225,6 @@ export function workflowRunSearchText(run: RunSummary, workflowName = ""): strin
     .toLowerCase();
 }
 
-function workflowRunExecutionCounts(nodes: WorkflowRunDetail["timeline"]): Map<string, number> {
-  const byNode = new Map<string, WorkflowRunDetail["timeline"]>();
-
-  for (const node of nodes) {
-    if (isVmLifecycleEvent(node)) {
-      continue;
-    }
-
-    const rows = byNode.get(node.node_id) ?? [];
-    rows.push(node);
-    byNode.set(node.node_id, rows);
-  }
-
-  const counts = new Map<string, number>();
-
-  for (const [nodeId, rows] of byNode) {
-    const effects = new Map<string, number>();
-
-    for (const row of rows) {
-      const effectId = typeof row.state?.effect_id === "string" ? row.state.effect_id : null;
-
-      if (effectId) {
-        effects.set(effectId, Math.max(effects.get(effectId) ?? 0, normalizedAttempt(row.attempt)));
-      }
-    }
-
-    if (effects.size > 0) {
-      // VM effect attempts are zero-based. Retry-history rows repeat the same effect id, so taking
-      // the maximum per effect avoids counting attempt ordinals (1 + 2 + 3) as executions.
-      counts.set(
-        nodeId,
-        [...effects.values()].reduce((total, attempt) => total + attempt + 1, 0),
-      );
-      continue;
-    }
-
-    const journalVisits = rows.filter((row) => row.state?.journal_entry_id != null).length;
-    const projectedCount = Math.max(
-      0,
-      ...rows.map((row) => workflowTimelineEntryExecutionCount(row)),
-    );
-    const executions = Math.max(journalVisits, projectedCount);
-
-    if (executions > 0) {
-      counts.set(nodeId, executions);
-    }
-  }
-
-  return counts;
-}
-
-function normalizedAttempt(attempt: number): number {
-  return Number.isFinite(attempt) && attempt > 0 ? Math.floor(attempt) : 0;
-}
-
-function workflowTimelineEntryExecutionCount(node: WorkflowRunDetail["timeline"][number]): number {
-  if (Number.isFinite(node.attempt) && node.attempt > 0) {
-    return Math.floor(node.attempt);
-  }
-
-  return node.status === "queued" ? 0 : 1;
-}
-
 function latestWorkflowTimelineEntries(
   nodes: WorkflowRunDetail["timeline"],
 ): Map<string, WorkflowRunDetail["timeline"][number]> {
@@ -304,12 +242,6 @@ function latestWorkflowTimelineEntries(
   }
 
   return latest;
-}
-
-function isVmLifecycleEvent(node: WorkflowRunDetail["timeline"][number]): boolean {
-  return ["forked", "interrupted", "interrupt_resolved"].includes(
-    typeof node.state?.vm_event_type === "string" ? node.state.vm_event_type : "",
-  );
 }
 
 /**
