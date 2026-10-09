@@ -18,7 +18,8 @@ use runinator_platform::errors::SendableError;
 use runinator_sandbox::{
     ContainerRunner, ContainerSpec, DockerRunner, LineSink, Mount, SandboxError, SandboxLimits,
 };
-use uuid::Uuid;
+mod invocation_directory;
+use invocation_directory::InvocationDirectory;
 
 use crate::errors::{
     INVALID_OUTPUT, INVOCATION_CANCELED, INVOCATION_FAILED, INVOCATION_TIMEOUT, PACKAGE_UNREADABLE,
@@ -111,23 +112,8 @@ fn prepare_runtime_files(
     Ok(setup_wrapped_command(adapter.command(RUNTIME_DIR)))
 }
 
-fn staging_dir(package_path: &Path) -> Result<std::path::PathBuf, SendableError> {
-    let base = package_path
-        .parent()
-        .map(Path::to_path_buf)
-        .unwrap_or_else(std::env::temp_dir);
-    let directory = base.join(format!("invocation-{}", Uuid::new_v4().simple()));
-    fs::create_dir_all(&directory).map_err(|err| {
-        PACKAGE_UNREADABLE.error(format!("failed to create invocation directory: {err}"))
-    })?;
-    // The sandbox runs as an unprivileged uid that is different from the worker's. It only needs
-    // to traverse this private, UUID-named directory to read the staged files and replace the
-    // pre-created output; it must not be able to list or add unrelated files to it.
-    #[cfg(unix)]
-    fs::set_permissions(&directory, fs::Permissions::from_mode(0o711)).map_err(|err| {
-        PACKAGE_UNREADABLE.error(format!("failed to prepare invocation directory: {err}"))
-    })?;
-    Ok(directory)
+fn staging_dir(package_path: &Path) -> Result<InvocationDirectory, SendableError> {
+    InvocationDirectory::create(package_path)
 }
 
 fn write_file(path: &Path, bytes: &[u8]) -> Result<(), SendableError> {

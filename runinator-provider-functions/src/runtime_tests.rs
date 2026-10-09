@@ -1,6 +1,7 @@
 //! covers invocation staging permissions and runtime file preparation.
 
 use super::*;
+use uuid::Uuid;
 
 #[cfg(unix)]
 #[test]
@@ -85,4 +86,23 @@ fn output_files_enforce_the_same_byte_budget_as_container_output() {
         "FUNC007"
     );
     fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn invocation_staging_is_removed_when_preparation_fails() {
+    let parent = std::env::temp_dir().join(format!("runi-function-cleanup-{}", Uuid::new_v4()));
+    let package = parent.join("package");
+    fs::create_dir_all(&package).unwrap();
+    let mut path = std::path::PathBuf::new();
+    let result = (|| -> Result<(), SendableError> {
+        let directory = staging_dir(&package)?;
+        path = directory.path().to_path_buf();
+        fs::create_dir(directory.join(OUTPUT_FILE)).unwrap();
+        write_output_file(&directory.join(OUTPUT_FILE))?;
+        Ok(())
+    })();
+    assert!(result.is_err());
+    assert!(!path.exists());
+    assert!(package.exists());
+    fs::remove_dir_all(parent).unwrap();
 }

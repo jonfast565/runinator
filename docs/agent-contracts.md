@@ -186,3 +186,6 @@ without changing its cancellation status; shutdown cancellation redelivers rathe
 Container-produced JSON result files use the platform bounded file reader. Packaged functions use
 the sandbox's default output byte budget; `std.code` uses its configured `runtime.limits.max_output_bytes`.
 Oversized results fail through the provider's existing invalid-output descriptor before decoding.
+
+Packaged-function invocation staging is owned by a directory guard and removed on every return path,
+including preparation errors, cancellation, failed containers, and invalid output.

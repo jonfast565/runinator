@@ -52,7 +52,7 @@ impl InvocationRuntime for DockerInvocationRuntime {
             .with_command(command)
             .with_working_dir(PACKAGE_DIR)
             .with_mount(Mount::read_only(&request.package_path, PACKAGE_DIR))
-            .with_mount(Mount::writable(&runtime_dir, RUNTIME_DIR))
+            .with_mount(Mount::writable(runtime_dir.path(), RUNTIME_DIR))
             .with_env("RUNINATOR_PACKAGE", PACKAGE_DIR)
             .with_env("RUNINATOR_HANDLER", &request.handler)
             .with_env("RUNINATOR_INPUT", format!("{RUNTIME_DIR}/{INPUT_FILE}"))
@@ -66,7 +66,6 @@ impl InvocationRuntime for DockerInvocationRuntime {
             .map_err(|err| map_sandbox_error(err, &request.handler))?;
 
         if !output.succeeded() {
-            let _ = fs::remove_dir_all(&runtime_dir);
             return Err(INVOCATION_FAILED.error(format!(
                 "'{}' exited with code {}: {}",
                 request.handler,
@@ -76,7 +75,6 @@ impl InvocationRuntime for DockerInvocationRuntime {
         }
 
         let result = read_output(&runtime_dir.join(OUTPUT_FILE), spec.limits.max_output_bytes)?;
-        let _ = fs::remove_dir_all(&runtime_dir);
         Ok(InvocationOutcome {
             output: result,
             stdout: output.stdout,
