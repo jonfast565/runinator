@@ -1,3 +1,4 @@
+import { safePretty } from "../../core/utils/format";
 import { computed, ref, watch } from "vue";
 import { workflowRunExtrasService } from "../../core/services";
 import { isApprovalWaitingStatus, type ApprovalAction } from "../../core/utils/approvals";
@@ -72,7 +73,7 @@ export function useWorkflowNodeRuntime(props: WorkflowNodeRuntimeProps) {
         return;
       }
 
-      inputDraft.value = formatInputDraft(nodeRun.output_json ?? nodeRun.state?.input ?? {});
+      inputDraft.value = safePretty(nodeRun.output_json ?? nodeRun.state?.input ?? {});
       inputError.value = "";
     },
     { immediate: true },
@@ -239,12 +240,4 @@ export function useWorkflowNodeRuntime(props: WorkflowNodeRuntimeProps) {
     onSubmitInput,
     onResolveGate,
   };
-}
-
-function formatInputDraft(value: unknown): string {
-  try {
-    return JSON.stringify(value ?? {}, null, 2);
-  } catch {
-    return "{}";
-  }
 }

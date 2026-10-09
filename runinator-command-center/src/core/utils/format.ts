@@ -23,6 +23,14 @@ export function pretty(value: unknown): string {
   return JSON.stringify(value ?? {}, null, 2);
 }
 
+export function safePretty(value: unknown): string {
+  try {
+    return pretty(value);
+  } catch {
+    return "{}";
+  }
+}
+
 // extract a human-readable message from an unknown thrown value.
 export function errorMessage(err: unknown): string {
   if (err instanceof Error) {

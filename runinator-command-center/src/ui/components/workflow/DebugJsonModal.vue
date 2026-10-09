@@ -14,6 +14,7 @@
 </template>
 
 <script setup lang="ts">
+import { safePretty } from "../../../core/utils/format";
 import { computed, ref, watch } from "vue";
 import JsonEditor from "../shared/JsonEditor.vue";
 import Modal from "../shared/Modal.vue";
@@ -31,13 +32,13 @@ const emit = defineEmits<{
   submit: [value: unknown];
 }>();
 
-const text = ref(format(props.initialValue));
+const text = ref(safePretty(props.initialValue));
 const error = ref<string>("");
 
 watch(
   () => props.initialValue,
   (next) => {
-    text.value = format(next);
+    text.value = safePretty(next);
   },
 );
 
@@ -52,14 +53,6 @@ const isValid = computed(() => {
     return false;
   }
 });
-
-function format(value: unknown): string {
-  try {
-    return JSON.stringify(value ?? {}, null, 2);
-  } catch {
-    return "{}";
-  }
-}
 
 function onChange(next: string) {
   text.value = next;
