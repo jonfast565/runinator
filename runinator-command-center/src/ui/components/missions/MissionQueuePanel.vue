@@ -85,6 +85,7 @@
 </template>
 
 <script setup lang="ts">
+import { phaseLabel, type MissionQueueFilter } from "../../../core/utils/mission-queue";
 import type { OrchestrationBinding } from "../../../core/domain/models";
 import { formatRelativeTime } from "../../../core/utils/time";
 import Button from "../shared/Button.vue";
@@ -92,7 +93,7 @@ import EmptyState from "../shared/EmptyState.vue";
 import Icon from "../shared/Icon.vue";
 import PanelHeader from "../shared/PanelHeader.vue";
 
-export type MissionQueueFilter = "all" | "active" | "attention" | "completed";
+export type { MissionQueueFilter } from "../../../core/utils/mission-queue";
 
 defineProps<{
   missions: OrchestrationBinding[];
@@ -121,17 +122,6 @@ const filters: { id: MissionQueueFilter; label: string }[] = [
 function clearFilters(): void {
   emit("update:filter", "all");
   emit("update:search", "");
-}
-
-function phaseLabel(phase: string | null | undefined): string {
-  if (!phase) {
-    return "Preparing to start";
-  }
-
-  return phase
-    .replace(/^runinator\.missions\./, "")
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 function statusLabel(status: string): string {

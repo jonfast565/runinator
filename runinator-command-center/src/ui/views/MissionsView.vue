@@ -372,6 +372,13 @@
 </template>
 
 <script setup lang="ts">
+import {
+  isActive,
+  needsAttention,
+  matchesFilter,
+  phaseLabel,
+  type MissionQueueFilter,
+} from "../../core/utils/mission-queue";
 import { errorMessage } from "../../core/utils/format";
 import { storeToRefs } from "pinia";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -402,8 +409,6 @@ import PersonalTaskDialog from "../components/missions/PersonalTaskDialog.vue";
 import Button from "../components/shared/Button.vue";
 import EmptyState from "../components/shared/EmptyState.vue";
 import PanelHeader from "../components/shared/PanelHeader.vue";
-
-type MissionQueueFilter = "all" | "active" | "attention" | "completed";
 
 const missionsStore = useMissionsStore();
 const {
@@ -678,32 +683,6 @@ async function submitIntent(): Promise<void> {
   }
 }
 
-function isActive(status: string): boolean {
-  return status === "pending" || status === "running";
-}
-
-function needsAttention(status: string): boolean {
-  return (
-    status === "waiting" || status === "suspended" || status === "failed" || status === "terminated"
-  );
-}
-
-function matchesFilter(mission: OrchestrationBinding, filter: MissionQueueFilter): boolean {
-  if (filter === "all") {
-    return true;
-  }
-
-  if (filter === "active") {
-    return isActive(mission.status);
-  }
-
-  if (filter === "attention") {
-    return needsAttention(mission.status);
-  }
-
-  return mission.status === "completed";
-}
-
 function searchableMissionText(mission: OrchestrationBinding): string {
   return `${mission.correlation_key} ${mission.scope} ${mission.current_phase ?? ""}`.toLocaleLowerCase();
 }
@@ -735,17 +714,6 @@ function missionStatusSummary(status: string): string {
     default:
       return "This mission follows a frozen, durable phase policy.";
   }
-}
-
-function phaseLabel(phase: string | null | undefined): string {
-  if (!phase) {
-    return "Preparing to start";
-  }
-
-  return phase
-    .replace(/^runinator\.missions\./, "")
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 function epochProgress(mission: OrchestrationBinding): string {

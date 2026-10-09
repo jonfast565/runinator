@@ -19,7 +19,10 @@ export function workflowEffectArtifacts(
   events: WorkflowEffectOutputEvent[],
 ): WorkflowEffectArtifact[] {
   return events.flatMap((event) => {
-    if (event.output.type !== "artifact") return [];
+    if (event.output.type !== "artifact") {
+      return [];
+    }
+
     const artifact = asJsonRecord(event.output.artifact);
     return [
       {
