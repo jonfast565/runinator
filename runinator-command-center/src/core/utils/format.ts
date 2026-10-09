@@ -20,7 +20,12 @@ export function formatDate(value?: string | null): string {
 }
 
 export function pretty(value: unknown): string {
-  return JSON.stringify(value ?? {}, null, 2);
+  return jsonText(value ?? {}, 2) ?? "{}";
+}
+
+function jsonText(value: unknown, space?: number): string | undefined {
+  const encoded: unknown = JSON.stringify(value, null, space);
+  return typeof encoded === "string" ? encoded : undefined;
 }
 
 export function safePretty(value: unknown): string {
@@ -55,7 +60,20 @@ export function formatErrorMessage(raw: unknown): string {
     return "";
   }
 
-  let text = typeof raw === "string" ? raw : JSON.stringify(raw);
+  const message = extractErrorText(raw);
+
+  if (typeof raw !== "string" && message) {
+    return message.trim();
+  }
+
+  let text: string;
+
+  try {
+    text = typeof raw === "string" ? raw : (jsonText(raw) ?? errorMessage(raw));
+  } catch {
+    text = errorMessage(raw);
+  }
+
   text = text.trim();
 
   if (!text) {
@@ -69,7 +87,7 @@ export function formatErrorMessage(raw: unknown): string {
     try {
       const parsed: unknown = JSON.parse(text);
       const extracted = extractErrorText(parsed);
-      return extracted ? extracted.trim() : JSON.stringify(parsed, null, 2);
+      return extracted ? extracted.trim() : pretty(parsed);
     } catch {
       // not valid json after all; fall back to the raw text.
     }
@@ -79,12 +97,18 @@ export function formatErrorMessage(raw: unknown): string {
 }
 
 // pull a human message out of an error envelope like {"error":"...","message":"..."}.
-function extractErrorText(value: unknown): string {
+function extractErrorText(value: unknown, seen = new WeakSet()): string {
   if (typeof value === "string") {
     return value;
   }
 
   if (value && typeof value === "object") {
+    if (seen.has(value)) {
+      return "";
+    }
+
+    seen.add(value);
+
     for (const key of ["message", "error", "detail", "reason", "description"]) {
       const candidate = (value as Record<string, unknown>)[key];
 
@@ -96,7 +120,7 @@ function extractErrorText(value: unknown): string {
         continue;
       }
 
-      const nested = extractErrorText(candidate);
+      const nested = extractErrorText(candidate, seen);
 
       if (nested) {
         return nested;
