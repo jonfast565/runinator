@@ -12,10 +12,11 @@ use std::time::Duration;
 use runinator_api::{AsyncApiClient, StaticLocator};
 use runinator_platform::errors::SendableError;
 use runinator_worker::agent::{AgentRuntime, NoopObserver};
-use tracing::{error, info};
+use tracing::info;
 
 use crate::cli::CliArgs;
 use crate::config::AgentConfig;
+use crate::logging::report_exit;
 
 pub fn run(args: &CliArgs, config: AgentConfig) -> Result<(), SendableError> {
     crate::logging::init_headless(config.log_level);
@@ -80,15 +81,4 @@ async fn serve(config: AgentConfig) -> Result<(), SendableError> {
 
     info!("shutdown signal received, stopping desktop agent");
     report_exit(agent.stop(grace).await)
-}
-
-fn report_exit(result: Result<(), SendableError>) -> Result<(), SendableError> {
-    let Err(err) = result else {
-        return Ok(());
-    };
-    error!(
-        error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
-        "desktop agent stopped with error: {}", err
-    );
-    Err(err)
 }

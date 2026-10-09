@@ -17,10 +17,11 @@ use runinator_platform::errors::SendableError;
 use runinator_tui as tui;
 use runinator_worker::agent::{AgentConnection, AgentObserver, AgentRuntime, AgentStatus};
 use tokio::sync::{mpsc, watch};
-use tracing::{error, info};
+use tracing::info;
 
 use crate::cli::CliArgs;
 use crate::config::AgentConfig;
+use crate::logging::report_exit;
 
 /// Run the terminal dashboard host. `main` has already called [`tui::prepare`] and verified that
 /// stdout is interactive before reaching here.
@@ -563,17 +564,6 @@ fn finish_dashboard(
     stopping.store(true, Ordering::Release);
     let _ = shutdown_sender.send(true);
     let _ = dashboard_thread.join();
-}
-
-fn report_exit(result: Result<(), SendableError>) -> Result<(), SendableError> {
-    let Err(err) = result else {
-        return Ok(());
-    };
-    error!(
-        error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
-        "desktop agent stopped with error: {}", err
-    );
-    Err(err)
 }
 
 #[cfg(test)]

@@ -190,3 +190,17 @@ use file_make_writer::FileMakeWriter;
 
 mod file_writer;
 use file_writer::FileWriter;
+
+pub(crate) fn report_exit(
+    result: Result<(), runinator_platform::errors::SendableError>,
+) -> Result<(), runinator_platform::errors::SendableError> {
+    let Err(err) = result else {
+        return Ok(());
+    };
+    tracing::error!(
+        error_code = runinator_platform::errors::error_code_or_unknown(err.as_ref()),
+        "desktop agent stopped with error: {}",
+        err
+    );
+    Err(err)
+}
