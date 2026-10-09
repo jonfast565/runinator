@@ -13,10 +13,7 @@ pub(crate) trait WorkflowTriggerExt {
 
 impl WorkflowTriggerExt for WorkflowTrigger {
     fn trigger_parameters(&self) -> Value {
-        self.configuration
-            .get("parameters")
-            .cloned()
-            .unwrap_or_else(|| Value::Object(Default::default()))
+        trigger_parameters(&self.configuration)
     }
 
     fn is_trigger_excluded(&self, slot: DateTime<Utc>) -> Result<bool, SendableError> {

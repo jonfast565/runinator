@@ -121,3 +121,10 @@ pub(crate) use workflow_trigger_ext::WorkflowTriggerExt;
 
 mod pipeline_trigger_ext;
 pub(crate) use pipeline_trigger_ext::PipelineTriggerExt;
+
+fn trigger_parameters(configuration: &Value) -> Value {
+    configuration
+        .get("parameters")
+        .cloned()
+        .unwrap_or_else(|| Value::Object(Default::default()))
+}

@@ -14,10 +14,7 @@ pub(crate) trait PipelineTriggerExt {
 
 impl PipelineTriggerExt for PipelineTrigger {
     fn pipeline_trigger_parameters(&self) -> Value {
-        self.configuration
-            .get("parameters")
-            .cloned()
-            .unwrap_or_else(|| Value::Object(Default::default()))
+        trigger_parameters(&self.configuration)
     }
 
     fn pipeline_trigger_state(&self) -> Value {
