@@ -29,6 +29,7 @@ export function createExecutionProfilesService(
   const service = {
     ...store,
     async refresh() {
+      const startedGeneration = generation;
       const [profiles, statuses] = await app.runOperation(
         "Refreshing execution profiles",
         () =>
@@ -38,6 +39,9 @@ export function createExecutionProfilesService(
           ]),
         { retryable: true },
       );
+      if (startedGeneration !== generation) {
+        return;
+      }
       store.setState(() => ({ profiles, collectionStatuses: indexStatuses(statuses) }));
     },
     scheduleCollectionStatusRefresh() {

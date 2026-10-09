@@ -162,3 +162,19 @@ it("refetches after a websocket event arrives during an in-flight status request
   expect(fetchExecutionProfiles).toHaveBeenCalledTimes(2);
   expect(service.getState().profiles[0]?.last_error).toBe("new failure");
 });
+
+it("discards an interactive refresh after the scope is cleared", async () => {
+  let resolve!: (profiles: ExecutionProfile[]) => void;
+  vi.mocked(fetchExecutionProfiles).mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  vi.mocked(fetchExecutionProfileCollectionStatuses).mockResolvedValue([collectionStatus]);
+  const service = createExecutionProfilesService(app);
+  const pending = service.refresh();
+  service.clear();
+  resolve([profile]);
+  await pending;
+  expect(service.getState().profiles).toEqual([]);
+});
