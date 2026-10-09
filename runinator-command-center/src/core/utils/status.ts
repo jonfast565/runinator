@@ -1,3 +1,5 @@
+import { displayValue } from "./values";
+
 export function isBadStatus(status?: unknown) {
   return (
     typeof status === "string" &&
@@ -111,4 +113,8 @@ export function statusClassForNode(status?: string) {
   }
 
   return "";
+}
+
+export function normalizeStatus(status: unknown): string {
+  return displayValue(status).trim().toLowerCase().replaceAll("-", "_");
 }

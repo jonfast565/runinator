@@ -1,3 +1,4 @@
+import { normalizeStatus } from "./status";
 import type { JsonRecord, WorkflowTimelineEntry } from "../domain/models";
 import { displayValue } from "./values";
 
@@ -46,8 +47,4 @@ function recordTime(record: JsonRecord): number {
   const raw = record.updated_at ?? record.created_at;
   const time = typeof raw === "string" ? Date.parse(raw) : NaN;
   return Number.isFinite(time) ? time : 0;
-}
-
-function normalizeStatus(status: unknown): string {
-  return displayValue(status).trim().toLowerCase().replaceAll("-", "_");
 }
