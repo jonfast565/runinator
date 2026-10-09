@@ -202,7 +202,7 @@ fn prepare_source_modules(document: &mut Document) -> Result<ModuleRegistry, Rex
     Ok(registry)
 }
 
-fn module_function_name(module: &str, function: &str) -> String {
+pub fn module_function_name(module: &str, function: &str) -> String {
     let encoded = module
         .split('.')
         .map(|segment| format!("{}{}", segment.len(), segment))

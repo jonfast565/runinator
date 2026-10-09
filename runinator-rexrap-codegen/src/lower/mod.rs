@@ -1,3 +1,4 @@
+use runinator_rexrap_sema::namespace::module_function_name;
 // lowers the rexrap ast into the existing runinator json workflow model. sequential
 // statements imply forward edges; control blocks expand into the matching control nodes.
 // the output is a WorkflowDefinition whose `definition` is `{ start, nodes: [...] }`.
@@ -547,15 +548,6 @@ fn functions_for_workflow(document: &Document, workflow: &Workflow) -> Vec<Funct
         })
         .cloned()
         .collect()
-}
-
-fn module_function_name(module: &str, function: &str) -> String {
-    let encoded = module
-        .split('.')
-        .map(|segment| format!("{}{}", segment.len(), segment))
-        .collect::<Vec<_>>()
-        .join("_");
-    format!("__module_{encoded}__{function}")
 }
 
 pub fn lower_expression_fragment(
