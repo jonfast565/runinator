@@ -38,6 +38,14 @@ fn read_snapshot(path: &Path) -> Result<StateSnapshot, DynError> {
     Ok(serde_json::from_str(&fs::read_to_string(path)?)?)
 }
 
+fn retained_process_selection(previous: &[String], selected: usize, next: &StateSnapshot) -> usize {
+    previous
+        .get(selected)
+        .and_then(|name| next.processes.iter().position(|item| &item.name == name))
+        .unwrap_or(selected)
+        .min(next.processes.len().saturating_sub(1))
+}
+
 /// State is sampled twice per second, so 120 samples makes the graph a one-minute window.
 const HISTORY_CAPACITY: usize = 120;
 const REFRESH_INTERVAL: Duration = Duration::from_millis(500);
@@ -97,7 +105,7 @@ fn render(
     shell::background(frame);
     let layout = shell::layout(frame.area(), view.page != 2);
     let summary = snapshot.map(|snapshot| summarize(&snapshot.processes));
-    let subtitle = summary.map_or_else(
+    let mut subtitle = summary.map_or_else(
         || "Waiting for supervisor state".into(),
         |summary| {
             format!(
@@ -106,6 +114,9 @@ fn render(
             )
         },
     );
+    if warning.is_some() {
+        subtitle = format!("STALE | {subtitle}");
+    }
     shell::header(
         frame,
         layout.header,

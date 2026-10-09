@@ -35,24 +35,18 @@ impl Action {
                     Self::key("Back", "Esc", Esc),
                 ];
             }
-            return vec![
-                Self::key("Investigate", "Enter", Enter),
+            let mut actions = vec![
                 Self::key("Graph", "g", Char('g')),
                 Self::key("Gantt", "t", Char('t')),
                 Self::key("Summary", "s", Char('s')),
                 Self::key("JSON", "F2", F(2)),
                 Self::key("Back", "Esc", Esc),
             ];
-        }
-        if state.active_adapter.is_some() {
-            return vec![
-                Self::key("Attempts", "o", Char('o')),
-                Self::key("Poll status", "p", Char('p')),
-                Self::key("Acknowledge", "a", Char('a')),
-                Self::key("Retry", "t", Char('t')),
-                Self::key("Discard", "d", Char('d')),
-                Self::key("Back", "Esc", Esc),
-            ];
+            if matches!(progress.mode, ProgressMode::Graph | ProgressMode::Gantt) {
+                actions.insert(0, Self::key("Investigate", "Enter", Enter));
+            }
+            actions.push(Self::key("Refresh", "r", Char('r')));
+            return actions;
         }
         if state.schedule_detail.is_some() {
             return vec![
@@ -63,7 +57,38 @@ impl Action {
             ];
         }
         if state.detail.is_some() {
-            return vec![Self::key("Back", "Esc", Esc), Self::key("JSON", "F2", F(2))];
+            let mut actions = vec![Self::key("Back", "Esc", Esc)];
+            if state.detail_json.is_some() {
+                actions.push(Self::key("JSON", "F2", F(2)));
+            }
+            return actions;
+        }
+        if state.active_adapter.is_some() {
+            let mut actions = vec![
+                Self::key("Attempts", "o", Char('o')),
+                Self::key("Poll status", "p", Char('p')),
+                Self::key("Back", "Esc", Esc),
+                Self::key("Refresh", "r", Char('r')),
+            ];
+            if let Some(delivery) = state.adapter_deliveries.get(state.selected) {
+                for (label, choice) in [("Acknowledge", 'a'), ("Retry", 't'), ("Discard", 'd')] {
+                    if State::delivery_decision_allowed(delivery, choice) {
+                        actions.insert(
+                            2,
+                            Self::key(
+                                label,
+                                match choice {
+                                    'a' => "a",
+                                    't' => "t",
+                                    _ => "d",
+                                },
+                                Char(choice),
+                            ),
+                        );
+                    }
+                }
+            }
+            return actions;
         }
         let mut actions = match state.tab {
             Tab::Workflows | Tab::Pipelines => vec![
@@ -132,12 +157,36 @@ impl Action {
                 Self::key("Replay from step", "e", Char('e')),
             ]);
         }
+        if matches!(state.tab, Tab::WorkflowRuns | Tab::PipelineRuns) {
+            let controllable = if state.tab == Tab::WorkflowRuns {
+                state
+                    .filtered_runs()
+                    .get(state.selected)
+                    .is_some_and(|run| State::workflow_control_reason(run).is_none())
+            } else {
+                state
+                    .filtered_pipeline_runs()
+                    .get(state.selected)
+                    .is_some_and(|run| State::pipeline_control_reason(run).is_none())
+            };
+            if !controllable {
+                actions.retain(|action| !matches!(action.key.code, Char('p' | 'u' | 'x')));
+            }
+            if state.tab == Tab::WorkflowRuns
+                && state
+                    .filtered_runs()
+                    .get(state.selected)
+                    .is_some_and(|run| run.pipeline_run_id.is_some())
+            {
+                actions.retain(|action| !matches!(action.key.code, Char('y' | 'e')));
+            }
+        }
         if state.item_count() == 0 {
             actions.retain(|action| {
                 matches!(state.tab, Tab::Schedules | Tab::Missions)
                     && action.key.code == KeyCode::Char('n')
                     || matches!(state.tab, Tab::WorkflowRuns | Tab::PipelineRuns)
-                        && matches!(action.key.code, KeyCode::Char('f' | 'h'))
+                        && matches!(action.key.code, KeyCode::Char('f' | 'h' | 'n' | 'b' | 'o'))
             });
         }
         actions.extend([

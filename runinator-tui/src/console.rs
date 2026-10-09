@@ -127,6 +127,13 @@ impl Prompt {
                     if self.scrolled(key) {
                         continue;
                     }
+                    if key.kind != KeyEventKind::Release
+                        && key.code == KeyCode::Char('d')
+                        && key.modifiers.contains(KeyModifiers::CONTROL)
+                        && self.editor.buffer().is_empty()
+                    {
+                        return Ok(Submission::Exit);
+                    }
                     if self.page != 0 {
                         continue;
                     }
@@ -291,9 +298,16 @@ impl Prompt {
     fn scroll_input(&mut self, rows: i16) {
         let buffer = self.editor.buffer();
         let lines = buffer.split('\n').count() as i32;
-        let text = render::input_rows(&buffer).saturating_sub(1) as i32;
+        let height = self
+            .bands
+            .map_or_else(|| render::input_rows(&buffer), |bands| bands.input.height);
+        let text = height.saturating_sub(1).max(1) as i32;
         let ceiling = (lines - text).max(0);
-        let current = i32::from(self.input_scroll.unwrap_or(ceiling as u16));
+        let current = i32::from(
+            self.input_scroll
+                .unwrap_or_else(|| render::follow_input_scroll(self.editor.caret().0, height)),
+        )
+        .min(ceiling);
         self.input_scroll = Some((current + i32::from(rows)).clamp(0, ceiling) as u16);
     }
 

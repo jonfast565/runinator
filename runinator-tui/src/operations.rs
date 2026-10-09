@@ -52,6 +52,7 @@ use progress_mode::ProgressMode;
 mod progress_row;
 use progress_row::ProgressRow;
 mod run_filter;
+mod run_history;
 mod run_progress;
 use run_progress::RunProgress;
 

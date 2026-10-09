@@ -4,6 +4,9 @@ use ratatui::layout::{Position, Rect};
 
 impl State {
     pub(super) fn ui_key(&mut self, key: KeyEvent, area: Rect) -> Option<KeyEvent> {
+        if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+            return Some(key);
+        }
         if let Some(InputMode::Command(query)) = &mut self.input {
             match key.code {
                 KeyCode::Esc => self.input = None,

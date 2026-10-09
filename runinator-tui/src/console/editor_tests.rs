@@ -177,3 +177,15 @@ fn a_key_release_is_ignored() {
 
     assert!(editor.buffer().is_empty());
 }
+
+#[test]
+fn caret_uses_terminal_width_for_wide_and_combining_characters() {
+    let mut editor = PromptEditor::default();
+    type_line(&mut editor, "界e\u{301}");
+    assert_eq!(editor.caret(), (0, 3));
+    editor.handle(key(KeyCode::Left));
+    editor.handle(key(KeyCode::Left));
+    assert_eq!(editor.caret(), (0, 2));
+    editor.handle(KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT));
+    assert_eq!(editor.caret(), (1, 0));
+}

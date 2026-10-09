@@ -40,10 +40,12 @@ mod command;
 pub mod console;
 pub mod identity;
 pub mod operations;
+mod runtime_action;
 mod runtime_page;
 mod runtime_view;
 mod screen_layout;
 mod shell;
+mod snapshot_freshness;
 mod splash;
 pub mod supervisor;
 mod theme;
@@ -181,8 +183,7 @@ pub fn spawn(
     spawn_with_key_handler(dashboard, is_shutdown, request_shutdown, |_| false)
 }
 
-/// start the shared dashboard with a host-defined handler for unmodified character keys. Returning
-/// `true` consumes the key; the built-in paging and shutdown bindings continue to work otherwise.
+/// Start the dashboard with host controls on the Profiles page when its content has focus.
 pub fn spawn_with_key_handler(
     dashboard: Arc<Dashboard>,
     is_shutdown: impl Fn() -> bool + Send + Sync + 'static,
@@ -236,12 +237,14 @@ fn run(
     let mut resources = collector.sample();
     let mut resource_history = ResourceHistory::default();
     resource_history.push(&resources);
-    let mut component_page = 0;
-    let mut page = RuntimePage::Overview;
-    let mut nav_focus = false;
-    let mut selected_component = 0;
-    let mut log_scroll = 0;
-    let mut detail_scroll = 0;
+    let mut view = RuntimeView {
+        nav_focus: false,
+        page: RuntimePage::Overview,
+        component_page: 0,
+        selected_component: 0,
+        log_scroll: 0,
+        detail_scroll: 0,
+    };
     let mut next_resource_sample = Instant::now() + RESOURCE_SAMPLE_INTERVAL;
     let mut raw = false;
     let mut alternate_screen = false;
@@ -265,36 +268,21 @@ fn run(
                 next_resource_sample = Instant::now() + RESOURCE_SAMPLE_INTERVAL;
             }
             let snapshot = dashboard.snapshot();
-            let has_profiles = snapshot
-                .components
-                .iter()
-                .any(|component| component.name == "execution profiles");
-            if !has_profiles && page == RuntimePage::Profiles {
-                page = RuntimePage::Overview;
+            if view.page == RuntimePage::Profiles
+                && !runtime_pages(&snapshot).contains(&RuntimePage::Profiles)
+            {
+                view.switch_page(RuntimePage::Overview);
             }
             let page_count = component_page_count(
                 snapshot.components.len(),
                 dashboard_component_page_capacity(terminal.size()?.height),
             );
-            component_page = component_page.min(page_count.saturating_sub(1));
-            selected_component =
-                selected_component.min(snapshot.components.len().saturating_sub(1));
-            log_scroll = log_scroll.min(snapshot.logs.len().saturating_sub(1));
-            terminal.draw(|frame| {
-                render(
-                    frame,
-                    &snapshot,
-                    &resource_history,
-                    RuntimeView {
-                        nav_focus,
-                        page,
-                        component_page,
-                        selected_component,
-                        log_scroll,
-                        detail_scroll,
-                    },
-                )
-            })?;
+            view.component_page = view.component_page.min(page_count.saturating_sub(1));
+            view.selected_component = view
+                .selected_component
+                .min(snapshot.components.len().saturating_sub(1));
+            view.log_scroll = view.log_scroll.min(snapshot.logs.len().saturating_sub(1));
+            terminal.draw(|frame| render(frame, &snapshot, &resource_history, view))?;
             if !event::poll(Duration::from_millis(250))? {
                 continue;
             }
@@ -306,7 +294,7 @@ fn run(
                 Event::Mouse(mouse) => {
                     use event::{KeyEvent, KeyModifiers, MouseButton, MouseEventKind};
                     let point = ratatui::layout::Position::new(mouse.column, mouse.row);
-                    let navigation = if nav_focus && layout.sidebar.width == 0 {
+                    let navigation = if view.nav_focus && layout.sidebar.width == 0 {
                         layout.content
                     } else {
                         layout.sidebar
@@ -317,8 +305,8 @@ fn run(
                         if let Some(index) = mouse.row.checked_sub(navigation.y + 2)
                             && let Some(next) = runtime_pages(&snapshot).get(index as usize)
                         {
-                            page = *next;
-                            nav_focus = true;
+                            view.switch_page(*next);
+                            view.nav_focus = true;
                         }
                         continue;
                     }
@@ -330,7 +318,7 @@ fn run(
                         ) {
                             Some(key) => key,
                             None => {
-                                nav_focus = false;
+                                view.nav_focus = false;
                                 continue;
                             }
                         }
@@ -338,7 +326,7 @@ fn run(
                         mouse.kind,
                         MouseEventKind::ScrollUp | MouseEventKind::ScrollDown
                     ) {
-                        nav_focus = navigation.contains(point);
+                        view.nav_focus = navigation.contains(point);
                         KeyEvent::new(
                             if mouse.kind == MouseEventKind::ScrollUp {
                                 KeyCode::Up
@@ -356,88 +344,15 @@ fn run(
             if key.kind != KeyEventKind::Press {
                 continue;
             }
-            if matches!(key.code, KeyCode::Tab | KeyCode::BackTab | KeyCode::F(4)) {
-                nav_focus = !nav_focus;
-                continue;
-            }
-            if nav_focus {
-                match key.code {
-                    KeyCode::Down | KeyCode::Char('j') => {
-                        page = page.next(has_profiles);
-                        continue;
-                    }
-                    KeyCode::Up | KeyCode::Char('k') => {
-                        page = page.previous(has_profiles);
-                        continue;
-                    }
-                    KeyCode::Enter | KeyCode::Esc => {
-                        nav_focus = false;
-                        continue;
-                    }
-                    _ => {}
-                }
-            }
-            match key.code {
-                KeyCode::Char('q') | KeyCode::Esc => {
+            match view.handle_key(key, &snapshot, page_count) {
+                runtime_action::RuntimeAction::Shutdown => {
                     (request_shutdown)();
                     break;
                 }
-                KeyCode::Char('c') if key.modifiers.contains(event::KeyModifiers::CONTROL) => {
-                    (request_shutdown)();
-                    break;
-                }
-                KeyCode::Right => {
-                    page = page.next(has_profiles);
-                    detail_scroll = 0;
-                }
-                KeyCode::Left => {
-                    page = page.previous(has_profiles);
-                    detail_scroll = 0;
-                }
-                KeyCode::Up | KeyCode::Char('k') => match page {
-                    RuntimePage::Overview => component_page = component_page.saturating_sub(1),
-                    RuntimePage::Components => {
-                        selected_component = selected_component.saturating_sub(1);
-                        detail_scroll = 0;
-                    }
-                    RuntimePage::Logs => {
-                        log_scroll = log_scroll
-                            .saturating_add(1)
-                            .min(snapshot.logs.len().saturating_sub(1))
-                    }
-                    RuntimePage::Profiles => detail_scroll = detail_scroll.saturating_sub(1),
-                    _ => {}
-                },
-                KeyCode::Down | KeyCode::Char('j') => match page {
-                    RuntimePage::Overview => {
-                        component_page = (component_page + 1).min(page_count.saturating_sub(1))
-                    }
-                    RuntimePage::Components => {
-                        selected_component = (selected_component + 1)
-                            .min(snapshot.components.len().saturating_sub(1));
-                        detail_scroll = 0;
-                    }
-                    RuntimePage::Logs => log_scroll = log_scroll.saturating_sub(1),
-                    RuntimePage::Profiles => detail_scroll = detail_scroll.saturating_add(1),
-                    _ => {}
-                },
-                KeyCode::Char('f') if page == RuntimePage::Logs => log_scroll = 0,
-                KeyCode::PageUp
-                    if matches!(page, RuntimePage::Components | RuntimePage::Profiles) =>
-                {
-                    detail_scroll = detail_scroll.saturating_sub(5)
-                }
-                KeyCode::PageDown
-                    if matches!(page, RuntimePage::Components | RuntimePage::Profiles) =>
-                {
-                    detail_scroll = detail_scroll.saturating_add(5)
-                }
-                KeyCode::Char(character)
-                    if !key.modifiers.contains(event::KeyModifiers::CONTROL) =>
-                {
+                runtime_action::RuntimeAction::HostKey(character) => {
                     let _ = handle_key(character);
                 }
-                _ => {}
+                runtime_action::RuntimeAction::Continue => {}
             }
         }
 

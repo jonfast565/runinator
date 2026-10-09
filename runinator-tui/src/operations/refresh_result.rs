@@ -3,14 +3,20 @@ use futures_util::{FutureExt, future::LocalBoxFuture, stream::FuturesUnordered};
 
 pub(super) enum RefreshResult {
     Workflows(Vec<WorkflowDefinition>),
-    Runs(Vec<WorkflowRun>, Option<RunPage<WorkflowRun>>),
+    Runs(
+        Vec<WorkflowRun>,
+        Option<(Option<String>, RunPage<WorkflowRun>)>,
+    ),
     Groups(Vec<ProvisionedGroup>),
     Replicas(ReplicaListResponse),
     Logs(Vec<RuntimeLogRecord>),
     Missions(Vec<OrchestrationBinding>),
     Approvals(Vec<Value>),
     Pipelines(Vec<Pipeline>),
-    PipelineRuns(Vec<PipelineRun>, Option<RunPage<PipelineRun>>),
+    PipelineRuns(
+        Vec<PipelineRun>,
+        Option<(Option<String>, RunPage<PipelineRun>)>,
+    ),
     Profile(SystemProfileResponse),
     Failed(&'static str, String),
 }
@@ -52,7 +58,8 @@ impl RefreshResult {
             Self::Workflows(value) => state.workflows = value,
             Self::Runs(value, page) => {
                 state.runs = value;
-                if let Some(page) = page {
+                if let Some((cursor, page)) = page {
+                    state.workflow_page_request.cursor = cursor;
                     state.workflow_page = Some(page);
                 }
             }
@@ -71,7 +78,8 @@ impl RefreshResult {
             }
             Self::PipelineRuns(value, page) => {
                 state.pipeline_runs = value;
-                if let Some(page) = page {
+                if let Some((cursor, page)) = page {
+                    state.pipeline_page_request.cursor = cursor;
                     state.pipeline_page = Some(page);
                 }
             }
@@ -127,7 +135,9 @@ pub(super) fn requests(state: &State) -> FuturesUnordered<LocalBoxFuture<'static
     request!("Workflow Runs", client, async {
         let (runs, page) = tokio::try_join!(client.fetch_workflow_runs(None, None), async {
             match workflow_page {
-                Some(request) => client.fetch_workflow_runs_page(&request).await.map(Some),
+                Some(request) => super::run_history::workflows(&client, request)
+                    .await
+                    .map(Some),
                 None => Ok(None),
             }
         })?;
@@ -182,7 +192,9 @@ pub(super) fn requests(state: &State) -> FuturesUnordered<LocalBoxFuture<'static
     request!("Pipeline Runs", client, async {
         let (runs, page) = tokio::try_join!(client.fetch_pipeline_runs(None), async {
             match pipeline_page {
-                Some(request) => client.fetch_pipeline_runs_page(&request).await.map(Some),
+                Some(request) => super::run_history::pipelines(&client, request)
+                    .await
+                    .map(Some),
                 None => Ok(None),
             }
         })?;

@@ -137,9 +137,15 @@ impl State {
     }
 
     pub(super) async fn handle_input(&mut self, key: KeyEvent) -> Result<bool, Error> {
+        if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+            return Ok(true);
+        }
         if key.code == KeyCode::Enter
             && let Some(progress) = &self.progress
+            && matches!(progress.mode, ProgressMode::Graph | ProgressMode::Gantt)
             && progress.inspection.is_none()
+            && progress.download_path.is_none()
+            && progress.pending_overwrite.is_none()
             && let Some(run_id) = progress
                 .rows
                 .get(progress.selected)
@@ -324,7 +330,7 @@ impl State {
                         .saturating_add(1)
                         .min(self.adapter_deliveries.len().saturating_sub(1))
                 }
-                KeyCode::Char('r') => self.load_adapter(adapter_id).await,
+                KeyCode::Char('r') => self.refresh_auxiliary().await,
                 KeyCode::Char('p') => {
                     match self
                         .client
@@ -379,11 +385,7 @@ impl State {
                 }
                 KeyCode::Char(choice @ ('a' | 't' | 'd')) => {
                     if let Some(delivery) = self.adapter_deliveries.get(self.selected) {
-                        let decidable =
-                            matches!(delivery.state.as_str(), "held" | "failed" | "rejected")
-                                && !(delivery.state == "held"
-                                    && delivery.hold_mode == Some(ExternalIngressGateMode::Paused));
-                        if decidable && (choice == 'd' || delivery.event.is_some()) {
+                        if Self::delivery_decision_allowed(delivery, choice) {
                             let decision = match choice {
                                 'a' => "approve",
                                 't' => "retry",
@@ -765,7 +767,7 @@ impl State {
                     self.load_adapter(adapter.id).await;
                 }
             }
-            KeyCode::Enter if self.tab == Tab::Diagnostics => self.jump_diagnostic(),
+            KeyCode::Enter if self.tab == Tab::Diagnostics => self.jump_diagnostic().await,
             KeyCode::Char('n') if self.tab == Tab::Missions => {
                 self.input = Some(InputMode::MissionRecipe(String::new()));
             }
@@ -808,12 +810,16 @@ impl State {
             _ => {}
         }
         self.clamp_selection();
-        self.selections[self.tab.index()] = self.selected;
+        if self.active_adapter.is_none() {
+            self.selections[self.tab.index()] = self.selected;
+        }
         Ok(false)
     }
 
     pub(super) fn switch_tab(&mut self, tab: Tab) {
-        self.selections[self.tab.index()] = self.selected;
+        if self.active_adapter.is_none() {
+            self.selections[self.tab.index()] = self.selected;
+        }
         self.filters[self.tab.index()] = self.query.clone();
         self.tab = tab;
         self.preview_scroll = 0;
@@ -981,6 +987,9 @@ impl State {
                 Err(error) => errors.push(format!("adapter health refresh failed: {error}")),
             }
         }
+        if let Some(id) = self.active_adapter {
+            errors.extend(self.refresh_adapter(id).await);
+        }
         if errors.is_empty() {
             self.source_errors.remove(self.tab.name());
             self.source_updated
@@ -1086,19 +1095,65 @@ impl State {
     }
 
     async fn load_adapter(&mut self, id: uuid::Uuid) {
+        let errors = self.refresh_adapter(id).await;
+        if errors.is_empty() {
+            return;
+        }
+        self.status = errors.join(" · ");
+        self.source_errors
+            .insert("Ingress".into(), self.status.clone());
+    }
+
+    async fn refresh_adapter(&mut self, id: uuid::Uuid) -> Vec<String> {
+        let same_adapter = self.active_adapter == Some(id);
+        let selected = same_adapter
+            .then(|| {
+                self.adapter_deliveries
+                    .get(self.selected)
+                    .map(|item| item.id)
+            })
+            .flatten();
         let (deliveries, attempts) = tokio::join!(
             self.client.fetch_orchestration_adapter_deliveries(id),
             self.client.fetch_orchestration_adapter_attempts(id),
         );
+        let mut errors = Vec::new();
+        if !same_adapter {
+            self.selections[Tab::Ingress.index()] = self.selected;
+            self.adapter_deliveries.clear();
+            self.adapter_attempts.clear();
+            self.selected = 0;
+        }
+        self.active_adapter = Some(id);
         match deliveries {
             Ok(deliveries) => {
                 self.adapter_deliveries = deliveries;
-                self.adapter_attempts = attempts.unwrap_or_default();
-                self.active_adapter = Some(id);
-                self.selected = 0;
+                self.selected = selected
+                    .and_then(|id| {
+                        self.adapter_deliveries
+                            .iter()
+                            .position(|item| item.id == id)
+                    })
+                    .unwrap_or(self.selected)
+                    .min(self.adapter_deliveries.len().saturating_sub(1));
             }
-            Err(error) => self.status = format!("adapter deliveries unavailable: {error}"),
+            Err(error) => errors.push(format!("adapter deliveries unavailable: {error}")),
         }
+        match attempts {
+            Ok(attempts) => self.adapter_attempts = attempts,
+            Err(error) => errors.push(format!("adapter attempts unavailable: {error}")),
+        }
+        errors
+    }
+
+    pub(super) fn delivery_decision_allowed(
+        delivery: &AdapterDeliveryRecord,
+        choice: char,
+    ) -> bool {
+        matches!(delivery.state.as_str(), "held" | "failed" | "rejected")
+            && !(delivery.state == "held"
+                && delivery.hold_mode == Some(ExternalIngressGateMode::Paused))
+            && (choice == 'd' || delivery.event.is_some())
     }
 
     async fn submit_form(&mut self, submission: FormSubmission, editor: FormEditor) {
@@ -1327,59 +1382,42 @@ impl State {
         self.load_run_page(pipeline).await;
     }
 
-    async fn load_run_page(&mut self, pipeline: bool) {
-        if pipeline {
-            let mut request = self.pipeline_page_request.clone();
-            for _ in 0..10 {
-                match self.client.fetch_pipeline_runs_page(&request).await {
-                    Ok(page) if page.items.is_empty() && page.next_cursor.is_some() => {
-                        request.cursor = page.next_cursor
-                    }
-                    Ok(page) => {
-                        self.pipeline_page_request.cursor = request.cursor;
-                        self.pipeline_page = Some(page);
-                        self.selected = 0;
-                        self.status = "pipeline run page loaded".into();
-                        self.source_errors.remove("Pipeline Runs");
-                        self.source_updated
-                            .insert("Pipeline Runs".into(), Instant::now());
-                        return;
-                    }
-                    Err(error) => {
-                        self.status = format!("pipeline run search failed: {error}");
-                        self.source_errors
-                            .insert("Pipeline Runs".into(), self.status.clone());
-                        return;
-                    }
-                }
-            }
+    async fn load_run_page(&mut self, pipeline: bool) -> bool {
+        let source = if pipeline {
+            "Pipeline Runs"
         } else {
-            let mut request = self.workflow_page_request.clone();
-            for _ in 0..10 {
-                match self.client.fetch_workflow_runs_page(&request).await {
-                    Ok(page) if page.items.is_empty() && page.next_cursor.is_some() => {
-                        request.cursor = page.next_cursor
-                    }
-                    Ok(page) => {
-                        self.workflow_page_request.cursor = request.cursor;
-                        self.workflow_page = Some(page);
-                        self.selected = 0;
-                        self.status = "workflow run page loaded".into();
-                        self.source_errors.remove("Workflow Runs");
-                        self.source_updated
-                            .insert("Workflow Runs".into(), Instant::now());
-                        return;
-                    }
-                    Err(error) => {
-                        self.status = format!("workflow run search failed: {error}");
-                        self.source_errors
-                            .insert("Workflow Runs".into(), self.status.clone());
-                        return;
-                    }
-                }
+            "Workflow Runs"
+        };
+        let result = if pipeline {
+            super::run_history::pipelines(&self.client, self.pipeline_page_request.clone())
+                .await
+                .map(|(cursor, page)| {
+                    self.pipeline_page_request.cursor = cursor;
+                    self.pipeline_page = Some(page);
+                })
+        } else {
+            super::run_history::workflows(&self.client, self.workflow_page_request.clone())
+                .await
+                .map(|(cursor, page)| {
+                    self.workflow_page_request.cursor = cursor;
+                    self.workflow_page = Some(page);
+                })
+        };
+        match result {
+            Ok(()) => {
+                self.selected = 0;
+                self.status = format!("{source} page loaded");
+                self.source_errors.remove(source);
+                self.source_updated.insert(source.into(), Instant::now());
+                true
+            }
+            Err(error) => {
+                self.status = format!("{source} search failed: {error}");
+                self.source_errors
+                    .insert(source.into(), self.status.clone());
+                false
             }
         }
-        self.status = "no visible runs in the next ten pages; narrow the filter".into();
     }
 
     async fn next_run_page(&mut self, pipeline: bool) {
@@ -1396,46 +1434,58 @@ impl State {
             self.status = "no more run pages".into();
             return;
         };
-        if pipeline {
-            self.pipeline_previous
-                .push(self.pipeline_page_request.cursor.clone());
-            self.pipeline_page_request.cursor = Some(next);
+        let previous = if pipeline {
+            self.pipeline_page_request.cursor.replace(next)
         } else {
-            self.workflow_previous
-                .push(self.workflow_page_request.cursor.clone());
-            self.workflow_page_request.cursor = Some(next);
+            self.workflow_page_request.cursor.replace(next)
+        };
+        if self.load_run_page(pipeline).await {
+            if pipeline {
+                self.pipeline_previous.push(previous);
+            } else {
+                self.workflow_previous.push(previous);
+            }
+        } else if pipeline {
+            self.pipeline_page_request.cursor = previous;
+        } else {
+            self.workflow_page_request.cursor = previous;
         }
-        self.load_run_page(pipeline).await;
     }
 
     async fn previous_run_page(&mut self, pipeline: bool) {
         let previous = if pipeline {
-            self.pipeline_previous.pop()
+            self.pipeline_previous.last().cloned()
         } else {
-            self.workflow_previous.pop()
+            self.workflow_previous.last().cloned()
         };
         let Some(previous) = previous else {
             self.status = "already at first run page".into();
             return;
         };
-        if pipeline {
-            self.pipeline_page_request.cursor = previous;
+        let current = if pipeline {
+            std::mem::replace(&mut self.pipeline_page_request.cursor, previous)
         } else {
-            self.workflow_page_request.cursor = previous;
+            std::mem::replace(&mut self.workflow_page_request.cursor, previous)
+        };
+        if self.load_run_page(pipeline).await {
+            if pipeline {
+                self.pipeline_previous.pop();
+            } else {
+                self.workflow_previous.pop();
+            }
+        } else if pipeline {
+            self.pipeline_page_request.cursor = current;
+        } else {
+            self.workflow_page_request.cursor = current;
         }
-        self.load_run_page(pipeline).await;
     }
 
     async fn jump_to_pipeline_run(&mut self, id: uuid::Uuid) {
-        match self.client.fetch_pipeline_run(id).await {
-            Ok(detail) => {
+        match RunProgress::load(&self.client, id, ProgressKind::Pipeline).await {
+            Ok(progress) => {
                 self.pipeline_history = true;
-                self.pipeline_page = Some(RunPage {
-                    items: vec![detail.run],
-                    next_cursor: None,
-                });
                 self.switch_tab(Tab::PipelineRuns);
-                self.selected = 0;
+                self.progress = Some(progress);
             }
             Err(error) => self.status = format!("pipeline run unavailable: {error}"),
         }
@@ -1452,8 +1502,14 @@ impl State {
         let Some(path) = &self.local_path else { return };
         match read_local_snapshot(path) {
             Ok(snapshot) => {
+                let warning =
+                    crate::snapshot_freshness::warning(snapshot.pid, &snapshot.updated_at);
                 self.local_snapshot = Some(snapshot);
-                self.source_errors.remove("Local host");
+                if let Some(warning) = warning {
+                    self.source_errors.insert("Local host".into(), warning);
+                } else {
+                    self.source_errors.remove("Local host");
+                }
             }
             Err(error) => {
                 self.source_errors
@@ -1658,7 +1714,7 @@ impl State {
         self.refresh().await;
     }
 
-    fn workflow_control_reason(run: &WorkflowRun) -> Option<String> {
+    pub(super) fn workflow_control_reason(run: &WorkflowRun) -> Option<String> {
         if let Some(parent) = run.pipeline_run_id {
             return Some(format!("member run; control parent pipeline run {parent}"));
         }
@@ -1667,7 +1723,7 @@ impl State {
             .then(|| "terminal run has no direct controls".into())
     }
 
-    fn pipeline_control_reason(run: &PipelineRun) -> Option<String> {
+    pub(super) fn pipeline_control_reason(run: &PipelineRun) -> Option<String> {
         if let Some(mission) = run.orchestration_binding_id {
             return Some(format!(
                 "mission-managed epoch; control mission {mission} in Missions"
@@ -1986,8 +2042,28 @@ impl State {
             self.client.fetch_orchestration_evidence(mission_id),
             self.client.fetch_orchestration_operations(mission_id),
         );
-        let epoch_count = epochs.as_ref().map_or(0, Vec::len);
-        let evidence_count = evidence.as_ref().map_or(0, Vec::len);
+        let status = mission.as_ref().map_or_else(
+            |error| format!("unavailable: {error}"),
+            |mission| mission.status.as_str().to_owned(),
+        );
+        let epoch_count = epochs.as_ref().map_or_else(
+            |error| format!("unavailable: {error}"),
+            |items| items.len().to_string(),
+        );
+        let evidence_count = evidence.as_ref().map_or_else(
+            |error| format!("unavailable: {error}"),
+            |items| items.len().to_string(),
+        );
+        let failures = [
+            mission.as_ref().err(),
+            epochs.as_ref().err(),
+            evidence.as_ref().err(),
+            operations.as_ref().err(),
+        ]
+        .into_iter()
+        .flatten()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>();
         let mut lines = Vec::new();
         append_json(&mut lines, "mission", mission);
         append_json(&mut lines, "epochs", epochs);
@@ -1997,14 +2073,7 @@ impl State {
             format!(" Mission {mission_id} · F2 JSON · Esc closes "),
             vec![
                 format!("Mission: {mission_id}"),
-                format!(
-                    "Status: {}",
-                    self.filtered_missions()
-                        .iter()
-                        .find(|item| item.id == mission_id)
-                        .map(|item| item.status.as_str())
-                        .unwrap_or("unknown")
-                ),
+                format!("Status: {status}"),
                 format!("Epochs: {epoch_count}"),
                 format!("Evidence entries: {evidence_count}"),
                 String::new(),
@@ -2014,7 +2083,11 @@ impl State {
         self.detail_json = Some(lines);
         self.detail_raw = false;
         self.detail_scroll = 0;
-        self.status = "mission detail loaded".into();
+        self.status = if failures.is_empty() {
+            "mission detail loaded".into()
+        } else {
+            format!("mission detail incomplete: {}", failures.join(" · "))
+        };
     }
 
     pub(super) async fn resolve_approval(&mut self, approved: bool) {
@@ -2229,8 +2302,17 @@ impl State {
         else {
             return;
         };
+        let mut failures = Vec::new();
         let workflow = if let Some(id) = workflow.id {
-            self.client.fetch_workflow(id).await.unwrap_or(workflow)
+            match self.client.fetch_workflow(id).await {
+                Ok(current) => current,
+                Err(error) => {
+                    failures.push(format!(
+                        "definition unavailable: {error}; showing cached definition"
+                    ));
+                    workflow
+                }
+            }
         } else {
             workflow
         };
@@ -2270,24 +2352,33 @@ impl State {
             ),
             "Use F2 for the full graph and input/output contract.".into(),
         ];
-        if let Some(id) = workflow.id
-            && let Ok(triggers) = self.client.fetch_workflow_triggers(id).await
-        {
-            lines.push("Triggers:".into());
-            lines.extend(triggers.into_iter().map(|trigger| {
-                format!(
-                    "  {} · {} · {}",
-                    trigger.kind.as_str(),
-                    if trigger.enabled {
-                        "enabled"
-                    } else {
-                        "disabled"
-                    },
-                    trigger
-                        .id
-                        .map_or_else(|| "unsaved".into(), |id| id.to_string()),
-                )
-            }));
+        if let Some(id) = workflow.id {
+            match self.client.fetch_workflow_triggers(id).await {
+                Ok(triggers) => {
+                    lines.push("Triggers:".into());
+                    lines.extend(triggers.into_iter().map(|trigger| {
+                        format!(
+                            "  {} · {} · {}",
+                            trigger.kind.as_str(),
+                            if trigger.enabled {
+                                "enabled"
+                            } else {
+                                "disabled"
+                            },
+                            trigger
+                                .id
+                                .map_or_else(|| "unsaved".into(), |id| id.to_string()),
+                        )
+                    }));
+                }
+                Err(error) => failures.push(format!("triggers unavailable: {error}")),
+            }
+        }
+        if !failures.is_empty() {
+            self.status = failures.join(" · ");
+            lines.insert(0, format!("STALE / INCOMPLETE: {}", self.status));
+        } else {
+            self.status = "workflow detail loaded".into();
         }
         self.set_inspection(format!("Workflow {}", workflow.name), lines, &workflow);
     }
@@ -2301,8 +2392,17 @@ impl State {
         else {
             return;
         };
+        let mut failures = Vec::new();
         let pipeline = match pipeline.id {
-            Some(id) => self.client.fetch_pipeline(id).await.unwrap_or(pipeline),
+            Some(id) => match self.client.fetch_pipeline(id).await {
+                Ok(current) => current,
+                Err(error) => {
+                    failures.push(format!(
+                        "definition unavailable: {error}; showing cached definition"
+                    ));
+                    pipeline
+                }
+            },
             None => pipeline,
         };
         let mut lines = vec![
@@ -2360,25 +2460,41 @@ impl State {
                 if link.enabled { "" } else { " (disabled)" }
             )
         }));
-        if let Some(id) = pipeline.id
-            && let Ok(value) = self.client.fetch_pipeline_triggers(id).await
-            && let Ok(triggers) = serde_json::from_value::<Vec<PipelineTrigger>>(value.into())
-        {
-            lines.push("Triggers:".into());
-            lines.extend(triggers.into_iter().map(|trigger| {
-                format!(
-                    "  {} · {} · {}",
-                    trigger.kind.as_str(),
-                    if trigger.enabled {
-                        "enabled"
-                    } else {
-                        "disabled"
-                    },
-                    trigger
-                        .id
-                        .map_or_else(|| "unsaved".into(), |id| id.to_string()),
-                )
-            }));
+        if let Some(id) = pipeline.id {
+            match self
+                .client
+                .fetch_pipeline_triggers(id)
+                .await
+                .map_err(|error| error.to_string())
+                .and_then(|value| {
+                    serde_json::from_value::<Vec<PipelineTrigger>>(value.into())
+                        .map_err(|error| error.to_string())
+                }) {
+                Ok(triggers) => {
+                    lines.push("Triggers:".into());
+                    lines.extend(triggers.into_iter().map(|trigger| {
+                        format!(
+                            "  {} · {} · {}",
+                            trigger.kind.as_str(),
+                            if trigger.enabled {
+                                "enabled"
+                            } else {
+                                "disabled"
+                            },
+                            trigger
+                                .id
+                                .map_or_else(|| "unsaved".into(), |id| id.to_string()),
+                        )
+                    }));
+                }
+                Err(error) => failures.push(format!("triggers unavailable: {error}")),
+            }
+        }
+        if !failures.is_empty() {
+            self.status = failures.join(" · ");
+            lines.insert(0, format!("STALE / INCOMPLETE: {}", self.status));
+        } else {
+            self.status = "pipeline detail loaded".into();
         }
         self.set_inspection(format!("Pipeline {}", pipeline.name), lines, &pipeline);
     }
@@ -2517,6 +2633,9 @@ impl State {
     }
 
     pub(super) fn item_count(&self) -> usize {
+        if self.active_adapter.is_some() {
+            return self.adapter_deliveries.len();
+        }
         match self.tab {
             Tab::Components => {
                 self.filtered_local_components().len()
@@ -3257,7 +3376,7 @@ impl State {
         lines
     }
 
-    fn jump_diagnostic(&mut self) {
+    async fn jump_diagnostic(&mut self) {
         let mut index = self.selected;
         if index == 0 {
             self.switch_tab(Tab::System);
@@ -3283,6 +3402,7 @@ impl State {
         if index < unhealthy_groups.len() {
             let name = unhealthy_groups[index].name.clone();
             self.switch_tab(Tab::Components);
+            self.query.clear();
             self.selected = self
                 .filtered_groups()
                 .iter()
@@ -3302,13 +3422,13 @@ impl State {
             .collect::<Vec<_>>();
         if index < failed_runs.len() {
             let id = failed_runs[index];
-            self.workflow_history = true;
-            self.switch_tab(Tab::WorkflowRuns);
-            self.selected = self
-                .filtered_runs()
-                .iter()
-                .position(|run| run.id == id)
-                .unwrap_or(0);
+            match RunProgress::load(&self.client, id, ProgressKind::Workflow).await {
+                Ok(progress) => {
+                    self.switch_tab(Tab::WorkflowRuns);
+                    self.progress = Some(progress);
+                }
+                Err(error) => self.status = format!("run unavailable: {error}"),
+            }
             return;
         }
         index -= failed_runs.len();
@@ -3321,13 +3441,13 @@ impl State {
             .collect::<Vec<_>>();
         if index < failed_pipelines.len() {
             let id = failed_pipelines[index];
-            self.pipeline_history = true;
-            self.switch_tab(Tab::PipelineRuns);
-            self.selected = self
-                .filtered_pipeline_runs()
-                .iter()
-                .position(|run| run.id == id)
-                .unwrap_or(0);
+            match RunProgress::load(&self.client, id, ProgressKind::Pipeline).await {
+                Ok(progress) => {
+                    self.switch_tab(Tab::PipelineRuns);
+                    self.progress = Some(progress);
+                }
+                Err(error) => self.status = format!("run unavailable: {error}"),
+            }
             return;
         }
         index -= failed_pipelines.len();
@@ -3354,6 +3474,7 @@ impl State {
         if index < failing_adapters.len() {
             let id = failing_adapters[index];
             self.switch_tab(Tab::Ingress);
+            self.query.clear();
             self.selected = self
                 .filtered_adapters()
                 .iter()
@@ -3365,6 +3486,7 @@ impl State {
         if index < self.skipped_schedules.len().min(10) {
             let id = self.skipped_schedules[index].0;
             self.switch_tab(Tab::Schedules);
+            self.query.clear();
             self.selected = self
                 .schedule_entries()
                 .iter()
@@ -3387,6 +3509,7 @@ impl State {
         if let Some(entry) = overdue.get(index) {
             let id = entry.id();
             self.switch_tab(Tab::Schedules);
+            self.query.clear();
             self.selected = self
                 .schedule_entries()
                 .iter()

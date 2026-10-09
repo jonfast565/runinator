@@ -82,7 +82,7 @@ pub(crate) fn draw(frame: &mut Frame, view: &PromptView) -> Bands {
     } else {
         frame.render_widget(output_pane(view), bands.output);
     }
-    frame.render_widget(input_box(view, bands.input.height), bands.input);
+    frame.render_widget(input_box(view, bands.input), bands.input);
     frame.render_widget(menu_list(view), bands.menu);
     shell::commands(frame, bands.legend, &commands(view.state, view.page));
     if view.page == 0 && view.state == "ready" && bands.input.height > 1 {
@@ -152,7 +152,7 @@ fn position_title<'a>(window: &Window<'a>) -> Line<'a> {
 
 // the buffer, with a sigil that says which language the line is in and a continuation marker on
 // every line after the first.
-fn input_box<'a>(view: &'a PromptView<'a>, rows: u16) -> Paragraph<'a> {
+fn input_box<'a>(view: &'a PromptView<'a>, area: Rect) -> Paragraph<'a> {
     let command = view.buffer.trim_start().starts_with(':');
     let sigil = if command { ":" } else { "›" };
     let lines: Vec<Line> = view
@@ -176,7 +176,10 @@ fn input_box<'a>(view: &'a PromptView<'a>, rows: u16) -> Paragraph<'a> {
         .collect();
 
     Paragraph::new(lines)
-        .scroll((input_scroll(view, rows), 0))
+        .scroll((
+            input_scroll(view, area.height),
+            input_column(view, area.width),
+        ))
         // the style goes on the border alone: a block style would tint the buffer itself, and the
         // line being typed should read as ordinary terminal text.
         .block(
@@ -240,10 +243,14 @@ fn place_caret(frame: &mut Frame, view: &PromptView, input: Rect) {
     let (line, column) = view.caret;
     let scroll = input_scroll(view, input.height);
     let rows = inner(input).height;
+    if line < usize::from(scroll) || line >= usize::from(scroll) + usize::from(rows) {
+        return;
+    }
     let row = (line as u16).saturating_sub(scroll);
     // the band's first row is its top border.
     let y = input.y + 1 + row.min(rows.saturating_sub(1));
-    let x = input.x + 2 + column as u16;
+    let x =
+        input.x + (2 + column).saturating_sub(usize::from(input_column(view, input.width))) as u16;
     frame.set_cursor_position(Position::new(x.min(input.right().saturating_sub(1)), y));
 }
 
@@ -253,7 +260,19 @@ fn input_scroll(view: &PromptView, rows: u16) -> u16 {
     let lines = view.buffer.split('\n').count() as u16;
     let text = rows.saturating_sub(1).max(1);
     let ceiling = lines.saturating_sub(text);
-    view.input_scroll.unwrap_or(ceiling).min(ceiling)
+    let caret_scroll = follow_input_scroll(view.caret.0, rows);
+    view.input_scroll.unwrap_or(caret_scroll).min(ceiling)
+}
+
+pub(super) fn follow_input_scroll(line: usize, rows: u16) -> u16 {
+    line.saturating_sub(usize::from(rows.saturating_sub(2)))
+        .min(usize::from(u16::MAX)) as u16
+}
+
+fn input_column(view: &PromptView, width: u16) -> u16 {
+    (view.caret.1 + 2)
+        .saturating_sub(usize::from(width.saturating_sub(1)))
+        .min(usize::from(u16::MAX)) as u16
 }
 
 /// how tall the input band is for a buffer, top border included.

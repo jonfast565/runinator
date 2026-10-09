@@ -51,7 +51,10 @@ fn view<'a>(buffer: &'a str, output: &'a Window<'a>, menu: &'a [String]) -> Prom
         state: "ready",
         output,
         buffer,
-        caret: (0, buffer.chars().count()),
+        caret: (
+            buffer.lines().count().saturating_sub(1),
+            ratatui::text::Line::raw(buffer.rsplit('\n').next().unwrap_or("")).width(),
+        ),
         input_scroll: None,
         menu,
         hint: None,
@@ -257,4 +260,40 @@ fn console_uses_the_common_frame_and_collapses_navigation_on_small_terminals() {
                 .unwrap();
         }
     }
+}
+
+#[test]
+fn multiline_input_follows_the_caret_back_to_the_first_line() {
+    let empty = Transcript::default();
+    let window = empty.view(4);
+    let mut input = view("first\nsecond\nthird\nfourth\nfifth", &window, &[]);
+    input.caret = (0, 0);
+    let lines = rendered(&input);
+    assert!(lines.iter().any(|line| line.contains("› first")));
+    assert!(!lines.iter().any(|line| line.contains("fifth")));
+}
+
+#[test]
+fn long_input_scrolls_horizontally_with_the_actual_cursor() {
+    let empty = Transcript::default();
+    let window = empty.view(4);
+    let buffer = format!("{}TAIL", "x".repeat(200));
+    let input = view(&buffer, &window, &[]);
+    let mut terminal = Terminal::new(TestBackend::new(80, ROWS)).unwrap();
+    let mut input_area = Rect::default();
+    terminal
+        .draw(|frame| input_area = draw(frame, &input).input)
+        .unwrap();
+    let cursor = terminal.get_cursor_position().unwrap();
+    assert_eq!(cursor.x, input_area.right() - 1);
+    assert!(
+        terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>()
+            .contains("TAIL")
+    );
 }

@@ -2,6 +2,8 @@ use super::*;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend};
 
+#[path = "state_tests/audit.rs"]
+mod audit;
 #[path = "state_tests/display.rs"]
 mod display;
 
@@ -810,5 +812,6 @@ fn ingress_detail_does_not_get_replaced_by_the_adapter_catalog() {
     assert!(state.is_detail());
     assert!(screen_text(&rendered(&state, 80, 24)).contains("Deliveries"));
     let menu = super::super::action::Action::contextual(&state);
-    assert!(menu.iter().any(|action| action.label == "Retry"));
+    assert!(menu.iter().any(|action| action.label == "Attempts"));
+    assert!(!menu.iter().any(|action| action.label == "Retry"));
 }

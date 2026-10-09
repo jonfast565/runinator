@@ -42,6 +42,13 @@ impl State {
     }
 
     fn row_ids(&self) -> Vec<String> {
+        if self.active_adapter.is_some() {
+            return self
+                .adapter_deliveries
+                .iter()
+                .map(|v| v.id.to_string())
+                .collect();
+        }
         match self.tab {
             Tab::Workflows => self
                 .filtered_workflows()
@@ -210,10 +217,21 @@ impl State {
             Some(InputMode::MissionRecipe(text)) => format!(" Recipe name or key: {text}_"),
             Some(InputMode::ReplayStep { buffer, .. }) => format!(" Replay from step: {buffer}_"),
             Some(InputMode::MissionSteer { buffer, .. }) => format!(" Message: {buffer}_"),
-            _ => self.source_errors.get(self.tab.name()).map_or_else(
-                || format!(" {}", self.status),
-                |error| format!(" STALE: {error} · Ctrl-R retry"),
-            ),
+            _ => self
+                .source_errors
+                .get(self.tab.name())
+                .or_else(|| {
+                    matches!(
+                        self.tab,
+                        Tab::Components | Tab::Overview | Tab::System | Tab::Diagnostics
+                    )
+                    .then(|| self.source_errors.get("Local host"))
+                    .flatten()
+                })
+                .map_or_else(
+                    || format!(" {}", self.status),
+                    |error| format!(" STALE: {error} · Ctrl-R retry"),
+                ),
         };
         let status = if let Some(progress) = &self.progress {
             if let Some(path) = &progress.download_path {

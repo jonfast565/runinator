@@ -131,3 +131,48 @@ fn dashboard_renders_process_states_and_live_graphs() {
     );
     assert!(lines.iter().any(|line| line.contains("Last error: none")));
 }
+
+#[test]
+fn refresh_keeps_selected_process_by_name_and_clamps_removed_processes() {
+    let names = vec!["worker".into(), "waker".into()];
+    let reordered = snapshot(vec![
+        process("broker", "running", 0),
+        process("waker", "failed", 0),
+        process("worker", "running", 0),
+    ]);
+    assert_eq!(super::retained_process_selection(&names, 0, &reordered), 2);
+    let empty = snapshot(Vec::new());
+    assert_eq!(super::retained_process_selection(&names, 1, &empty), 0);
+}
+
+#[test]
+fn stale_snapshot_is_labelled_even_when_its_processes_were_running() {
+    let state = snapshot(vec![process("worker", "running", 0)]);
+    let mut terminal = Terminal::new(TestBackend::new(100, 24)).unwrap();
+    terminal
+        .draw(|frame| {
+            render(
+                frame,
+                Some(&state),
+                Some("snapshot is stale"),
+                &MetricHistory::default(),
+                SupervisorView {
+                    selected: 0,
+                    mode: DashboardMode::Monitor,
+                    process_page_rows: 5,
+                    page: 0,
+                    nav_focus: false,
+                },
+            )
+        })
+        .unwrap();
+    let text = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect::<String>();
+    assert!(text.contains("STALE"));
+    assert!(text.contains("snapshot is stale"));
+}

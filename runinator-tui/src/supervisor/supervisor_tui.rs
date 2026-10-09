@@ -8,6 +8,7 @@ pub struct SupervisorTui {
     pub(super) mode: DashboardMode,
     pub(super) selected: usize,
     pub(super) process_count: usize,
+    pub(super) process_names: Vec<String>,
     /// Number of data rows visible in the process table on the last draw. Keeping this alongside
     /// the selection lets left/right move through a whole visible page even after a resize.
     pub(super) process_page_rows: usize,
@@ -53,6 +54,7 @@ impl SupervisorTui {
             mode,
             selected: 0,
             process_count: 0,
+            process_names: Vec::new(),
             process_page_rows: 1,
             history: MetricHistory::default(),
             active: true,
@@ -72,9 +74,16 @@ impl SupervisorTui {
             if Instant::now() >= next_refresh {
                 match read_snapshot(state_file) {
                     Ok(next) => {
-                        self.observe(&next);
+                        warning = crate::snapshot_freshness::warning(
+                            next.supervisor_pid,
+                            &next.updated_at,
+                        );
+                        if warning.is_none() {
+                            self.observe(&next);
+                        } else {
+                            self.observe_processes(&next);
+                        }
                         snapshot = Some(next);
-                        warning = None;
                     }
                     Err(error) => {
                         warning = Some(format!("Waiting for supervisor state: {error}"));
@@ -97,6 +106,16 @@ impl SupervisorTui {
     /// to outlive an attached monitor.
     pub fn observe(&mut self, snapshot: &StateSnapshot) {
         self.history.observe(snapshot);
+        self.observe_processes(snapshot);
+    }
+
+    fn observe_processes(&mut self, snapshot: &StateSnapshot) {
+        self.selected = retained_process_selection(&self.process_names, self.selected, snapshot);
+        self.process_names = snapshot
+            .processes
+            .iter()
+            .map(|item| item.name.clone())
+            .collect();
         self.process_count = snapshot.processes.len();
         if snapshot.processes.is_empty() {
             self.selected = 0;

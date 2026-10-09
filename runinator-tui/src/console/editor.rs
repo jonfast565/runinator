@@ -45,16 +45,9 @@ impl PromptEditor {
 
     /// the caret as a (line, column) pair, for placing the terminal cursor.
     pub(crate) fn caret(&self) -> (usize, usize) {
-        let mut line = 0;
-        let mut column = 0;
-        for character in &self.characters[..self.cursor] {
-            if *character == '\n' {
-                line += 1;
-                column = 0;
-            } else {
-                column += 1;
-            }
-        }
+        let prefix: String = self.characters[..self.cursor].iter().collect();
+        let line = prefix.bytes().filter(|byte| *byte == b'\n').count();
+        let column = ratatui::text::Line::raw(prefix.rsplit('\n').next().unwrap_or("")).width();
         (line, column)
     }
 

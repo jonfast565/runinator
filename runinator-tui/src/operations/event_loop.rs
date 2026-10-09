@@ -76,6 +76,11 @@ impl State {
                     self.pipeline_triggers = result.pipeline_triggers;
                     self.adapters = result.adapters;
                     self.adapter_health = result.adapter_health;
+                    if self.active_adapter.is_some() && self.active_adapter == result.active_adapter
+                    {
+                        self.adapter_deliveries = result.adapter_deliveries;
+                        self.adapter_attempts = result.adapter_attempts;
+                    }
                     self.skipped_schedules = result.skipped_schedules;
                     self.auxiliary_refreshed_at = result.auxiliary_refreshed_at;
                     if let Some(error) = result.source_errors.get(tab.name()) {
@@ -96,25 +101,7 @@ impl State {
                     && current.id == result.id
                     && current.kind == result.kind
                 {
-                    let selected = current
-                        .rows
-                        .get(current.selected)
-                        .map(|row| (row.effect_id, row.member_run_id, row.name.clone()));
-                    current.rows = result.rows;
-                    if let Some(index) = selected.and_then(|key| {
-                        current.rows.iter().position(|row| {
-                            (row.effect_id, row.member_run_id, row.name.clone()) == key
-                        })
-                    }) {
-                        current.selected = index;
-                    }
-                    current.summary = result.summary;
-                    current.json = result.json;
-                    current.effects = result.effects;
-                    current.journal = result.journal;
-                    current.stale = result.stale;
-                    current.updated_at = result.updated_at;
-                    current.updated_ms = result.updated_ms;
+                    current.apply_refresh(result);
                 }
                 progress_request = None;
             }
@@ -234,6 +221,7 @@ impl State {
             if key.code == KeyCode::Char('r')
                 && key.modifiers.contains(KeyModifiers::CONTROL)
                 && self.input.is_none()
+                && !self.is_detail()
             {
                 if requests.is_empty() {
                     requests = refresh_result::requests(self);
@@ -266,6 +254,9 @@ impl State {
     }
 
     pub(super) fn safe_while_busy(&self, key: KeyEvent) -> bool {
+        if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+            return true;
+        }
         if matches!(self.input, Some(InputMode::Search(_))) {
             return true;
         }

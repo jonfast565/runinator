@@ -175,25 +175,42 @@ impl RunProgress {
         )
         .await
         {
-            Ok(Ok(mut current)) => {
-                current.mode = self.mode;
-                let count = match self.mode {
-                    ProgressMode::Graph | ProgressMode::Gantt => current.rows.len(),
-                    ProgressMode::Summary => current.summary.len(),
-                    ProgressMode::Json => current.json.len(),
-                    ProgressMode::Help => PROGRESS_HELP.len(),
-                };
-                current.selected = self.selected.min(count.saturating_sub(1));
-                current.inspection = self.inspection.take();
-                current.inspection_scroll = self.inspection_scroll;
-                current.artifacts = std::mem::take(&mut self.artifacts);
-                current.artifact_selected = self.artifact_selected;
-                current.download_path = self.download_path.take();
-                current.pending_overwrite = self.pending_overwrite.take();
-                *self = current;
-            }
+            Ok(Ok(current)) => self.apply_refresh(current),
             _ => self.stale = true,
         }
+    }
+
+    pub(super) fn apply_refresh(&mut self, current: Self) {
+        if current.stale {
+            self.stale = true;
+            return;
+        }
+        let selected = matches!(self.mode, ProgressMode::Graph | ProgressMode::Gantt)
+            .then(|| self.rows.get(self.selected))
+            .flatten()
+            .map(|row| (row.effect_id, row.member_run_id, row.name.clone()));
+        self.rows = current.rows;
+        self.summary = current.summary;
+        self.json = current.json;
+        self.effects = current.effects;
+        self.journal = current.journal;
+        self.stale = false;
+        self.updated_at = current.updated_at;
+        self.updated_ms = current.updated_ms;
+        if let Some(index) = selected.and_then(|key| {
+            self.rows
+                .iter()
+                .position(|row| (row.effect_id, row.member_run_id, row.name.clone()) == key)
+        }) {
+            self.selected = index;
+        }
+        let count = match self.mode {
+            ProgressMode::Graph | ProgressMode::Gantt => self.rows.len(),
+            ProgressMode::Summary => self.summary.len(),
+            ProgressMode::Json => self.json.len(),
+            ProgressMode::Help => PROGRESS_HELP.len(),
+        };
+        self.selected = self.selected.min(count.saturating_sub(1));
     }
 
     pub(super) async fn inspect_selected(&mut self, client: &Client) {

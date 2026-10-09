@@ -383,11 +383,13 @@ cargo run -p runinator-supervisor -- logs --watch --lines 40
 
 The standalone host, web service, standalone engine worker, worker, waker, and desktop agent each
 accept `--tui` for a full-screen local dashboard titled `Runinator (Edition) - Product`. The title
-uses the active server profile, or `Unknown` when no trusted profile is available. Tab or the
-left/right arrows switch between Overview, Components, Resources, and Logs. Overview shows current
+uses the active server profile, or `Unknown` when no trusted profile is available. Tab focuses
+navigation; arrows select views or content. Left/right arrows switch between Overview, Components,
+Resources, and Logs. Overview shows current
 work and recent events; Components expands configuration, activity, metrics, and errors; Resources
 shows one minute of CPU, RAM, network, and disk samples; Logs retains 200 lines with scrolling and
-`f` to follow. The desktop agent also has an execution Profiles page with approval controls. The
+`f` to follow. The desktop agent also has an execution Profiles page with approval controls;
+approval and revocation keys apply only while that page has content focus. The
 standalone dashboard aggregates its embedded runtimes by role and lists instance states and errors.
 
 ```bash
@@ -428,7 +430,8 @@ At 80×24 the sidebar and table are visible; at 120 columns a selected-item prev
 terminals use one content pane and the command menu. Tab/Shift-Tab changes focus, Ctrl-Left/Right
 changes views, and arrows or j/k select items. Each view remembers its selection and search. Click
 sidebar destinations, table rows, fields, or footer actions, and use the mouse wheel to scroll the
-pane under the pointer. Esc returns from a form or detail; q exits when not editing text.
+pane under the pointer. Esc returns from a form or detail; q exits when not editing text. Ctrl-C
+exits from any form, detail, or pending request.
 
 F4 or `:` opens the searchable command menu: type to filter, select with arrows, then press Enter.
 F1 or `?` opens contextual help, `/` searches, and Ctrl-R refreshes without conflicting with the
@@ -450,7 +453,9 @@ server-paginated history by default, including completed runs, and refresh the d
 automatically. `h` toggles active-only runs, including paused and waiting work, independently
 in each view. The table title identifies the selected mode. In history,
 `f` filters by `status=failed`, `from=YYYY-MM-DD`, `to=YYYY-MM-DD`, and `order=asc|desc`;
-`n` and `b` move between pages. Enter opens a
+`n` and `b` move between pages. Empty permission-filtered pages are skipped during manual and
+automatic refresh; failed page navigation retains the cursor and back stack for retry. Enter opens
+a
 live progress graph, `t` switches to a proportional Gantt chart, `g` returns to the graph, `s`
 shows a readable summary, F2 shows JSON, and Esc returns to the list. The graph includes the
 frozen full topology with pending nodes, labeled links, visit counts, and retry rows. When a frozen
@@ -462,7 +467,9 @@ a scrolling duration list. A failed detail refresh freezes live bars and labels 
 while retaining the last successful data. Enter on a graph node or effect opens its journal,
 output, errors, and artifacts. Select an artifact with `1` through `9`, then `d` to download it;
 the console prompts for a destination and confirms overwrites. Pipeline member rows open their
-workflow run progress. `p` pauses,
+workflow run progress. Parent-run and diagnostic links open the requested progress directly, even
+if list filters or pagination would hide it. `r` or Ctrl-R refreshes the open graph, preserving its
+selected row, mode, and artifact inspection. `p` pauses,
 `u` resumes, and `x` confirms cancellation for ordinary active runs. Pipeline-member workflow
 runs and mission-managed pipeline epochs remain inspectable but are controlled through their
 parent Pipeline Run or Missions view; terminal runs have no direct pause/resume/cancel controls.
@@ -472,18 +479,23 @@ next execution, and durable recent decisions including skipped ranges. `n` creat
 opens firing history;
 `n` loads older firing decisions and `o` opens the linked run for the selected decision.
 Workflow and pipeline definition details include
-manual and chained triggers. Ingress shows adapter health, poll attempts, deliveries, and held
+manual and chained triggers; failed definition or trigger requests visibly mark cached details as
+stale or incomplete. Ingress shows adapter health, poll attempts, deliveries, and held
 delivery decisions; approve, retry, and drop are offered only for permitted delivery states.
 Component and ingress searches filter both the displayed rows and their inspection targets.
 Ingress displays reported adapter health and retains successful data with an error indicator
-when a refresh fails. Diagnostics links connection freshness, component health, failed runs, adapter failures, and
+when a refresh fails. Open delivery lists refresh automatically and preserve the selected delivery;
+failed attempts or delivery requests are reported rather than shown as successful empty results.
+Mission details label unavailable sections and use the fetched mission status. Diagnostics links
+connection freshness, component health, failed runs, adapter failures, and
 overdue schedules back to their owning views. An overdue pending trigger is shown as overdue;
 only a recorded skipped slot or range is counted as skipped. Components can scale supported
 groups, and Logs can filter retained process logs. Enter also opens readable details for
 components, replicas, missions, and approvals. `?` shows keyboard help. System shows the active
 edition, topology, license, capabilities, transition, and local host. Local standalone attachment
 supplements API data from an atomic, versioned `dashboard.json`; remote
-views reconnect and retain the last successful display while stale.
+views reconnect and retain the last successful display while stale. Standalone and supervisor
+snapshots older than six seconds, invalid timestamps, and stopped host PIDs are marked stale.
 
 The command console uses the same edition-aware title in its status line, alongside the session,
 server, and a `connected` or `unverified` connection indicator.
@@ -547,6 +559,8 @@ stop-process and detach behavior.
 
 In the interactive command console, F4 cycles Command, Transcript, and Help; F1 opens help
 and Esc returns to input. Clicking a sidebar entry or pane focuses it. Completion (Tab), input
-history, independent transcript/input scrolling and captured output work as before. While a
+history, independent transcript/input scrolling and captured output work as before. Input follows
+the caret vertically and horizontally, including wide Unicode characters; Ctrl-D exits from any
+pane when input is empty. While a
 command runs, the command strip offers cancellation and navigation; submission and completion
 return when the command finishes. Plain and headless output bypass the shell and splash.
