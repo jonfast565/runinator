@@ -56,7 +56,7 @@ pub(super) async fn pipelines(
                         .await?
                 }
             };
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         PipelineCommands::Triggers { command } => {
             let value = match command {
@@ -82,7 +82,7 @@ pub(super) async fn pipelines(
                     client.delete_pipeline_trigger(*id).await?
                 }
             };
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         PipelineCommands::Run {
             pipeline,
@@ -157,11 +157,11 @@ pub(super) async fn pipelines(
         }
         PipelineCommands::IngressStatus { scope, correlation } => {
             let value = client.fetch_ingress_admission(scope, correlation).await?;
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         PipelineCommands::IngressTimeline { scope, correlation } => {
             let value = client.fetch_ingress_timeline(scope, correlation).await?;
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         PipelineCommands::Revisions { pipeline, limit } => {
             let pipeline = resolve_pipeline(client, pipeline).await?;
@@ -533,12 +533,4 @@ fn print_runs(runs: &[PipelineRun]) {
             &rows
         )
     );
-}
-
-fn print_value(value: &Value, json_output: bool) -> Result<()> {
-    if json_output {
-        return output::json(value);
-    }
-    print!("{}", runinator_platform::formatting::value_table(value)?);
-    Ok(())
 }

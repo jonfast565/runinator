@@ -16,7 +16,7 @@ pub(super) async fn orgs(
             print!("{}", runinator_platform::formatting::value_table(&value)?);
             Ok(())
         }
-        OrgCommands::All => print_value(&client.list_all_orgs().await?, json_output),
+        OrgCommands::All => output::value(&client.list_all_orgs().await?, json_output),
         OrgCommands::Use { org } => {
             let context = client.switch_org(*org).await?;
             crate::auth::persist_active_scope(
@@ -60,7 +60,7 @@ pub(super) async fn orgs(
             }
             output::json(&value)
         }
-        OrgCommands::Delete { org } => print_value(&client.delete_org(*org).await?, json_output),
+        OrgCommands::Delete { org } => output::value(&client.delete_org(*org).await?, json_output),
         OrgCommands::Members { command } => {
             let value = match command {
                 OrgMemberCommands::List { org } => client.fetch_org_members(*org).await?,
@@ -74,7 +74,7 @@ pub(super) async fn orgs(
                     client.remove_org_member(*org, *user).await?
                 }
             };
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         OrgCommands::Nodes { org } => {
             let value = client.fetch_org_nodes(*org).await?;
@@ -107,15 +107,7 @@ pub(super) async fn orgs(
             Ok(())
         }
         OrgCommands::Quota { org } => {
-            print_value(&client.fetch_org_quota(*org).await?, json_output)
+            output::value(&client.fetch_org_quota(*org).await?, json_output)
         }
     }
-}
-
-fn print_value(value: &Value, json_output: bool) -> Result<()> {
-    if json_output {
-        return output::json(value);
-    }
-    print!("{}", runinator_platform::formatting::value_table(value)?);
-    Ok(())
 }

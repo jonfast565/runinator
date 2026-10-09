@@ -1,5 +1,6 @@
 use crate::commands::Result;
 use chrono::{DateTime, Utc};
+use runinator_models::value::Value;
 use serde::Serialize;
 use std::io::{self, IsTerminal, Write};
 
@@ -54,4 +55,12 @@ impl LiveDisplay {
     pub fn flush(&self) -> io::Result<()> {
         io::stdout().flush()
     }
+}
+
+pub fn value(value: &Value, json_output: bool) -> Result<()> {
+    if json_output {
+        return json(value);
+    }
+    print!("{}", runinator_platform::formatting::value_table(value)?);
+    Ok(())
 }

@@ -34,13 +34,5 @@ pub(super) async fn account(
             }
         },
     };
-    print_value(&value, json_output)
-}
-
-fn print_value(value: &Value, json_output: bool) -> Result<()> {
-    if json_output {
-        return output::json(value);
-    }
-    print!("{}", runinator_platform::formatting::value_table(value)?);
-    Ok(())
+    output::value(&value, json_output)
 }

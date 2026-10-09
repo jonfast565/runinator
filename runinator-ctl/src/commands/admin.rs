@@ -22,7 +22,7 @@ pub(super) async fn admin(
         }
         AdminCommands::Runtimes { command } => runtimes(client, command).await?,
     };
-    print_value(&value, json_output)
+    output::value(&value, json_output)
 }
 
 async fn users(client: &Client, command: &AdminUserCommands) -> Result<Value> {
@@ -116,12 +116,4 @@ async fn runtimes(client: &Client, command: &RuntimePolicyCommands) -> Result<Va
             .await
             .map_err(Into::into),
     }
-}
-
-fn print_value(value: &Value, json_output: bool) -> Result<()> {
-    if json_output {
-        return output::json(value);
-    }
-    print!("{}", runinator_platform::formatting::value_table(value)?);
-    Ok(())
 }

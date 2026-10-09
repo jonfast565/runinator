@@ -95,7 +95,7 @@ pub(super) async fn orchestrations(
                         .await?
                 }
             };
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         OrchestrationCommands::Debug { command } => {
             let value = match command {
@@ -112,7 +112,7 @@ pub(super) async fn orchestrations(
                     client.set_orchestration_debug(*pipeline, true, 1).await?
                 }
             };
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         OrchestrationCommands::Watch { id, interval } => {
             let interval = Duration::from_secs((*interval).max(WATCH_INTERVAL_MINIMUM));
@@ -301,11 +301,11 @@ async fn orchestration_adapters(
         }
         OrchestrationAdapterCommands::Summaries => {
             let value = client.fetch_orchestration_adapter_summaries().await?;
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         OrchestrationAdapterCommands::Health => {
             let value = client.fetch_orchestration_adapter_health().await?;
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         OrchestrationAdapterCommands::Show { id } => {
             let adapter = client.fetch_orchestration_adapter(*id).await?;
@@ -473,7 +473,7 @@ async fn orchestration_adapters(
             let value = client
                 .set_orchestration_adapter_inspection(*id, mode.as_str())
                 .await?;
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         OrchestrationAdapterCommands::DeliveryDecide {
             id,
@@ -483,11 +483,11 @@ async fn orchestration_adapters(
             let value = client
                 .decide_orchestration_adapter_delivery(*id, *delivery_id, decision.as_str())
                 .await?;
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         OrchestrationAdapterCommands::Release { id } => {
             let value = client.release_orchestration_adapter_deliveries(*id).await?;
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         OrchestrationAdapterCommands::Apply { file, id } => {
             let definition: Value = serde_json::from_slice(&fs::read(file)?)?;
@@ -504,7 +504,7 @@ async fn orchestration_adapters(
         OrchestrationAdapterCommands::Validate { file } => {
             let draft = params::load_json_file(file)?;
             let value = client.validate_orchestration_adapter_draft(&draft).await?;
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         OrchestrationAdapterCommands::TestDraft { file, request } => {
             let draft = params::load_json_file(file)?;
@@ -517,7 +517,7 @@ async fn orchestration_adapters(
             let value = client
                 .test_orchestration_adapter_draft(draft, headers, body_base64)
                 .await?;
-            print_value(&value, json_output)
+            output::value(&value, json_output)
         }
         OrchestrationAdapterCommands::Test { id, file } => {
             let sample: Value = serde_json::from_slice(&fs::read(file)?)?;
@@ -658,13 +658,5 @@ fn print_timeline(events: &[OrchestrationEventReduction]) {
 }
 
 fn print_serializable(value: &impl serde::Serialize, json_output: bool) -> Result<()> {
-    print_value(&serde_json::to_value(value)?.into(), json_output)
-}
-
-fn print_value(value: &Value, json_output: bool) -> Result<()> {
-    if json_output {
-        return output::json(value);
-    }
-    print!("{}", runinator_platform::formatting::value_table(value)?);
-    Ok(())
+    output::value(&serde_json::to_value(value)?.into(), json_output)
 }
