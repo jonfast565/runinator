@@ -1,6 +1,23 @@
 import { describe, expect, it } from "vitest";
 import type { JsonRecord } from "../../domain/models";
-import { ingressLane, recordsForIngressLane } from "../ingress-control";
+import { ingressDwellSeconds, ingressLane, recordsForIngressLane } from "../ingress-control";
+
+it.each([null, undefined, "", "invalid", Number.NaN, Number.POSITIVE_INFINITY, {}])(
+  "uses the default dwell for invalid input %s",
+  (value) => {
+    expect(ingressDwellSeconds(value)).toBe(5);
+  },
+);
+
+it.each([
+  [0, 1],
+  [-10, 1],
+  [40, 30],
+  [2.7, 3],
+  ["12", 12],
+])("normalizes dwell %s to %s seconds", (value, expected) => {
+  expect(ingressDwellSeconds(value)).toBe(expected);
+});
 
 function record(id: number, state: string): JsonRecord {
   return {

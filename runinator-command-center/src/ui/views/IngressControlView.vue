@@ -214,7 +214,11 @@ import { useOrgsStore } from "../adapters/pinia/orgs";
 import type { JsonRecord } from "../../core/domain/models";
 import type { ScopeRefInput } from "../../core/api/commandCenterApi";
 import { formatDate, pretty } from "../../core/utils/format";
-import { recordsForIngressLane, type IngressLane } from "../../core/utils/ingress-control";
+import {
+  ingressDwellSeconds,
+  recordsForIngressLane,
+  type IngressLane,
+} from "../../core/utils/ingress-control";
 import {
   approveBrokerIngress,
   approveExternalIngress,
@@ -255,7 +259,7 @@ const brokerMode = ref<"observe" | "hold_orchestration_nudges">("observe");
 const brokerSessionActive = ref(false);
 const brokerSessionScope = ref<ScopeRefInput | null>(null);
 const dwellDurationSeconds = ref(
-  Math.min(30, Math.max(1, Number(localStorage.getItem("runinator.ingressDwellSeconds") ?? 5))),
+  ingressDwellSeconds(localStorage.getItem("runinator.ingressDwellSeconds")),
 );
 let initialized = false;
 let refreshTimer = 0;
@@ -502,7 +506,7 @@ watch([scopeKind, scopeId], () => {
   void loadBrokerSession();
 });
 watch(dwellDurationSeconds, (value) => {
-  const clamped = Math.min(30, Math.max(1, Math.round(value || 5)));
+  const clamped = ingressDwellSeconds(value);
 
   if (clamped !== value) {
     dwellDurationSeconds.value = clamped;
