@@ -16,13 +16,11 @@ use runinator_platform::errors::SendableError;
 mod protocol;
 
 use protocol::{AppSession, agent_message_text, protocol_writer, spawn_reader};
-use runinator_platform::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
+use runinator_platform::process_runner::{ProcessRequest, ProcessRunner};
 use runinator_plugin::provider::ProviderEventSink;
 
 use crate::{
-    errors::{
-        CODEX_CANCELED, CODEX_EXIT_CODE, CODEX_INPUT, CODEX_PROTOCOL, CODEX_SPAWN, CODEX_TIMEOUT,
-    },
+    errors::{CODEX_CANCELED, CODEX_EXIT_CODE, CODEX_INPUT, CODEX_PROTOCOL, CODEX_SPAWN},
     params::{CodexParams, parse_params},
     usage::{codex_usage, emit as emit_usage},
 };
@@ -138,7 +136,7 @@ fn run_exec(
             cancellation: &token,
             sink: runinator_provider_support::process_events::adapt(sink.clone()),
         })
-        .map_err(|error| map_process_error(error, timeout, &params.binary))?;
+        .map_err(|error| crate::errors::CODEX_PROCESS.map(error, timeout, &params.binary))?;
     let parsed = parse_exec_jsonl(&result.output.stdout);
     if let Ok(parsed) = &parsed {
         emit_usage(
@@ -421,20 +419,6 @@ fn sandbox_policy(value: &str, workspace: Option<&Path>) -> Value {
             "networkAccess": false,
         }),
         _ => json!({ "type": "readOnly", "networkAccess": false }),
-    }
-}
-
-fn map_process_error(error: ProcessFailure, timeout: Duration, binary: &str) -> SendableError {
-    match error {
-        ProcessFailure::Canceled => CODEX_CANCELED.bare(),
-        ProcessFailure::TimedOut => CODEX_TIMEOUT.error(format!(
-            "Codex timed out after {} seconds",
-            timeout.as_secs()
-        )),
-        ProcessFailure::Spawn(error) => {
-            CODEX_SPAWN.error(format!("failed to spawn {binary}: {error}"))
-        }
-        ProcessFailure::Io(error) => Box::new(error),
     }
 }
 

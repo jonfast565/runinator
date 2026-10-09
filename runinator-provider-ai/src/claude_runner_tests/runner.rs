@@ -1,5 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
+use runinator_platform::process_runner::ProcessFailure;
 
 pub(super) struct Runner;
 

@@ -1,5 +1,6 @@
 mod claude_code;
 mod codex;
+mod command_process_errors;
 mod copilot;
 mod errors;
 mod json_rpc_writer;

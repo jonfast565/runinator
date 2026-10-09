@@ -131,3 +131,25 @@ impl<R> ProviderErrors for AiCommandProvider<R> {
         DICTIONARY
     }
 }
+
+pub(crate) const CLAUDE_PROCESS: crate::command_process_errors::CommandProcessErrors =
+    crate::command_process_errors::CommandProcessErrors {
+        label: "Claude Code",
+        canceled: CLAUDE_CANCELED,
+        timeout: CLAUDE_TIMEOUT,
+        spawn: CLAUDE_SPAWN,
+    };
+pub(crate) const CODEX_PROCESS: crate::command_process_errors::CommandProcessErrors =
+    crate::command_process_errors::CommandProcessErrors {
+        label: "Codex",
+        canceled: CODEX_CANCELED,
+        timeout: CODEX_TIMEOUT,
+        spawn: CODEX_SPAWN,
+    };
+pub(crate) const COPILOT_PROCESS: crate::command_process_errors::CommandProcessErrors =
+    crate::command_process_errors::CommandProcessErrors {
+        label: "GitHub Copilot",
+        canceled: COPILOT_CANCELED,
+        timeout: COPILOT_TIMEOUT,
+        spawn: COPILOT_SPAWN,
+    };

@@ -18,7 +18,7 @@ use runinator_models::runs::ProviderTerminalControl;
 use runinator_models::runs::TaskExecutionResult;
 use runinator_models::value::Value;
 use runinator_platform::errors::SendableError;
-use runinator_platform::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
+use runinator_platform::process_runner::{ProcessRequest, ProcessRunner};
 use runinator_plugin::provider::ProviderEventSink;
 
 use crate::{
@@ -130,7 +130,7 @@ fn run_once(
             cancellation: &token,
             sink: runinator_provider_support::process_events::adapt(sink.clone()),
         })
-        .map_err(|error| map_process_error(error, timeout, &params.binary))?;
+        .map_err(|error| crate::errors::COPILOT_PROCESS.map(error, timeout, &params.binary))?;
     let parsed = parse_jsonl(&result.output.stdout, sink.as_ref())?;
     emit_usage(
         sink.as_ref(),
@@ -450,20 +450,6 @@ fn append_bounded(output: &mut String, line: &str) {
     runinator_platform::strings::append_bounded(output, line, MAX_STDERR_BYTES);
     if output.len() < MAX_STDERR_BYTES {
         output.push('\n');
-    }
-}
-
-fn map_process_error(error: ProcessFailure, timeout: Duration, binary: &str) -> SendableError {
-    match error {
-        ProcessFailure::Canceled => COPILOT_CANCELED.bare(),
-        ProcessFailure::TimedOut => COPILOT_TIMEOUT.error(format!(
-            "GitHub Copilot timed out after {} seconds",
-            timeout.as_secs()
-        )),
-        ProcessFailure::Spawn(error) => {
-            COPILOT_SPAWN.error(format!("failed to spawn {binary}: {error}"))
-        }
-        ProcessFailure::Io(error) => Box::new(error),
     }
 }
 

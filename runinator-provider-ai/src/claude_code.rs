@@ -16,7 +16,7 @@ use runinator_models::runs::TaskExecutionResult;
 use runinator_models::value::Value;
 use runinator_platform::cancellation_token::CancellationToken;
 use runinator_platform::errors::SendableError;
-use runinator_platform::process_runner::{ProcessFailure, ProcessRequest, ProcessRunner};
+use runinator_platform::process_runner::{ProcessRequest, ProcessRunner};
 use runinator_plugin::provider::ProviderEventSink;
 use runinator_provider_support::terminal::{self, CommandBuilder, TerminalError};
 
@@ -93,17 +93,7 @@ fn run_claude_once(
             cancellation: &token,
             sink: runinator_provider_support::process_events::adapt(sink.clone()),
         })
-        .map_err(|error| match error {
-            ProcessFailure::Canceled => CLAUDE_CANCELED.bare(),
-            ProcessFailure::TimedOut => CLAUDE_TIMEOUT.error(format!(
-                "Claude Code timed out after {} seconds",
-                timeout.as_secs()
-            )),
-            ProcessFailure::Spawn(error) => {
-                CLAUDE_SPAWN.error(format!("failed to spawn {}: {error}", params.binary))
-            }
-            ProcessFailure::Io(error) => Box::new(error) as SendableError,
-        })?;
+        .map_err(|error| crate::errors::CLAUDE_PROCESS.map(error, timeout, &params.binary))?;
     let status = result.status;
     let output = result.output;
 
