@@ -553,3 +553,21 @@ fn reclaim_control_leases_preserves_fresh_leases_and_replaces_expired_ids() {
     state.reclaim_expired_control(now);
     assert_eq!(state.control_queue.len(), 1);
 }
+
+#[test]
+fn outgoing_result_envelopes_preserve_the_event_and_own_deduplication() {
+    let result = runinator_comm::EffectResult::status(
+        &effect_command(),
+        runinator_models::workflow_vm::WorkflowEffectStatus::Succeeded,
+        None,
+        None,
+    );
+    let before = Utc::now();
+    let envelope = EffectResultMessage::deduplicated(result.clone());
+    assert_eq!(envelope.dedupe_key, Some(result.event_id.to_string()));
+    assert_eq!(
+        serde_json::to_value(envelope.result).unwrap(),
+        serde_json::to_value(result).unwrap()
+    );
+    assert!(envelope.enqueued_at >= before && envelope.enqueued_at <= Utc::now());
+}

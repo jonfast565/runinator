@@ -1064,12 +1064,7 @@ async fn publish_result(
     result: &mut EffectResult,
     durable: bool,
 ) -> Result<(), SendableError> {
-    let event_id = result.event_id;
-    let message = EffectResultMessage {
-        result: result.clone(),
-        dedupe_key: Some(event_id.to_string()),
-        enqueued_at: chrono::Utc::now(),
-    };
+    let message = EffectResultMessage::deduplicated(result.clone());
     match broker.publish_effect_result(message.clone()).await {
         Ok(()) | Err(BrokerError::Duplicate(_)) => Ok(()),
         Err(error) if durable => outbox.append_effect(message).map_err(

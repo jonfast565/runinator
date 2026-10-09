@@ -31,7 +31,9 @@ RabbitMQ uses an agent routing key; Kafka event consumers use per-replica groups
 
 Adding or changing a channel requires aligned behavior across in-memory, HTTP, TCP, WebSocket,
 Kafka, RabbitMQ, both wire transports, delivery wrappers, and all relevant services. Shared command
-payloads belong in `runinator-comm`, never broker-local copies. Preserve service-level acknowledgement
+payloads belong in `runinator-comm`, never broker-local copies. Use core-owned `IngressMessage::deduplicated` and `EffectResultMessage::deduplicated` for outgoing
+observations/results; the command or event owns the key, while the envelope records enqueue time.
+Preserve service-level acknowledgement
 semantics: a consumer acknowledges only after its required processing is durable.
 
 ## Where to Start

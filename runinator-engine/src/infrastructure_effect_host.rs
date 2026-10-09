@@ -101,11 +101,7 @@ async fn handle_delivery<T: EngineStore + WorkflowVmStore + DefinitionStore>(
 ) {
     let acknowledged = match execute(db.as_ref(), &delivery, &cipher).await {
         Outcome::Settle(result) => match broker
-            .publish_effect_result(EffectResultMessage {
-                dedupe_key: Some(result.event_id.to_string()),
-                result,
-                enqueued_at: chrono::Utc::now(),
-            })
+            .publish_effect_result(EffectResultMessage::deduplicated(result))
             .await
         {
             Ok(()) | Err(runinator_broker_core::BrokerError::Duplicate(_)) => {

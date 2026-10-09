@@ -412,11 +412,7 @@ async fn apply_command<T: EngineStore + ReplicaStore + WorkflowVmStore>(
                 "relaying a due timer wake to the effect-result channel",
             );
             match broker
-                .publish_effect_result(EffectResultMessage {
-                    dedupe_key: Some(result.event_id.to_string()),
-                    result: result.clone(),
-                    enqueued_at: chrono::Utc::now(),
-                })
+                .publish_effect_result(EffectResultMessage::deduplicated(result.clone()))
                 .await
             {
                 // the same wake relayed twice settles the same effect twice, which the settle

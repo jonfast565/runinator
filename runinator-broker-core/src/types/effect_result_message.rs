@@ -11,6 +11,15 @@ pub struct EffectResultMessage {
 }
 
 impl EffectResultMessage {
+    /// Stamp an outgoing result with its event-owned deduplication identity.
+    pub fn deduplicated(result: EffectResult) -> Self {
+        Self {
+            dedupe_key: Some(result.event_id.to_string()),
+            result,
+            enqueued_at: Utc::now(),
+        }
+    }
+
     pub fn dedupe_key_or_hash(&self) -> String {
         self.dedupe_key
             .clone()
