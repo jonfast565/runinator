@@ -6,7 +6,7 @@ import type {
   ServiceDiscovery,
 } from "../../../core/platform/types";
 import { browserCommandRuntime } from "./runtime";
-import { pickFileFromBrowser } from "./files";
+import { pickFileFromBrowser, downloadBlob, downloadTextFile } from "./files";
 
 const localStorageAuth: AuthStorage = {
   get(key) {
@@ -57,5 +57,6 @@ export function createBrowserPlatformAdapter(): PlatformAdapter {
     dialogs: browserDialogs,
     serviceDiscovery: browserServiceDiscovery,
     filePicker: { pickFile: pickFileFromBrowser },
+    downloads: { downloadBlob, downloadTextFile },
   };
 }

@@ -2,7 +2,7 @@ import { getServiceStatus, startServiceDiscovery } from "../../../core/api/comma
 import type { PlatformAdapter } from "../../../core/platform/types";
 import { tauriCommandRuntime } from "./command-runtime";
 import { isTauriRuntime, listenTauri } from "./runtime";
-import { pickFileFromBrowser } from "../browser/files";
+import { pickFileFromBrowser, downloadBlob, downloadTextFile } from "../browser/files";
 
 const localStorageAuth = {
   get(key: string) {
@@ -58,5 +58,6 @@ export function createTauriPlatformAdapter(): PlatformAdapter {
         }),
     },
     filePicker: { pickFile: pickFileFromBrowser },
+    downloads: { downloadBlob, downloadTextFile },
   };
 }

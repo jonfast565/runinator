@@ -1,3 +1,4 @@
+import { getPlatformAdapterOptional } from "../../platform";
 import { defaultServiceTimers } from "../service-timers";
 import { browserPreferences } from "../preference-storage";
 import { WatchExpressionStorage } from "./run-watches";
@@ -50,20 +51,11 @@ function defaultConfirm(message: string): boolean {
 }
 
 function defaultDownloadBlob(fileName: string, blob: Blob) {
-  if (typeof document === "undefined") {
-    return;
-  }
-
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  getPlatformAdapterOptional()?.downloads?.downloadBlob(fileName, blob);
 }
 
 function defaultDownloadTextFile(fileName: string, contents: string, mimeType = "text/plain") {
-  defaultDownloadBlob(fileName, new Blob([contents], { type: mimeType }));
+  getPlatformAdapterOptional()?.downloads?.downloadTextFile(fileName, contents, mimeType);
 }
 
 export function createWorkflowServices(inputDeps: WorkflowServiceDeps) {

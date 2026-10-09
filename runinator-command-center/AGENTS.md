@@ -20,7 +20,8 @@ Reuse `src/core/utils/format.ts` for thrown-error messages and file-size display
 local view or dialog copies.
 Graph transforms live in `src/core/workflow/`, Vue Flow rendering in `src/ui/adapters/vue-flow/`, browser
 file/download helpers in `src/ui/adapters/browser/`, and desktop invokes in `src/ui/adapters/tauri/`.
-Bootstrap selects the platform adapter and registers the CodeMirror text-editor factory before
+Core workflow exports use the platform download capability; browser DOM and object URL cleanup stay
+in the browser file adapter. Bootstrap selects the platform adapter and registers the CodeMirror text-editor factory before
 mounting.
 
 ## Area Wiring

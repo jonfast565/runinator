@@ -28,7 +28,13 @@ export interface ServiceDiscovery {
   listenDiscoveryError(handler: (message: string) => void): Promise<() => void>;
 }
 
+export interface FileDownloads {
+  downloadBlob(fileName: string, blob: Blob): void;
+  downloadTextFile(fileName: string, contents: string, mimeType?: string): void;
+}
+
 export interface PlatformAdapter {
+  downloads?: FileDownloads;
   runtime: CommandRuntime;
   authStorage: AuthStorage;
   dialogs: PlatformDialogs;
