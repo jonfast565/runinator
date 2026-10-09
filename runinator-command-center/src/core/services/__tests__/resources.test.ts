@@ -24,3 +24,23 @@ it("keeps the selection and records after a failed deletion", async () => {
   expect(fetchResourceRecords).not.toHaveBeenCalled();
   expect(app.setError).toHaveBeenCalledWith("denied");
 });
+
+it("ignores a refresh from an endpoint that is no longer selected", async () => {
+  let resolve!: (records: { id: string }[]) => void;
+  const api = {
+    fetchResourceRecords: () =>
+      new Promise<{ id: string }[]>((done) => {
+        resolve = done;
+      }),
+  } as unknown as ResourcesApi;
+  const app = {
+    runOperation: <T>(_label: string, run: () => Promise<T>) => run(),
+    normalizedSearch: "",
+  } as unknown as AppService;
+  const service = createResourcesService(app, api);
+  const refresh = service.refreshResources();
+  service.setSelectedResourceEndpoint("approvals");
+  resolve([{ id: "old" }]);
+  await refresh;
+  expect(service.getState().resourceRecords).toEqual([]);
+});

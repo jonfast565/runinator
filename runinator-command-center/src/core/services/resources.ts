@@ -37,6 +37,8 @@ export function createResourcesService(app: AppService, api: ResourcesApi = defa
     hideResolved: false,
   });
 
+  let refreshRevision = 0;
+
   function operationContext(): OperationContext {
     return {
       runOperation: (label, operation, options) => app.runOperation(label, operation, options),
@@ -130,6 +132,7 @@ export function createResourcesService(app: AppService, api: ResourcesApi = defa
       store.setState((state) => ({ ...state, hideResolved: value }));
     },
     setSelectedResourceEndpoint(endpoint: string) {
+      refreshRevision++;
       store.setState((state) => ({ ...state, selectedResourceEndpoint: endpoint }));
     },
     setSelectedResourceRecord(record: JsonRecord | null) {
@@ -139,12 +142,16 @@ export function createResourcesService(app: AppService, api: ResourcesApi = defa
       store.setState((state) => ({ ...state, resourceRecords: records }));
     },
     async refreshResources() {
+      const revision = ++refreshRevision;
       const endpoint = store.getState().selectedResourceEndpoint;
       const records = await operationContext()
         .runOperation("Refreshing resources", () => api.fetchResourceRecords(endpoint), {
           retryable: true,
         })
         .catch(() => []);
+      if (revision !== refreshRevision || endpoint !== store.getState().selectedResourceEndpoint) {
+        return;
+      }
       store.setState((state) => ({
         ...state,
         resourceRecords: records,
@@ -163,6 +170,7 @@ export function createResourcesService(app: AppService, api: ResourcesApi = defa
       await service.refreshResources();
     },
     clearResources() {
+      refreshRevision++;
       store.setState((state) => ({
         ...state,
         resourceRecords: [],
