@@ -930,13 +930,7 @@ export function createWorkflowEditorService(
     host.notify();
   }
 
-  function ensureWorkflowNodes(): JsonRecord[] {
-    if (!Array.isArray(host.state.workflowDraft.definition.nodes)) {
-      host.state.workflowDraft.definition.nodes = [];
-    }
-
-    return host.state.workflowDraft.definition.nodes as JsonRecord[];
-  }
+  const ensureWorkflowNodes = () => host.ensureWorkflowNodes();
 
   /**
    * re-read the header working copy after the definition was replaced wholesale.
