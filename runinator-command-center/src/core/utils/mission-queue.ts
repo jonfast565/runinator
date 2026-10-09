@@ -1,3 +1,4 @@
+import { titleLabel } from "./format";
 import type { OrchestrationBinding } from "../domain/models";
 export type MissionQueueFilter = "all" | "active" | "attention" | "completed";
 
@@ -32,8 +33,5 @@ export function phaseLabel(phase: string | null | undefined): string {
     return "Preparing to start";
   }
 
-  return phase
-    .replace(/^runinator\.missions\./, "")
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
+  return titleLabel(phase.replace(/^runinator\.missions\./, ""));
 }

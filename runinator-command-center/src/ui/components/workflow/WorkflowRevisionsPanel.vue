@@ -183,6 +183,7 @@
 </template>
 
 <script setup lang="ts">
+import { titleLabel } from "../../../core/utils/format";
 import { computed, ref, watch } from "vue";
 import type {
   RevisionSource,
@@ -313,7 +314,7 @@ function sourceLabel(source: RevisionSource): string {
 }
 
 function actorLabel(kind: string): string {
-  return kind.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+  return titleLabel(kind);
 }
 
 async function refresh() {

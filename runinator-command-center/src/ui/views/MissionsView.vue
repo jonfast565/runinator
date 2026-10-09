@@ -372,6 +372,7 @@
 </template>
 
 <script setup lang="ts">
+import { titleLabel } from "../../core/utils/format";
 import {
   isActive,
   needsAttention,
@@ -724,7 +725,7 @@ function epochProgress(mission: OrchestrationBinding): string {
 }
 
 function evidenceLabel(kind: string): string {
-  return kind.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+  return titleLabel(kind);
 }
 
 function evidenceSummary(entry: OrchestrationEvidence): string {
@@ -755,7 +756,7 @@ function outputSummary(event: WorkflowEffectOutputEvent): string {
 }
 
 function intentLabel(intent: string): string {
-  return intent.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+  return titleLabel(intent);
 }
 
 function shortId(value: string): string {

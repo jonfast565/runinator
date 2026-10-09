@@ -106,3 +106,7 @@ function extractErrorText(value: unknown): string {
 
   return "";
 }
+
+export function titleLabel(value: string): string {
+  return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+}
