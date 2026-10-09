@@ -186,3 +186,18 @@ it("coalesces multiple requests to follow the same pending cell", async () => {
   service.clearConsole();
   vi.useRealTimers();
 });
+
+it("does not restore a session whose opening was invalidated by clear", async () => {
+  let resolve!: (detail: ConsoleSessionDetail) => void;
+  vi.mocked(fetchConsoleSession).mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  const service = createConsoleService(app);
+  const opening = service.openSession("session-1");
+  service.clearConsole();
+  resolve(session());
+  await opening;
+  expect(service.getState().activeSession).toBeNull();
+});

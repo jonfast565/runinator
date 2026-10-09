@@ -32,6 +32,8 @@ export function createConsoleService(
     pendingCellIds: [],
   });
 
+  let sessionRevision = 0;
+
   function markPending(cellId: string, pending: boolean) {
     store.setState((state) => ({
       ...state,
@@ -115,16 +117,25 @@ export function createConsoleService(
         return;
       }
 
+      const revision = sessionRevision;
       const detail = await api.fetchConsoleSession(activeId).catch(() => null);
 
-      if (detail) {
+      if (
+        detail &&
+        revision === sessionRevision &&
+        activeId === store.getState().activeSession?.id
+      ) {
         store.setState((state) => ({ ...state, activeSession: detail }));
       }
     },
     async openSession(sessionId: string) {
+      const revision = ++sessionRevision;
       const detail = await app
         .runOperation("Opening console session", () => api.fetchConsoleSession(sessionId))
         .catch(() => null);
+      if (revision !== sessionRevision) {
+        return;
+      }
       store.setState((state) => ({ ...state, activeSession: detail }));
 
       // a session reopened while a cell was still running picks the follow back up, so a reload
@@ -271,6 +282,7 @@ export function createConsoleService(
       return cell;
     },
     clearConsole() {
+      sessionRevision++;
       store.setState(() => ({ sessions: [], activeSession: null, pendingCellIds: [] }));
     },
   };
