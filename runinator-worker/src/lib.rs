@@ -2,6 +2,7 @@
 //! publishing results back through the broker. exposed as a library so the standalone binary and an
 //! embedded host (the desktop command center) can both drive the same loop.
 
+mod adapter_poll;
 pub mod agent;
 pub mod artifact_upload;
 pub mod broker;

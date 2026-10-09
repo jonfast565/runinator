@@ -43,88 +43,6 @@ use crate::{
 const RECEIVE_RETRY_BACKOFF: Duration = Duration::from_secs(1);
 const SECRET_RETRY_BACKOFF: Duration = Duration::from_secs(5);
 
-async fn execute_adapter_poll(
-    input: &Value,
-    profile: &runinator_models::execution_profiles::MaterializedExecutionProfile,
-    timeout_seconds: Option<i64>,
-) -> Result<Value, String> {
-    let kind = input
-        .get("kind")
-        .and_then(Value::as_str)
-        .filter(|value| !value.is_empty())
-        .ok_or_else(|| "adapter poll kind is missing".to_string())?;
-    let request = input
-        .get("request")
-        .ok_or_else(|| "adapter poll request is missing".to_string())?;
-    let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
-    let request_path = directory.path().join("request.json");
-    let response_path = directory.path().join("response.json");
-    tokio::fs::write(
-        &request_path,
-        serde_json::to_vec(request).map_err(|error| error.to_string())?,
-    )
-    .await
-    .map_err(|error| error.to_string())?;
-    // the override is filtered like the two fallbacks below it. an env var naming a path that no
-    // longer exists used to win anyway, and the spawn then failed with a bare "no such file"
-    // rather than falling through to the binary that shipped beside this worker.
-    let executable = env::path("RUNINATOR_ADAPTER_RUNNER_PATH")
-        .filter(|path| path.is_file())
-        .or_else(|| {
-            std::env::current_exe()
-                .ok()
-                .and_then(|path| {
-                    path.parent()
-                        .map(|parent| parent.join("runinator-adapter-host"))
-                })
-                .filter(|path| path.is_file())
-        })
-        .or_else(|| {
-            std::env::current_exe()
-                .ok()
-                .and_then(|path| {
-                    path.parent()?
-                        .parent()
-                        .map(|contents| contents.join("Resources").join("runinator-adapter-host"))
-                })
-                .filter(|path| path.is_file())
-        })
-        .unwrap_or_else(|| std::path::PathBuf::from("runinator-adapter-host"));
-    // which binary answered decides which event streams a poll can produce, and three resolution
-    // steps mean it is not always the one that shipped with the engine. naming it at spawn is what
-    // makes a stale host visible in the worker log instead of only in a short batch.
-    tracing::debug!(kind, runner = %executable.display(), "spawning the adapter host");
-    let mut command = tokio::process::Command::new(executable);
-    command
-        .arg("--poll-once")
-        .arg(kind)
-        .arg(&request_path)
-        .arg(&response_path)
-        .kill_on_drop(true)
-        .env_remove("GH_TOKEN")
-        .env_remove("GITHUB_TOKEN")
-        .env("GH_PROMPT_DISABLED", "1")
-        .env("GH_PAGER", "cat")
-        .env("NO_COLOR", "1");
-    runinator_provider_support::apply_execution_profile(command.as_std_mut(), Some(profile));
-    let timeout = Duration::from_secs(timeout_seconds.unwrap_or(120).clamp(1, 600) as u64);
-    let output = tokio::time::timeout(timeout, command.output())
-        .await
-        .map_err(|_| format!("adapter poll timed out after {} seconds", timeout.as_secs()))?
-        .map_err(|error| format!("failed to start adapter runner: {error}"))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("adapter runner failed: {}", stderr.trim()));
-    }
-    let bytes = tokio::fs::read(response_path)
-        .await
-        .map_err(|error| format!("adapter runner produced no response: {error}"))?;
-    if bytes.len() > 1024 * 1024 {
-        return Err("adapter runner response exceeds 1 MiB".into());
-    }
-    serde_json::from_slice(&bytes).map_err(|error| format!("invalid adapter response: {error}"))
-}
-
 pub(crate) async fn run_provider_effect_loop(
     runtime: ProviderEffectRuntime,
 ) -> Result<(), SendableError> {
@@ -440,7 +358,13 @@ async fn process_provider_effect(
                     .cloned()
                     .collect::<Vec<_>>();
                 if missing.is_empty() {
-                    execute_adapter_poll(&input, &lease.context, Some(effective_timeout)).await
+                    crate::adapter_poll::AdapterPoll {
+                        input: input.clone(),
+                        profile: lease.context.clone(),
+                        timeout: Duration::from_secs(effective_timeout as u64),
+                    }
+                    .execute()
+                    .await
                 } else {
                     Err(format!(
                         "execution profile is missing adapter credential scopes: {}",
