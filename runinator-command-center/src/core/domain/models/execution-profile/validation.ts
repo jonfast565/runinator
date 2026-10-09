@@ -6,6 +6,10 @@ export interface ExecutionProfileValidation {
   summary: string;
 }
 
+export function isPortableEnvironmentName(name: string): boolean {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
+}
+
 function relativeBundlePath(value: string): boolean {
   if (!value || value.startsWith("/") || /^[A-Za-z]:/.test(value) || value.includes("\\")) {
     return false;
@@ -37,7 +41,7 @@ function validateCommand(
   }
 
   for (const name of Object.keys(command.environment ?? {})) {
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+    if (!isPortableEnvironmentName(name)) {
       fields[`${path}.environment.${name}`] = "Use a portable environment-variable name.";
     }
   }
@@ -121,7 +125,7 @@ export function validateExecutionProfile(
   }
 
   for (const [name, value] of Object.entries(profile.exposure.environment)) {
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+    if (!isPortableEnvironmentName(name)) {
       fields[`environment.${name}.name`] = "Use a portable environment-variable name.";
     }
 

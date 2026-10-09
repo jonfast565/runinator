@@ -104,6 +104,7 @@
 </template>
 
 <script setup lang="ts">
+import { isPortableEnvironmentName as portableEnvironmentName } from "../../../core/domain/models/execution-profile/validation";
 import type { ExecutionProfileCommand } from "../../../core/domain/models";
 import Icon from "../shared/Icon.vue";
 
@@ -196,10 +197,6 @@ function updateEnvironmentValue(index: number, value: string) {
 
 function removeEnvironment(index: number) {
   emitEnvironment(environmentEntries().filter((_, position) => position !== index));
-}
-
-function portableEnvironmentName(name: string) {
-  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
 }
 </script>
 

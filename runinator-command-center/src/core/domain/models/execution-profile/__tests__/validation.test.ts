@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExecutionProfileInput } from "..";
-import { validateExecutionProfile } from "../validation";
+import { isPortableEnvironmentName, validateExecutionProfile } from "../validation";
 
 function validProfile(): ExecutionProfileInput {
   return {
@@ -72,4 +72,16 @@ describe("execution profile validation", () => {
     expect(result.fields["environment.BAD-NAME.value"]).toBeTruthy();
     expect(result.fields["environment.CONFIG.value"]).toBeTruthy();
   });
+});
+
+it("shares the portable name contract with command editors and exposure validation", () => {
+  for (const name of ["HOME", "_", "Token_2", "a0"])
+    {expect(isPortableEnvironmentName(name)).toBe(true);}
+
+  for (const name of ["", "2TOKEN", "NOT-PORTABLE", "TOKEN VALUE", "é", "A.B"]) {
+    expect(isPortableEnvironmentName(name)).toBe(false);
+    const profile = validProfile();
+    profile.exposure.environment = { [name]: "${PROFILE_HOME}" };
+    expect(validateExecutionProfile(profile).fields[`environment.${name}.name`]).toBeTruthy();
+  }
 });
