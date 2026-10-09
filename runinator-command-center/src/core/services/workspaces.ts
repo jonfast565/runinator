@@ -1,3 +1,4 @@
+import { defaultServiceTimers, type ServiceTimers } from "./service-timers";
 import { defaultApi, type WorkspacesApi } from "../api/ports/workspaces";
 
 import type {
@@ -5,11 +6,15 @@ import type {
   WorkspaceSnapshot,
   WorkspaceDirectory,
   WorkspaceDiff,
+  WorkspaceTransfer,
 } from "../domain/models/workspaces";
 import { createDirectoryLoader, emptyDirectories } from "./workspace-directories";
 import { createStore } from "./event-bus";
 
-export function createWorkspacesService(api: WorkspacesApi = defaultApi) {
+export function createWorkspacesService(
+  api: WorkspacesApi = defaultApi,
+  timers: ServiceTimers = defaultServiceTimers,
+) {
   const store = createStore({
     items: [] as DurableWorkspace[],
     selected: null as DurableWorkspace | null,
@@ -20,7 +25,7 @@ export function createWorkspacesService(api: WorkspacesApi = defaultApi) {
     results: null as WorkspaceDirectory | null,
     preview: "",
     diff: null as WorkspaceDiff | null,
-    transfer: null as import("../domain/models/workspaces").WorkspaceTransfer | null,
+    transfer: null as WorkspaceTransfer | null,
   });
   const directories = createDirectoryLoader(api, (directories, path) => {
     store.setState((current) => ({
@@ -60,6 +65,28 @@ export function createWorkspacesService(api: WorkspacesApi = defaultApi) {
       preview: "",
       diff: null,
     }));
+  }
+
+  async function waitForTransfer(
+    job: WorkspaceTransfer,
+    generation: number,
+    label: string,
+  ): Promise<WorkspaceTransfer | null> {
+    while (generation === detailGeneration) {
+      store.setState((current) => ({ ...current, transfer: job }));
+      if (job.state === "ready") {
+        return job;
+      }
+      if (["failed", "cancelled"].includes(job.state)) {
+        throw new Error(job.error ?? `${label} ${job.state}`);
+      }
+      await new Promise<void>((resolve) => timers.setTimeout(resolve, 1500));
+      if (generation !== detailGeneration) {
+        return null;
+      }
+      job = await api.fetchWorkspaceTransfer(job.id);
+    }
+    return null;
   }
 
   return {
@@ -240,47 +267,20 @@ export function createWorkspacesService(api: WorkspacesApi = defaultApi) {
       }
 
       const generation = detailGeneration;
-      let job = await api.createWorkspaceTransfer(workspace, version);
-
-      while (generation === detailGeneration) {
-        store.setState((current) => ({ ...current, transfer: job }));
-
-        if (job.state === "ready") {
-          return api.downloadWorkspaceVersion(workspace, version, null, false, job.id);
-        }
-
-        if (["failed", "cancelled"].includes(job.state)) {
-          throw new Error(job.error ?? `Export ${job.state}`);
-        }
-
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        job = await api.fetchWorkspaceTransfer(job.id);
-      }
-
-      return null;
+      const job = await waitForTransfer(
+        await api.createWorkspaceTransfer(workspace, version),
+        generation,
+        "Export",
+      );
+      return job ? api.downloadWorkspaceVersion(workspace, version, null, false, job.id) : null;
     },
     async importArchive(key: string, file: File | null) {
       const generation = detailGeneration;
-      let job = await api.importWorkspaceArchive(key, file);
-
+      const job = await api.importWorkspaceArchive(key, file);
       if (!job) {
         return;
       }
-
-      while (generation === detailGeneration) {
-        store.setState((current) => ({ ...current, transfer: job }));
-
-        if (job.state === "ready") {
-          return;
-        }
-
-        if (["failed", "cancelled"].includes(job.state)) {
-          throw new Error(job.error ?? `Import ${job.state}`);
-        }
-
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        job = await api.fetchWorkspaceTransfer(job.id);
-      }
+      await waitForTransfer(job, generation, "Import");
     },
     async cancelTransfer() {
       const job = store.getState().transfer;

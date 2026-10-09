@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import type { DurableWorkspace, WorkspaceSnapshot } from "../domain/models/workspaces";
+import type {
+  DurableWorkspace,
+  WorkspaceSnapshot,
+  WorkspaceTransfer,
+} from "../domain/models/workspaces";
 vi.mock("../api/commandCenterApi", () => ({
   fetchDurableWorkspaces: vi.fn(),
   fetchWorkspaceVersions: vi.fn(),
@@ -20,6 +24,8 @@ import {
   fetchWorkspaceSnapshot,
   fetchWorkspaceDirectory,
   previewWorkspaceFile,
+  createWorkspaceTransfer,
+  fetchWorkspaceTransfer,
 } from "../api/commandCenterApi";
 import { createWorkspacesService } from "./workspaces";
 
@@ -91,4 +97,21 @@ describe("workspace navigation", () => {
     expect(service.getState().selected?.id).toBe("second");
     expect(service.getState().versions).toEqual([]);
   });
+});
+
+it("stops transfer polling before another request when selection is cleared", async () => {
+  vi.useFakeTimers();
+  vi.mocked(fetchWorkspaceTransfer).mockClear();
+  vi.mocked(createWorkspaceTransfer).mockResolvedValue({
+    id: "job",
+    state: "pending",
+  } as WorkspaceTransfer);
+  const service = createWorkspacesService();
+  const transfer = service.download("workspace", 1);
+  await Promise.resolve();
+  service.clear();
+  await vi.advanceTimersByTimeAsync(1500);
+  expect(await transfer).toBeNull();
+  expect(fetchWorkspaceTransfer).not.toHaveBeenCalled();
+  vi.useRealTimers();
 });
