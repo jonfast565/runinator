@@ -204,15 +204,6 @@ export function createSecretsService(app: AppService, api: SecretsApi = defaultA
         }
       }
 
-      const selected = selectedSecret();
-      const selectedId = selected?.id;
-
-      if (selectedId && (selected.scope !== scope || selected.name !== name)) {
-        await app.runOperation(`Moving ${kind}`, () =>
-          api.moveCredential(selectedId, scope, name, kind),
-        );
-      }
-
       let expiresAt: string | null = null;
 
       if (draft.expiresAt) {
@@ -224,6 +215,15 @@ export function createSecretsService(app: AppService, api: SecretsApi = defaultA
         }
 
         expiresAt = parsed.toISOString();
+      }
+
+      const selected = selectedSecret();
+      const selectedId = selected?.id;
+
+      if (selectedId && (selected.scope !== scope || selected.name !== name)) {
+        await app.runOperation(`Moving ${kind}`, () =>
+          api.moveCredential(selectedId, scope, name, kind),
+        );
       }
 
       await app.runOperation(`Saving ${kind}`, () =>
