@@ -106,3 +106,24 @@ pub use sql_backend::SqlBackend;
 
 mod sql_store;
 pub use sql_store::SqlStore;
+
+/// Execute extra SQL init files in order without blocking the async executor on file reads.
+pub(crate) async fn run_init_scripts<F, Fut>(
+    paths: &[String],
+    mut execute: F,
+) -> Result<(), SendableError>
+where
+    F: FnMut(String) -> Fut,
+    Fut: Future<Output = Result<(), SendableError>>,
+{
+    for path in paths {
+        let path = std::path::PathBuf::from(path);
+        if path.extension().and_then(|extension| extension.to_str()) != Some("sql") {
+            continue;
+        }
+        log::info!("Running {}", path.display());
+        let script = tokio::task::spawn_blocking(move || std::fs::read_to_string(path)).await??;
+        execute(script).await?;
+    }
+    Ok(())
+}

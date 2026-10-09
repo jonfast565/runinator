@@ -35,6 +35,7 @@ use runinator_models::{
 };
 use runinator_store::archive::ArchiveTable;
 use runinator_store::prelude::*;
+use std::fs;
 use uuid::Uuid;
 
 fn workflow(name: &str) -> WorkflowDefinition {

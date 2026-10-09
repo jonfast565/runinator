@@ -1,5 +1,3 @@
-use std::{fs, path::PathBuf};
-
 use log::{debug, info};
 use runinator_platform::errors::SendableError;
 use sqlx::{
@@ -136,15 +134,10 @@ impl SqlBackend for SqliteBackend {
 
     async fn init(&self, paths: &[String]) -> Result<(), SendableError> {
         self.bootstrap().await?;
-        for path in paths.iter() {
-            let path_info = PathBuf::from(path);
-            if path_info.extension().and_then(|ext| ext.to_str()) == Some("sql") {
-                info!("Running {}", path_info.display());
-                let script = fs::read_to_string(path_info.as_path())?;
-                self.execute_script(&script).await?;
-            }
-        }
-        Ok(())
+        crate::backend::run_init_scripts(paths, |script| async move {
+            self.execute_script(&script).await
+        })
+        .await
     }
 }
 

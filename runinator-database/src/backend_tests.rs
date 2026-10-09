@@ -42,3 +42,24 @@ fn sqlite_lock_messages_are_transient_without_a_code() {
         "database table is locked"
     ));
 }
+
+#[tokio::test]
+async fn extra_init_scripts_preserve_order_and_skip_other_extensions() {
+    let directory = std::env::temp_dir().join(format!("runi-init-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir(&directory).unwrap();
+    let paths = ["one.sql", "skip.txt", "two.sql"].map(|name| directory.join(name));
+    for (index, path) in paths.iter().enumerate() {
+        std::fs::write(path, index.to_string()).unwrap();
+    }
+    let paths = paths.map(|path| path.to_str().unwrap().to_owned());
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let captured = seen.clone();
+    super::backend::run_init_scripts(&paths, |script| {
+        captured.lock().unwrap().push(script);
+        async { Ok(()) }
+    })
+    .await
+    .unwrap();
+    assert_eq!(*seen.lock().unwrap(), ["0", "2"]);
+    std::fs::remove_dir_all(directory).unwrap();
+}
