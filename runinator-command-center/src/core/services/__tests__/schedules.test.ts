@@ -129,9 +129,9 @@ describe("schedules service freeze windows", () => {
 
   it("surfaces a rejected range instead of reporting success", async () => {
     const service = createSchedulesService(app);
-    vi.mocked(createFreezeWindow).mockRejectedValue(
-      new Error("RUNI144 - ends_at must be after starts_at"),
-    );
+    vi.mocked(createFreezeWindow).mockRejectedValue({
+      message: "RUNI144 - ends_at must be after starts_at",
+    });
 
     // a window that silently froze nothing would only be discovered during the freeze.
     expect(await service.saveFreezeWindow(draft)).toBe(false);

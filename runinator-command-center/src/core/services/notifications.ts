@@ -1,3 +1,4 @@
+import { errorMessage } from "../utils/format";
 import { defaultApi, type NotificationsApi } from "../api/ports/notifications";
 
 import type {
@@ -48,7 +49,7 @@ export function createNotificationsService(app: AppService, api: NotificationsAp
       await app
         .runOperation("Marking notification read", () => api.markNotificationRead(id))
         .catch((error: unknown) => {
-          app.setError(String(error));
+          app.setError(errorMessage(error));
         });
       await service.refreshNotifications();
     },
@@ -56,7 +57,7 @@ export function createNotificationsService(app: AppService, api: NotificationsAp
       await app
         .runOperation("Marking all notifications read", () => api.markAllNotificationsRead())
         .catch((error: unknown) => {
-          app.setError(String(error));
+          app.setError(errorMessage(error));
         });
       await service.refreshNotifications();
     },
@@ -64,7 +65,7 @@ export function createNotificationsService(app: AppService, api: NotificationsAp
       await app
         .runOperation("Dismissing notification", () => api.deleteNotification(id))
         .catch((error: unknown) => {
-          app.setError(String(error));
+          app.setError(errorMessage(error));
         });
       store.setState((state) => ({
         ...state,
@@ -78,7 +79,7 @@ export function createNotificationsService(app: AppService, api: NotificationsAp
           api.applyNotificationAction(notificationId, actionId, input),
         );
       } catch (error: unknown) {
-        app.setError(String(error));
+        app.setError(errorMessage(error));
         return false;
       }
 
@@ -103,7 +104,7 @@ export function createNotificationsService(app: AppService, api: NotificationsAp
             : api.createNotificationPolicy(policy),
         );
       } catch (error: unknown) {
-        app.setError(String(error));
+        app.setError(errorMessage(error));
         return false;
       }
 
@@ -117,7 +118,7 @@ export function createNotificationsService(app: AppService, api: NotificationsAp
           api.deleteNotificationPolicy(policyId),
         );
       } catch (error: unknown) {
-        app.setError(String(error));
+        app.setError(errorMessage(error));
         return false;
       }
 
@@ -142,7 +143,7 @@ export function createNotificationsService(app: AppService, api: NotificationsAp
           }
         })
         .catch((error: unknown) => {
-          app.setError(String(error));
+          app.setError(errorMessage(error));
         });
       await service.refreshNotifications();
     },

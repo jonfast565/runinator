@@ -1,3 +1,4 @@
+import { errorMessage } from "../utils/format";
 import { defaultApi, type SchedulesApi } from "../api/ports/schedules";
 
 import type { FreezeWindow, NewFreezeWindow } from "../domain/models";
@@ -58,7 +59,7 @@ export function createSchedulesService(app: AppService, api: SchedulesApi = defa
           windowId ? api.updateFreezeWindow(windowId, window) : api.createFreezeWindow(window),
         );
       } catch (error: unknown) {
-        app.setError(String(error));
+        app.setError(errorMessage(error));
 
         return false;
       }
@@ -71,7 +72,7 @@ export function createSchedulesService(app: AppService, api: SchedulesApi = defa
       try {
         await app.runOperation("Deleting freeze window", () => api.deleteFreezeWindow(windowId));
       } catch (error: unknown) {
-        app.setError(String(error));
+        app.setError(errorMessage(error));
 
         return false;
       }

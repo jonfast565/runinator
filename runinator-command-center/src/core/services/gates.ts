@@ -1,3 +1,4 @@
+import { errorMessage } from "../utils/format";
 import { defaultApi, type GatesApi } from "../api/ports/gates";
 
 import type { GateRecord } from "../domain/models";
@@ -93,7 +94,7 @@ export function createGatesService(app: AppService, api: GatesApi = defaultApi) 
       await app
         .runOperation("Deleting gate", () => api.deleteGate(gateId))
         .catch((error: unknown) => {
-          app.setError(String(error));
+          app.setError(errorMessage(error));
         });
       store.setState((state) => ({
         ...state,

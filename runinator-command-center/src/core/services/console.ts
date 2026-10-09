@@ -1,3 +1,4 @@
+import { errorMessage } from "../utils/format";
 import { delay } from "../console/wait";
 import { defaultServiceTimers, type ServiceTimers } from "./service-timers";
 import { defaultApi, type ConsoleSessionsApi } from "../api/ports/console-sessions";
@@ -201,7 +202,7 @@ export function createConsoleService(
           api.clearConsoleSession(sessionId),
         );
       } catch (error) {
-        app.setError(String(error));
+        app.setError(errorMessage(error));
         return false;
       }
 
@@ -240,7 +241,7 @@ export function createConsoleService(
           api.deleteConsoleSession(sessionId),
         );
       } catch (error) {
-        app.setError(String(error));
+        app.setError(errorMessage(error));
         return false;
       }
 
@@ -284,7 +285,7 @@ export function createConsoleService(
       await app
         .runOperation("Deleting cell", () => api.deleteConsoleCell(cellId))
         .catch((error: unknown) => {
-          app.setError(String(error));
+          app.setError(errorMessage(error));
         });
       await service.refreshActiveSession();
     },

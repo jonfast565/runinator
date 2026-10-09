@@ -1,3 +1,4 @@
+import { errorMessage } from "../../utils/format";
 import { browserPreferences, type PreferenceStorage } from "../preference-storage";
 import { defaultApi, type WorkflowsRunsApi } from "../../api/ports/workflows-runs";
 
@@ -633,7 +634,7 @@ export function createWorkflowRunService(
     const created = await host.ctx
       .runOperation(label, () => api.replayWorkflowRun(targetId, { fromStepId }))
       .catch((error: unknown) => {
-        host.ctx.setError(String(error));
+        host.ctx.setError(errorMessage(error));
         return null;
       });
 
@@ -666,7 +667,7 @@ export function createWorkflowRunService(
     const response = await host.ctx
       .runOperation(`Renaming run ${runId}`, () => api.renameWorkflowRun(runId, name))
       .catch((error: unknown) => {
-        host.ctx.setError(String(error));
+        host.ctx.setError(errorMessage(error));
         return null;
       });
 

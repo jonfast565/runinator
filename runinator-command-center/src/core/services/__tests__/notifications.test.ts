@@ -95,9 +95,9 @@ describe("notifications service policies", () => {
 
   it("surfaces a backend validation rejection instead of reporting success", async () => {
     const service = createNotificationsService(app);
-    vi.mocked(createNotificationPolicy).mockRejectedValue(
-      new Error("RUNI143 - channel 'provider' requires a target"),
-    );
+    vi.mocked(createNotificationPolicy).mockRejectedValue({
+      message: "RUNI143 - channel 'provider' requires a target",
+    });
 
     // the operator must see why the policy was refused; silently succeeding would leave them
     // believing an alert is configured when none is.

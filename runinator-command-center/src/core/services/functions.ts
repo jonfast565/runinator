@@ -1,3 +1,4 @@
+import { errorMessage } from "../utils/format";
 import { defaultApi, type FunctionsApi } from "../api/ports/functions";
 
 import type {
@@ -186,7 +187,7 @@ export function createFunctionsService(app: AppService, api: FunctionsApi = defa
           api.deleteFunctionAlias(qualifiedPackageName(pkg), alias),
         )
         .catch((error: unknown) => {
-          app.setError(String(error));
+          app.setError(errorMessage(error));
         });
       await service.refreshPackages();
     },
@@ -212,7 +213,7 @@ export function createFunctionsService(app: AppService, api: FunctionsApi = defa
       await app
         .runOperation("Deleting function package", () => api.deleteFunctionPackage(name))
         .catch((error: unknown) => {
-          app.setError(String(error));
+          app.setError(errorMessage(error));
         });
       await service.refreshPackages();
     },
