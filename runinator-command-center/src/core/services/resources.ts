@@ -1,3 +1,4 @@
+import { errorMessage } from "../utils/format";
 import { boundedIndex } from "../utils/selection";
 import { defaultApi, type ResourcesApi } from "../api/ports/resources";
 
@@ -264,15 +265,18 @@ export function createResourcesService(app: AppService, api: ResourcesApi = defa
         return;
       }
 
-      await operationContext()
-        .runOperation("Deleting event", () => api.deleteAutomationEvent(id))
-        .catch((error: unknown) => {
-          app.setError(String(error));
-        });
+      try {
+        await operationContext().runOperation("Deleting event", () =>
+          api.deleteAutomationEvent(id),
+        );
+      } catch (error) {
+        app.setError(errorMessage(error));
+        return;
+      }
       store.setState((state) => ({
         ...state,
         resourceRecords: state.resourceRecords.filter((record) => record.id !== id),
-        selectedResourceRecord: state.resourceRecords[0] ?? null,
+        selectedResourceRecord: state.resourceRecords.find((record) => record.id !== id) ?? null,
       }));
       await service.refreshResources();
     },

@@ -1,0 +1,26 @@
+import { expect, it, vi } from "vitest";
+import { createResourcesService } from "../resources";
+import type { AppService } from "../app";
+import type { ResourcesApi } from "../../api/ports/resources";
+it("keeps the selection and records after a failed deletion", async () => {
+  const app = {
+    runOperation: <T>(_label: string, run: () => Promise<T>) => run(),
+    setError: vi.fn(),
+    normalizedSearch: "",
+  } as unknown as AppService;
+  const fetchResourceRecords = vi.fn();
+  const api = {
+    deleteAutomationEvent: vi.fn().mockRejectedValue({ message: "denied" }),
+    fetchResourceRecords,
+  } as unknown as ResourcesApi;
+  const service = createResourcesService(app, api);
+  const record = { id: "one" };
+  service.setSelectedResourceEndpoint("automation_events");
+  service.setResourceRecords([record]);
+  service.setSelectedResourceRecord(record);
+  await service.deleteSelected({ confirm: () => true });
+  expect(service.getState().resourceRecords).toEqual([record]);
+  expect(service.getState().selectedResourceRecord).toBe(record);
+  expect(fetchResourceRecords).not.toHaveBeenCalled();
+  expect(app.setError).toHaveBeenCalledWith("denied");
+});
