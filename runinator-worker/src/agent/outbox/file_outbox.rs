@@ -63,38 +63,22 @@ impl FileOutbox {
     }
 
     pub(super) fn rewrite(&self, state: &mut FileState) -> Result<(), OutboxError> {
-        let parent = self.path.parent().unwrap_or_else(|| Path::new("."));
-        let temp = parent.join(format!(
-            ".{}.{}.tmp",
-            self.path
-                .file_name()
-                .and_then(|name| name.to_str())
-                .unwrap_or("result-outbox"),
-            Uuid::new_v4()
-        ));
-        let result = (|| -> Result<u64, OutboxError> {
-            let mut file = fs::OpenOptions::new()
-                .create_new(true)
-                .write(true)
-                .open(&temp)?;
-            set_private_file_permissions(&temp)?;
-            let mut bytes = 0u64;
-            for entry in &state.entries {
-                let encoded = serde_json::to_vec(entry)
-                    .map_err(|err| OutboxError::InvalidData(err.to_string()))?;
-                file.write_all(&encoded)?;
-                file.write_all(b"\n")?;
-                bytes = bytes.saturating_add(encoded.len() as u64 + 1);
-            }
-            file.sync_all()?;
-            fs::rename(&temp, &self.path)?;
-            sync_directory(parent)?;
-            Ok(bytes)
-        })();
-        if result.is_err() {
-            let _ = fs::remove_file(&temp);
+        let mut bytes = Vec::new();
+        for entry in &state.entries {
+            serde_json::to_writer(&mut bytes, entry)
+                .map_err(|err| OutboxError::InvalidData(err.to_string()))?;
+            bytes.push(b'\n');
         }
-        state.bytes = result?;
+        runinator_platform::filesystem::atomic_replace_with_mode(&self.path, &bytes, Some(0o600))
+            .map_err(|error| io::Error::other(error.to_string()))?;
+        state.bytes = bytes.len() as u64;
+        Ok(())
+    }
+
+    /// Publish a candidate state only after its durable replacement succeeds.
+    fn update(&self, state: &mut FileState, mut candidate: FileState) -> Result<(), OutboxError> {
+        self.rewrite(&mut candidate)?;
+        *state = candidate;
         Ok(())
     }
 
@@ -136,15 +120,17 @@ impl ResultOutbox for FileOutbox {
     fn acknowledge(&self, id: Uuid) -> Result<(), OutboxError> {
         let mut state = self.state.lock().expect("result outbox lock poisoned");
         if state.entries.front().is_some_and(|entry| entry.id == id) {
-            state.entries.pop_front();
-            self.rewrite(&mut state)?;
+            let mut candidate = state.clone();
+            candidate.entries.pop_front();
+            self.update(&mut state, candidate)?;
         }
         Ok(())
     }
 
     fn record_failure(&self, id: Uuid, error: String) -> Result<(), OutboxError> {
         let mut state = self.state.lock().expect("result outbox lock poisoned");
-        let Some(entry) = state.entries.front_mut().filter(|entry| entry.id == id) else {
+        let mut candidate = state.clone();
+        let Some(entry) = candidate.entries.front_mut().filter(|entry| entry.id == id) else {
             return Ok(());
         };
         entry.attempts = entry.attempts.saturating_add(1);
@@ -152,9 +138,9 @@ impl ResultOutbox for FileOutbox {
         if entry.attempts >= self.max_attempts {
             let dead_letter = entry.clone();
             self.append_dead_letter(&dead_letter)?;
-            state.entries.pop_front();
+            candidate.entries.pop_front();
         }
-        self.rewrite(&mut state)
+        self.update(&mut state, candidate)
     }
 
     fn depth(&self) -> u64 {

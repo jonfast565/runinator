@@ -10,6 +10,7 @@ use std::{
 
 use runinator_broker_core::{Broker, EffectResultMessage};
 use runinator_platform::errors::SendableError;
+use runinator_platform::filesystem::sync_dir as sync_directory;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -42,11 +43,6 @@ impl From<io::Error> for OutboxError {
     fn from(value: io::Error) -> Self {
         Self::Io(value)
     }
-}
-
-fn sync_directory(path: &Path) -> io::Result<()> {
-    let directory = fs::File::open(path)?;
-    directory.sync_all()
 }
 
 #[cfg(unix)]

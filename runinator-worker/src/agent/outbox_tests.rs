@@ -151,3 +151,30 @@ async fn startup_drain_republishes_vm_effect_results() {
         event_id
     );
 }
+
+#[test]
+fn failed_rewrite_preserves_pending_result_and_retry_metadata() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("results.jsonl");
+    let outbox = FileOutbox::open(&path).unwrap();
+    outbox.append_effect(effect_result_message()).unwrap();
+    let original = outbox.next().unwrap().unwrap();
+    // A directory at the destination makes atomic replacement fail on every platform.
+    let saved = path.with_extension("saved");
+    fs::rename(&path, &saved).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert!(outbox.acknowledge(original.id).is_err());
+    assert!(
+        outbox
+            .record_failure(original.id, "offline".into())
+            .is_err()
+    );
+    let retained = outbox.next().unwrap().unwrap();
+    assert_eq!(retained.id, original.id);
+    assert_eq!(retained.attempts, 0);
+    assert!(retained.last_error.is_none());
+    fs::remove_dir(&path).unwrap();
+    fs::rename(&saved, &path).unwrap();
+    outbox.acknowledge(original.id).unwrap();
+    assert_eq!(FileOutbox::open(path).unwrap().depth(), 0);
+}
