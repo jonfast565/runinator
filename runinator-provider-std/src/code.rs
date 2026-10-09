@@ -69,7 +69,7 @@ pub(crate) fn execute_code(
         )));
     }
 
-    let output_json = parse_code_output(&output.output_path)?;
+    let output_json = parse_code_output(&output.output_path, code.runtime.limits.max_output_bytes)?;
     validate_code_output(&output_json, code.expected_output_type.as_ref())?;
 
     Ok(TaskExecutionResult {
@@ -84,8 +84,13 @@ pub(crate) fn execute_code(
     })
 }
 
-pub(crate) fn parse_code_output(output_path: &Path) -> Result<Value, SendableError> {
-    let output = fs::read_to_string(output_path)
+pub(crate) fn parse_code_output(
+    output_path: &Path,
+    max_bytes: usize,
+) -> Result<Value, SendableError> {
+    let bytes = runinator_platform::filesystem::read_file_limited(output_path, max_bytes)
+        .map_err(|err| INVALID_CODE.error(format!("foreign code did not return JSON: {err}")))?;
+    let output = String::from_utf8(bytes)
         .map_err(|err| INVALID_CODE.error(format!("foreign code did not return JSON: {err}")))?;
     serde_json::from_str::<serde_json::Value>(&output)
         .map(Value::from)

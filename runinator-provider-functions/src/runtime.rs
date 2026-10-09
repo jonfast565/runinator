@@ -148,8 +148,10 @@ fn write_output_file(path: &Path) -> Result<(), SendableError> {
     Ok(())
 }
 
-fn read_output(path: &Path) -> Result<Value, SendableError> {
-    let text = fs::read_to_string(path)
+fn read_output(path: &Path, max_bytes: usize) -> Result<Value, SendableError> {
+    let bytes = runinator_platform::filesystem::read_file_limited(path, max_bytes)
+        .map_err(|err| INVALID_OUTPUT.error(format!("function returned no output: {err}")))?;
+    let text = String::from_utf8(bytes)
         .map_err(|err| INVALID_OUTPUT.error(format!("function returned no output: {err}")))?;
     if text.trim().is_empty() {
         // a handler that returns nothing is legitimate; it just has no result to record.

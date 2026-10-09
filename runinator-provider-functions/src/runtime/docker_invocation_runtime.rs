@@ -75,7 +75,7 @@ impl InvocationRuntime for DockerInvocationRuntime {
             )));
         }
 
-        let result = read_output(&runtime_dir.join(OUTPUT_FILE))?;
+        let result = read_output(&runtime_dir.join(OUTPUT_FILE), spec.limits.max_output_bytes)?;
         let _ = fs::remove_dir_all(&runtime_dir);
         Ok(InvocationOutcome {
             output: result,

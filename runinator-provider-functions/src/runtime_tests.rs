@@ -53,7 +53,11 @@ fn runtime_preparation_preserves_payload_and_setup_selection() {
         assert_eq!(payload["input"]["name"], "example");
         assert_eq!(payload["context"]["export"], "run");
         assert_eq!(
-            read_output(&directory.join(OUTPUT_FILE)).unwrap(),
+            read_output(
+                &directory.join(OUTPUT_FILE),
+                SandboxLimits::default().max_output_bytes
+            )
+            .unwrap(),
             Value::Null
         );
         if setup.is_some_and(|script| !script.trim().is_empty()) {
@@ -68,4 +72,17 @@ fn runtime_preparation_preserves_payload_and_setup_selection() {
         }
     }
     fs::remove_dir_all(parent).unwrap();
+}
+
+#[test]
+fn output_files_enforce_the_same_byte_budget_as_container_output() {
+    let path = std::env::temp_dir().join(format!("runi-output-{}", Uuid::new_v4()));
+    fs::write(&path, b"1234").unwrap();
+    assert_eq!(read_output(&path, 4).unwrap(), Value::from(1234));
+    let error = read_output(&path, 3).unwrap_err();
+    assert_eq!(
+        runinator_platform::errors::error_code_or_unknown(error.as_ref()),
+        "FUNC007"
+    );
+    fs::remove_file(path).unwrap();
 }

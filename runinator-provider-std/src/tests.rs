@@ -612,7 +612,7 @@ fn code_output_reads_the_runner_file() {
     let output_path = dir.join("output.json");
     fs::write(&output_path, r#"{"value":42}"#).unwrap();
 
-    let value = parse_code_output(&output_path).unwrap();
+    let value = parse_code_output(&output_path, 1024 * 1024).unwrap();
 
     assert_eq!(value, json!({ "value": 42 }));
     let _ = fs::remove_dir_all(dir);
@@ -621,7 +621,7 @@ fn code_output_reads_the_runner_file() {
 #[test]
 fn code_output_does_not_fall_back_to_stdout() {
     let output_path = std::env::temp_dir().join(format!("missing-{}.json", Uuid::new_v4()));
-    let err = parse_code_output(&output_path).unwrap_err();
+    let err = parse_code_output(&output_path, 1024 * 1024).unwrap_err();
     assert!(err.to_string().contains("did not return JSON"));
 }
 
@@ -884,7 +884,7 @@ fn run_command_language_contract(language: &str, source: &str) -> runinator_mode
         String::from_utf8_lossy(&process.stderr)
     );
 
-    let value = parse_code_output(&output_path).unwrap();
+    let value = parse_code_output(&output_path, 1024 * 1024).unwrap();
     let _ = fs::remove_dir_all(dir);
     value
 }
@@ -916,7 +916,7 @@ fn run_installed_language_contract(
         String::from_utf8_lossy(&process.stderr)
     );
 
-    let value = parse_code_output(&output_path).unwrap();
+    let value = parse_code_output(&output_path, 1024 * 1024).unwrap();
     let _ = fs::remove_dir_all(dir);
     value
 }
@@ -945,7 +945,7 @@ fn run_python_contract(source: &str) -> runinator_models::value::Value {
         String::from_utf8_lossy(&process.stderr)
     );
 
-    let value = parse_code_output(&output_path).unwrap();
+    let value = parse_code_output(&output_path, 1024 * 1024).unwrap();
     let _ = fs::remove_dir_all(dir);
     value
 }
@@ -1203,4 +1203,16 @@ fn metadata_advertises_code() {
     assert!(fields.contains_key("environment"));
     assert!(fields.contains_key("toolchain"));
     assert!(fields.contains_key("limits"));
+}
+
+#[test]
+fn foreign_result_files_respect_the_configured_output_budget() {
+    let path = std::env::temp_dir().join(format!("runi-code-output-{}", uuid::Uuid::new_v4()));
+    std::fs::write(&path, b"1234").unwrap();
+    assert_eq!(
+        parse_code_output(&path, 4).unwrap(),
+        runinator_models::value::Value::from(1234)
+    );
+    assert!(parse_code_output(&path, 3).is_err());
+    std::fs::remove_file(path).unwrap();
 }

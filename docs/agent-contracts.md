@@ -182,3 +182,7 @@ AWS profile credential export uses the injected `ProcessRunner` contract with th
 Worker provider effects and adapter polls register through `InFlightEffects`. A dropped execution
 future cancels its blocking work and releases the effect id. Completed execution unregisters
 without changing its cancellation status; shutdown cancellation redelivers rather than settles.
+
+Container-produced JSON result files use the platform bounded file reader. Packaged functions use
+the sandbox's default output byte budget; `std.code` uses its configured `runtime.limits.max_output_bytes`.
+Oversized results fail through the provider's existing invalid-output descriptor before decoding.
