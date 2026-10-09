@@ -151,6 +151,7 @@ mod operation_job;
 mod refresh_result;
 use crate::screen_layout;
 mod state;
+mod view_filters;
 use crate::theme;
 use state::State;
 

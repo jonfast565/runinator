@@ -2,6 +2,9 @@ use super::*;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend};
 
+#[path = "state_tests/display.rs"]
+mod display;
+
 fn state() -> State {
     let server = "http://127.0.0.1:0".to_string();
     let client = Client::with_credentials(StaticLocator::new(server.clone()), None)
@@ -190,12 +193,12 @@ async fn history_and_named_tab_navigation_work_on_short_screen() {
         workflow_run("succeeded", false),
     ];
     state.tab = Tab::WorkflowRuns;
-    assert_eq!(state.filtered_runs().len(), 2);
+    assert_eq!(state.filtered_runs().len(), 3);
     state
         .handle_input(KeyEvent::new(KeyCode::Char('h'), KeyModifiers::NONE))
         .await
         .expect("history toggle");
-    assert_eq!(state.filtered_runs().len(), 3);
+    assert_eq!(state.filtered_runs().len(), 2);
     state.ui_key(
         KeyEvent::new(KeyCode::Left, KeyModifiers::CONTROL),
         ratatui::layout::Rect::new(0, 0, 34, 9),

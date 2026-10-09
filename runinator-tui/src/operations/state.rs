@@ -85,8 +85,8 @@ impl State {
             pipelines: Vec::new(),
             runs: Vec::new(),
             pipeline_runs: Vec::new(),
-            workflow_history: false,
-            pipeline_history: false,
+            workflow_history: true,
+            pipeline_history: true,
             workflow_page: None,
             pipeline_page: None,
             workflow_page_request: RunPageRequest {
@@ -761,7 +761,7 @@ impl State {
                 }
             }
             KeyCode::Enter if self.tab == Tab::Ingress => {
-                if let Some(adapter) = self.adapters.get(self.selected) {
+                if let Some(adapter) = self.filtered_adapters().get(self.selected) {
                     self.load_adapter(adapter.id).await;
                 }
             }
@@ -852,6 +852,7 @@ impl State {
 
     pub(super) async fn refresh_auxiliary(&mut self) {
         self.auxiliary_refreshed_at = Some(Instant::now());
+        let mut errors = Vec::new();
         match self.tab {
             Tab::Schedules | Tab::Diagnostics => {
                 let workflow_ids = self
@@ -882,9 +883,10 @@ impl State {
                         .filter(|trigger| trigger.kind == WorkflowTriggerKind::Cron)
                         .collect();
                 } else {
-                    self.status =
+                    errors.push(
                         "schedule refresh failed · showing last successful workflow triggers"
-                            .into();
+                            .to_string(),
+                    );
                 }
                 let pipeline_values = pipelines
                     .into_iter()
@@ -902,9 +904,10 @@ impl State {
                         .filter(|trigger| trigger.kind == WorkflowTriggerKind::Cron)
                         .collect();
                 } else {
-                    self.status =
+                    errors.push(
                         "schedule refresh failed · showing last successful pipeline triggers"
-                            .into();
+                            .to_string(),
+                    );
                 }
                 if self.tab == Tab::Diagnostics {
                     let workflow_ids = self
@@ -938,33 +941,54 @@ impl State {
                         .buffer_unordered(8)
                         .collect::<Vec<_>>()
                         .await;
-                    self.skipped_schedules = workflow_pages
+                    let pages = workflow_pages
                         .into_iter()
                         .chain(pipeline_pages)
-                        .filter_map(|(id, result)| result.ok().map(|page| (id, page.items)))
-                        .filter_map(|(id, items)| {
-                            let count = items
-                                .iter()
-                                .filter(|item| {
-                                    item.outcome.contains("skipped")
-                                        || item.outcome == "schedule_excluded"
-                                })
-                                .map(|item| item.slot_count)
-                                .sum::<i64>();
-                            (count > 0).then_some((id, count))
-                        })
-                        .collect();
+                        .collect::<Vec<_>>();
+                    if pages.iter().any(|(_, result)| result.is_err()) {
+                        errors.push(
+                            "schedule history refresh failed · showing last successful decisions"
+                                .into(),
+                        );
+                    } else {
+                        self.skipped_schedules = pages
+                            .into_iter()
+                            .filter_map(|(id, result)| result.ok().map(|page| (id, page.items)))
+                            .filter_map(|(id, items)| {
+                                let count = items
+                                    .iter()
+                                    .filter(|item| {
+                                        item.outcome.contains("skipped")
+                                            || item.outcome == "schedule_excluded"
+                                    })
+                                    .map(|item| item.slot_count)
+                                    .sum::<i64>();
+                                (count > 0).then_some((id, count))
+                            })
+                            .collect();
+                    }
                 }
             }
             _ => {}
         }
         if matches!(self.tab, Tab::Ingress | Tab::Diagnostics) {
-            if let Ok(adapters) = self.client.fetch_orchestration_adapters().await {
-                self.adapters = adapters;
+            match self.client.fetch_orchestration_adapters().await {
+                Ok(adapters) => self.adapters = adapters,
+                Err(error) => errors.push(format!("adapter refresh failed: {error}")),
             }
-            if let Ok(health) = self.client.fetch_orchestration_adapter_summaries().await {
-                self.adapter_health = health;
+            match self.client.fetch_orchestration_adapter_summaries().await {
+                Ok(health) => self.adapter_health = health,
+                Err(error) => errors.push(format!("adapter health refresh failed: {error}")),
             }
+        }
+        if errors.is_empty() {
+            self.source_errors.remove(self.tab.name());
+            self.source_updated
+                .insert(self.tab.name().into(), Instant::now());
+        } else {
+            self.status = errors.join(" · ");
+            self.source_errors
+                .insert(self.tab.name().into(), self.status.clone());
         }
         self.clamp_selection();
     }
@@ -1316,10 +1340,15 @@ impl State {
                         self.pipeline_page = Some(page);
                         self.selected = 0;
                         self.status = "pipeline run page loaded".into();
+                        self.source_errors.remove("Pipeline Runs");
+                        self.source_updated
+                            .insert("Pipeline Runs".into(), Instant::now());
                         return;
                     }
                     Err(error) => {
                         self.status = format!("pipeline run search failed: {error}");
+                        self.source_errors
+                            .insert("Pipeline Runs".into(), self.status.clone());
                         return;
                     }
                 }
@@ -1336,10 +1365,15 @@ impl State {
                         self.workflow_page = Some(page);
                         self.selected = 0;
                         self.status = "workflow run page loaded".into();
+                        self.source_errors.remove("Workflow Runs");
+                        self.source_updated
+                            .insert("Workflow Runs".into(), Instant::now());
                         return;
                     }
                     Err(error) => {
                         self.status = format!("workflow run search failed: {error}");
+                        self.source_errors
+                            .insert("Workflow Runs".into(), self.status.clone());
                         return;
                     }
                 }
@@ -1417,8 +1451,13 @@ impl State {
     pub(super) fn refresh_local(&mut self) {
         let Some(path) = &self.local_path else { return };
         match read_local_snapshot(path) {
-            Ok(snapshot) => self.local_snapshot = Some(snapshot),
+            Ok(snapshot) => {
+                self.local_snapshot = Some(snapshot);
+                self.source_errors.remove("Local host");
+            }
             Err(error) => {
+                self.source_errors
+                    .insert("Local host".into(), error.to_string());
                 if self.local_snapshot.is_none() {
                     self.status = format!("waiting for local dashboard snapshot: {error}");
                 }
@@ -1486,7 +1525,14 @@ impl State {
     async fn open_launched_workflow(&mut self, run: WorkflowRun) {
         let id = run.id;
         self.runs.insert(0, run);
-        self.workflow_history = false;
+        self.workflow_history = true;
+        self.workflow_page = None;
+        self.workflow_page_request = RunPageRequest {
+            descending: true,
+            limit: 50,
+            ..Default::default()
+        };
+        self.workflow_previous.clear();
         self.switch_tab(Tab::WorkflowRuns);
         self.query.clear();
         self.selected = 0;
@@ -1540,7 +1586,14 @@ impl State {
             Ok(run) => {
                 let id = run.id;
                 self.pipeline_runs.insert(0, run);
-                self.pipeline_history = false;
+                self.pipeline_history = true;
+                self.pipeline_page = None;
+                self.pipeline_page_request = RunPageRequest {
+                    descending: true,
+                    limit: 50,
+                    ..Default::default()
+                };
+                self.pipeline_previous.clear();
                 self.switch_tab(Tab::PipelineRuns);
                 self.query.clear();
                 self.selected = 0;
@@ -1794,10 +1847,7 @@ impl State {
     }
 
     pub(super) async fn scale(&mut self, direction: i32) {
-        let local_count = self
-            .local_snapshot
-            .as_ref()
-            .map_or(0, |value| value.components.len());
+        let local_count = self.filtered_local_components().len();
         let Some(group_index) = self.selected.checked_sub(local_count) else {
             self.status = "local embedded components are observed through their host".into();
             return;
@@ -2082,11 +2132,8 @@ impl State {
     }
 
     fn inspect_component(&mut self) {
-        let local = self
-            .local_snapshot
-            .as_ref()
-            .map_or(&[][..], |snapshot| snapshot.components.as_slice());
-        if let Some(component) = local.get(self.selected).cloned() {
+        let local = self.filtered_local_components();
+        if let Some(component) = local.get(self.selected).copied().cloned() {
             let lines = vec![
                 format!("Name: {}", component.id),
                 format!("Kind: {}", component.kind),
@@ -2134,9 +2181,9 @@ impl State {
         }
         let replica_index = group_index.saturating_sub(groups.len());
         let Some(replica) = self
-            .replicas
-            .as_ref()
-            .and_then(|replicas| replicas.replicas.get(replica_index))
+            .filtered_replicas()
+            .get(replica_index)
+            .copied()
             .cloned()
         else {
             return;
@@ -2472,14 +2519,9 @@ impl State {
     pub(super) fn item_count(&self) -> usize {
         match self.tab {
             Tab::Components => {
-                self.local_snapshot
-                    .as_ref()
-                    .map_or(0, |value| value.components.len())
+                self.filtered_local_components().len()
                     + self.filtered_groups().len()
-                    + self
-                        .replicas
-                        .as_ref()
-                        .map_or(0, |value| value.replicas.len())
+                    + self.filtered_replicas().len()
             }
             Tab::Workflows => self.filtered_workflows().len(),
             Tab::Pipelines => self.filtered_pipelines().len(),
@@ -2488,7 +2530,7 @@ impl State {
             Tab::Missions => self.filtered_missions().len(),
             Tab::Attention => self.filtered_approvals().len(),
             Tab::Schedules => self.schedule_entries().len(),
-            Tab::Ingress => self.adapters.len(),
+            Tab::Ingress => self.filtered_adapters().len(),
             Tab::Diagnostics => self.diagnostic_lines().len(),
             Tab::Logs => self.logs.len().max(1),
             Tab::System => self.system_lines().len(),
@@ -2861,25 +2903,22 @@ impl State {
 
     pub(super) fn component_lines(&self) -> Vec<Line<'static>> {
         let mut lines = self
-            .local_snapshot
-            .as_ref()
+            .filtered_local_components()
             .into_iter()
-            .flat_map(|snapshot| {
-                snapshot.components.iter().map(|component| {
-                    format!(
-                        "local {:<22} {:<12} {:<10} up={}s restarts={}{}",
-                        component.id,
-                        component.kind,
-                        component.status,
-                        component.uptime_seconds.unwrap_or_default(),
-                        component.restarts,
-                        component
-                            .last_error
-                            .as_ref()
-                            .map(|error| format!(" error={error}"))
-                            .unwrap_or_default(),
-                    )
-                })
+            .map(|component| {
+                format!(
+                    "local {:<22} {:<12} {:<10} up={}s restarts={}{}",
+                    component.id,
+                    component.kind,
+                    component.status,
+                    component.uptime_seconds.unwrap_or_default(),
+                    component.restarts,
+                    component
+                        .last_error
+                        .as_ref()
+                        .map(|error| format!(" error={error}"))
+                        .unwrap_or_default(),
+                )
             })
             .collect::<Vec<_>>();
         lines.extend(self.filtered_groups().into_iter().map(|group| {
@@ -2896,20 +2935,18 @@ impl State {
                 }
             )
         }));
-        if let Some(replicas) = &self.replicas {
-            lines.extend(replicas.replicas.iter().map(|replica| {
-                format!(
-                    "replica {:<20} {:<12} {:?}  {}",
-                    replica
-                        .display_name
-                        .as_deref()
-                        .unwrap_or(&replica.instance_id),
-                    replica.replica_type.as_str(),
-                    replica.status,
-                    replica.last_heartbeat_at
-                )
-            }));
-        }
+        lines.extend(self.filtered_replicas().iter().map(|replica| {
+            format!(
+                "replica {:<20} {:<12} {:?}  {}",
+                replica
+                    .display_name
+                    .as_deref()
+                    .unwrap_or(&replica.instance_id),
+                replica.replica_type.as_str(),
+                replica.status,
+                replica.last_heartbeat_at
+            )
+        }));
         lines.into_iter().map(Line::raw).collect()
     }
 
@@ -3105,32 +3142,14 @@ impl State {
     }
 
     fn ingress_lines(&self) -> Vec<Line<'static>> {
-        if self.adapters.is_empty() {
+        if self.filtered_adapters().is_empty() {
             return vec![Line::raw("No ingress adapters available.")];
         }
-        self.adapters
-            .iter()
+        self.filtered_adapters()
+            .into_iter()
             .map(|adapter| {
-                let summary =
-                    self.adapter_health
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .find(|summary| {
-                            summary
-                                .get("adapter")
-                                .and_then(|value| value.get("id"))
-                                .and_then(Value::as_str)
-                                .is_some_and(|id| id == adapter.id.to_string())
-                        });
-                let state = summary
-                    .and_then(|summary| summary.get("state"))
-                    .and_then(Value::as_str)
-                    .unwrap_or(if adapter.enabled {
-                        "unknown"
-                    } else {
-                        "disabled"
-                    });
+                let summary = self.adapter_summary(adapter);
+                let state = self.adapter_state(adapter);
                 let last = summary
                     .and_then(|summary| summary.get("last_attempt_at"))
                     .and_then(Value::as_str)
@@ -3269,11 +3288,7 @@ impl State {
                 .iter()
                 .position(|group| group.name == name)
                 .map_or(0, |position| {
-                    position
-                        + self
-                            .local_snapshot
-                            .as_ref()
-                            .map_or(0, |snapshot| snapshot.components.len())
+                    position + self.filtered_local_components().len()
                 });
             return;
         }
@@ -3340,7 +3355,7 @@ impl State {
             let id = failing_adapters[index];
             self.switch_tab(Tab::Ingress);
             self.selected = self
-                .adapters
+                .filtered_adapters()
                 .iter()
                 .position(|adapter| adapter.id == id)
                 .unwrap_or(0);

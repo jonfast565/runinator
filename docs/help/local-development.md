@@ -445,9 +445,10 @@ starting point; mission recipes open the mission ingress form. Advanced JSON lau
 for ordinary workflows and pipelines. Launch and mission inputs open a full-screen field form:
 Tab or Down moves forward, Shift-Tab or Up moves back, Enter advances to the submit row,
 Ctrl-S submits from any field, Space toggles a boolean, and Esc cancels. Empty fields use their
-displayed defaults; validation returns focus to the invalid field. The run views show non-terminal
-runs by default, including paused and waiting work; `h` toggles server-paginated history
-independently in each view. In history,
+displayed defaults; validation returns focus to the invalid field. The run views show recent
+server-paginated history by default, including completed runs, and refresh the displayed page
+automatically. `h` toggles active-only runs, including paused and waiting work, independently
+in each view. The table title identifies the selected mode. In history,
 `f` filters by `status=failed`, `from=YYYY-MM-DD`, `to=YYYY-MM-DD`, and `order=asc|desc`;
 `n` and `b` move between pages. Enter opens a
 live progress graph, `t` switches to a proportional Gantt chart, `g` returns to the graph, `s`
@@ -473,7 +474,9 @@ opens firing history;
 Workflow and pipeline definition details include
 manual and chained triggers. Ingress shows adapter health, poll attempts, deliveries, and held
 delivery decisions; approve, retry, and drop are offered only for permitted delivery states.
-Diagnostics links connection freshness, component health, failed runs, adapter failures, and
+Component and ingress searches filter both the displayed rows and their inspection targets.
+Ingress displays reported adapter health and retains successful data with an error indicator
+when a refresh fails. Diagnostics links connection freshness, component health, failed runs, adapter failures, and
 overdue schedules back to their owning views. An overdue pending trigger is shown as overdue;
 only a recorded skipped slot or range is counted as skipped. Components can scale supported
 groups, and Logs can filter retained process logs. Enter also opens readable details for

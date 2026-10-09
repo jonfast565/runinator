@@ -3,14 +3,14 @@ use futures_util::{FutureExt, future::LocalBoxFuture, stream::FuturesUnordered};
 
 pub(super) enum RefreshResult {
     Workflows(Vec<WorkflowDefinition>),
-    Runs(Vec<WorkflowRun>),
+    Runs(Vec<WorkflowRun>, Option<RunPage<WorkflowRun>>),
     Groups(Vec<ProvisionedGroup>),
     Replicas(ReplicaListResponse),
     Logs(Vec<RuntimeLogRecord>),
     Missions(Vec<OrchestrationBinding>),
     Approvals(Vec<Value>),
     Pipelines(Vec<Pipeline>),
-    PipelineRuns(Vec<PipelineRun>),
+    PipelineRuns(Vec<PipelineRun>, Option<RunPage<PipelineRun>>),
     Profile(SystemProfileResponse),
     Failed(&'static str, String),
 }
@@ -19,14 +19,14 @@ impl RefreshResult {
     pub(super) fn source(&self) -> &'static str {
         match self {
             Self::Workflows(_) => "Workflows",
-            Self::Runs(_) => "Workflow Runs",
+            Self::Runs(..) => "Workflow Runs",
             Self::Groups(_) => "Components",
             Self::Replicas(_) => "Replicas",
             Self::Logs(_) => "Logs",
             Self::Missions(_) => "Missions",
             Self::Approvals(_) => "Attention",
             Self::Pipelines(_) => "Pipelines",
-            Self::PipelineRuns(_) => "Pipeline Runs",
+            Self::PipelineRuns(..) => "Pipeline Runs",
             Self::Profile(_) => "System",
             Self::Failed(source, _) => source,
         }
@@ -50,7 +50,12 @@ impl RefreshResult {
         state.refreshed_at = Some(Instant::now());
         match self {
             Self::Workflows(value) => state.workflows = value,
-            Self::Runs(value) => state.runs = value,
+            Self::Runs(value, page) => {
+                state.runs = value;
+                if let Some(page) = page {
+                    state.workflow_page = Some(page);
+                }
+            }
             Self::Groups(value) => state.groups = value,
             Self::Replicas(value) => state.replicas = Some(value),
             Self::Logs(value) if !state.logs_paused => state.logs = value,
@@ -64,14 +69,27 @@ impl RefreshResult {
                     .collect();
                 state.pipelines = value;
             }
-            Self::PipelineRuns(value) => state.pipeline_runs = value,
+            Self::PipelineRuns(value, page) => {
+                state.pipeline_runs = value;
+                if let Some(page) = page {
+                    state.pipeline_page = Some(page);
+                }
+            }
             Self::Profile(value) => {
                 state.system_profile = Some(value);
                 if !state.supports(RuntimeCapability::ReplicaScaling) {
                     state.source_errors.remove("Components");
+                    state
+                        .source_updated
+                        .insert("Components".into(), Instant::now());
+                    state.groups.clear();
                 }
                 if !state.supports(RuntimeCapability::ReplicaObservation) {
                     state.source_errors.remove("Replicas");
+                    state
+                        .source_updated
+                        .insert("Replicas".into(), Instant::now());
+                    state.replicas = None;
                 }
             }
             _ => {}
@@ -104,21 +122,30 @@ pub(super) fn requests(state: &State) -> FuturesUnordered<LocalBoxFuture<'static
     request!("Workflows", client, async {
         client.fetch_workflows().await.map(RefreshResult::Workflows)
     });
+    let workflow_page = (state.tab == Tab::WorkflowRuns && state.workflow_history)
+        .then(|| state.workflow_page_request.clone());
     request!("Workflow Runs", client, async {
-        client
-            .fetch_workflow_runs(None, None)
-            .await
-            .map(RefreshResult::Runs)
+        let (runs, page) = tokio::try_join!(client.fetch_workflow_runs(None, None), async {
+            match workflow_page {
+                Some(request) => client.fetch_workflow_runs_page(&request).await.map(Some),
+                None => Ok(None),
+            }
+        })?;
+        Ok::<_, runinator_api::ApiError>(RefreshResult::Runs(runs, page))
     });
-    request!("Components", client, async {
-        client.fetch_nodes().await.map(RefreshResult::Groups)
-    });
-    request!("Replicas", client, async {
-        client
-            .fetch_replicas(None, None)
-            .await
-            .map(RefreshResult::Replicas)
-    });
+    if state.supports(RuntimeCapability::ReplicaScaling) {
+        request!("Components", client, async {
+            client.fetch_nodes().await.map(RefreshResult::Groups)
+        });
+    }
+    if state.supports(RuntimeCapability::ReplicaObservation) {
+        request!("Replicas", client, async {
+            client
+                .fetch_replicas(None, None)
+                .await
+                .map(RefreshResult::Replicas)
+        });
+    }
     let query = RuntimeLogQuery {
         text: (!state.query.is_empty() && state.tab == Tab::Logs).then(|| state.query.clone()),
         level: state.log_level_filter.clone(),
@@ -150,11 +177,16 @@ pub(super) fn requests(state: &State) -> FuturesUnordered<LocalBoxFuture<'static
     request!("Pipelines", client, async {
         client.fetch_pipelines().await.map(RefreshResult::Pipelines)
     });
+    let pipeline_page = (state.tab == Tab::PipelineRuns && state.pipeline_history)
+        .then(|| state.pipeline_page_request.clone());
     request!("Pipeline Runs", client, async {
-        client
-            .fetch_pipeline_runs(None)
-            .await
-            .map(RefreshResult::PipelineRuns)
+        let (runs, page) = tokio::try_join!(client.fetch_pipeline_runs(None), async {
+            match pipeline_page {
+                Some(request) => client.fetch_pipeline_runs_page(&request).await.map(Some),
+                None => Ok(None),
+            }
+        })?;
+        Ok::<_, runinator_api::ApiError>(RefreshResult::PipelineRuns(runs, page))
     });
     request!("System", client, async {
         client

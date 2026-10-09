@@ -82,11 +82,14 @@ impl State {
                 .iter()
                 .map(|v| format!("{:?}", v.id()))
                 .collect(),
-            Tab::Ingress => self.adapters.iter().map(|v| v.id.to_string()).collect(),
-            Tab::Components => self
-                .local_snapshot
+            Tab::Ingress => self
+                .filtered_adapters()
                 .iter()
-                .flat_map(|snapshot| snapshot.components.iter())
+                .map(|v| v.id.to_string())
+                .collect(),
+            Tab::Components => self
+                .filtered_local_components()
+                .iter()
                 .map(|v| format!("local:{}", v.id))
                 .chain(
                     self.filtered_groups()
@@ -94,9 +97,8 @@ impl State {
                         .map(|v| format!("group:{}:{}", v.backend.as_str(), v.name)),
                 )
                 .chain(
-                    self.replicas
+                    self.filtered_replicas()
                         .iter()
-                        .flat_map(|v| v.replicas.iter())
                         .map(|v| format!("replica:{}", v.instance_id)),
                 )
                 .collect(),
@@ -346,9 +348,8 @@ impl State {
             ),
             Tab::Components => {
                 let mut rows: Vec<Vec<String>> = self
-                    .local_snapshot
+                    .filtered_local_components()
                     .iter()
-                    .flat_map(|snapshot| snapshot.components.iter())
                     .map(|v| vec![v.id.clone(), v.status.clone(), format!("local {}", v.kind)])
                     .collect();
                 rows.extend(self.filtered_groups().iter().map(|v| {
@@ -358,20 +359,15 @@ impl State {
                         v.kind.as_str().into(),
                     ]
                 }));
-                rows.extend(
-                    self.replicas
-                        .iter()
-                        .flat_map(|v| v.replicas.iter())
-                        .map(|v| {
-                            vec![
-                                v.display_name
-                                    .clone()
-                                    .unwrap_or_else(|| v.instance_id.clone()),
-                                format!("{:?}", v.status),
-                                v.replica_type.as_str().into(),
-                            ]
-                        }),
-                );
+                rows.extend(self.filtered_replicas().iter().map(|v| {
+                    vec![
+                        v.display_name
+                            .clone()
+                            .unwrap_or_else(|| v.instance_id.clone()),
+                        format!("{:?}", v.status),
+                        v.replica_type.as_str().into(),
+                    ]
+                }));
                 (vec!["Component", "Status", "Kind"], rows)
             }
             Tab::Schedules => (
@@ -404,9 +400,9 @@ impl State {
             ),
             Tab::Ingress => (
                 vec!["Adapter", "Status", "Kind"],
-                self.adapters
+                self.filtered_adapters()
                     .iter()
-                    .map(|v| vec![v.name.clone(), enabled(v.enabled), v.kind.clone()])
+                    .map(|v| vec![v.name.clone(), self.adapter_state(v).into(), v.kind.clone()])
                     .collect(),
             ),
             _ => return None,
@@ -429,9 +425,15 @@ impl State {
             .borders(Borders::ALL)
             .border_style(theme::border(self.focus == 1))
             .title(format!(
-                " {} · {} items{} ",
+                " {} · {} items{}{} ",
                 self.tab.name(),
                 rows.len(),
+                match self.tab {
+                    Tab::WorkflowRuns if self.workflow_history => " · history",
+                    Tab::PipelineRuns if self.pipeline_history => " · history",
+                    Tab::WorkflowRuns | Tab::PipelineRuns => " · active only",
+                    _ => "",
+                },
                 if self.query.is_empty() {
                     String::new()
                 } else {
@@ -445,6 +447,10 @@ impl State {
                 "Loading… You can navigate while data arrives.".into()
             } else if !self.query.is_empty() {
                 "No matches. Press / to change or clear the search.".into()
+            } else if self.tab == Tab::WorkflowRuns && !self.workflow_history
+                || self.tab == Tab::PipelineRuns && !self.pipeline_history
+            {
+                "No active runs. Press h to show completed run history.".into()
             } else {
                 "No items yet. F4 opens available actions; Ctrl-R refreshes.".into()
             };

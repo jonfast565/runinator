@@ -75,7 +75,17 @@ impl Action {
             Tab::WorkflowRuns | Tab::PipelineRuns => vec![
                 Self::key("Progress", "Enter", Enter),
                 Self::key("Filter", "f", Char('f')),
-                Self::key("History", "h", Char('h')),
+                Self::key(
+                    if state.tab == Tab::WorkflowRuns && state.workflow_history
+                        || state.tab == Tab::PipelineRuns && state.pipeline_history
+                    {
+                        "Active only"
+                    } else {
+                        "History"
+                    },
+                    "h",
+                    Char('h'),
+                ),
                 Self::key("Pause", "p", Char('p')),
                 Self::key("Resume", "u", Char('u')),
                 Self::key("Cancel run", "x", Char('x')),

@@ -78,8 +78,8 @@ impl State {
                     self.adapter_health = result.adapter_health;
                     self.skipped_schedules = result.skipped_schedules;
                     self.auxiliary_refreshed_at = result.auxiliary_refreshed_at;
-                    if result.status.contains("failed") || result.status.contains("timed out") {
-                        self.source_errors.insert(tab.name().into(), result.status);
+                    if let Some(error) = result.source_errors.get(tab.name()) {
+                        self.source_errors.insert(tab.name().into(), error.clone());
                     } else {
                         self.source_errors.remove(tab.name());
                         self.source_updated
@@ -150,6 +150,9 @@ impl State {
                             {
                                 snapshot.status =
                                     "request timed out; showing last successful data".into();
+                                snapshot
+                                    .source_errors
+                                    .insert(snapshot.tab.name().into(), snapshot.status.clone());
                                 snapshot.auxiliary_refreshed_at = Some(Instant::now());
                             }
                             (snapshot.tab, snapshot)
