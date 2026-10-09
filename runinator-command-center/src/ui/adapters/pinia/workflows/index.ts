@@ -16,8 +16,6 @@ export {
   newWorkflowTriggerDraft,
 } from "../../../../core/workflow/editor-defaults";
 
-const WORKFLOW_REXRAP_SYNC_DELAY_MS = 1500;
-
 function providerCatalog(): ProviderMetadata[] {
   return useProvidersStore().providers;
 }
@@ -76,19 +74,6 @@ export const useWorkflowsStore = defineStore("workflows", () => {
     reinstalling = false;
   });
 
-  let workflowRexRapSyncTimer: ReturnType<typeof setTimeout> | null = null;
-
-  function scheduleWorkflowRexRapSync() {
-    if (workflowRexRapSyncTimer) {
-      clearTimeout(workflowRexRapSyncTimer);
-    }
-
-    workflowRexRapSyncTimer = setTimeout(() => {
-      workflowRexRapSyncTimer = null;
-      void services.editor.syncWorkflowRexRap();
-    }, WORKFLOW_REXRAP_SYNC_DELAY_MS);
-  }
-
   watch(
     () => state.value.workflowJson,
     () => {
@@ -108,7 +93,7 @@ export const useWorkflowsStore = defineStore("workflows", () => {
       }
 
       services.setState((current) => ({ ...current, workflowEditorMode: "rexrap" }));
-      scheduleWorkflowRexRapSync();
+      services.editor.scheduleWorkflowRexRapSync();
     },
   );
 
