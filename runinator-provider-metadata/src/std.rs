@@ -95,9 +95,5 @@ pub fn code_runtime_type() -> RuninatorType {
 }
 
 pub fn positive_integer() -> RuninatorType {
-    RuninatorType::Range {
-        base: Box::new(RuninatorType::Integer),
-        min: Some(Value::from(1)),
-        max: None,
-    }
+    RuninatorType::positive_integer()
 }

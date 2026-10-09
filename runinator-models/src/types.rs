@@ -44,6 +44,14 @@ pub enum RuninatorType {
 }
 
 impl RuninatorType {
+    pub fn positive_integer() -> Self {
+        Self::Range {
+            base: Box::new(Self::Integer),
+            min: Some(Value::from(1)),
+            max: None,
+        }
+    }
+
     pub fn array(items: RuninatorType) -> Self {
         Self::Array(Box::new(items))
     }

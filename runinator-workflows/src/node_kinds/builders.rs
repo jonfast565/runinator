@@ -27,11 +27,7 @@ pub(crate) fn enum_ty(values: &[&str]) -> RuninatorType {
 }
 
 pub(crate) fn positive_integer() -> RuninatorType {
-    RuninatorType::Range {
-        base: Box::new(RuninatorType::Integer),
-        min: Some(Value::from(1)),
-        max: None,
-    }
+    RuninatorType::positive_integer()
 }
 
 pub(crate) fn positive_duration() -> RuninatorType {
