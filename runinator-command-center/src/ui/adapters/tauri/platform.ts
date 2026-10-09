@@ -1,3 +1,4 @@
+import { browserDialogs } from "../browser/dialogs";
 import { localStorageAuth } from "../browser/auth-storage";
 import { getServiceStatus, startServiceDiscovery } from "../../../core/api/commandCenterApi";
 import type { PlatformAdapter } from "../../../core/platform/types";
@@ -11,14 +12,7 @@ export function createTauriPlatformAdapter(): PlatformAdapter {
   return {
     runtime: tauriCommandRuntime,
     authStorage: localStorageAuth,
-    dialogs: {
-      confirm(message) {
-        return typeof confirm === "function" ? confirm(message) : true;
-      },
-      prompt(message) {
-        return typeof prompt === "function" ? prompt(message) : null;
-      },
-    },
+    dialogs: browserDialogs,
     serviceDiscovery: {
       isDesktop: () => desktop,
       webServiceUrl: () => tauriCommandRuntime.wsBaseUrl(),

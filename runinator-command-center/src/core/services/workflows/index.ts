@@ -46,8 +46,7 @@ import type { WorkflowServiceDeps, WorkflowServiceHost } from "./host";
 export type { WorkflowServiceDeps } from "./host";
 
 function defaultConfirm(message: string): boolean {
-  const confirmFn = (globalThis as { confirm?: (message: string) => boolean }).confirm;
-  return typeof confirmFn === "function" ? confirmFn(message) : true;
+  return getPlatformAdapterOptional()?.dialogs.confirm(message) ?? true;
 }
 
 function defaultDownloadBlob(fileName: string, blob: Blob) {
