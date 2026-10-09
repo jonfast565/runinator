@@ -24,7 +24,16 @@ pub fn atomic_replace_with_mode(
     bytes: &[u8],
     mode: Option<u32>,
 ) -> Result<(), FileError> {
-    let parent = path.parent().ok_or(FileError::ParentMissing)?;
+    let parent = path
+        .parent()
+        .map(|parent| {
+            if parent.as_os_str().is_empty() {
+                Path::new(".")
+            } else {
+                parent
+            }
+        })
+        .ok_or(FileError::ParentMissing)?;
     let mut temporary = NamedTempFile::new_in(parent)?;
     #[cfg(unix)]
     if let Some(mode) = mode {

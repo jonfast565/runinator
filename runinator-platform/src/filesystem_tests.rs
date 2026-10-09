@@ -1,4 +1,14 @@
 use super::*;
+
+#[test]
+fn replacement_supports_a_filename_relative_to_the_working_directory() {
+    let target = NamedTempFile::new_in(".").unwrap().into_temp_path();
+    let filename = Path::new(target.file_name().unwrap());
+    atomic_replace(filename, b"first").unwrap();
+    atomic_replace(filename, b"replacement").unwrap();
+    assert_eq!(fs::read(filename).unwrap(), b"replacement");
+    assert_eq!(fs::read(&target).unwrap(), b"replacement");
+}
 #[test]
 fn replacement_positional_reads_and_limits_keep_their_contracts() {
     let directory = tempfile::tempdir().unwrap();
