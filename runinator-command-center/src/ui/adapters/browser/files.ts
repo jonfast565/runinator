@@ -51,3 +51,26 @@ export function downloadUrl(fileName: string, url: string) {
   anchor.click();
   anchor.remove();
 }
+
+/** Browser directory selection paths retain their components for validation. */
+export function relativeFilePath(file: Pick<File, "name" | "webkitRelativePath">): string {
+  return (file.webkitRelativePath || file.name).replace(/\\/g, "/").replace(/^\/+/, "");
+}
+
+export function workflowUploadSelectionError(
+  files: Pick<File, "name" | "webkitRelativePath">[],
+): string {
+  const paths = files.map(relativeFilePath);
+  const invalid = paths.find(
+    (path) =>
+      !path ||
+      path.length > 512 ||
+      path.split("/").some((part) => !part || part === "." || part === ".."),
+  );
+  if (invalid !== undefined) {
+    return `“${invalid || "Unnamed file"}” does not have a valid relative path.`;
+  }
+  return new Set(paths).size === paths.length
+    ? ""
+    : "The selection contains duplicate relative file paths.";
+}

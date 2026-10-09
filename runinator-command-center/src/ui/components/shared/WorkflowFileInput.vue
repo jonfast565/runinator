@@ -52,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { relativeFilePath, workflowUploadSelectionError } from "../../adapters/browser/files";
 import { formatFileSize as formatBytes } from "../../../core/utils/format";
 import { onMounted, ref, watch } from "vue";
 import type { FileDescriptor, WorkflowFile } from "../../../core/domain/models";
@@ -106,16 +107,6 @@ function emitSelected(next: FileDescriptor[]) {
   emit("update:modelValue", props.multiple ? next : (next[0] ?? null));
 }
 
-function safeRelativePath(file: File): string {
-  const relative = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
-  return relative
-    .replace(/\\/g, "/")
-    .replace(/^\/+/, "")
-    .split("/")
-    .filter((part) => part && part !== "." && part !== "..")
-    .join("/");
-}
-
 async function stageFiles(event: Event) {
   const input = event.target as HTMLInputElement;
   const files = [...(input.files ?? [])];
@@ -125,6 +116,11 @@ async function stageFiles(event: Event) {
     return;
   }
 
+  const selectionError = workflowUploadSelectionError(props.multiple ? files : files.slice(0, 1));
+  if (selectionError) {
+    error.value = selectionError;
+    return;
+  }
   error.value = "";
   uploading.value = files.length;
 
@@ -132,7 +128,7 @@ async function stageFiles(event: Event) {
     const next = [...selected.value];
 
     for (const file of files) {
-      const uploaded = await uploadWorkflowFile(safeRelativePath(file), file, true);
+      const uploaded = await uploadWorkflowFile(relativeFilePath(file), file, true);
 
       if (!props.multiple) {
         next.splice(0, next.length, uploaded.descriptor);

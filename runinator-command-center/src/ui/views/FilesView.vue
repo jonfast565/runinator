@@ -98,6 +98,7 @@
 </template>
 
 <script setup lang="ts">
+import { relativeFilePath, workflowUploadSelectionError } from "../adapters/browser/files";
 import { formatFileSize as formatBytes } from "../../core/utils/format";
 import { computed, onMounted, ref } from "vue";
 import {
@@ -155,33 +156,6 @@ async function refresh() {
   }
 }
 
-function relativePath(file: File) {
-  const path = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
-  return path.replace(/\\/g, "/").replace(/^\/+/, "");
-}
-
-function uploadSelectionError(entries: File[]): string {
-  const paths = entries.map(relativePath);
-  const invalidPath = paths.find((path) => {
-    const segments = path.split("/");
-    return (
-      !path ||
-      path.length > 512 ||
-      segments.some((segment) => !segment || segment === "." || segment === "..")
-    );
-  });
-
-  if (invalidPath !== undefined) {
-    return `“${invalidPath || "Unnamed file"}” does not have a valid relative path.`;
-  }
-
-  if (new Set(paths).size !== paths.length) {
-    return "The selection contains duplicate relative file paths.";
-  }
-
-  return "";
-}
-
 async function uploadFiles(event: Event) {
   const input = event.target as HTMLInputElement;
   const entries = [...(input.files ?? [])];
@@ -191,7 +165,7 @@ async function uploadFiles(event: Event) {
     return;
   }
 
-  const selectionError = uploadSelectionError(entries);
+  const selectionError = workflowUploadSelectionError(entries);
 
   if (selectionError) {
     error.value = selectionError;
@@ -203,7 +177,7 @@ async function uploadFiles(event: Event) {
 
   try {
     for (const file of entries) {
-      await uploadWorkflowFile(relativePath(file), file);
+      await uploadWorkflowFile(relativeFilePath(file), file);
     }
 
     await refresh();
