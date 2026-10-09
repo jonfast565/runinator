@@ -22,3 +22,9 @@ export function nodeRefId(value: unknown): string | null {
     ? value.$node
     : null;
 }
+
+export function nodeRefArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.map(nodeRefId).filter((item): item is string => Boolean(item))
+    : [];
+}

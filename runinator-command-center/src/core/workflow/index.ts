@@ -1,3 +1,4 @@
+import { nodeRefArray } from "./node-refs";
 import { workflowRunExecutionCounts, isVmLifecycleEvent } from "./execution-counts";
 import type {
   JsonRecord,
@@ -2396,12 +2397,6 @@ function controlFlowTargetValues(
 
 export function nodeRef(target: string): JsonRecord {
   return { $node: target };
-}
-
-function nodeRefArray(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.map(nodeRefId).filter((item): item is string => Boolean(item))
-    : [];
 }
 
 export function valueRef(

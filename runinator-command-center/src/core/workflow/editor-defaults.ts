@@ -1,3 +1,4 @@
+import { nodeRefArray } from "./node-refs";
 import { defaultValueForType } from "../utils/typed-value";
 import type {
   JsonRecord,
@@ -22,12 +23,6 @@ export interface SwitchCaseEditor {
 }
 
 const protectedWorkflowNodeKinds = new Set(["start", "end", "fail"]);
-
-export function nodeRefArray(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.map(nodeRefId).filter((item): item is string => Boolean(item))
-    : [];
-}
 
 export function defaultEdgeEditorDraft(): WorkflowEdgeEditorDraft {
   return {
@@ -253,3 +248,5 @@ export function isKindLockedWorkflowNode(node: JsonRecord | null | undefined): b
 export function nextNodePosition(count: number): { x: number; y: number } {
   return { x: ((count - 1) % 4) * 230, y: Math.floor((count - 1) / 4) * 130 };
 }
+
+export { nodeRefArray } from "./node-refs";
