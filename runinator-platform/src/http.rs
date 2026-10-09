@@ -258,3 +258,16 @@ pub fn send_blocking_builder(
     let (client, request) = builder.build_split();
     send_blocking(&client, request?)
 }
+
+/// Transport errors, request timeouts, throttling, and server errors count as outbound failures.
+#[cfg(feature = "http-async")]
+pub fn transient_async_failure(result: &Result<reqwest::Response, reqwest::Error>) -> bool {
+    match result {
+        Ok(response) => {
+            response.status() == reqwest::StatusCode::REQUEST_TIMEOUT
+                || response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS
+                || response.status().is_server_error()
+        }
+        Err(_) => true,
+    }
+}

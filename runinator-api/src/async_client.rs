@@ -1,3 +1,4 @@
+use runinator_platform::http::transient_async_failure as outbound_failure;
 use std::time::Duration;
 
 mod auth;
@@ -109,17 +110,6 @@ const DEFAULT_CIRCUIT_COOLDOWN_SECONDS: u64 = 30;
 type HttpResult = std::result::Result<Response, reqwest::Error>;
 type HttpClassifier = fn(&HttpResult) -> bool;
 type HttpCircuitLayer = CircuitBreakerLayer<FnClassifier<HttpClassifier>>;
-
-fn outbound_failure(result: &HttpResult) -> bool {
-    match result {
-        Ok(response) => {
-            response.status() == reqwest::StatusCode::REQUEST_TIMEOUT
-                || response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS
-                || response.status().is_server_error()
-        }
-        Err(_) => true,
-    }
-}
 
 /// A `reqwest::ClientBuilder` preconfigured with the request/connect timeouts every client shares.
 fn timed_client_builder() -> reqwest::ClientBuilder {

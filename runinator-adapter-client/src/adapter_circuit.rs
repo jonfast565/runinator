@@ -1,5 +1,6 @@
 //! Shared circuit state and request execution for an adapter-host client.
 use super::*;
+use runinator_platform::http::transient_async_failure as adapter_host_failure;
 use tower::{ServiceExt, service_fn};
 use tower_resilience_circuitbreaker::{CircuitBreakerError, CircuitBreakerLayer, FnClassifier};
 
@@ -88,17 +89,6 @@ impl AdapterCircuit {
             }),
             Err(CircuitBreakerError::Inner(error)) => Err(AdapterClientError::Request(error)),
         }
-    }
-}
-
-fn adapter_host_failure(result: &HttpResult) -> bool {
-    match result {
-        Ok(response) => {
-            response.status() == reqwest::StatusCode::REQUEST_TIMEOUT
-                || response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS
-                || response.status().is_server_error()
-        }
-        Err(_) => true,
     }
 }
 
