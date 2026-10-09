@@ -22,8 +22,19 @@ import type {
   RunSummary,
   ProviderMetadata,
 } from "../domain/models";
-import { asJsonRecord, asJsonValue } from "../domain/json";
-import { isJsonRecord } from "../domain/json";
+import {
+  asJsonValue,
+  asJsonRecord as asRecord,
+  isJsonRecord as isRecord,
+  jsonRecordArray as recordArray,
+  jsonRecordArray as asArray,
+} from "../domain/json";
+export {
+  asJsonRecord as asRecord,
+  isJsonRecord as isRecord,
+  jsonRecordArray as recordArray,
+  jsonRecordArray as asArray,
+} from "../domain/json";
 import {
   buildCursorMarkers,
   cursorsByNode,
@@ -2046,29 +2057,6 @@ function uniqueNodeId(base: string, ids: Set<string>): string {
       return candidate;
     }
   }
-}
-
-export function isRecord(value: unknown): value is JsonRecord {
-  return isJsonRecord(value);
-}
-
-// coerce unknown json into a mutable record/array so in-place graph edits stay
-// type-safe. returns the same reference when the value already matches, so
-// reassigning the coerced value back onto its parent preserves mutation.
-export function asRecord(value: unknown): JsonRecord {
-  return asJsonRecord(value);
-}
-
-export function recordArray(value: unknown): JsonRecord[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value.filter(isRecord);
-}
-
-export function asArray(value: unknown): JsonRecord[] {
-  return recordArray(value);
 }
 
 function graphEdge(

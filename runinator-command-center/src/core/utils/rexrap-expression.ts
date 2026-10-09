@@ -1,6 +1,5 @@
-import type { JsonValue } from "../domain/json";
-import { asJsonValue } from "../domain/json";
-import type { JsonRecord } from "../domain/models";
+import type { JsonRecord, JsonValue } from "../domain/json";
+import { isJsonRecord as isRecord, asJsonValue } from "../domain/json";
 
 type TokenKind = "ident" | "string" | "number" | "op" | "punct" | "eof";
 
@@ -432,8 +431,4 @@ function lowerPath(path: string[]): JsonValue {
 
 function pathSegments(path: string[]): (string | number)[] {
   return path.map((segment) => (/^\d+$/.test(segment) ? Number.parseInt(segment, 10) : segment));
-}
-
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

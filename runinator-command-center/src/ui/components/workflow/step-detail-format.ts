@@ -1,3 +1,5 @@
+import { isJsonRecord as isRecord } from "../../../core/domain/json";
+export { isJsonRecord as isRecord } from "../../../core/domain/json";
 import { describeType as describeTypedValue } from "../../../core/utils/typed-value";
 import type {
   ActionParameterMetadata,
@@ -112,10 +114,6 @@ export function waitSummary(wait: unknown): string {
   }
 
   return "Wait for external timing";
-}
-
-export function isRecord(value: unknown): value is JsonRecord {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }
 
 /** a `label: value` pair in one of the detail grids. */

@@ -1,3 +1,4 @@
+import { isJsonRecord as isJsonObject } from "../../domain/json";
 import { defaultApi, type WorkflowsEditorApi } from "../../api/ports/workflows-editor";
 
 import type {
@@ -1132,10 +1133,6 @@ export function createWorkflowEditorService(
     host.state.stepEditorError = message;
     host.ctx.setError(message);
     host.notify();
-  }
-
-  function isJsonObject(value: unknown): value is JsonRecord {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
   }
 
   function validateStepParameters(
