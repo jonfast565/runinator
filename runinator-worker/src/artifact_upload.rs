@@ -64,7 +64,14 @@ impl ArtifactUploader {
             );
             return;
         }
-        let bytes = match tokio::fs::read(path).await {
+        let path = path.to_path_buf();
+        let read = tokio::task::spawn_blocking(move || {
+            runinator_platform::filesystem::read_file_limited(&path, MAX_UPLOAD_BYTES as usize)
+        })
+        .await
+        .map_err(std::io::Error::other)
+        .and_then(|result| result.map_err(std::io::Error::other));
+        let bytes = match read {
             Ok(bytes) => bytes,
             Err(err) => {
                 warn!(

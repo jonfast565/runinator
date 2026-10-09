@@ -74,3 +74,34 @@ async fn relocation_updates_only_after_a_successful_scoped_upload() {
         }
     }
 }
+
+#[tokio::test]
+async fn oversized_artifacts_keep_the_local_reference_without_uploading() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("large");
+    std::fs::File::create(&path)
+        .unwrap()
+        .set_len(MAX_UPLOAD_BYTES + 1)
+        .unwrap();
+    let bytes = Arc::new(Mutex::new(Vec::new()));
+    let run = Uuid::new_v4();
+    let uploader = ArtifactUploader::new(Upload {
+        run,
+        fail: false,
+        bytes: bytes.clone(),
+    });
+    let uri = path.to_string_lossy().into_owned();
+    let mut artifact = EffectArtifact {
+        name: "report".into(),
+        mime_type: "text/plain".into(),
+        size_bytes: 999,
+        uri: uri.clone(),
+        metadata: Default::default(),
+    };
+    uploader
+        .relocate_for_execution(run, Uuid::new_v4(), &mut artifact)
+        .await;
+    assert_eq!(artifact.uri, uri);
+    assert_eq!(artifact.size_bytes, 999);
+    assert!(bytes.lock().unwrap().is_empty());
+}
