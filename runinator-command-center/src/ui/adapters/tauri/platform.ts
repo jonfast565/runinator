@@ -1,32 +1,9 @@
+import { localStorageAuth } from "../browser/auth-storage";
 import { getServiceStatus, startServiceDiscovery } from "../../../core/api/commandCenterApi";
 import type { PlatformAdapter } from "../../../core/platform/types";
 import { tauriCommandRuntime } from "./command-runtime";
 import { isTauriRuntime, listenTauri } from "./runtime";
 import { pickFileFromBrowser, downloadBlob, downloadTextFile } from "../browser/files";
-
-const localStorageAuth = {
-  get(key: string) {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set(key: string, value: string) {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* storage unavailable */
-    }
-  },
-  remove(key: string) {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      /* storage unavailable */
-    }
-  },
-};
 
 export function createTauriPlatformAdapter(): PlatformAdapter {
   const desktop = isTauriRuntime();

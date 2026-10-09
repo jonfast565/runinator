@@ -1,36 +1,12 @@
+import { localStorageAuth } from "./auth-storage";
 import { wsBaseUrl } from "../../../core/api/httpRuntime";
 import type {
-  AuthStorage,
   PlatformAdapter,
   PlatformDialogs,
   ServiceDiscovery,
 } from "../../../core/platform/types";
 import { browserCommandRuntime } from "./runtime";
 import { pickFileFromBrowser, downloadBlob, downloadTextFile } from "./files";
-
-const localStorageAuth: AuthStorage = {
-  get(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set(key, value) {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* storage unavailable */
-    }
-  },
-  remove(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      /* storage unavailable */
-    }
-  },
-};
 
 const browserDialogs: PlatformDialogs = {
   confirm(message) {
