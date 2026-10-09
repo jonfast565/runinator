@@ -10,6 +10,7 @@ export interface SchedulesState {
 }
 
 export function createSchedulesService(app: AppService, api: SchedulesApi = defaultApi) {
+  let refreshRevision = 0;
   const store = createStore<SchedulesState>({
     freezeWindows: [],
     activeOnly: false,
@@ -31,15 +32,22 @@ export function createSchedulesService(app: AppService, api: SchedulesApi = defa
     ...store,
     activeCount,
     setActiveOnly(value: boolean) {
+      refreshRevision += 1;
       store.setState((state) => ({ ...state, activeOnly: value }));
     },
     async refreshFreezeWindows() {
+      const revision = ++refreshRevision;
       const { activeOnly } = store.getState();
       const freezeWindows = await app
         .runOperation("Loading freeze windows", () => api.fetchFreezeWindows(activeOnly), {
           retryable: true,
         })
         .catch(() => []);
+
+      if (revision !== refreshRevision) {
+        return;
+      }
+
       store.setState((state) => ({ ...state, freezeWindows }));
     },
     async saveFreezeWindow(window: NewFreezeWindow, windowId?: string) {

@@ -68,6 +68,35 @@ describe("schedules service freeze windows", () => {
     expect(service.getState().freezeWindows).toHaveLength(1);
   });
 
+  it("discards a response for the previous active-only filter", async () => {
+    let resolve!: (windows: FreezeWindow[]) => void;
+    vi.mocked(fetchFreezeWindows).mockImplementationOnce(
+      () => new Promise((done) => (resolve = done)),
+    );
+    const service = createSchedulesService(app);
+    const stale = service.refreshFreezeWindows();
+    service.setActiveOnly(true);
+    resolve([window({ enabled: false })]);
+    await stale;
+    expect(service.getState().freezeWindows).toEqual([]);
+    await service.refreshFreezeWindows();
+    expect(fetchFreezeWindows).toHaveBeenLastCalledWith(true);
+    expect(service.getState().freezeWindows[0]?.id).toBe("window-1");
+  });
+
+  it("keeps the latest refresh when responses finish out of order", async () => {
+    let resolve!: (windows: FreezeWindow[]) => void;
+    vi.mocked(fetchFreezeWindows).mockImplementationOnce(
+      () => new Promise((done) => (resolve = done)),
+    );
+    const service = createSchedulesService(app);
+    const stale = service.refreshFreezeWindows();
+    await service.refreshFreezeWindows();
+    resolve([]);
+    await stale;
+    expect(service.getState().freezeWindows).toHaveLength(1);
+  });
+
   it("counts only the windows in effect right now", async () => {
     const service = createSchedulesService(app);
     vi.mocked(fetchFreezeWindows).mockResolvedValue([
