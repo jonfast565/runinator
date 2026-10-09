@@ -28,6 +28,8 @@ export interface FunctionsState {
 }
 
 export function createFunctionsService(app: AppService, api: FunctionsApi = defaultApi) {
+  let refreshRevision = 0;
+  let selectionRevision = 0;
   const store = createStore<FunctionsState>({
     packages: [],
     selectedPackage: null,
@@ -62,12 +64,23 @@ export function createFunctionsService(app: AppService, api: FunctionsApi = defa
     filteredPackages,
     exportsForPackage,
     async refreshPackages() {
+      const revision = ++refreshRevision;
+      const selectionAtStart = selectionRevision;
       const [packages, catalog] = await Promise.all([
         app.runOperation("Refreshing functions", api.fetchFunctionPackages).catch(() => []),
         app.runOperation("Refreshing function catalog", api.fetchFunctionCatalog).catch(() => []),
       ]);
+
+      if (revision !== refreshRevision) {
+        return;
+      }
+
       const selectedId = store.getState().selectedPackage?.id;
       store.setState((state) => ({ ...state, packages, catalog }));
+
+      if (selectionAtStart !== selectionRevision) {
+        return;
+      }
 
       // keep the selection pointed at the same package across a refresh, so publishing does not
       // move what the reader is looking at.
@@ -78,9 +91,11 @@ export function createFunctionsService(app: AppService, api: FunctionsApi = defa
         return;
       }
 
-      store.setState((state) => ({ ...state, selectedPackage: null }));
+      await service.selectPackage(null);
     },
     async selectPackage(pkg: FunctionPackage | null) {
+      const revision = ++selectionRevision;
+
       if (!pkg) {
         store.setState((state) => ({ ...state, selectedPackage: null }));
         return;
@@ -91,6 +106,11 @@ export function createFunctionsService(app: AppService, api: FunctionsApi = defa
           api.fetchFunctionPackage(qualifiedPackageName(pkg)),
         )
         .catch(() => null);
+
+      if (revision !== selectionRevision) {
+        return;
+      }
+
       store.setState((state) => ({ ...state, selectedPackage: detail }));
     },
     // publishing from an archive the operator built. `runinatorctl functions publish` archives a
@@ -128,6 +148,8 @@ export function createFunctionsService(app: AppService, api: FunctionsApi = defa
       await service.refreshPackages();
     },
     clearFunctions() {
+      refreshRevision += 1;
+      selectionRevision += 1;
       store.setState(() => ({ packages: [], selectedPackage: null, catalog: [] }));
     },
     // promotion is the one mutable act on a published package: it changes what *new* calls resolve

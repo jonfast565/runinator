@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFunctionsService } from "../functions";
 import { functionCallPath, shortDigest } from "../../domain/models";
-import type { FunctionCatalogEntry, FunctionPackage } from "../../domain/models";
+import type {
+  FunctionCatalogEntry,
+  FunctionPackage,
+  FunctionPackageDetail,
+} from "../../domain/models";
 import type { AppService } from "../app";
 
 import type { FunctionsApi } from "../../api/ports/functions";
@@ -128,6 +132,52 @@ describe("functions service", () => {
 
     expect(service.filteredPackages("media").map((item) => item.id)).toEqual(["package-2"]);
     expect(service.filteredPackages("image").map((item) => item.id)).toEqual(["package-1"]);
+  });
+
+  it("discards a list response after clearing the organization scope", async () => {
+    let resolve!: (packages: FunctionPackage[]) => void;
+    fetchFunctionPackages.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
+    const service = createFunctionsService(app, api);
+    const refresh = service.refreshPackages();
+    service.clearFunctions();
+    resolve([pkg()]);
+    await refresh;
+    expect(service.getState()).toEqual({ packages: [], catalog: [], selectedPackage: null });
+    expect(fetchFunctionPackage).not.toHaveBeenCalled();
+  });
+
+  it("keeps the latest package selection when detail responses arrive out of order", async () => {
+    let resolve!: (detail: FunctionPackageDetail) => void;
+    fetchFunctionPackage.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
+    const service = createFunctionsService(app, api);
+    const first = service.selectPackage(pkg({ id: "old" }));
+    await service.selectPackage(pkg());
+    resolve({ ...pkg({ id: "old" }), versions: [], aliases: [] });
+    await first;
+    expect(service.getState().selectedPackage?.id).toBe("package-1");
+  });
+
+  it("does not replace a selection made while the package list is loading", async () => {
+    let resolve!: (packages: FunctionPackage[]) => void;
+    fetchFunctionPackages.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
+    const service = createFunctionsService(app, api);
+    const refresh = service.refreshPackages();
+    await service.selectPackage(pkg());
+    resolve([pkg()]);
+    await refresh;
+    expect(fetchFunctionPackage).toHaveBeenCalledOnce();
+    expect(service.getState().selectedPackage?.id).toBe("package-1");
+  });
+
+  it("does not restore cleared selection from a late detail response", async () => {
+    let resolve!: (detail: FunctionPackageDetail) => void;
+    fetchFunctionPackage.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
+    const service = createFunctionsService(app, api);
+    const selection = service.selectPackage(pkg());
+    service.clearFunctions();
+    resolve({ ...pkg(), versions: [], aliases: [] });
+    await selection;
+    expect(service.getState().selectedPackage).toBeNull();
   });
 });
 
