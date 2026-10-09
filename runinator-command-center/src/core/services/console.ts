@@ -88,13 +88,13 @@ export function createConsoleService(
       while (Date.now() < deadline) {
         await delay(POLL_INTERVAL_MS, controller.signal, timers);
 
-        if (controller.signal.aborted) {
+        if (following.get(cellId) !== controller) {
           return;
         }
 
         const cell = await api.fetchConsoleCell(cellId).catch(() => null);
 
-        if (!cell || controller.signal.aborted) {
+        if (!cell || following.get(cellId) !== controller) {
           return;
         }
 

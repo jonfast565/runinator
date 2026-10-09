@@ -189,3 +189,6 @@ Oversized results fail through the provider's existing invalid-output descriptor
 
 Packaged-function invocation staging is owned by a directory guard and removed on every return path,
 including preparation errors, cancellation, failed containers, and invalid output.
+
+Native process requests reject an exhausted (zero) remaining timeout before spawning; preexisting
+cancellation takes precedence over timeout.

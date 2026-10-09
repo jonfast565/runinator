@@ -15,6 +15,28 @@ fn canceled_request_does_not_spawn() {
     assert!(matches!(result, Err(ProcessFailure::Canceled)));
 }
 
+#[test]
+fn expired_request_does_not_spawn_and_cancellation_keeps_precedence() {
+    let token = CancellationToken::new();
+    for canceled in [false, true] {
+        if canceled {
+            token.cancel();
+        }
+        let result = NativeProcessRunner.run(ProcessRequest {
+            command: &mut Command::new("runinator-missing-command-expired-budget"),
+            input: None,
+            timeout: Duration::ZERO,
+            cancellation: &token,
+            sink: None,
+        });
+        if canceled {
+            assert!(matches!(result, Err(ProcessFailure::Canceled)));
+        } else {
+            assert!(matches!(result, Err(ProcessFailure::TimedOut)));
+        }
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn captures_both_streams_and_nonzero_exit() {

@@ -19,7 +19,6 @@ use runinator_models::rbac::Role;
 use runinator_models::rbac::ScopeKind;
 use runinator_models::rbac::ScopeRef;
 use runinator_models::rbac::TeamRole;
-use runinator_models::value::Value;
 use runinator_platform::validation::SHORT_TEXT_MAX;
 use runinator_platform::validation::Validate;
 use runinator_platform::validation::ValidationError;

@@ -9,6 +9,9 @@ impl ProcessRunner for NativeProcessRunner {
         if request.cancellation.is_cancelled() {
             return Err(ProcessFailure::Canceled);
         }
+        if request.timeout.is_zero() {
+            return Err(ProcessFailure::TimedOut);
+        }
         let started = Instant::now();
         let mut child = ChildGuard(
             request

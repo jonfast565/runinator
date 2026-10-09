@@ -10,7 +10,6 @@ use std::{
 };
 
 use runinator_models::json;
-use runinator_models::runs::ProviderExecutionEvent;
 use runinator_models::runs::ProviderTerminalControl;
 use runinator_models::value::Value;
 use runinator_platform::errors::SendableError;

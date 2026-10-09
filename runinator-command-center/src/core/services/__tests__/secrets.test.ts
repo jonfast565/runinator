@@ -13,7 +13,8 @@ it("validates expiry before renaming an existing secret", async () => {
   const api = {
     moveCredential,
     saveCredential,
-    fetchCredentials: async () => [{ id: "one", scope: "old", name: "key", kind: "secret" }],
+    fetchCredentials: () =>
+      Promise.resolve([{ id: "one", scope: "old", name: "key", kind: "secret" }]),
   } as unknown as SecretsApi;
   const service = createSecretsService(app, api);
   await service.refreshSecrets();

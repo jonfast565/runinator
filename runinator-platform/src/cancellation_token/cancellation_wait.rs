@@ -26,10 +26,10 @@ impl Future for CancellationWait {
             return Poll::Ready(());
         }
         if let Some(id) = this.waiter_id {
-            if let Some((_, waker)) = waiters.iter_mut().find(|(waiter_id, _)| *waiter_id == id) {
-                if !waker.will_wake(context.waker()) {
-                    *waker = context.waker().clone();
-                }
+            if let Some((_, waker)) = waiters.iter_mut().find(|(waiter_id, _)| *waiter_id == id)
+                && !waker.will_wake(context.waker())
+            {
+                *waker = context.waker().clone();
             }
         } else {
             let id = this.state.next_waiter_id.fetch_add(1, Ordering::Relaxed);

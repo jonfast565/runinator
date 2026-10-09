@@ -1,4 +1,3 @@
-import { nodeRefArray } from "./node-refs";
 import { defaultValueForType } from "../utils/typed-value";
 import type {
   JsonRecord,

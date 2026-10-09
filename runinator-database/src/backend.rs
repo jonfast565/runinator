@@ -107,6 +107,7 @@ pub use sql_backend::SqlBackend;
 mod sql_store;
 pub use sql_store::SqlStore;
 
+#[cfg(any(feature = "sqlite", feature = "postgres", feature = "mariadb", test))]
 /// Execute extra SQL init files in order without blocking the async executor on file reads.
 pub(crate) async fn run_init_scripts<F, Fut>(
     paths: &[String],

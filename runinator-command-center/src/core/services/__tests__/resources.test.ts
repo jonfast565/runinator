@@ -3,9 +3,10 @@ import { createResourcesService } from "../resources";
 import type { AppService } from "../app";
 import type { ResourcesApi } from "../../api/ports/resources";
 it("keeps the selection and records after a failed deletion", async () => {
+  const setError = vi.fn();
   const app = {
     runOperation: <T>(_label: string, run: () => Promise<T>) => run(),
-    setError: vi.fn(),
+    setError,
     normalizedSearch: "",
   } as unknown as AppService;
   const fetchResourceRecords = vi.fn();
@@ -22,7 +23,7 @@ it("keeps the selection and records after a failed deletion", async () => {
   expect(service.getState().resourceRecords).toEqual([record]);
   expect(service.getState().selectedResourceRecord).toBe(record);
   expect(fetchResourceRecords).not.toHaveBeenCalled();
-  expect(app.setError).toHaveBeenCalledWith("denied");
+  expect(setError).toHaveBeenCalledWith("denied");
 });
 
 it("ignores a refresh from an endpoint that is no longer selected", async () => {
