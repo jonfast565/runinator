@@ -1,3 +1,4 @@
+import { defaultServiceTimers } from "../service-timers";
 import { browserPreferences } from "../preference-storage";
 import { WatchExpressionStorage } from "./run-watches";
 import { defaultApi } from "../../api/ports/workflows";
@@ -68,6 +69,7 @@ function defaultDownloadTextFile(fileName: string, contents: string, mimeType = 
 export function createWorkflowServices(inputDeps: WorkflowServiceDeps) {
   const deps: Required<WorkflowServiceDeps> = {
     api: defaultApi,
+    timers: defaultServiceTimers,
     preferences: browserPreferences,
     watches: new WatchExpressionStorage(inputDeps.preferences ?? browserPreferences),
     confirm: defaultConfirm,

@@ -1,3 +1,4 @@
+import type { ServiceTimers } from "../service-timers";
 import { type PreferenceStorage } from "../preference-storage";
 import { type WatchExpressionRepository } from "./run-watches";
 import type { WorkflowsApi } from "../../api/ports/workflows";
@@ -20,6 +21,7 @@ import type { WorkflowServicesInternal, WorkflowServicesState } from "./state";
 
 export interface WorkflowServiceDeps {
   api?: WorkflowsApi;
+  timers?: ServiceTimers;
   preferences?: PreferenceStorage;
   watches?: WatchExpressionRepository;
   app: AppService;

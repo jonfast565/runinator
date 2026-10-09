@@ -765,10 +765,10 @@ export function createWorkflowRunService(
 
   function scheduleRecentWorkflowRunsRefresh() {
     if (recentRunsRefreshTimer) {
-      clearTimeout(recentRunsRefreshTimer);
+      host.deps.timers.clearTimeout(recentRunsRefreshTimer);
     }
 
-    recentRunsRefreshTimer = setTimeout(() => {
+    recentRunsRefreshTimer = host.deps.timers.setTimeout(() => {
       recentRunsRefreshTimer = null;
       void runCoalescedRecentRunsRefresh();
     }, RECENT_RUNS_REFRESH_DEBOUNCE_MS);
@@ -809,12 +809,12 @@ export function createWorkflowRunService(
     const existing = detailRefreshTimers.get(runId);
 
     if (existing) {
-      clearTimeout(existing);
+      host.deps.timers.clearTimeout(existing);
     }
 
     detailRefreshTimers.set(
       runId,
-      setTimeout(() => {
+      host.deps.timers.setTimeout(() => {
         detailRefreshTimers.delete(runId);
         void runCoalescedDetailRefresh(runId);
       }, WORKFLOW_RUN_DETAIL_REFRESH_DEBOUNCE_MS),

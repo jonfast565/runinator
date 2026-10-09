@@ -338,7 +338,7 @@ export function createWorkflowEditorService(
 
   function applyStepEditor(): boolean {
     if (internal.stepEditorApplyTimer) {
-      clearTimeout(internal.stepEditorApplyTimer);
+      host.deps.timers.clearTimeout(internal.stepEditorApplyTimer);
       internal.stepEditorApplyTimer = null;
     }
 
@@ -516,7 +516,7 @@ export function createWorkflowEditorService(
     internal.stepEditorHydrating = true;
 
     if (internal.stepEditorApplyTimer) {
-      clearTimeout(internal.stepEditorApplyTimer);
+      host.deps.timers.clearTimeout(internal.stepEditorApplyTimer);
       internal.stepEditorApplyTimer = null;
     }
 
@@ -539,7 +539,7 @@ export function createWorkflowEditorService(
     host.state.stepEditor.nodeDraft = cloneJson(node);
     host.state.workflowInspectorMode = "step";
     void runs.updateSelectedWorkflowNodeDetail();
-    setTimeout(() => {
+    host.deps.timers.setTimeout(() => {
       internal.stepEditorHydrating = false;
     }, 0);
   }
@@ -810,10 +810,10 @@ export function createWorkflowEditorService(
 
   function scheduleWorkflowRexRapSync() {
     if (internal.workflowRexRapSyncTimer) {
-      clearTimeout(internal.workflowRexRapSyncTimer);
+      host.deps.timers.clearTimeout(internal.workflowRexRapSyncTimer);
     }
 
-    internal.workflowRexRapSyncTimer = setTimeout(() => {
+    internal.workflowRexRapSyncTimer = host.deps.timers.setTimeout(() => {
       internal.workflowRexRapSyncTimer = null;
       void syncWorkflowRexRap();
     }, WORKFLOW_REXRAP_SYNC_DELAY_MS);
@@ -825,13 +825,13 @@ export function createWorkflowEditorService(
 
   function setWorkflowJsonSilently(next: string) {
     if (internal.workflowJsonWriteReleaseTimer) {
-      clearTimeout(internal.workflowJsonWriteReleaseTimer);
+      host.deps.timers.clearTimeout(internal.workflowJsonWriteReleaseTimer);
     }
 
     internal.workflowJsonWriteGuard = true;
     host.state.workflowJson = next;
     host.notify();
-    internal.workflowJsonWriteReleaseTimer = setTimeout(() => {
+    internal.workflowJsonWriteReleaseTimer = host.deps.timers.setTimeout(() => {
       internal.workflowJsonWriteGuard = false;
       internal.workflowJsonWriteReleaseTimer = null;
     }, 0);
@@ -839,13 +839,13 @@ export function createWorkflowEditorService(
 
   function setWorkflowRexRapSilently(next: string) {
     if (internal.workflowRexRapWriteReleaseTimer) {
-      clearTimeout(internal.workflowRexRapWriteReleaseTimer);
+      host.deps.timers.clearTimeout(internal.workflowRexRapWriteReleaseTimer);
     }
 
     internal.workflowRexRapWriteGuard = true;
     host.state.workflowRexRap = next;
     host.notify();
-    internal.workflowRexRapWriteReleaseTimer = setTimeout(() => {
+    internal.workflowRexRapWriteReleaseTimer = host.deps.timers.setTimeout(() => {
       internal.workflowRexRapWriteGuard = false;
       internal.workflowRexRapWriteReleaseTimer = null;
     }, 0);
@@ -884,7 +884,7 @@ export function createWorkflowEditorService(
 
   async function syncWorkflowRexRap(): Promise<boolean> {
     if (internal.workflowRexRapSyncTimer) {
-      clearTimeout(internal.workflowRexRapSyncTimer);
+      host.deps.timers.clearTimeout(internal.workflowRexRapSyncTimer);
       internal.workflowRexRapSyncTimer = null;
     }
 
@@ -1074,7 +1074,7 @@ export function createWorkflowEditorService(
 
   function closeStepEditor() {
     if (internal.stepEditorApplyTimer) {
-      clearTimeout(internal.stepEditorApplyTimer);
+      host.deps.timers.clearTimeout(internal.stepEditorApplyTimer);
       internal.stepEditorApplyTimer = null;
     }
 
