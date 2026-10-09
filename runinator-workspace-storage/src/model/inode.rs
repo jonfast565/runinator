@@ -36,7 +36,7 @@ impl Binary for Inode {
                 e.optional_id(*root);
             }
             InodeData::Symlink(s) => {
-                if s.is_empty() || s.len() > 4096 || s.contains('\0') || s.contains('\\') {
+                if !InodeData::valid_symlink_target(s) {
                     return Err(invalid("invalid symlink target"));
                 }
                 e.u8(3);
@@ -69,8 +69,8 @@ impl Binary for Inode {
             1 => InodeData::File(d.id()?),
             2 => InodeData::Directory(d.optional_id()?),
             3 => {
-                let target = d.string(4096)?;
-                if target.is_empty() || target.contains('\0') || target.contains('\\') {
+                let target = d.string(MAX_SYMLINK_TARGET_BYTES)?;
+                if !InodeData::valid_symlink_target(&target) {
                     return Err(corrupt("invalid symlink target"));
                 }
                 InodeData::Symlink(target)

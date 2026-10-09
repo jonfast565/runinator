@@ -260,7 +260,7 @@ pub fn symlink<S: WriteStore + ?Sized>(
     path: &str,
     target: &str,
 ) -> Result<()> {
-    if target.is_empty() || target.len() > 4096 || target.contains('\0') || target.contains('\\') {
+    if !InodeData::valid_symlink_target(target) {
         return Err(invalid("invalid symlink target"));
     }
     let (p, name) = parent(s, w, path)?;
