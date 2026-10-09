@@ -198,6 +198,10 @@ pub fn validate_relative_path(path: &str) -> Result<(), String> {
 }
 
 pub fn is_portable_environment_name(value: &str) -> bool {
+    is_ascii_identifier(value)
+}
+
+pub fn is_ascii_identifier(value: &str) -> bool {
     let mut chars = value.chars();
     matches!(chars.next(), Some('_' | 'A'..='Z' | 'a'..='z'))
         && chars.all(|ch| matches!(ch, '_' | 'A'..='Z' | 'a'..='z' | '0'..='9'))

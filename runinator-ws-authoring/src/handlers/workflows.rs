@@ -1,3 +1,4 @@
+use runinator_platform::validation::is_ascii_identifier as is_rexrap_identifier;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -246,12 +247,6 @@ pub(crate) fn workflow_identity_error(
                 && candidate.artifact_key() == key
         })
         .then(|| format!("workflow stable key '{key}' is already in use in this scope"))
-}
-
-fn is_rexrap_identifier(value: &str) -> bool {
-    let mut chars = value.chars();
-    matches!(chars.next(), Some(ch) if ch.is_ascii_alphabetic() || ch == '_')
-        && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
 }
 
 pub async fn validate_workflow<

@@ -10,6 +10,7 @@ use runinator_models::replicas::{TriggerActorType, TriggerSourceKind, WorkflowRu
 use runinator_models::revisions::{PipelineRevision, RevisionAuthor, RevisionSource};
 use runinator_models::runs::RunSearch;
 use runinator_models::settings::{SettingBinding, SettingKind};
+use runinator_platform::validation::is_ascii_identifier as is_identifier;
 use uuid::Uuid;
 
 pub async fn upsert_pipeline<T: DefinitionStore>(
@@ -439,12 +440,6 @@ async fn validate_member_workflow_paths<T: DefinitionStore>(
         }
     }
     Ok(())
-}
-
-fn is_identifier(value: &str) -> bool {
-    let mut chars = value.chars();
-    matches!(chars.next(), Some(ch) if ch.is_ascii_alphabetic() || ch == '_')
-        && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
 }
 
 fn canonical_path(value: &str, kind: &str) -> Result<ArtifactPath, SendableError> {
