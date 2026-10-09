@@ -1,3 +1,4 @@
+import { boundedIndex } from "../utils/selection";
 import { defaultApi, type ResourcesApi } from "../api/ports/resources";
 
 import type { ResourceEndpoint } from "../navigation/app";
@@ -293,14 +294,6 @@ export function createResourcesService(app: AppService, api: ResourcesApi = defa
   };
 
   return service;
-}
-
-function boundedIndex(current: number, delta: number, length: number): number {
-  if (current < 0) {
-    return delta > 0 ? 0 : length - 1;
-  }
-
-  return Math.min(length - 1, Math.max(0, current + delta));
 }
 
 export type ResourcesService = ReturnType<typeof createResourcesService>;

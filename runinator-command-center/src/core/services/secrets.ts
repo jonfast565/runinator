@@ -1,3 +1,4 @@
+import { boundedIndex } from "../utils/selection";
 import { defaultApi, type SecretsApi } from "../api/ports/secrets";
 
 import type { CredentialSummary, SettingKind } from "../domain/models";
@@ -261,14 +262,6 @@ export function createSecretsService(app: AppService, api: SecretsApi = defaultA
 }
 
 export type SecretsService = ReturnType<typeof createSecretsService>;
-
-function boundedIndex(current: number, delta: number, length: number): number {
-  if (current < 0) {
-    return delta > 0 ? 0 : length - 1;
-  }
-
-  return Math.min(length - 1, Math.max(0, current + delta));
-}
 
 function formatConfigValue(value: unknown): string {
   if (value === undefined) {

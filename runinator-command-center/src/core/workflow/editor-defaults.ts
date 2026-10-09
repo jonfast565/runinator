@@ -179,14 +179,6 @@ export function newWorkflowDraft(identity?: ArtifactIdentity): WorkflowDefinitio
   };
 }
 
-export function boundedIndex(current: number, delta: number, length: number): number {
-  if (current < 0) {
-    return delta > 0 ? 0 : length - 1;
-  }
-
-  return Math.min(length - 1, Math.max(0, current + delta));
-}
-
 export { errorMessage, formatDate as formatMaybeDate } from "../utils/format";
 
 export function normalizeNewNodeTargets(node: JsonRecord, endId: string) {
@@ -250,3 +242,5 @@ export function nextNodePosition(count: number): { x: number; y: number } {
 }
 
 export { nodeRefArray } from "./node-refs";
+
+export { boundedIndex } from "../utils/selection";
