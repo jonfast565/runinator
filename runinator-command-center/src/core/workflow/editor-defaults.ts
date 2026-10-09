@@ -133,19 +133,7 @@ export function buildInputSkeleton(ty: RuninatorType | null): JsonRecord {
   return skeleton;
 }
 
-export function dateTimeLocalToIso(value: string | null | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  return date.toISOString();
-}
+export { dateTimeLocalToIso } from "../utils/time";
 
 export function createStepEditorState() {
   return {

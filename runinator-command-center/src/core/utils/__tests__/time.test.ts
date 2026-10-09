@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRelativeTime } from "../time";
+import { dateTimeLocalToIso, toLocalDateTimeInput, formatRelativeTime } from "../time";
 
 const NOW = Date.parse("2026-09-17T12:00:00Z");
 
@@ -28,5 +28,19 @@ describe("formatRelativeTime", () => {
     expect(formatRelativeTime("2026-09-18T12:00:00Z", { now: NOW, nowLabel: "Just now" })).toBe(
       "Just now",
     );
+  });
+});
+
+describe("datetime-local conversions", () => {
+  it("round-trips local calendar minutes in winter and summer", () => {
+    for (const instant of ["2026-01-15T12:30:00Z", "2026-07-15T12:30:00Z"]) {
+      expect(dateTimeLocalToIso(toLocalDateTimeInput(instant))).toBe(instant.replace("Z", ".000Z"));
+    }
+  });
+  it("leaves missing or invalid dates empty rather than throwing", () => {
+    for (const input of [undefined, null, "", "not-a-date"]) {
+      expect(toLocalDateTimeInput(input)).toBe("");
+      expect(dateTimeLocalToIso(input)).toBeNull();
+    }
   });
 });

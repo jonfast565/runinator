@@ -1,3 +1,4 @@
+import { toLocalDateTimeInput as toDateTimeInput } from "../utils/time";
 import { defaultApi, type PermissionsApi } from "../api/ports/permissions";
 
 import type {
@@ -759,14 +760,4 @@ function apiKeySearchText(apiKey: ApiKey, users: User[]): string {
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-}
-
-function toDateTimeInput(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  return date.toISOString().slice(0, 16);
 }

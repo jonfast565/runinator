@@ -197,6 +197,8 @@
 </template>
 
 <script setup lang="ts">
+import { toLocalDateTimeInput as toLocal } from "../../../core/utils/time";
+
 import { computed } from "vue";
 import type {
   ScheduleRecurrence,
@@ -355,11 +357,6 @@ function setRruleStart(value: string) {
 
 function setDuration(value: string) {
   update({ duration_seconds: Math.max(1, Number(value) || 1) * 60 });
-}
-
-function toLocal(value: string) {
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 function pad(value: number) {

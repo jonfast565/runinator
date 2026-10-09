@@ -1,3 +1,4 @@
+import { toLocalDateTimeInput as triggerDateForInput } from "../../utils/time";
 import { defaultApi, type WorkflowsCatalogApi } from "../../api/ports/workflows-catalog";
 import type { WorkflowRexRapSaveRequest } from "../../api/commandCenterApi";
 import type {
@@ -425,21 +426,6 @@ export function createWorkflowCatalogService(
 
     const cron = trigger.configuration.cron;
     return typeof cron === "string" && cron.trim() ? cron : "";
-  }
-
-  function triggerDateForInput(value: string | null | undefined): string {
-    if (!value) {
-      return "";
-    }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return "";
-    }
-
-    const offset = date.getTimezoneOffset() * 60000;
-    return new Date(date.getTime() - offset).toISOString().slice(0, 16);
   }
 
   function workflowSaveTriggers(workflowId: string | null | undefined): WorkflowTrigger[] {

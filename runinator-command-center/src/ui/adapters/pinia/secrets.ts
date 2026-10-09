@@ -1,3 +1,4 @@
+import { toLocalDateTimeInput as localDateTime } from "../../../core/utils/time";
 import { defineStore } from "pinia";
 import { computed, reactive } from "vue";
 import type { CredentialSummary, SettingKind } from "../../../core/domain/models";
@@ -10,22 +11,6 @@ export type { SecretDraft };
 
 function blankDraft(kind: SettingKind = "secret"): SecretDraft {
   return blankSecretDraft(kind);
-}
-
-function localDateTime(value?: string | null): string {
-  if (!value) {
-    return "";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.valueOf())) {
-    return "";
-  }
-
-  const offset = date.getTimezoneOffset() * 60_000;
-
-  return new Date(date.valueOf() - offset).toISOString().slice(0, 16);
 }
 
 export const useSecretsStore = defineStore("secrets", () => {
