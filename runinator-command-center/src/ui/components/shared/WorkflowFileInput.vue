@@ -117,10 +117,12 @@ async function stageFiles(event: Event) {
   }
 
   const selectionError = workflowUploadSelectionError(props.multiple ? files : files.slice(0, 1));
+
   if (selectionError) {
     error.value = selectionError;
     return;
   }
+
   error.value = "";
   uploading.value = files.length;
 

@@ -5,7 +5,9 @@ export function downloadBlob(fileName: string, blob: Blob) {
     downloadUrl(fileName, url);
   } finally {
     // Let the browser consume the click before releasing its backing bytes.
-    setTimeout(() => { URL.revokeObjectURL(url); }, 0);
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 0);
   }
 }
 
@@ -23,7 +25,10 @@ export function pickFileFromBrowser(): Promise<File | null> {
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const settle = (file: File | null) => {
-      if (settled) {return;}
+      if (settled) {
+        return;
+      }
+
       settled = true;
       clearTimeout(timer);
       window.removeEventListener("focus", onFocus);
@@ -33,12 +38,19 @@ export function pickFileFromBrowser(): Promise<File | null> {
       resolve(file);
     };
 
-    const onChange = () => { settle(input.files?.[0] ?? null); };
-    const onCancel = () => { settle(null); };
+    const onChange = () => {
+      settle(input.files?.[0] ?? null);
+    };
+
+    const onCancel = () => {
+      settle(null);
+    };
 
     const onFocus = () => {
       window.removeEventListener("focus", onFocus);
-      timer = setTimeout(() => { settle(null); }, 250);
+      timer = setTimeout(() => {
+        settle(null);
+      }, 250);
     };
 
     input.addEventListener("change", onChange);

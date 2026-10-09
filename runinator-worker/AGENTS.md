@@ -26,6 +26,10 @@ never move its lifecycle into the command center.
   artifact event. The upload records no row; the engine's event path records it once.
 - Enforce the worker-side action timeout in-process. The engine's later deadline wake is a backstop,
   not a replacement or a reason to retry locally.
+- Provider effects and adapter polls share the in-flight registry. Dropped execution futures cancel
+  blocking work and release the effect id; completed work unregisters without changing its outcome.
+- Executor cancellation waits on the platform token. A primary timeout settles its timed-out
+  result even though it cancels the underlying work; shutdown cancellation remains redeliverable.
 - Keep blocking provider/plugin calls behind `spawn_blocking` or equivalent isolation.
 
 ## Provider and Plugin Boundaries

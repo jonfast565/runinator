@@ -178,3 +178,7 @@ Provider subprocesses apply materialized profile home/environment through `runin
 Worker adapter polls use the same profile environment precedence and remaining delivery deadline as provider effects. The adapter's own default and maximum timeout still apply within that deadline; expired work is acknowledged without starting an external poll.
 
 AWS profile credential export uses the injected `ProcessRunner` contract with the action cancellation token and remaining deadline. Client setup and DynamoDB work await that same cancellation; credential export and SDK requests share one action timeout budget. Credential output stays outside diagnostics.
+
+Worker provider effects and adapter polls register through `InFlightEffects`. A dropped execution
+future cancels its blocking work and releases the effect id. Completed execution unregisters
+without changing its cancellation status; shutdown cancellation redelivers rather than settles.

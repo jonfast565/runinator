@@ -11,16 +11,24 @@ pub(crate) struct AdapterPoll {
     pub input: Value,
     pub profile: MaterializedExecutionProfile,
     pub timeout: Duration,
+    pub cancellation: CancellationToken,
 }
 
 impl AdapterPoll {
     pub async fn execute(self) -> Result<Value, String> {
-        tokio::task::spawn_blocking(move || self.run(&NativeProcessRunner))
-            .await
-            .map_err(|error| format!("adapter runner task failed: {error}"))?
+        let span = tracing::Span::current();
+        tokio::task::spawn_blocking(move || {
+            let _guard = span.enter();
+            self.run(&NativeProcessRunner)
+        })
+        .await
+        .map_err(|error| format!("adapter runner task failed: {error}"))?
     }
 
     fn run(&self, runner: &dyn ProcessRunner) -> Result<Value, String> {
+        if self.cancellation.is_cancelled() {
+            return Err("adapter poll canceled".into());
+        }
         let input = &self.input;
         let profile = &self.profile;
         let kind = input
@@ -80,16 +88,16 @@ impl AdapterPoll {
             .env("GH_PAGER", "cat")
             .env("NO_COLOR", "1");
         runinator_provider_support::apply_execution_profile(&mut command, Some(profile));
-        let cancellation = CancellationToken::new();
         let output = runner
             .run(ProcessRequest {
                 command: &mut command,
                 input: None,
                 timeout: self.timeout,
-                cancellation: &cancellation,
+                cancellation: &self.cancellation,
                 sink: None,
             })
             .map_err(|error| match error {
+                ProcessFailure::Canceled => "adapter poll canceled".into(),
                 ProcessFailure::TimedOut => format!(
                     "adapter poll timed out after {} seconds",
                     self.timeout.as_secs()

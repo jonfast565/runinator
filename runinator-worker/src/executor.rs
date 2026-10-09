@@ -191,16 +191,10 @@ pub(crate) async fn execute_task(
                 },
             }
         },
-        _ = wait_for_cancel(token.clone()) => {
+        _ = token.cancelled() => {
             warn!(provider = %action.provider, function = %action.function, "action received cancellation");
             canceled_outcome(started_at)
         }
-    }
-}
-
-async fn wait_for_cancel(token: CancellationToken) {
-    while !token.is_cancelled() {
-        time::sleep(Duration::from_millis(100)).await;
     }
 }
 

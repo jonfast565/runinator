@@ -1,6 +1,5 @@
 //! Provider execution for the workflow VM's generic effect protocol.
 
-use runinator_platform::cancellation_token::CancellationToken;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex as StdMutex, mpsc::Receiver},
@@ -26,10 +25,7 @@ use runinator_platform::errors::SendableError;
 use runinator_platform::errors::error_code_or_unknown;
 use runinator_plugin::{plugin::Plugin, provider::ProviderEventSink};
 use std::sync::atomic::{AtomicBool, Ordering};
-use tokio::{
-    sync::{Mutex, Notify},
-    task::JoinSet,
-};
+use tokio::{sync::Notify, task::JoinSet};
 use tracing::{error, info, warn};
 use uuid::Uuid;
 
@@ -336,6 +332,14 @@ async fn process_provider_effect(
                 .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
             return Ok(());
         };
+        let Some(registration) = in_flight.register(command.effect_id) else {
+            broker
+                .ack_effect(&consumer, delivery.delivery_id)
+                .await
+                .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
+            return Ok(());
+        };
+        let token = registration.action.token.clone();
         let mut required_scopes = input
             .get("required_scopes")
             .and_then(Value::as_array)
@@ -362,6 +366,7 @@ async fn process_provider_effect(
                         input: input.clone(),
                         profile: lease.context.clone(),
                         timeout: Duration::from_secs(effective_timeout as u64),
+                        cancellation: token.clone(),
                     }
                     .execute()
                     .await
@@ -374,6 +379,30 @@ async fn process_provider_effect(
             }
             None => Err("adapter poll requires an execution profile".into()),
         };
+        let execution = registration.finish();
+        if token.is_cancelled() {
+            if execution.should_redeliver(RunStatus::Canceled) {
+                broker
+                    .nack_effect(&consumer, delivery.delivery_id)
+                    .await
+                    .map_err(|error| crate::broker::broker_error("nack_effect", error))?;
+                return Ok(());
+            }
+            publish_terminal(
+                broker.as_ref(),
+                result_outbox.as_ref(),
+                &command,
+                WorkflowEffectStatus::Canceled,
+                None,
+                Some("adapter poll canceled".into()),
+            )
+            .await?;
+            broker
+                .ack_effect(&consumer, delivery.delivery_id)
+                .await
+                .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
+            return Ok(());
+        }
         match result {
             Ok(output) => {
                 publish_terminal(
@@ -723,27 +752,15 @@ async fn process_provider_effect(
     action.timeout_seconds = effective_timeout;
     let provider_key = idempotency_key.as_ref().map(value_key);
     crate::metrics::effect_received();
-    let token = CancellationToken::new();
-    let canceled_by_control = Arc::new(AtomicBool::new(false));
-    let (terminal_tx, terminal_rx) = std::sync::mpsc::channel();
-    {
-        let mut guard = in_flight.lock().await;
-        if guard.contains_key(&command.effect_id) {
-            broker
-                .ack_effect(&consumer, delivery.delivery_id)
-                .await
-                .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
-            return Ok(());
-        }
-        guard.insert(
-            command.effect_id,
-            crate::worker::InFlightAction {
-                token: token.clone(),
-                canceled_by_control: canceled_by_control.clone(),
-                terminal: terminal_tx,
-            },
-        );
-    }
+    let Some(mut registration) = in_flight.register(command.effect_id) else {
+        broker
+            .ack_effect(&consumer, delivery.delivery_id)
+            .await
+            .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
+        return Ok(());
+    };
+    let token = registration.action.token.clone();
+    let terminal_rx = registration.take_terminal();
     events.handle(crate::events::WorkerEvent::EffectStarted {
         workflow_run_id: command.workflow_run_id,
         effect_id: command.effect_id,
@@ -775,9 +792,9 @@ async fn process_provider_effect(
     )
     .await;
 
-    in_flight.lock().await.remove(&command.effect_id);
+    let execution = registration.finish();
 
-    if token.is_cancelled() && !canceled_by_control.load(Ordering::Acquire) {
+    if execution.should_redeliver(outcome.status) {
         broker
             .nack_effect(&consumer, delivery.delivery_id)
             .await

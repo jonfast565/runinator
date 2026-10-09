@@ -21,9 +21,8 @@ use runinator_models::runs::ProviderTerminalControl;
 use runinator_platform::errors::SendableError;
 use runinator_platform::errors::error_code_or_unknown;
 use runinator_plugin::{load_libraries_from_path, plugin::Plugin, print_libs};
-use tokio::sync::{Mutex, Notify};
+use tokio::sync::Notify;
 use tracing::{error, info, warn};
-use uuid::Uuid;
 
 use crate::{
     agent::{
@@ -97,7 +96,7 @@ pub async fn start_worker_loop(runtime: WorkerRuntime) -> Result<(), SendableErr
             drain_forever(result_outbox.as_ref(), broker.as_ref(), shutdown.as_ref()).await
         })
     };
-    let in_flight = Arc::new(Mutex::new(HashMap::<Uuid, InFlightAction>::new()));
+    let in_flight = Arc::new(InFlightEffects::default());
     let control_profile = ConsumerProfile {
         exclusive: false,
         ..profile.clone()
@@ -143,7 +142,7 @@ pub async fn start_worker_loop(runtime: WorkerRuntime) -> Result<(), SendableErr
     )
     .await;
 
-    cancel_in_flight(&in_flight).await;
+    cancel_in_flight(&in_flight);
     control_task.abort();
     directive_task.abort();
     outbox_task.abort();
@@ -169,11 +168,8 @@ pub async fn start_worker_loop(runtime: WorkerRuntime) -> Result<(), SendableErr
     Ok(())
 }
 
-async fn cancel_in_flight(in_flight: &Arc<Mutex<HashMap<Uuid, InFlightAction>>>) {
-    let effects = {
-        let guard = in_flight.lock().await;
-        guard.values().cloned().collect::<Vec<_>>()
-    };
+fn cancel_in_flight(in_flight: &Arc<InFlightEffects>) {
+    let effects = in_flight.snapshot();
     if effects.is_empty() {
         return;
     }
@@ -190,7 +186,7 @@ async fn cancel_in_flight(in_flight: &Arc<Mutex<HashMap<Uuid, InFlightAction>>>)
 async fn run_control_loop(
     broker: Arc<dyn Broker>,
     profile: ConsumerProfile,
-    in_flight: Arc<Mutex<HashMap<Uuid, InFlightAction>>>,
+    in_flight: Arc<InFlightEffects>,
     shutdown: Arc<Notify>,
     events: Arc<dyn WorkerEventSink>,
 ) -> Result<(), SendableError> {
@@ -221,7 +217,7 @@ async fn run_control_loop(
 async fn handle_control_delivery(
     broker: &Arc<dyn Broker>,
     consumer_id: &str,
-    in_flight: &Arc<Mutex<HashMap<Uuid, InFlightAction>>>,
+    in_flight: &Arc<InFlightEffects>,
     events: &Arc<dyn WorkerEventSink>,
     delivery: ControlDelivery,
 ) -> Result<(), SendableError> {
@@ -240,13 +236,7 @@ async fn handle_control_delivery(
         });
     }
     if matches!(&command.action, ControlAction::Cancel) {
-        let effects: Vec<InFlightAction> = in_flight
-            .lock()
-            .await
-            .get(&command.effect_id)
-            .cloned()
-            .into_iter()
-            .collect();
+        let effects: Vec<InFlightAction> = in_flight.get(command.effect_id).into_iter().collect();
         for effect in &effects {
             effect.canceled_by_control.store(true, Ordering::Release);
             effect.token.cancel();
@@ -254,10 +244,8 @@ async fn handle_control_delivery(
         info!(run_id = %command.workflow_run_id, effect_id = %command.effect_id, canceled = effects.len(), "processed provider-effect cancellation");
     } else if let ControlAction::Terminal { control } = command.action {
         let sender = in_flight
-            .lock()
-            .await
-            .get(&command.effect_id)
-            .map(|effect| effect.terminal.clone());
+            .get(command.effect_id)
+            .map(|effect| effect.terminal);
         if let Some(sender) = sender {
             let _ = sender.send(control);
         }
@@ -273,3 +261,11 @@ pub(crate) use in_flight_action::InFlightAction;
 
 mod worker_runtime;
 pub use worker_runtime::WorkerRuntime;
+
+mod in_flight_effect;
+mod in_flight_effects;
+pub(crate) use in_flight_effects::InFlightEffects;
+
+#[cfg(test)]
+#[path = "worker_tests.rs"]
+mod tests;

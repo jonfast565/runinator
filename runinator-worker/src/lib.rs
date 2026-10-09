@@ -1,6 +1,6 @@
 //! the worker runtime: an action/control loop that resolves providers and executes task nodes,
 //! publishing results back through the broker. exposed as a library so the standalone binary and an
-//! embedded host (the desktop command center) can both drive the same loop.
+//! embedded host (the desktop agent) can both drive the same loop.
 
 mod adapter_poll;
 pub mod agent;

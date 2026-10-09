@@ -75,8 +75,9 @@ describe("execution profile validation", () => {
 });
 
 it("shares the portable name contract with command editors and exposure validation", () => {
-  for (const name of ["HOME", "_", "Token_2", "a0"])
-    {expect(isPortableEnvironmentName(name)).toBe(true);}
+  for (const name of ["HOME", "_", "Token_2", "a0"]) {
+    expect(isPortableEnvironmentName(name)).toBe(true);
+  }
 
   for (const name of ["", "2TOKEN", "NOT-PORTABLE", "TOKEN VALUE", "é", "A.B"]) {
     expect(isPortableEnvironmentName(name)).toBe(false);

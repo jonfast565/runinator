@@ -14,6 +14,7 @@ fn poll() -> AdapterPoll {
             environment: Default::default(),
         },
         timeout: Duration::from_secs(7),
+        cancellation: CancellationToken::new(),
     }
 }
 
@@ -44,5 +45,15 @@ fn invalid_input_never_starts_the_transport() {
     assert_eq!(
         poll.run(&PollRunner::Success).unwrap_err(),
         "adapter poll kind is missing"
+    );
+}
+
+#[test]
+fn a_canceled_poll_never_starts_the_process() {
+    let poll = poll();
+    poll.cancellation.cancel();
+    assert_eq!(
+        poll.run(&PollRunner::Success).unwrap_err(),
+        "adapter poll canceled"
     );
 }

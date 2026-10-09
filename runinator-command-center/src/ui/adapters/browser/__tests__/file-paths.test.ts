@@ -11,6 +11,7 @@ describe("workflow file selections", () => {
     for (const path of ["a/../b", "a/./b", "a//b", "a/", "x".repeat(513)]) {
       expect(workflowUploadSelectionError([file(path)])).toContain("valid relative path");
     }
+
     expect(relativeFilePath(file("a/../b"))).toBe("a/../b");
   });
   it("detects paths that collide after separator normalization", () => {

@@ -7,6 +7,7 @@ export function isVmLifecycleEvent(row: WorkflowTimelineEntry): boolean {
 
 interface NodeExecutions {
   effects: Map<string, number>;
+  effectExecutions: number;
   journal: Set<unknown>;
   projected: number;
 }
@@ -17,29 +18,51 @@ class TimelineExecutionCounts {
   private readonly nodes = new Map<string, NodeExecutions>();
 
   add(row: WorkflowTimelineEntry): number {
-    if (isVmLifecycleEvent(row)) {return 0;}
+    if (isVmLifecycleEvent(row)) {
+      return 0;
+    }
+
     const node = this.nodes.get(row.node_id) ?? {
       effects: new Map<string, number>(),
+      effectExecutions: 0,
       journal: new Set<unknown>(),
       projected: 0,
     };
     this.nodes.set(row.node_id, node);
     const attempt = Number.isFinite(row.attempt) && row.attempt > 0 ? Math.floor(row.attempt) : 0;
     const effect = workflowEffectId(row);
-    if (effect) {node.effects.set(effect, Math.max(node.effects.get(effect) ?? 0, attempt));}
-    if (row.state?.journal_entry_id != null) {node.journal.add(row.state.journal_entry_id);}
+
+    if (effect) {
+      const previous = node.effects.get(effect);
+      const latest = Math.max(previous ?? 0, attempt);
+      node.effectExecutions += previous === undefined ? latest + 1 : latest - previous;
+      node.effects.set(effect, latest);
+    }
+
+    if (row.state?.journal_entry_id != null) {
+      node.journal.add(row.state.journal_entry_id);
+    }
+
     node.projected = Math.max(node.projected, attempt || (row.status === "queued" ? 0 : 1));
     const count = node.effects.size
-      ? [...node.effects.values()].reduce((sum, ordinal) => sum + ordinal + 1, 0)
+      ? node.effectExecutions
       : Math.max(node.journal.size, node.projected);
-    if (count > 0) {this.counts.set(row.node_id, count);}
+
+    if (count > 0) {
+      this.counts.set(row.node_id, count);
+    }
+
     return count;
   }
 }
 
 export function workflowRunExecutionCounts(rows: WorkflowTimelineEntry[]): Map<string, number> {
   const counts = new TimelineExecutionCounts();
-  for (const row of rows) {counts.add(row);}
+
+  for (const row of rows) {
+    counts.add(row);
+  }
+
   return counts.counts;
 }
 
@@ -49,7 +72,10 @@ export function timelineExecutionOrdinals(rows: WorkflowTimelineEntry[]): Map<st
 
   for (const row of rows) {
     const count = counts.add(row);
-    if (count > 0) {ordinals.set(row.id, count);}
+
+    if (count > 0) {
+      ordinals.set(row.id, count);
+    }
   }
 
   return ordinals;

@@ -9,7 +9,7 @@ pub(super) struct ProviderEffectContext {
     pub(super) api_client: Arc<dyn WorkerControlPlane>,
     pub(super) providers: ProviderFactory,
     pub(super) cache: Arc<FunctionCache>,
-    pub(super) in_flight: Arc<Mutex<HashMap<Uuid, crate::worker::InFlightAction>>>,
+    pub(super) in_flight: Arc<crate::worker::InFlightEffects>,
     pub(super) result_outbox: Arc<dyn crate::agent::outbox::ResultOutbox>,
     pub(super) events: Arc<dyn crate::events::WorkerEventSink>,
 }

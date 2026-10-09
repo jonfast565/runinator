@@ -9,7 +9,7 @@ pub(crate) struct ProviderEffectRuntime {
     pub providers: ProviderFactory,
     pub max_concurrent_effects: usize,
     pub shutdown_grace: Duration,
-    pub in_flight: Arc<Mutex<HashMap<Uuid, crate::worker::InFlightAction>>>,
+    pub in_flight: Arc<crate::worker::InFlightEffects>,
     pub result_outbox: Arc<dyn crate::agent::outbox::ResultOutbox>,
     pub shutdown: Arc<Notify>,
     pub events: Arc<dyn crate::events::WorkerEventSink>,

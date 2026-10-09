@@ -8,3 +8,12 @@ pub(crate) struct InFlightAction {
     pub(crate) canceled_by_control: Arc<AtomicBool>,
     pub(crate) terminal: Sender<ProviderTerminalControl>,
 }
+
+impl InFlightAction {
+    /// The executor cancels timed-out work locally; that result must still settle durably.
+    pub fn should_redeliver(&self, outcome: runinator_models::runs::RunStatus) -> bool {
+        outcome != runinator_models::runs::RunStatus::TimedOut
+            && self.token.is_cancelled()
+            && !self.canceled_by_control.load(Ordering::Acquire)
+    }
+}

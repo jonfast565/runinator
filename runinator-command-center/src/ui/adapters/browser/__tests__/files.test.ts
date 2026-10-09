@@ -23,7 +23,9 @@ it("removes download anchors even when click fails", () => {
   element.click.mockImplementation(() => {
     throw new Error("blocked");
   });
-  expect(() => { downloadUrl("report", "blob:report"); }).toThrow("blocked");
+  expect(() => {
+    downloadUrl("report", "blob:report");
+  }).toThrow("blocked");
   expect(element.remove).toHaveBeenCalledOnce();
 });
 it("releases blob URLs after dispatching the download", () => {
