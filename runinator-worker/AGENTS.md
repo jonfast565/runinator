@@ -16,6 +16,7 @@ never move its lifecycle into the command center.
 
 - Acknowledge a broker delivery only after required terminal results/artifacts are durable in the
   broker or local result outbox.
+- Replay treats a broker duplicate as an already durable result and acknowledges the local entry.
 - Outbox fallback requires fsync before acknowledgement, draining before the action loop starts,
   and a hard size/count cap that puts the agent into draining state. Log chunks remain bounded
   best-effort data and are not buffered; `idempotency_key` protects failures outside the envelope.

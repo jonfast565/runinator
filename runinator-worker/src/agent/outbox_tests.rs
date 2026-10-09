@@ -178,3 +178,24 @@ fn failed_rewrite_preserves_pending_result_and_retry_metadata() {
     outbox.acknowledge(original.id).unwrap();
     assert_eq!(FileOutbox::open(path).unwrap().depth(), 0);
 }
+
+#[tokio::test]
+async fn startup_replay_acknowledges_an_already_published_result() {
+    use runinator_broker_core::{Broker, in_memory::InMemoryBroker};
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("results.jsonl");
+    let outbox = FileOutbox::with_limits(&path, 10, DEFAULT_MAX_BYTES, 1).unwrap();
+    let message = effect_result_message();
+    let broker = InMemoryBroker::new();
+    // Simulate a crash between successful publication and durable local acknowledgement.
+    broker.publish_effect_result(message.clone()).await.unwrap();
+    outbox.append_effect(message).unwrap();
+    assert!(
+        drain_before_work(&outbox, &broker, &tokio::sync::Notify::new())
+            .await
+            .unwrap()
+    );
+    assert_eq!(outbox.depth(), 0);
+    assert!(!path.with_extension("dead-letter.jsonl").exists());
+    assert_eq!(FileOutbox::open(path).unwrap().depth(), 0);
+}

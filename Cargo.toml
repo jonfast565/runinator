@@ -90,7 +90,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.54.1025"
+version = "0.54.1026"
 
 [profile.release]
 strip = "symbols"

@@ -8,7 +8,7 @@ use std::{
     sync::Mutex,
 };
 
-use runinator_broker_core::{Broker, EffectResultMessage};
+use runinator_broker_core::{Broker, BrokerError, EffectResultMessage};
 use runinator_platform::errors::SendableError;
 use runinator_platform::filesystem::sync_dir as sync_directory;
 use serde::{Deserialize, Serialize};
@@ -113,7 +113,7 @@ async fn drain_one(outbox: &dyn ResultOutbox, broker: &dyn Broker) -> Result<boo
     };
     let published = broker.publish_effect_result(entry.message.0).await;
     match published {
-        Ok(()) => {
+        Ok(()) | Err(BrokerError::Duplicate(_)) => {
             crate::metrics::result_publish("replayed");
             outbox
                 .acknowledge(entry.id)
