@@ -26,17 +26,6 @@ fn broker_mode_name(mode: BrokerIngressSessionMode) -> &'static str {
     }
 }
 
-fn broker_state_name(state: IngressControlState) -> &'static str {
-    match state {
-        IngressControlState::Held => "held",
-        IngressControlState::Approved => "approved",
-        IngressControlState::Applying => "applying",
-        IngressControlState::Applied => "applied",
-        IngressControlState::Dropped => "dropped",
-        IngressControlState::Failed => "failed",
-    }
-}
-
 // the bound list is repeated verbatim in every role impl in this directory. it stays spelled out
 // rather than hidden behind a macro so that type errors inside the query bodies — the part that
 // actually gets edited — keep pointing at real source lines instead of a macro expansion.
@@ -213,7 +202,7 @@ where
                 .bind(scope.id);
         }
         if let Some(state) = state {
-            query = query.bind(broker_state_name(state));
+            query = query.bind(state.as_str());
         }
         let rows = query
             .bind(limit.clamp(1, 1000))
@@ -233,7 +222,7 @@ where
     ) -> Result<bool, SendableError> {
         let terminal = state == IngressControlState::Dropped;
         Ok(sqlx::query(&self.render("UPDATE broker_ingress_messages SET state = ?, reviewed_by = ?, resolved_at = ? WHERE id = ? AND state = 'held'"))
-            .bind(broker_state_name(state)).bind(reviewed_by)
+            .bind(state.as_str()).bind(reviewed_by)
             .bind(if terminal { Some(now.timestamp()) } else { None }).bind(id)
             .execute(self.pool()).await?.affected() > 0)
     }
@@ -280,10 +269,10 @@ where
     ) -> Result<bool, SendableError> {
         let affected = match error {
             Some(error) => sqlx::query(&self.render("UPDATE broker_ingress_messages SET state = ?, last_error = ?, resolved_at = ? WHERE id = ? AND state = 'applying'"))
-                .bind(broker_state_name(state)).bind(error).bind(now.timestamp()).bind(id)
+                .bind(state.as_str()).bind(error).bind(now.timestamp()).bind(id)
                 .execute(self.pool()).await?.affected(),
             None => sqlx::query(&self.render("UPDATE broker_ingress_messages SET state = ?, last_error = NULL, resolved_at = ? WHERE id = ? AND state = 'applying'"))
-                .bind(broker_state_name(state)).bind(now.timestamp()).bind(id)
+                .bind(state.as_str()).bind(now.timestamp()).bind(id)
                 .execute(self.pool()).await?.affected(),
         };
         Ok(affected > 0)

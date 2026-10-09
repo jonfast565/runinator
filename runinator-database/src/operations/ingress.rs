@@ -32,17 +32,6 @@ fn gate_mode_name(mode: ExternalIngressGateMode) -> &'static str {
     }
 }
 
-fn control_state_name(state: IngressControlState) -> &'static str {
-    match state {
-        IngressControlState::Held => "held",
-        IngressControlState::Approved => "approved",
-        IngressControlState::Applying => "applying",
-        IngressControlState::Applied => "applied",
-        IngressControlState::Dropped => "dropped",
-        IngressControlState::Failed => "failed",
-    }
-}
-
 fn disposition_name(value: IngressEventDisposition) -> &'static str {
     match value {
         IngressEventDisposition::Started => "started",
@@ -287,7 +276,7 @@ where
             query = query.bind(target_kind_name(target.kind)).bind(target.id);
         }
         if let Some(state) = state {
-            query = query.bind(control_state_name(state));
+            query = query.bind(state.as_str());
         }
         let rows = query
             .bind(limit.clamp(1, 1000))
@@ -348,9 +337,9 @@ where
     ) -> Result<bool, SendableError> {
         let affected = match error {
             Some(error) => sqlx::query(&self.render("UPDATE ingress_control_events SET state = ?, last_error = ?, resolved_at = ? WHERE id = ? AND state = 'applying'"))
-                .bind(control_state_name(state)).bind(error).bind(now.timestamp()).bind(id).execute(self.pool()).await?.affected(),
+                .bind(state.as_str()).bind(error).bind(now.timestamp()).bind(id).execute(self.pool()).await?.affected(),
             None => sqlx::query(&self.render("UPDATE ingress_control_events SET state = ?, last_error = NULL, resolved_at = ? WHERE id = ? AND state = 'applying'"))
-                .bind(control_state_name(state)).bind(now.timestamp()).bind(id).execute(self.pool()).await?.affected(),
+                .bind(state.as_str()).bind(now.timestamp()).bind(id).execute(self.pool()).await?.affected(),
         };
         Ok(affected > 0)
     }

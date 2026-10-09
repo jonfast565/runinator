@@ -10,3 +10,16 @@ pub enum IngressControlState {
     Dropped,
     Failed,
 }
+
+impl IngressControlState {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Held => "held",
+            Self::Approved => "approved",
+            Self::Applying => "applying",
+            Self::Applied => "applied",
+            Self::Dropped => "dropped",
+            Self::Failed => "failed",
+        }
+    }
+}
