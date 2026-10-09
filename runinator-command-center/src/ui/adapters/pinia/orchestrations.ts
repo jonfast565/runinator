@@ -1,3 +1,4 @@
+import { errorMessage } from "../../../core/utils/format";
 import { defineStore } from "pinia";
 import { ref, shallowRef } from "vue";
 import type {
@@ -80,7 +81,7 @@ export const useOrchestrationsStore = defineStore("orchestrations", () => {
         clearSelection();
       }
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : String(cause);
+      error.value = errorMessage(cause);
     } finally {
       loading.value = false;
     }
@@ -135,7 +136,7 @@ export const useOrchestrationsStore = defineStore("orchestrations", () => {
       ] = detail;
     } catch (cause) {
       if (requestVersion === selectionVersion) {
-        error.value = cause instanceof Error ? cause.message : String(cause);
+        error.value = errorMessage(cause);
       }
     } finally {
       if (requestVersion === selectionVersion) {
@@ -215,7 +216,7 @@ export const useOrchestrationsStore = defineStore("orchestrations", () => {
         adapterPollStatus.value = null;
       }
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : String(cause);
+      error.value = errorMessage(cause);
     } finally {
       loading.value = false;
     }

@@ -1,3 +1,4 @@
+import { errorMessage } from "../../../../core/utils/format";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import type {
@@ -106,7 +107,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
 
       await refreshGraph();
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
     } finally {
       loading.value = false;
     }
@@ -128,7 +129,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
         selectedPipelineId.value = null;
       }
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
     } finally {
       loading.value = false;
     }
@@ -144,7 +145,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
     try {
       await refreshGraph();
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
     } finally {
       loading.value = false;
     }
@@ -181,7 +182,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
       await selectPipeline(saved.id);
       return saved;
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
       return null;
     }
   }
@@ -200,7 +201,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
       await refreshGraph();
       return true;
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
       return false;
     }
   }
@@ -258,7 +259,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
       await refreshGraph();
       return true;
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
       return false;
     }
   }
@@ -284,7 +285,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
 
       return true;
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
       return false;
     }
   }
@@ -387,7 +388,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
       const saved = await setPipelineOwnerService(current.id, orgId);
       pipelines.value = pipelines.value.map((p) => (p.id === saved.id ? saved : p));
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
     }
   }
 
@@ -401,7 +402,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
         await refreshGraph();
       }
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
     }
   }
 
@@ -465,7 +466,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
         },
       }));
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
     }
   }
 
@@ -509,7 +510,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
         return { ...draft, graph: { ...draft.graph, links, joins } };
       });
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
     }
   }
 
@@ -534,7 +535,7 @@ export const usePipelineStore = defineStore("pipeline", () => {
       });
       selectedEdgeId.value = null;
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
     }
   }
 

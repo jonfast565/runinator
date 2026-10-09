@@ -1,3 +1,4 @@
+import { errorMessage } from "../../../../core/utils/format";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import type { Pipeline, PipelineRun, PipelineRunDetail } from "../../../../core/domain/models";
@@ -46,7 +47,7 @@ export const usePipelineRunsStore = defineStore("pipelineRuns", () => {
         await selectRun(runList[0].id);
       }
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
     } finally {
       loading.value = false;
     }
@@ -63,7 +64,7 @@ export const usePipelineRunsStore = defineStore("pipelineRuns", () => {
     try {
       detail.value = await fetchPipelineRun(pipelineRunId);
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      error.value = errorMessage(err);
     } finally {
       detailLoading.value = false;
     }

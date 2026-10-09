@@ -1,3 +1,4 @@
+import { errorMessage } from "../../../core/utils/format";
 import { defineStore } from "pinia";
 import { ref, shallowRef } from "vue";
 import type {
@@ -57,7 +58,7 @@ export const useMissionsStore = defineStore("missions", () => {
         clearSelection();
       }
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : String(cause);
+      error.value = errorMessage(cause);
     } finally {
       loading.value = false;
     }
@@ -84,7 +85,7 @@ export const useMissionsStore = defineStore("missions", () => {
       effects.value = detail.effects;
     } catch (cause) {
       if (requestVersion === selectionVersion) {
-        error.value = cause instanceof Error ? cause.message : String(cause);
+        error.value = errorMessage(cause);
       }
     } finally {
       if (requestVersion === selectionVersion) {
