@@ -1,3 +1,4 @@
+import { settingRefsFromCredentials } from "../../../core/services/rexrap-language";
 import { autocompletion, completionKeymap, startCompletion } from "@codemirror/autocomplete";
 import { json } from "@codemirror/lang-json";
 import { linter, type Diagnostic } from "@codemirror/lint";
@@ -12,7 +13,6 @@ import type {
 } from "../../../core/platform/text-editor";
 import { rexrapLanguageService } from "../../../core/services";
 import type {
-  CredentialSummary,
   ProviderMetadata,
   RexRapDiagnostic,
   RexRapDocumentKind,
@@ -112,14 +112,6 @@ function createRexRapHost(options: CodeMirrorHostOptions): TextEditorHost {
     },
     { delay: REXRAP_LINT_DELAY_MS },
   );
-
-  function settingRefsFromCredentials(settings: CredentialSummary[]): RexRapSettingRef[] {
-    return settings.map((setting) => ({
-      scope: setting.scope,
-      name: setting.name,
-      kind: setting.kind ?? "secret",
-    }));
-  }
 
   function providers() {
     return rexrapContext.providers();

@@ -7,6 +7,7 @@ import type {
   RexRapDocumentKind,
   RexRapDiagnostic,
   RexRapHoverRequest,
+  RexRapSettingRef,
 } from "../domain/models";
 import type { AppService } from "./app";
 
@@ -44,7 +45,7 @@ export function createRexRapLanguageService(app: AppService, api: RexrapLanguage
 
 export type RexRapLanguageService = ReturnType<typeof createRexRapLanguageService>;
 
-export function settingRefsFromCredentials(settings: CredentialSummary[]) {
+export function settingRefsFromCredentials(settings: CredentialSummary[]): RexRapSettingRef[] {
   return settings.map((setting) => ({
     scope: setting.scope,
     name: setting.name,
