@@ -1,3 +1,4 @@
+import { defaultServiceTimers, type ServiceTimers, type TimerHandle } from "./service-timers";
 import { defaultApi, type ExecutionProfilesApi } from "../api/ports/execution-profiles";
 
 import type {
@@ -16,9 +17,10 @@ export interface ExecutionProfilesState {
 export function createExecutionProfilesService(
   app: AppService,
   api: ExecutionProfilesApi = defaultApi,
+  timers: ServiceTimers = defaultServiceTimers,
 ) {
   const store = createStore<ExecutionProfilesState>({ profiles: [], collectionStatuses: {} });
-  let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  let refreshTimer: TimerHandle | undefined;
   let backgroundRefresh: Promise<void> | undefined;
   let refreshRevision = 0;
   let generation = 0;
@@ -43,7 +45,7 @@ export function createExecutionProfilesService(
         return;
       }
 
-      refreshTimer = setTimeout(() => {
+      refreshTimer = timers.setTimeout(() => {
         refreshTimer = undefined;
         void service.refreshCollectionStatus().catch(() => undefined);
       }, 100);
@@ -79,7 +81,9 @@ export function createExecutionProfilesService(
     },
     clear() {
       generation += 1;
-      clearTimeout(refreshTimer);
+      if (refreshTimer !== undefined) {
+        timers.clearTimeout(refreshTimer);
+      }
       refreshTimer = undefined;
       store.setState(() => ({ profiles: [], collectionStatuses: {} }));
     },
