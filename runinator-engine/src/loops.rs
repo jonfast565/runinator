@@ -1892,7 +1892,7 @@ async fn prepare_external_operation<T: OrchestrationStore + DefinitionStore>(
             .unwrap_or(DeliverySemantics::AtLeastOnce),
         None => DeliverySemantics::AtLeastOnce,
     };
-    let provider_idempotency_key = idempotency_key.as_ref().map(operation_value_key);
+    let provider_idempotency_key = idempotency_key.as_ref().map(Value::key_text);
     let operation = ExternalOperation {
         id: uuid::Uuid::now_v7(),
         binding_id: binding.id,
@@ -1919,13 +1919,6 @@ async fn prepare_external_operation<T: OrchestrationStore + DefinitionStore>(
         updated_at: now,
     };
     db.create_external_operation(operation).await.map(Some)
-}
-
-fn operation_value_key(value: &Value) -> String {
-    match value {
-        Value::String(value) => value.clone(),
-        value => serde_json::to_string(value).unwrap_or_else(|_| value.to_string()),
-    }
 }
 
 async fn workspace_affinity_is_current<T: WorkspaceStore>(

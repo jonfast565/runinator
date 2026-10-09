@@ -750,7 +750,7 @@ async fn process_provider_effect(
         return Ok(());
     };
     action.timeout_seconds = effective_timeout;
-    let provider_key = idempotency_key.as_ref().map(value_key);
+    let provider_key = idempotency_key.as_ref().map(Value::key_text);
     crate::metrics::effect_received();
     let Some(mut registration) = in_flight.register(command.effect_id) else {
         broker
@@ -1003,13 +1003,6 @@ fn validate_workspace_key(local_key: &str) -> Result<(), SendableError> {
         )));
     }
     Ok(())
-}
-
-fn value_key(value: &Value) -> String {
-    match value {
-        Value::String(value) => value.clone(),
-        value => serde_json::to_string(value).unwrap_or_else(|_| value.to_string()),
-    }
 }
 
 /// Bound a provider's local timeout by the broker command's remaining lifetime.

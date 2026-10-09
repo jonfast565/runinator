@@ -904,3 +904,13 @@ fn provider_metadata_requires_canonical_type_key() {
     let result = json!({ "name": "message", "ty": { "type": "string" } });
     assert!(serde_json::from_value::<ResultMetadata>(result).is_err());
 }
+
+#[test]
+fn value_key_text_preserves_strings_and_canonicalizes_json() {
+    use crate::value::Value;
+    assert_eq!(Value::from("raw key").key_text(), "raw key");
+    assert_eq!(
+        crate::json!({"z": [true, null], "a": 1}).key_text(),
+        r#"{"a":1,"z":[true,null]}"#
+    );
+}

@@ -14,6 +14,14 @@ pub enum Value {
 }
 
 impl Value {
+    /// Text key form: strings remain unquoted; other values use canonical JSON.
+    pub fn key_text(&self) -> String {
+        match self {
+            Self::String(value) => value.clone(),
+            value => serde_json::to_string(value).unwrap_or_else(|_| value.to_string()),
+        }
+    }
+
     /// Recursively merge object members; arrays, scalars, and null replace the target.
     /// This is an overlay operation, so null is retained rather than deleting an object member.
     pub fn merge_overlay(&mut self, overlay: Value) {
