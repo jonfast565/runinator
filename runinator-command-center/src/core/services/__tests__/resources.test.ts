@@ -18,7 +18,7 @@ it("keeps the selection and records after a failed deletion", async () => {
   service.setSelectedResourceEndpoint("automation_events");
   service.setResourceRecords([record]);
   service.setSelectedResourceRecord(record);
-  await service.deleteSelected({ confirm: () => true });
+  await service.deleteSelected({ confirm: () => true, prompt: () => null });
   expect(service.getState().resourceRecords).toEqual([record]);
   expect(service.getState().selectedResourceRecord).toBe(record);
   expect(fetchResourceRecords).not.toHaveBeenCalled();
