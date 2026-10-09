@@ -180,7 +180,7 @@ pub async fn get_function<T: AuthorizationStore + FunctionStore + DefinitionStor
     Extension(ctx): Extension<AuthContext>,
     Path(package): Path<String>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    let (namespace, name) = split_qualified(&package);
+    let (namespace, name) = runinator_models::functions::split_qualified_package_name(&package);
     match service
         .fetch_package_detail(ctx.org_id, namespace.as_deref(), &name)
         .await
@@ -252,7 +252,7 @@ pub async fn restore_function<
     Extension(ctx): Extension<AuthContext>,
     Path(package): Path<String>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    let (namespace, name) = split_qualified(&package);
+    let (namespace, name) = runinator_models::functions::split_qualified_package_name(&package);
     let found = match service
         .fetch_package(ctx.org_id, namespace.as_deref(), &name)
         .await
@@ -569,21 +569,12 @@ async fn function_artifact_visible<
     false
 }
 
-// `namespace.name` or a bare `name`. names cannot contain dots (the manifest rejects them), so this
-// split is unambiguous and the dotted call path stays parseable in the same way everywhere.
-fn split_qualified(package: &str) -> (Option<String>, String) {
-    match package.rsplit_once('.') {
-        Some((namespace, name)) => (Some(namespace.to_string()), name.to_string()),
-        None => (None, package.to_string()),
-    }
-}
-
 async fn resolve_package<T: AuthorizationStore + FunctionStore + DefinitionStore + EngineStore>(
     service: &FunctionPackages<T>,
     ctx: &AuthContext,
     package: &str,
 ) -> Result<Option<FunctionPackage>, runinator_platform::errors::SendableError> {
-    let (namespace, name) = split_qualified(package);
+    let (namespace, name) = runinator_models::functions::split_qualified_package_name(package);
     let found = service
         .fetch_package(ctx.org_id, namespace.as_deref(), &name)
         .await?;

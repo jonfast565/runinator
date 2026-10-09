@@ -162,3 +162,11 @@ pub use function_invocation_target::FunctionInvocationTarget;
 
 mod function_adapter_workflow;
 pub use function_adapter_workflow::FunctionAdapterWorkflow;
+
+/// Split a package lookup name at its final namespace separator.
+pub fn split_qualified_package_name(package: &str) -> (Option<String>, String) {
+    match package.rsplit_once('.') {
+        Some((namespace, name)) => (Some(namespace.to_string()), name.to_string()),
+        None => (None, package.to_string()),
+    }
+}

@@ -76,7 +76,7 @@ pub async fn create_function_invocation<
     Query(query): Query<InvocationQuery>,
     ValidatedJson(input): ValidatedJson<Value>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    let (namespace, name) = split_qualified(&package);
+    let (namespace, name) = runinator_models::functions::split_qualified_package_name(&package);
     let package_detail = match service
         .fetch_package(ctx.org_id, namespace.as_deref(), &name)
         .await
@@ -358,14 +358,6 @@ fn idempotency_scope(org_id: Option<Uuid>, package: &str, export: &str) -> Strin
         .map(|id| id.to_string())
         .unwrap_or_else(|| "global".to_string());
     format!("{IDEMPOTENCY_SCOPE}:{org}:{package}.{export}")
-}
-
-// `namespace.name` or a bare `name`; names cannot contain dots, so this split is unambiguous.
-fn split_qualified(package: &str) -> (Option<String>, String) {
-    match package.rsplit_once('.') {
-        Some((namespace, name)) => (Some(namespace.to_string()), name.to_string()),
-        None => (None, package.to_string()),
-    }
 }
 
 /// the function-invocation endpoints.
