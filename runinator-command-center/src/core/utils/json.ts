@@ -2,12 +2,7 @@ import type { JsonRecord, JsonValue } from "../domain/json";
 import { isJsonObject } from "../domain/json";
 
 export function parseObject(text: string, fallback: JsonRecord): JsonRecord {
-  try {
-    const value: JsonValue = JSON.parse(text || "{}") as JsonValue;
-    return isJsonObject(value) ? value : fallback;
-  } catch {
-    return fallback;
-  }
+  return parseRequiredObject(text) ?? fallback;
 }
 
 export function parseRequiredObject(text: string): JsonRecord | null {
