@@ -1,9 +1,10 @@
+import { shouldStartIdentifierCompletion } from "./identifier-completion";
 import { settingRefsFromCredentials } from "../../../core/services/rexrap-language";
 import { autocompletion, completionKeymap, startCompletion } from "@codemirror/autocomplete";
 import { json } from "@codemirror/lang-json";
 import { linter, type Diagnostic } from "@codemirror/lint";
 import { Compartment, EditorState, Prec } from "@codemirror/state";
-import { EditorView, keymap, type ViewUpdate } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import type {
   TextEditorDiagnostic,
@@ -160,7 +161,7 @@ function createRexRapHost(options: CodeMirrorHostOptions): TextEditorHost {
               options.onChange(update.state.doc.toString());
             }
 
-            if (!options.readonly && shouldStartRexRapCompletion(update)) {
+            if (!options.readonly && shouldStartIdentifierCompletion(update)) {
               startCompletion(update.view);
             }
           }),
@@ -370,25 +371,6 @@ function lineColumnToOffset(source: string, line: number, column: number): numbe
   }
 
   return offset + Math.max(0, column - 1);
-}
-
-function shouldStartRexRapCompletion(update: ViewUpdate): boolean {
-  if (!update.docChanged) {
-    return false;
-  }
-
-  if (!update.transactions.some((transaction) => transaction.isUserEvent("input"))) {
-    return false;
-  }
-
-  const head = update.state.selection.main.head;
-
-  if (head <= 0) {
-    return false;
-  }
-
-  const previous = update.state.sliceDoc(head - 1, head);
-  return /[\w.]/.test(previous);
 }
 
 export function createCodeMirrorTextEditorHostFactory(): TextEditorHostFactory {

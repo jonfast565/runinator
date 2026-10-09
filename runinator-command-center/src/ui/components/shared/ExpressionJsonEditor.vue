@@ -46,10 +46,11 @@
 </template>
 
 <script setup lang="ts">
+import { shouldStartIdentifierCompletion } from "../../adapters/codemirror/identifier-completion";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { completionKeymap, startCompletion } from "@codemirror/autocomplete";
 import { EditorState, Prec } from "@codemirror/state";
-import { keymap, type ViewUpdate } from "@codemirror/view";
+import { keymap } from "@codemirror/view";
 import { EditorView, basicSetup } from "codemirror";
 import type { WorkflowExpressionEditorContext } from "../../../ui/adapters/codemirror/workflow-expression-completion";
 import { workflowExpressionCompletionSource } from "../../../ui/adapters/codemirror/workflow-expression-completion";
@@ -228,7 +229,7 @@ onMounted(() => {
           updateLoweredJson(update.state.doc.toString());
         }
 
-        if (!props.readonly && shouldStartCompletion(update)) {
+        if (!props.readonly && shouldStartIdentifierCompletion(update)) {
           startCompletion(update.view);
         }
 
@@ -294,25 +295,6 @@ onBeforeUnmount(() => {
   clearExpressionInsertTarget(insertReference);
   view?.destroy();
 });
-
-function shouldStartCompletion(update: ViewUpdate): boolean {
-  if (!update.docChanged) {
-    return false;
-  }
-
-  if (!update.transactions.some((transaction) => transaction.isUserEvent("input"))) {
-    return false;
-  }
-
-  const head = update.state.selection.main.head;
-
-  if (head <= 0) {
-    return false;
-  }
-
-  const previous = update.state.sliceDoc(head - 1, head);
-  return /[\w.]/.test(previous);
-}
 
 // the backend tags an invalid/absent runtime value reference with the WORKFLOW017 code.
 function isUnresolvedReferenceError(message: string): boolean {
