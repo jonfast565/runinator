@@ -47,33 +47,8 @@ export function createPackagesService(app: AppService, api: PackagesApi = defaul
     detailError: null,
   });
 
-  function filteredPackages(query: string): CodePackage[] {
-    const packages = store.getState().packages;
-
-    if (!query) {
-      return packages;
-    }
-
-    return packages.filter((pkg) => {
-      const haystack = [qualifiedPackageName(pkg), pkg.description ?? ""].join(" ").toLowerCase();
-      return haystack.includes(query);
-    });
-  }
-
-  // the exports of one package, newest version first. read from the catalog rather than from the
-  // selected package's `exports`, which only ever holds the default alias's — a reader looking at
-  // version history needs to see what the older versions offered too.
-  function exportsForPackage(packageId: string): PackageCatalogEntry[] {
-    return store
-      .getState()
-      .catalog.filter((entry) => entry.package_id === packageId)
-      .sort((left, right) => right.version - left.version);
-  }
-
   const service = {
     ...store,
-    filteredPackages,
-    exportsForPackage,
     async refreshPackages() {
       const revision = ++refreshRevision;
       const selectionAtStart = selectionRevision;

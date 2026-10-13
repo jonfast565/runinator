@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { CodePackage, PackageCatalogEntry, ProviderMetadata } from "../../domain/models";
-import { unifiedPackageCatalog, exportContract } from "../package-catalog";
+import {
+  unifiedPackageCatalog,
+  exportContract,
+  packageVersionProvider,
+  searchPackageCatalog,
+  summarizePackageCatalog,
+  resolvePackageFocus,
+  preferredPackageVersion,
+} from "../package-catalog";
 const pkg: CodePackage = {
   id: "p",
   name: "http",
@@ -92,5 +100,81 @@ describe("unified callable catalog", () => {
     expect(
       unifiedPackageCatalog([{ ...pkg, latest_version: null }], [entry], []).at(0)?.package?.id,
     ).toBe("p");
+  });
+});
+
+describe("package catalog feature parity", () => {
+  it("keeps empty registered contracts and their credential metadata visible", () => {
+    const empty = {
+      name: "empty",
+      actions: [],
+      metadata: { credential_scopes: ["empty.read"], contract: "empty-contract" },
+    };
+    const items = unifiedPackageCatalog([], [], [empty], "empty.read");
+    expect(items).toHaveLength(1);
+    expect(packageVersionProvider(items[0]).metadata.contract).toBe("empty-contract");
+  });
+  it("shows the promoted release once in overview totals while retaining historical search hits", () => {
+    const old = {
+      ...entry,
+      export_id: "old",
+      version_id: "v1",
+      version: 1,
+      export_name: "obsolete",
+      provider: null,
+      input: [{ name: "historic", type: { type: "string" } }],
+    } as PackageCatalogEntry;
+    const items = unifiedPackageCatalog([pkg], [old, entry], [provider]);
+    expect(summarizePackageCatalog(searchPackageCatalog(items, ""))).toEqual({
+      packages: 1,
+      versionedPackages: 1,
+      callables: 1,
+      credentialScopes: 1,
+    });
+    const matches = searchPackageCatalog(items, "historic");
+    expect(
+      matches[0].callables.map((callable) => [callable.action.function_name, callable.version]),
+    ).toEqual([["obsolete", 1]]);
+    expect(packageVersionProvider(items[0], 1).actions[0].parameters[0].name).toBe("historic");
+  });
+  it("searches full authoring and canonical references", () => {
+    const items = unifiedPackageCatalog([pkg], [entry], []);
+
+    for (const reference of ["http.get", "packages.runinator.builtin.http.get"]) {
+      expect(searchPackageCatalog(items, reference)[0].callables[0].entry?.export_id).toBe("e");
+    }
+  });
+  it("focuses an older export if it is absent from the promoted version", () => {
+    const oldProvider = {
+      ...provider,
+      actions: [{ ...provider.actions[0], function_name: "removed" }],
+    };
+    const old = {
+      ...entry,
+      export_id: "old",
+      version_id: "v1",
+      version: 1,
+      export_name: "removed",
+      provider: oldProvider,
+    };
+    const items = unifiedPackageCatalog([pkg], [entry, old], [provider]);
+    expect(resolvePackageFocus(items, "http", "removed")?.callable?.version).toBe(1);
+    expect(resolvePackageFocus(items, "http", "get")?.callable?.version).toBe(2);
+  });
+  it("focuses an intrinsic even when its provider name is shared with a source package", () => {
+    const mixed = {
+      ...provider,
+      actions: [
+        ...provider.actions,
+        { ...provider.actions[0], function_name: "intrinsic", pure: true },
+      ],
+    };
+    const items = unifiedPackageCatalog([pkg], [entry], [mixed]);
+    expect(resolvePackageFocus(items, "http", "intrinsic")?.item.package).toBeNull();
+  });
+  it("preserves authoring metadata on unpromoted packages", () => {
+    const items = unifiedPackageCatalog([{ ...pkg, latest_version: null }], [entry], [provider]);
+    expect(items[0].title).toBe("http");
+    expect(preferredPackageVersion(items[0])).toBe(2);
   });
 });

@@ -280,7 +280,7 @@ async function openStepInEditor(nodeId: string) {
   workflows.openStepEditor(nodeId);
 }
 
-// focus this node's provider/action in the providers view.
+// inspect this node's callable contract in the packages catalog.
 function openProviderForNode(nodeId: string) {
   const node = definitionNode(nodeId);
 

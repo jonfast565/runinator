@@ -1,16 +1,12 @@
 import { defineStore } from "pinia";
 import { computed } from "vue";
-import { packagesService, appService } from "../../../core/services";
+import { packagesService } from "../../../core/services";
 import type { CodePackage } from "../../../core/domain/models";
 import type { PackagePublish } from "../../../core/services/packages";
 import { mirrorServiceState } from "./sync";
 
 export const usePackagesStore = defineStore("packages", () => {
   const state = mirrorServiceState(packagesService);
-
-  const filteredPackages = computed(() =>
-    packagesService.filteredPackages(appService.normalizedSearch),
-  );
 
   return {
     packages: computed(() => state.value.packages),
@@ -21,13 +17,6 @@ export const usePackagesStore = defineStore("packages", () => {
     refreshPreparations: () => packagesService.refreshPreparations(),
     catalog: computed(() => state.value.catalog),
     selectedPackage: computed(() => state.value.selectedPackage),
-    filteredPackages,
-    // the exports of the selected package across every version, which is what a reader tracing a
-    // pinned workflow needs — the package's own `exports` only carries the default alias's.
-    selectedExports: computed(() => {
-      const id = state.value.selectedPackage?.id;
-      return id ? packagesService.exportsForPackage(id) : [];
-    }),
     refreshPackages: () => packagesService.refreshPackages(),
     selectPackage: (pkg: CodePackage | null) => packagesService.selectPackage(pkg),
     clearPackages: () => {

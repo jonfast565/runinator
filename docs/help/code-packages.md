@@ -252,3 +252,9 @@ workflow; the browser publish dialog uploads an already-built archive.
 `GET /packages/{package}/preparations` requires view permission on the resolved package and returns
 only matching immutable versions and permitted worker tenant observations. It reuses replica
 heartbeat persistence and does not create a separate build-status database.
+
+The catalog is the only Functions/Providers surface. Its overview retains contract-wide credential
+scopes, execution profile support, callable descriptions, and input/output totals, including empty
+registered contracts. Search results include callable/version choices, so an older schema match can
+open that release directly. Version and export history compares runtime, publication time, digest,
+and aliases across immutable releases; selecting a historical export opens its own contract.

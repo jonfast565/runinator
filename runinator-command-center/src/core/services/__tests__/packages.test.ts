@@ -75,16 +75,6 @@ describe("packages service", () => {
     vi.mocked(fetchPackage).mockResolvedValue({ ...pkg(), versions: [], aliases: [] });
   });
 
-  it("lists a package's exports newest version first", async () => {
-    // a reader tracing which version a workflow pinned needs the older ones too, so this reads the
-    // catalog rather than the package's `exports` — which only carries the default alias's.
-    const service = createPackagesService(app, api);
-    await service.refreshPackages();
-
-    const versions = service.exportsForPackage("package-1").map((item) => item.version);
-    expect(versions).toEqual([3, 2, 1]);
-  });
-
   it("keeps the selection on the same package across a refresh", async () => {
     // publishing should not move what the reader is looking at.
     const service = createPackagesService(app, api);
@@ -119,18 +109,6 @@ describe("packages service", () => {
     expect(first.getState().packages).toHaveLength(1);
     expect(second.getState().packages).toEqual([]);
     expect(secondApi.fetchPackages).toHaveBeenCalledOnce();
-  });
-
-  it("filters packages by qualified name", async () => {
-    const service = createPackagesService(app, api);
-    vi.mocked(fetchPackages).mockResolvedValue([
-      pkg(),
-      pkg({ id: "package-2", namespace: "media", name: "video-tools", description: null }),
-    ]);
-    await service.refreshPackages();
-
-    expect(service.filteredPackages("media").map((item) => item.id)).toEqual(["package-2"]);
-    expect(service.filteredPackages("image").map((item) => item.id)).toEqual(["package-1"]);
   });
 
   it("discards a list response after clearing the organization scope", async () => {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { tabs } from "../../navigation/nav-config";
 import { formatRoute, parseRoute } from "../url-sync";
 
-const known = (tab: string) => ["Workflows", "Runs", "Providers"].includes(tab);
+const known = (tab: string) => (tabs as string[]).includes(tab);
 
 describe("url-sync route mapping", () => {
   it("parses an empty hash to no route", () => {
@@ -33,4 +34,12 @@ describe("url-sync route mapping", () => {
     const hash = formatRoute("Workflows", "wf 1");
     expect(parseRoute(hash, known)).toEqual({ tab: "Workflows", id: "wf 1" });
   });
+});
+
+it("accepts Packages and rejects the retired standalone pages", () => {
+  expect(parseRoute("#/Packages", known)).toEqual({ tab: "Packages", id: null });
+
+  for (const tab of ["Providers", "Functions"]) {
+    expect(parseRoute(`#/${tab}`, known).tab).toBeNull();
+  }
 });

@@ -90,3 +90,13 @@ describe("provider catalog summary", () => {
     });
   });
 });
+
+it("searches and counts credentials declared on individual actions", () => {
+  const provider = {
+    ...providers[0],
+    metadata: { credential_scopes: [] },
+    actions: [{ ...providers[0].actions[0], credential_scopes: ["action.only"] }],
+  };
+  expect(searchProviderCatalog([provider], "action.only")[0].actions).toHaveLength(1);
+  expect(summarizeProviderCatalog([provider]).credentialScopes).toBe(1);
+});

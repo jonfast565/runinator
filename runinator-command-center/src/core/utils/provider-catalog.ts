@@ -42,7 +42,10 @@ export function searchProviderCatalog(
 export function summarizeProviderCatalog(providers: ProviderMetadata[]): ProviderCatalogSummary {
   const actions = providers.flatMap((provider) => provider.actions);
   const credentialScopes = new Set(
-    providers.flatMap((provider) => provider.metadata.credential_scopes),
+    providers.flatMap((provider) => [
+      ...provider.metadata.credential_scopes,
+      ...provider.actions.flatMap((action) => action.credential_scopes),
+    ]),
   );
 
   return {
@@ -67,6 +70,7 @@ function searchableActionText(action: ActionMetadata): (string | null | undefine
   return [
     action.function_name,
     action.description,
+    ...action.credential_scopes,
     ...action.parameters.flatMap((parameter) => [
       parameter.name,
       parameter.label,

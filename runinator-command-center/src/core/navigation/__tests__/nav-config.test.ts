@@ -108,7 +108,10 @@ describe("visibleNavSections", () => {
       "Approvals",
       "Gates",
     ]);
-    expect(section("Integrations").map((item) => item.tab)).not.toContain("Providers");
+    const allTabs = navSections.flatMap((section) => section.items.map((item) => item.tab));
+    expect(allTabs.filter((tab) => tab === "Packages")).toHaveLength(1);
+    expect(allTabs).not.toContain("Providers");
+    expect(allTabs).not.toContain("Functions");
     expect(section("Operate").map((item) => item.tab)).toEqual([
       "Console",
       "Replicas",

@@ -11,77 +11,20 @@
       :mobile-detail-active="!!selectedItem"
     >
       <template #first>
-        <div class="panel flex min-h-0 flex-col">
-          <PanelHeader
-            title="Packages"
-            icon="box"
-            eyebrow="Callable catalog"
-            description="Browse provider actions and function exports together. Inspect contracts, runtime setup, versions, and worker preparation. Edit source with files and runinatorctl, then publish an archive."
-          >
-            <div class="btn-row">
-              <button class="btn" :disabled="refreshing" @click="refresh">
-                <Icon name="refresh" /><span>Refresh</span>
-              </button>
-              <button class="btn btn-primary" :disabled="!canManage" @click="publishing = true">
-                <Icon name="upload" /><span>Publish</span>
-              </button>
-            </div>
-          </PanelHeader>
-          <p v-if="packages.refreshError || providers.error" class="error m-0 text-xs" role="alert">
-            {{ packages.refreshError || providers.error }}
-            <button class="btn btn-sm" @click="refresh">Retry</button>
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <label class="grid gap-1 text-xs text-fg-muted"
-              >Show<select v-model="kind" aria-label="Catalog filter">
-                <option value="all">All callables</option>
-                <option value="packages">Published packages</option>
-                <option value="runtime">Runtime contracts</option>
-              </select></label
-            >
-            <span class="badge self-end bg-surface-muted text-fg-muted"
-              >{{ items.length }} entries</span
-            >
-          </div>
-          <LoadingPanel
-            v-if="refreshing && !items.length"
-            compact
-            message="Loading callable catalog…"
-          />
-          <EmptyState
-            v-else-if="!items.length"
-            compact
-            icon="search"
-            title="No matching packages"
-            description="Refresh the catalog or change your search."
-          />
-          <div class="flex min-h-0 flex-1 flex-col gap-1 overflow-auto">
-            <button
-              v-for="item in items"
-              :key="item.id"
-              class="flex w-full min-w-0 flex-col gap-1 rounded-md border px-3 py-2 text-left hover:bg-surface-hover"
-              :class="
-                selectedItem?.id === item.id
-                  ? 'border-accent bg-accent-soft'
-                  : 'border-border-subtle bg-surface'
-              "
-              :aria-current="selectedItem?.id === item.id ? 'true' : undefined"
-              @click="selectItem(item)"
-            >
-              <span class="block w-full truncate font-mono text-[13px] font-semibold">{{
-                item.title
-              }}</span>
-              <span class="block w-full truncate text-[11px] text-fg-muted">{{
-                item.package ? qualifiedPackageName(item.package) : "Runtime contract · read only"
-              }}</span>
-              <span
-                v-if="item.package?.description"
-                class="block w-full truncate text-xs text-fg-muted"
-                >{{ item.package.description }}</span
-              >
-            </button>
-          </div>
-        </div>
+        <PackageCatalogList
+          v-model:kind="kind"
+          :matches="matches"
+          :selected-id="selectedId"
+          :query="app.normalizedSearch"
+          :loading="refreshing"
+          :error="packages.refreshError || providers.error"
+          :can-manage="canManage"
+          @refresh="refresh"
+          @publish="publishing = true"
+          @clear-search="app.searchQuery = ''"
+          @select="selectItem"
+          @select-callable="selectCallable"
+        />
       </template>
       <template #second>
         <div class="panel details overflow-auto">
@@ -151,6 +94,7 @@
               <details class="grid gap-2">
                 <summary class="cursor-pointer text-sm font-semibold">
                   Aliases and promotion
+                  <span class="badge bg-surface-muted text-fg-muted">{{ aliases.length }}</span>
                 </summary>
                 <p class="hint">
                   Moving an alias changes future resolution. Compiled workflows retain their pinned
@@ -201,12 +145,23 @@
                 </form>
                 <p v-if="aliasError" class="error text-xs">{{ aliasError }}</p>
               </details>
+              <PackageReleaseHistory
+                :versions="versions"
+                :aliases="aliases"
+                :exports="selectedItem.exports"
+                @select="inspectRelease"
+              />
             </template>
-            <section class="grid gap-2" aria-label="Callable exports">
+            <section
+              v-if="!selectedItem.package || packages.selectedPackage"
+              class="grid gap-2"
+              aria-label="Callable exports"
+            >
               <h3 class="m-0 text-sm font-semibold">
                 {{ selectedItem.package ? "Exports" : "Runtime callables" }}
               </h3>
-              <div class="flex flex-wrap gap-1">
+              <div v-if="selectedExport" class="flex flex-wrap gap-1">
+                <button class="btn btn-sm" @click="selectedExport = ''">Overview</button>
                 <button
                   v-for="action in actions"
                   :key="action.function_name"
@@ -217,7 +172,11 @@
                   {{ action.function_name }}
                 </button>
               </div>
-              <p v-if="!actions.length" class="hint m-0">No exports available for this version.</p>
+              <PackageOverview
+                v-if="!selectedExport && currentProvider"
+                :provider="currentProvider"
+                @select="selectedExport = $event"
+              />
               <template v-if="currentAction && currentProvider">
                 <div v-if="canonicalReference" class="flex flex-wrap items-center gap-2 text-xs">
                   <code class="break-all">{{ canonicalReference }}</code
@@ -268,8 +227,15 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import type { PackageCatalogItem } from "../../core/utils/package-catalog";
-import { exportContract, unifiedPackageCatalog } from "../../core/utils/package-catalog";
+import type { PackageCatalogItem, PackageCallable } from "../../core/utils/package-catalog";
+import {
+  packageCallables,
+  packageVersionProvider,
+  preferredPackageVersion,
+  resolvePackageFocus,
+  searchPackageCatalog,
+  unifiedPackageCatalog,
+} from "../../core/utils/package-catalog";
 import { qualifiedPackageName } from "../../core/domain/models";
 import { usePackagesStore } from "../adapters/pinia/packages";
 import { useOrgsStore } from "../adapters/pinia/orgs";
@@ -280,9 +246,11 @@ import DataTable from "../components/shared/DataTable.vue";
 import EmptyState from "../components/shared/EmptyState.vue";
 import Icon from "../components/shared/Icon.vue";
 import LoadingPanel from "../components/shared/LoadingPanel.vue";
-import PanelHeader from "../components/shared/PanelHeader.vue";
 import MobileBackBar from "../components/shared/MobileBackBar.vue";
 import SplitPane from "../components/shared/SplitPane.vue";
+import PackageCatalogList from "../components/packages/PackageCatalogList.vue";
+import PackageOverview from "../components/packages/PackageOverview.vue";
+import PackageReleaseHistory from "../components/packages/PackageReleaseHistory.vue";
 import PublishPackageDialog from "../components/packages/PublishPackageDialog.vue";
 import PackageRuntimeDetails from "../components/packages/PackageRuntimeDetails.vue";
 import PackagePreparationDetails from "../components/packages/PackagePreparationDetails.vue";
@@ -305,14 +273,11 @@ const promoteAlias = ref("production");
 const allItems = computed(() =>
   unifiedPackageCatalog(packages.packages, packages.catalog, providers.providers),
 );
-const items = computed(() =>
-  unifiedPackageCatalog(
-    packages.packages,
-    packages.catalog,
-    providers.providers,
-    app.normalizedSearch,
-  ).filter(
-    (item) => kind.value === "all" || (kind.value === "packages" ? !!item.package : !item.package),
+const matches = computed(() =>
+  searchPackageCatalog(allItems.value, app.normalizedSearch).filter(
+    (match) =>
+      kind.value === "all" ||
+      (kind.value === "packages" ? !!match.item.package : !match.item.package),
   ),
 );
 const selectedItem = computed(
@@ -325,38 +290,17 @@ const aliases = computed(() => packages.selectedPackage?.aliases ?? []);
 const currentVersion = computed(() =>
   versions.value.find((version) => version.version === selectedVersion.value),
 );
-const exports = computed(
-  () =>
-    selectedItem.value?.exports.filter((entry) => entry.version === selectedVersion.value) ?? [],
-);
 const actions = computed(() =>
-  selectedItem.value?.package
-    ? exports.value.map(exportContract)
-    : (selectedItem.value?.provider?.actions ?? []),
+  selectedItem.value
+    ? packageCallables(selectedItem.value, selectedVersion.value).map((callable) => callable.action)
+    : [],
 );
 const currentAction = computed(() =>
   actions.value.find((action) => action.function_name === selectedExport.value),
 );
-const currentProvider = computed(() => {
-  const item = selectedItem.value;
-
-  if (!item) {
-    return null;
-  }
-
-  if (!item.package) {
-    return item.provider;
-  }
-
-  const entry = exports.value.find((entry) => entry.export_name === selectedExport.value);
-  return (
-    entry?.provider ?? {
-      name: `packages.${qualifiedPackageName(item.package)}`,
-      actions: actions.value,
-      metadata: { credential_scopes: [] },
-    }
-  );
-});
+const currentProvider = computed(() =>
+  selectedItem.value ? packageVersionProvider(selectedItem.value, selectedVersion.value) : null,
+);
 const canonicalReference = computed(() =>
   selectedItem.value?.package && selectedExport.value
     ? `packages.${qualifiedPackageName(selectedItem.value.package)}.${selectedExport.value}`
@@ -375,14 +319,41 @@ const aliasError = computed(() =>
     : "Alias must start with a letter and use letters, numbers, underscores, or hyphens.",
 );
 
+let selectionRevision = 0;
+
 async function selectItem(item: PackageCatalogItem) {
+  const revision = ++selectionRevision;
   selectedId.value = item.id;
   selectedExport.value = "";
   selectedVersion.value = null;
   await packages.selectPackage(item.package);
+  return revision === selectionRevision && selectedId.value === item.id;
+}
+
+async function selectCallable(item: PackageCatalogItem, callable: PackageCallable) {
+  if (!(await selectItem(item))) {
+    return;
+  }
+
+  if (item.package && callable.version !== null) {
+    inspectRelease(callable.version, callable.action.function_name);
+    return;
+  }
+
+  selectedExport.value = callable.action.function_name;
+}
+
+function inspectRelease(version: number, name = "") {
+  if (!versions.value.some((release) => release.version === version)) {
+    return;
+  }
+
+  selectedVersion.value = version;
+  selectedExport.value = name;
 }
 
 function clearSelection() {
+  selectionRevision += 1;
   selectedId.value = "";
   void packages.selectPackage(null);
 }
@@ -408,28 +379,24 @@ function applyFocus() {
     return;
   }
 
-  const name = providers.focusedProvider;
-  const action = providers.focusedAction;
-  const item = allItems.value.find(
-    (item) =>
-      item.title === name ||
-      item.exports.some(
-        (entry) =>
-          entry.provider?.name === name ||
-          `packages.${entry.namespace ? `${entry.namespace}.` : ""}${entry.package_name}` === name,
-      ),
+  const focus = resolvePackageFocus(
+    allItems.value,
+    providers.focusedProvider,
+    providers.focusedAction,
   );
 
-  if (!item) {
+  if (!focus) {
     return;
   }
 
   providers.focusProviderAction("");
-  void selectItem(item).then(() => {
-    if (selectedId.value === item.id) {
-      selectedExport.value = action;
-    }
-  });
+
+  if (focus.callable) {
+    void selectCallable(focus.item, focus.callable);
+    return;
+  }
+
+  void selectItem(focus.item);
 }
 
 watch(
@@ -446,17 +413,38 @@ watch(
       !samePackage ||
       !pkg.versions?.some((version) => version.version === selectedVersion.value)
     ) {
-      selectedVersion.value = pkg.latest_version ?? versions.value.at(0)?.version ?? null;
+      const item = allItems.value.find((item) => item.id === pkg.id);
+      selectedVersion.value = item
+        ? (preferredPackageVersion(item) ?? versions.value.at(0)?.version ?? null)
+        : null;
     }
   },
 );
 watch(actions, (list) => {
   if (!list.some((action) => action.function_name === selectedExport.value)) {
-    selectedExport.value = list[0]?.function_name ?? "";
+    selectedExport.value = "";
   }
 });
 watch(() => [providers.focusedProvider, providers.focusedAction], applyFocus);
 watch(allItems, applyFocus);
+watch(matches, (list) => {
+  if (
+    !app.normalizedSearch ||
+    !list.length ||
+    list.some((match) => match.item.id === selectedId.value)
+  ) {
+    return;
+  }
+
+  const match = list[0];
+
+  if (match.callables[0]) {
+    void selectCallable(match.item, match.callables[0]);
+    return;
+  }
+
+  void selectItem(match.item);
+});
 watch(
   () => [orgs.activeOrgId, app.serviceUrl],
   () => {
