@@ -8,6 +8,9 @@ stores, or control-plane services. `runinator-sandbox` owns Docker mechanics and
 - Preparation keys include immutable source, handler where compilation depends on it, runtime and
   toolchain identity, adapter ABI, SDK, platform, and build version. Build outputs belong in the
   environment directory. Preparation cannot mutate source or inherit invocation credentials.
+- Preparation observers use worker-injected immutable bindings, bounded snapshots, and dictionary
+  error summaries. Toolchain/image resolution has no cache identity yet. Canceled waiters must not
+  overwrite an active shared build; cache-marker eviction invalidates readiness in snapshots.
 - Hold cross-process cache leases throughout preparation and invocation. Publish readiness only
   after successful preparation; clean failures. Evict only unleased entries and remove their owned
   Docker tags before forgetting metadata. Account for prepared image bytes as well as files.

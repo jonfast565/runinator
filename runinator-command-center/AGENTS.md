@@ -39,8 +39,9 @@ Packages, Console, and Orchestrations use the same vertical slice:
 
 Do not duplicate backend validation; client validation is fast feedback only. Keep API payloads
 compatible with `src/core/domain/models/`. Providers and functions share package DTOs, canonical
-manifest metadata, and neutral package API paths. Provider/Packages UI merge remains a planned
-follow-up; do not create an in-app source editor without an explicit request.
+manifest metadata, and neutral package API paths. The Packages catalog combines provider contracts and function exports, including runtime-only
+contracts. Preparation status is an observation scoped to a worker activation and exact cache identity,
+never a global readiness guarantee. Do not create an in-app source editor without an explicit request.
 
 ## Console and Package Publishing
 

@@ -11,7 +11,6 @@ export type AppTab =
   | "Missions"
   | "Workflows"
   | "Runs"
-  | "Providers"
   | "Packages"
   | "Files"
   | "Workspaces"

@@ -32,6 +32,8 @@ export {
 
 export type {
   PackageAlias,
+  PackagePreparationObservation,
+  PackageWorkerPreparation,
   PackageArtifact,
   PackageCatalogEntry,
   PackageExport,

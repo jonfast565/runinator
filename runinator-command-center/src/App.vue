@@ -15,7 +15,6 @@
     <MissionsView v-if="app.activeTab === 'Missions'" />
     <WorkflowsView v-show="app.activeTab === 'Workflows'" />
     <RunsView v-show="app.activeTab === 'Runs'" />
-    <ProvidersView v-if="app.activeTab === 'Providers'" />
     <ExecutionProfilesView v-if="app.activeTab === 'ExecutionProfiles'" />
     <ReplicasView v-if="app.activeTab === 'Replicas'" />
     <ApprovalsView v-if="app.activeTab === 'Approvals'" />
@@ -96,7 +95,6 @@ onBeforeUnmount(() => {
 const ProfileSecurityView = defineAsyncComponent(
   () => import("./ui/views/ProfileSecurityView.vue"),
 );
-const ProvidersView = defineAsyncComponent(() => import("./ui/views/ProvidersView.vue"));
 const ExecutionProfilesView = defineAsyncComponent(
   () => import("./ui/views/ExecutionProfilesView.vue"),
 );

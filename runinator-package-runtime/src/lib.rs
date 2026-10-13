@@ -21,6 +21,8 @@ pub use runtime::run_host_process;
 mod source_digest;
 pub use source_digest::source_digest;
 
+mod preparation_observer;
+pub use preparation_observer::{clear_preparation_observations, preparation_observations};
 mod package_preparation;
 pub use package_preparation::PackagePreparation;
 pub use runtime::{

@@ -40,6 +40,7 @@ pub fn run() {
             crate::commands::download_workspace_version,
             crate::commands::fetch_package,
             crate::commands::fetch_package_catalog,
+            crate::commands::fetch_package_preparations,
             crate::commands::delete_package,
             crate::commands::restore_package,
             crate::commands::upload_package_artifact,

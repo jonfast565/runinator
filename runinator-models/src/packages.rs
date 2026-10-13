@@ -28,6 +28,13 @@ use runinator_platform::validation::ValidationError;
 use runinator_platform::validation::optional_text;
 use runinator_platform::validation::required_text;
 
+mod package_preparation_observation;
+mod package_preparation_state;
+mod package_worker_preparation;
+pub use package_preparation_observation::PackagePreparationObservation;
+pub use package_preparation_state::PackagePreparationState;
+pub use package_worker_preparation::PackageWorkerPreparation;
+
 mod alias;
 mod artifact;
 mod binding;

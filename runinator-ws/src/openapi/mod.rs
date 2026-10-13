@@ -55,6 +55,7 @@ const DOC_SETS: &[&[EndpointDoc]] = &[
     handlers::providers::DOCS,
     handlers::packages::DOCS,
     handlers::package_invocations::DOCS,
+    runinator_ws_runtime::handlers::package_preparations::DOCS,
     handlers::console::DOCS,
     handlers::orchestrations::DOCS,
     handlers::adapters::DOCS,

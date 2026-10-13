@@ -30,3 +30,6 @@ pip-wheel-metadata/
 .coverage.*
 coverage.xml
 htmlcov/
+
+# local package-manager cache
+.pnpm-store/

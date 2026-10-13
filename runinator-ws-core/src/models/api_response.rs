@@ -103,6 +103,7 @@ pub enum ApiResponse {
     PackageAlias(PackageAlias),
     PackageArtifact(PackageArtifact),
     PackageCatalog(Vec<PackageCatalogEntry>),
+    PackagePreparations(Vec<runinator_models::packages::PackageWorkerPreparation>),
     // boxed: it nests a whole export, and an unboxed variant would widen every ApiResponse.
     PackageInvocationTarget(Box<PackageInvocationTarget>),
     ConsoleSession(ConsoleSession),

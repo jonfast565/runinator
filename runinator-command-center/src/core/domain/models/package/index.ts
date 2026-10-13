@@ -131,3 +131,30 @@ export function shortDigest(digest: string): string {
   const hex = digest.startsWith("sha256:") ? digest.slice("sha256:".length) : digest;
   return hex.slice(0, 12);
 }
+
+export interface PackagePreparationObservation {
+  binding: {
+    package_id: string;
+    version_id: string;
+    version: number;
+    export_id: string;
+    export_name: string;
+    artifact_digest: string;
+  };
+  cache_identity: string;
+  state: "preparing" | "ready" | "failed" | "canceled" | "evicted";
+  started_at: string;
+  updated_at: string;
+  duration_millis: number;
+  cache_hit: boolean;
+  error_code: string | null;
+  error_summary?: string | null;
+}
+export interface PackageWorkerPreparation {
+  replica_id: string;
+  runtime_id: string;
+  worker_name: string;
+  last_heartbeat_at: string;
+  stale: boolean;
+  observation: PackagePreparationObservation;
+}

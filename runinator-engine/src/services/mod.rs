@@ -18,6 +18,7 @@ mod operating_profile_operations;
 mod orchestration_operations;
 mod pack_operations;
 mod package_invocations;
+mod package_preparations;
 mod pipeline_ingress;
 mod pipeline_operations;
 mod replica_registry;
@@ -48,6 +49,7 @@ pub use orchestration_operations::{
 };
 pub use pack_operations::{PackImportRequest, PackOperations, PackReadinessRequest};
 pub use package_invocations::PackageInvocations;
+pub use package_preparations::PackagePreparations;
 pub use pipeline_ingress::{PipelineIngressError, PipelineIngressRequest, PipelineIngressResult};
 pub use pipeline_operations::PipelineOperations;
 pub use replica_registry::{

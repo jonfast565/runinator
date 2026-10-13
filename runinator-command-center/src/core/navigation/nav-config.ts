@@ -25,8 +25,9 @@ export const navSections: NavSection[] = [
         tab: "Packages",
         label: "Packages",
         icon: "box",
-        description: "Publish a built package, verify exports, then promote an alias deliberately.",
-        searchPlaceholder: "Search code packages",
+        description:
+          "Browse callable contracts, inspect worker preparation, publish packages, and promote versions.",
+        searchPlaceholder: "Search packages, exports, schemas, or credentials",
       },
       {
         tab: "Workspaces",
@@ -93,13 +94,6 @@ export const navSections: NavSection[] = [
   {
     label: "Integrations",
     items: [
-      {
-        tab: "Providers",
-        label: "Providers",
-        icon: "box",
-        description: "Verify registered providers, their actions, and required credential scopes.",
-        searchPlaceholder: "Search providers",
-      },
       {
         tab: "ExecutionProfiles",
         label: "Execution Profiles",

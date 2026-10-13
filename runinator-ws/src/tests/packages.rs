@@ -803,3 +803,53 @@ async fn invoking_is_gated_separately_from_publishing() {
     let _ = std::fs::remove_dir_all(&blob_root);
     let _ = std::fs::remove_file(db_path);
 }
+
+#[tokio::test]
+async fn preparation_observations_require_package_view_and_conceal_other_tenants() {
+    let (db, db_path) = test_db().await;
+    let db = Arc::new(db);
+    let (root, blobs, blob_root) = fixture("preparation-view").await;
+    published(&db, &blobs, &root).await;
+    let (status, Json(response)) =
+        runinator_ws_runtime::handlers::package_preparations::get_package_preparations::<SqliteDb>(
+            Extension(db.clone()),
+            code_packages(&db, &blobs),
+            Extension(Arc::new(
+                runinator_engine::services::PackagePreparations::new(db.clone()),
+            )),
+            Extension(admin_ctx()),
+            Path(PACKAGE_PATH.into()),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(matches!(response, ApiResponse::PackagePreparations(records) if records.is_empty()));
+    let mut unprivileged = admin_ctx();
+    unprivileged.platform_role = None;
+    let (status, _) =
+        runinator_ws_runtime::handlers::package_preparations::get_package_preparations::<SqliteDb>(
+            Extension(db.clone()),
+            code_packages(&db, &blobs),
+            Extension(Arc::new(
+                runinator_engine::services::PackagePreparations::new(db.clone()),
+            )),
+            Extension(unprivileged),
+            Path(PACKAGE_PATH.into()),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) =
+        runinator_ws_runtime::handlers::package_preparations::get_package_preparations::<SqliteDb>(
+            Extension(db.clone()),
+            code_packages(&db, &blobs),
+            Extension(Arc::new(
+                runinator_engine::services::PackagePreparations::new(db.clone()),
+            )),
+            Extension(admin_ctx()),
+            Path("missing.package".into()),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(blob_root);
+    let _ = std::fs::remove_file(db_path);
+}

@@ -14,6 +14,11 @@ export const usePackagesStore = defineStore("packages", () => {
 
   return {
     packages: computed(() => state.value.packages),
+    preparations: computed(() => state.value.preparations),
+    preparationError: computed(() => state.value.preparationError),
+    detailError: computed(() => state.value.detailError),
+    refreshError: computed(() => state.value.refreshError),
+    refreshPreparations: () => packagesService.refreshPreparations(),
     catalog: computed(() => state.value.catalog),
     selectedPackage: computed(() => state.value.selectedPackage),
     filteredPackages,

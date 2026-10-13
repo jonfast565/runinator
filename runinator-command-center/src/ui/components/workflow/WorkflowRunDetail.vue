@@ -295,7 +295,7 @@ function openProviderForNode(nodeId: string) {
   }
 
   providersStore.focusProviderAction(config.provider, config.action);
-  app.activeTab = "Providers";
+  app.activeTab = "Packages";
 }
 
 const selectedNode = computed<WorkflowTimelineEntry | null>(() => {

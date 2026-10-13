@@ -67,6 +67,7 @@ mod org_scope;
 // about a *function* artifact, and run artifacts already own those names at this level.
 pub mod console;
 pub mod package_adapters;
+pub mod package_preparations;
 pub mod packages;
 mod pipeline_orchestration;
 mod pipelines;

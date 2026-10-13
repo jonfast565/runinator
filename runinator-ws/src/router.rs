@@ -119,6 +119,9 @@ pub(crate) fn build_router_with_profile_transitions<T: DatabaseImpl>(
         pool.clone(),
         events.publisher(),
     ));
+    let package_preparations = Arc::new(runinator_engine::services::PackagePreparations::new(
+        pool.clone(),
+    ));
     let package_invocations = Arc::new(PackageInvocations::new(
         pool.clone(),
         broker.clone(),
@@ -183,6 +186,7 @@ pub(crate) fn build_router_with_profile_transitions<T: DatabaseImpl>(
         .merge(providers::routes(pool.clone()))
         .merge(packages::routes(pool.clone()))
         .merge(package_invocations::routes(pool.clone()))
+        .merge(runinator_ws_runtime::handlers::package_preparations::routes(pool.clone()))
         .merge(console::routes(pool.clone()))
         .merge(catalog_metadata::routes())
         .merge(auth::core_routes(pool.clone()))
@@ -240,6 +244,7 @@ pub(crate) fn build_router_with_profile_transitions<T: DatabaseImpl>(
         .layer(Extension(debug_operations))
         .layer(Extension(catalog_operations))
         .layer(Extension(package_invocations))
+        .layer(Extension(package_preparations))
         .layer(Extension(notification_operations))
         .layer(Extension(scheduling_operations))
         .layer(Extension(automation_operations))

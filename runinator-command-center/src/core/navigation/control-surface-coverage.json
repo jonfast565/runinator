@@ -7,11 +7,11 @@
       "area": "Providers and execution profiles",
       "label": "Provider catalog",
       "summary": "Provider actions, typed contracts, delivery semantics, and credential requirements.",
-      "tabs": ["Providers", "Workflows"],
+      "tabs": ["Packages", "Workflows"],
       "coverage": {
         "discoverable": {
           "outcome": "surface",
-          "detail": "Providers catalog and workflow action picker"
+          "detail": "Packages catalog and workflow action picker"
         },
         "configurable": {
           "outcome": "intentional",

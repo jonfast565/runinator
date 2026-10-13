@@ -281,6 +281,7 @@ async fn process_provider_effect(
                 authored,
                 runinator_models::json!({
                     "package": binding.package_name,
+                    "package_binding": binding,
                     "export": binding.export_name,
                     "version": binding.version,
                     "artifact_digest": binding.artifact_digest,

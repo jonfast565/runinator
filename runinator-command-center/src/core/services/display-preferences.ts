@@ -10,7 +10,7 @@ const HIDDEN_TIMELINE_EVENT_CATEGORIES_KEY = "command-center.timeline.hiddenCate
 export const DEFAULT_TAB_OPTIONS = [
   { value: "Workflows", label: "Workflows" },
   { value: "Runs", label: "Workflow Runs" },
-  { value: "Providers", label: "Providers" },
+  { value: "Packages", label: "Packages" },
   { value: "Replicas", label: "Replicas" },
   { value: "Approvals", label: "Approvals" },
   { value: "Notifications", label: "Notifications" },

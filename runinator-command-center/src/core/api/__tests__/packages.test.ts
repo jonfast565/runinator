@@ -75,3 +75,11 @@ describe("code package HTTP contract", () => {
     expect(fetch.mock.calls[0][1]?.body).toBe(JSON.stringify({ value: 2 }));
   });
 });
+
+it("uses the package-scoped worker preparation endpoint", async () => {
+  const { fetch, runtime } = transport();
+  await runtime.invokeViaHttp("fetch_package_preparations", { packageName: "demo.test/path" });
+  expect(fetch.mock.calls[0][0]).toBe(
+    "https://service.test/api/packages/demo.test%2Fpath/preparations",
+  );
+});

@@ -766,3 +766,199 @@ fn pinned_rust_is_provisioned_on_first_use_and_compiled_output_is_reused() {
     );
     assert_eq!(fs::metadata(binary).unwrap().modified().unwrap(), modified);
 }
+
+#[cfg(unix)]
+#[test]
+fn preparation_telemetry_tracks_build_cache_hit_and_eviction_without_diagnostics() {
+    use runinator_models::packages::{PackageBinding, PackagePreparationState};
+    let temp = tempfile::tempdir().unwrap();
+    let mut request = host_request(
+        temp.path(),
+        vec![vec![
+            "sh".into(),
+            "-c".into(),
+            "printf ready > '{environment}/built'".into(),
+        ]],
+    );
+    let binding = PackageBinding {
+        package_id: Uuid::new_v4(),
+        package_name: "test".into(),
+        namespace: None,
+        version_id: Uuid::new_v4(),
+        version: 1,
+        export_id: Uuid::new_v4(),
+        export_name: "run".into(),
+        artifact_digest: format!("sha256:{}", "a".repeat(64)),
+        authoring_provider: None,
+    };
+    request.context = runinator_models::json!({"package_binding": binding});
+    let receipt = crate::prepare_package(&request, None, CancellationToken::new()).unwrap();
+    let read = || {
+        crate::preparation_observations()
+            .into_iter()
+            .find(|record| record.binding.export_id == binding.export_id)
+            .unwrap()
+    };
+    assert_eq!(read().state, PackagePreparationState::Ready);
+    assert!(!read().cache_hit);
+    let second = crate::prepare_package(&request, None, CancellationToken::new()).unwrap();
+    assert!(read().cache_hit);
+    let serialized = serde_json::to_string(&read()).unwrap();
+    assert!(!serialized.contains(temp.path().to_str().unwrap()));
+    assert!(!serialized.contains("built"));
+    let directory = receipt.directory.clone();
+    drop(receipt);
+    drop(second);
+    fs::remove_dir_all(directory).unwrap();
+    assert_eq!(read().state, PackagePreparationState::Evicted);
+}
+
+#[cfg(unix)]
+#[test]
+fn preparation_telemetry_records_failure_and_retry_success() {
+    use runinator_models::packages::{PackageBinding, PackagePreparationState};
+    let temp = tempfile::tempdir().unwrap();
+    let flag = temp.path().join("attempt");
+    let mut request = host_request(
+        temp.path(),
+        vec![vec![
+            "sh".into(),
+            "-c".into(),
+            format!(
+                "if [ ! -f '{}' ]; then touch '{}'; echo secret-diagnostic >&2; exit 1; fi",
+                flag.display(),
+                flag.display()
+            ),
+        ]],
+    );
+    let binding = PackageBinding {
+        package_id: Uuid::new_v4(),
+        package_name: "retry".into(),
+        namespace: None,
+        version_id: Uuid::new_v4(),
+        version: 1,
+        export_id: Uuid::new_v4(),
+        export_name: "run".into(),
+        artifact_digest: format!("sha256:{}", "b".repeat(64)),
+        authoring_provider: None,
+    };
+    request.context = runinator_models::json!({"package_binding": binding});
+    assert!(crate::prepare_package(&request, None, CancellationToken::new()).is_err());
+    let read = || {
+        crate::preparation_observations()
+            .into_iter()
+            .find(|record| record.binding.export_id == binding.export_id)
+            .unwrap()
+    };
+    assert_eq!(read().state, PackagePreparationState::Failed);
+    assert_eq!(read().error_code.as_deref(), Some("FUNC004"));
+    assert!(
+        !serde_json::to_string(&read())
+            .unwrap()
+            .contains("secret-diagnostic")
+    );
+    let _receipt = crate::prepare_package(&request, None, CancellationToken::new()).unwrap();
+    assert_eq!(read().state, PackagePreparationState::Ready);
+    assert_eq!(read().error_code, None);
+}
+
+#[cfg(unix)]
+#[test]
+fn canceled_waiter_does_not_hide_a_concurrent_build_or_its_ready_receipt() {
+    use runinator_models::packages::{PackageBinding, PackagePreparationState};
+    let temp = tempfile::tempdir().unwrap();
+    let mut request = host_request(
+        temp.path(),
+        vec![vec!["sh".into(), "-c".into(), "sleep 2".into()]],
+    );
+    let binding = PackageBinding {
+        package_id: Uuid::new_v4(),
+        package_name: "concurrent".into(),
+        namespace: None,
+        version_id: Uuid::new_v4(),
+        version: 1,
+        export_id: Uuid::new_v4(),
+        export_name: "run".into(),
+        artifact_digest: format!("sha256:{}", "c".repeat(64)),
+        authoring_provider: None,
+    };
+    request.context = runinator_models::json!({"package_binding": binding});
+    let first_request = request.clone();
+    let builder = std::thread::spawn(move || {
+        crate::prepare_package(&first_request, None, CancellationToken::new()).unwrap()
+    });
+    let read = || {
+        crate::preparation_observations()
+            .into_iter()
+            .find(|record| {
+                record.binding.export_id == binding.export_id && !record.cache_identity.is_empty()
+            })
+    };
+    let deadline = Instant::now() + std::time::Duration::from_secs(5);
+    while read().is_none() && Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(read().unwrap().state, PackagePreparationState::Preparing);
+    let token = CancellationToken::new();
+    let cancel = token.clone();
+    let cancellation = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        cancel.cancel();
+    });
+    assert!(crate::prepare_package(&request, None, token).is_err());
+    assert_eq!(read().unwrap().state, PackagePreparationState::Preparing);
+    cancellation.join().unwrap();
+    let _receipt = builder.join().unwrap();
+    assert_eq!(read().unwrap().state, PackagePreparationState::Ready);
+}
+
+#[cfg(unix)]
+#[test]
+fn preparation_cancellation_and_timeout_are_observed_without_build_output() {
+    use runinator_models::packages::PackagePreparationState;
+    for canceled in [false, true] {
+        let temp = tempfile::tempdir().unwrap();
+        let mut request = host_request(
+            temp.path(),
+            vec![vec![
+                "sh".into(),
+                "-c".into(),
+                "printf private-diagnostic >&2; sleep 30".into(),
+            ]],
+        );
+        let export_id = Uuid::new_v4();
+        request.context = runinator_models::json!({"package_binding": {"package_id": Uuid::new_v4(), "package_name": "cancel", "version_id": Uuid::new_v4(), "version": 1, "export_id": export_id, "export_name": "run", "artifact_digest": format!("sha256:{}", "d".repeat(64))}});
+        request.timeout_secs = 1;
+        let token = CancellationToken::new();
+        let cancel = token.clone();
+        let cancellation = std::thread::spawn(move || {
+            if canceled {
+                std::thread::sleep(Duration::from_millis(100));
+                cancel.cancel();
+            }
+        });
+        assert!(crate::prepare_package(&request, None, token).is_err());
+        cancellation.join().unwrap();
+        let observation = crate::preparation_observations()
+            .into_iter()
+            .find(|record| record.binding.export_id == export_id)
+            .unwrap();
+        assert_eq!(
+            observation.state,
+            if canceled {
+                PackagePreparationState::Canceled
+            } else {
+                PackagePreparationState::Failed
+            }
+        );
+        assert_eq!(
+            observation.error_code.as_deref(),
+            Some(if canceled { "FUNC006" } else { "FUNC005" })
+        );
+        assert!(
+            !serde_json::to_string(&observation)
+                .unwrap()
+                .contains("private-diagnostic")
+        );
+    }
+}

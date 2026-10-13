@@ -3,6 +3,7 @@ import { defaultApi, type PackagesApi } from "../api/ports/packages";
 
 import type {
   PackageCatalogEntry,
+  PackageWorkerPreparation,
   PackageManifest,
   CodePackage,
   PackageDetail,
@@ -26,15 +27,24 @@ export interface PackagesState {
   selectedPackage: PackageDetail | null;
   // every published export of every version, which is what a workflow author browses.
   catalog: PackageCatalogEntry[];
+  preparations: PackageWorkerPreparation[];
+  preparationError: string | null;
+  refreshError: string | null;
+  detailError: string | null;
 }
 
 export function createPackagesService(app: AppService, api: PackagesApi = defaultApi) {
   let refreshRevision = 0;
   let selectionRevision = 0;
+  let preparationRevision = 0;
   const store = createStore<PackagesState>({
     packages: [],
     selectedPackage: null,
     catalog: [],
+    preparations: [],
+    preparationError: null,
+    refreshError: null,
+    detailError: null,
   });
 
   function filteredPackages(query: string): CodePackage[] {
@@ -67,17 +77,23 @@ export function createPackagesService(app: AppService, api: PackagesApi = defaul
     async refreshPackages() {
       const revision = ++refreshRevision;
       const selectionAtStart = selectionRevision;
-      const [packages, catalog] = await Promise.all([
-        app.runOperation("Refreshing packages", api.fetchPackages).catch(() => []),
-        app.runOperation("Refreshing package catalog", api.fetchPackageCatalog).catch(() => []),
+      const [packageResult, catalogResult] = await Promise.allSettled([
+        app.runOperation("Refreshing packages", api.fetchPackages),
+        app.runOperation("Refreshing package catalog", api.fetchPackageCatalog),
       ]);
+      const previous = store.getState();
+      const packages =
+        packageResult.status === "fulfilled" ? packageResult.value : previous.packages;
+      const catalog = catalogResult.status === "fulfilled" ? catalogResult.value : previous.catalog;
+      const failure = [packageResult, catalogResult].find((result) => result.status === "rejected");
+      const refreshError = failure?.status === "rejected" ? errorMessage(failure.reason) : null;
 
       if (revision !== refreshRevision) {
         return;
       }
 
       const selectedId = store.getState().selectedPackage?.id;
-      store.setState((state) => ({ ...state, packages, catalog }));
+      store.setState((state) => ({ ...state, packages, catalog, refreshError }));
 
       if (selectionAtStart !== selectionRevision) {
         return;
@@ -96,21 +112,37 @@ export function createPackagesService(app: AppService, api: PackagesApi = defaul
     },
     async selectPackage(pkg: CodePackage | null) {
       const revision = ++selectionRevision;
+      preparationRevision += 1;
+      store.setState((state) => ({
+        ...state,
+        selectedPackage: null,
+        preparations: [],
+        preparationError: null,
+        detailError: null,
+      }));
 
       if (!pkg) {
         store.setState((state) => ({ ...state, selectedPackage: null }));
         return;
       }
 
-      const detail = await app
-        .runOperation("Loading code package", () => api.fetchPackage(qualifiedPackageName(pkg)))
-        .catch(() => null);
+      try {
+        const detail = await app.runOperation("Loading code package", () =>
+          api.fetchPackage(qualifiedPackageName(pkg)),
+        );
 
-      if (revision !== selectionRevision) {
-        return;
+        if (revision !== selectionRevision) {
+          return;
+        }
+
+        store.setState((state) => ({ ...state, selectedPackage: detail, detailError: null }));
+      } catch (error) {
+        if (revision !== selectionRevision) {
+          return;
+        }
+
+        store.setState((state) => ({ ...state, detailError: errorMessage(error) }));
       }
-
-      store.setState((state) => ({ ...state, selectedPackage: detail }));
     },
     // publishing from an archive the operator built. `runinatorctl packages publish` archives a
     // directory itself, deterministically; a browser has no working tree to archive, so the zip
@@ -144,10 +176,45 @@ export function createPackagesService(app: AppService, api: PackagesApi = defaul
       app.setStatus(`Restored ${packageName}`);
       await service.refreshPackages();
     },
+    async refreshPreparations() {
+      const pkg = store.getState().selectedPackage;
+
+      if (!pkg) {
+        return;
+      }
+
+      const revision = ++preparationRevision;
+      const selection = selectionRevision;
+
+      try {
+        const preparations = await api.fetchPackagePreparations(qualifiedPackageName(pkg));
+
+        if (revision !== preparationRevision || selection !== selectionRevision) {
+          return;
+        }
+
+        store.setState((state) => ({ ...state, preparations, preparationError: null }));
+      } catch (error) {
+        if (revision !== preparationRevision || selection !== selectionRevision) {
+          return;
+        }
+
+        store.setState((state) => ({ ...state, preparationError: errorMessage(error) }));
+      }
+    },
     clearPackages() {
       refreshRevision += 1;
       selectionRevision += 1;
-      store.setState(() => ({ packages: [], selectedPackage: null, catalog: [] }));
+      preparationRevision += 1;
+      store.setState(() => ({
+        packages: [],
+        selectedPackage: null,
+        catalog: [],
+        preparations: [],
+        preparationError: null,
+        refreshError: null,
+        detailError: null,
+      }));
     },
     // promotion is the one mutable act on a published package: it changes what *new* calls resolve
     // to and nothing else, because a compiled workflow recorded the version it was built against.
@@ -197,10 +264,10 @@ export function createPackagesService(app: AppService, api: PackagesApi = defaul
 
       const name = qualifiedPackageName(pkg);
 
-      // spelled out because it is not recoverable and it takes every version with it.
+      // archiving hides authoring while retaining immutable versions used by pinned workflows.
       if (
         !confirm.confirm(
-          `Delete "${name}" and every version, export, and alias under it? Workflows already bound to it will stop running.`,
+          `Archive "${name}"? It will disappear from the authoring catalog; existing pinned workflows retain their versions.`,
         )
       ) {
         return;

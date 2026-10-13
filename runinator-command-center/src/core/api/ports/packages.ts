@@ -6,6 +6,7 @@ export type PackagesApi = Pick<
   | "deletePackageAlias"
   | "deletePackage"
   | "fetchPackageCatalog"
+  | "fetchPackagePreparations"
   | "fetchPackage"
   | "fetchPackages"
   | "publishPackageVersion"

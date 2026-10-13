@@ -949,6 +949,10 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
       method: "GET",
       path: (args) => `packages/${escape(arg(args, "packageName"))}`,
     },
+    fetch_package_preparations: {
+      method: "GET",
+      path: (args) => `packages/${escape(arg(args, "packageName"))}/preparations`,
+    },
     fetch_package_catalog: { method: "GET", path: () => "packages/catalog" },
     delete_package: {
       method: "DELETE",

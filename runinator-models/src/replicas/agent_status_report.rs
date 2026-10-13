@@ -4,6 +4,8 @@ use super::*;
 /// agent health payload carried inside replica registration and heartbeat attributes.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 pub struct AgentStatusReport {
+    #[serde(default)]
+    pub package_preparations: Vec<crate::packages::PackagePreparationObservation>,
     pub connection_state: AgentConnectionState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reconnect_retry_seconds: Option<u64>,

@@ -108,7 +108,7 @@ describe("visibleNavSections", () => {
       "Approvals",
       "Gates",
     ]);
-    expect(section("Integrations").map((item) => item.tab)).toContain("Providers");
+    expect(section("Integrations").map((item) => item.tab)).not.toContain("Providers");
     expect(section("Operate").map((item) => item.tab)).toEqual([
       "Console",
       "Replicas",

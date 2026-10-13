@@ -34,6 +34,7 @@ import type {
   CredentialDetail,
   PackageArtifact,
   PackageCatalogEntry,
+  PackageWorkerPreparation,
   CodePackage,
   PackageDetail,
   PackageVersion,
@@ -2105,6 +2106,10 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
 
   // every published export, including older versions: a workflow pinned to version 2 still needs to be
   // explicable after version 3 ships.
+  async function fetchPackagePreparations(packageName: string) {
+    return command<PackageWorkerPreparation[]>("fetch_package_preparations", { packageName });
+  }
+
   async function fetchPackageCatalog() {
     return command<PackageCatalogEntry[]>("fetch_package_catalog", {});
   }
@@ -2766,6 +2771,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     fetchPackages,
     fetchPackage,
     fetchPackageCatalog,
+    fetchPackagePreparations,
     deletePackage,
     restorePackage,
     uploadPackageArtifact,
@@ -3080,6 +3086,7 @@ export const {
   fetchPackages,
   fetchPackage,
   fetchPackageCatalog,
+  fetchPackagePreparations,
   deletePackage,
   restorePackage,
   uploadPackageArtifact,

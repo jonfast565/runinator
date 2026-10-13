@@ -133,6 +133,10 @@ const ROUTER_SOURCES: &[(&str, &str)] = &[
         include_str!("../../../runinator-ws-runtime/src/handlers/files.rs"),
     ),
     (
+        "runinator-ws-runtime/handlers/package_preparations",
+        include_str!("../../../runinator-ws-runtime/src/handlers/package_preparations.rs"),
+    ),
+    (
         "runinator-ws-runtime/handlers/package_invocations",
         include_str!("../../../runinator-ws-runtime/src/handlers/package_invocations.rs"),
     ),

@@ -96,6 +96,13 @@ impl PreparedPackage {
             }
         }
         let directory = base.join(&key);
+        let mut observer = crate::preparation_observer::PreparationObserver::start(
+            request,
+            &key,
+            directory.clone(),
+            token,
+            deadline,
+        );
         let lease = OpenOptions::new()
             .create(true)
             .truncate(false)
@@ -145,7 +152,11 @@ impl PreparedPackage {
                 let _ = fs::remove_file(directory.join(".ready"));
             }
         }
-        if !directory.join(".ready").is_file() {
+        let cache_hit = directory.join(".ready").is_file();
+        if !cache_hit {
+            if let Some(observer) = observer.as_mut() {
+                observer.building();
+            }
             // Virtual environments contain absolute interpreter paths. Build at the final location
             // under the exclusive lease and atomically publish the ready marker instead of moving it.
             if directory.exists() {
@@ -177,6 +188,11 @@ impl PreparedPackage {
             if preparation.is_err() && cleanup_image(&temporary).is_ok() {
                 let _ = fs::remove_dir_all(&temporary);
             }
+            if let Err(error) = &preparation {
+                if let Some(observer) = observer.as_mut() {
+                    observer.failed(error);
+                }
+            }
             preparation?;
         }
         if exclusive {
@@ -189,6 +205,9 @@ impl PreparedPackage {
         FileExt::unlock(&cache_lock)
             .map_err(|error| PACKAGE_UNREADABLE.error(error.to_string()))?;
         evict(&base, &cache_lock)?;
+        if let Some(observer) = observer.as_mut() {
+            observer.ready(cache_hit);
+        }
         Ok(Self {
             directory,
             lease,

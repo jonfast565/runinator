@@ -50,6 +50,9 @@ never move its lifecycle into the command center.
   authenticated staging/materialization and resource routing. Host services own credentials,
   workspace fences, process trees, PTY/ConPTY controls, and cancellation. Preparation receives no
   invocation credentials and writes only to its environment directory.
+- Worker heartbeats carry bounded package preparation observations from the shared runtime.
+  Reset observations for each activation; never include build output, credential values, or local
+  cache paths. Readiness belongs to one exact cache identity on that worker.
 - Workers have no provider DLL discovery, search-path option, or dynamic-library execution path.
   Generic ABI helpers stay in platform for the separate inbound adapter loader.
 - `action_name`, `action_function`, and `action_configuration` remain compatible with existing

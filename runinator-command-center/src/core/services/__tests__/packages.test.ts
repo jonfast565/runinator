@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPackagesService } from "../packages";
 import { packageCallPath, shortDigest } from "../../domain/models";
-import type { PackageCatalogEntry, CodePackage, PackageDetail } from "../../domain/models";
+import type {
+  PackageCatalogEntry,
+  CodePackage,
+  PackageDetail,
+  PackageWorkerPreparation,
+} from "../../domain/models";
 import type { AppService } from "../app";
 
 import type { PackagesApi } from "../../api/ports/packages";
 
 const api = {
+  fetchPackagePreparations: vi.fn<PackagesApi["fetchPackagePreparations"]>(),
   fetchPackages: vi.fn<PackagesApi["fetchPackages"]>(),
   fetchPackage: vi.fn<PackagesApi["fetchPackage"]>(),
   fetchPackageCatalog: vi.fn<PackagesApi["fetchPackageCatalog"]>(),
@@ -135,7 +141,15 @@ describe("packages service", () => {
     service.clearPackages();
     resolve([pkg()]);
     await refresh;
-    expect(service.getState()).toEqual({ packages: [], catalog: [], selectedPackage: null });
+    expect(service.getState()).toEqual({
+      packages: [],
+      catalog: [],
+      selectedPackage: null,
+      preparations: [],
+      preparationError: null,
+      refreshError: null,
+      detailError: null,
+    });
     expect(fetchPackage).not.toHaveBeenCalled();
   });
 
@@ -187,4 +201,86 @@ describe("function display helpers", () => {
     expect(shortDigest(digest)).toBe("aaaaaaaaaaaa");
     expect(shortDigest(digest).length).toBe(12);
   });
+});
+
+describe("package preparation reads", () => {
+  it("discards a status response when the package selection changes", async () => {
+    let resolve!: (records: PackageWorkerPreparation[]) => void;
+    api.fetchPackage.mockResolvedValue({ ...pkg(), versions: [], aliases: [] });
+    api.fetchPackagePreparations.mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    );
+    const service = createPackagesService(app, api);
+    await service.selectPackage(pkg());
+    const pending = service.refreshPreparations();
+    await service.selectPackage(null);
+    resolve([workerPreparation("old-worker")]);
+    await pending;
+    expect(service.getState().preparations).toEqual([]);
+    expect(service.getState().selectedPackage).toBeNull();
+  });
+  it("preserves successful catalog data when refresh fails", async () => {
+    api.fetchPackages.mockResolvedValue([pkg()]);
+    api.fetchPackageCatalog.mockResolvedValue([entry(3)]);
+    api.fetchPackage.mockResolvedValue({ ...pkg(), versions: [], aliases: [] });
+    const service = createPackagesService(app, api);
+    await service.refreshPackages();
+    api.fetchPackageCatalog.mockRejectedValueOnce(new Error("unavailable"));
+    await service.refreshPackages();
+    expect(service.getState().catalog).toHaveLength(1);
+    expect(service.getState().refreshError).toBe("unavailable");
+  });
+});
+
+function workerPreparation(worker: string): PackageWorkerPreparation {
+  return {
+    replica_id: worker,
+    runtime_id: worker,
+    worker_name: worker,
+    last_heartbeat_at: "2026-10-13T00:00:00Z",
+    stale: false,
+    observation: {
+      binding: {
+        package_id: "package-1",
+        version_id: "version-3",
+        version: 3,
+        export_id: "export-3",
+        export_name: "resize",
+        artifact_digest: digest,
+      },
+      cache_identity: "cache",
+      state: "ready",
+      started_at: "2026-10-13T00:00:00Z",
+      updated_at: "2026-10-13T00:00:00Z",
+      duration_millis: 1,
+      cache_hit: false,
+      error_code: null,
+    },
+  };
+}
+
+it("discards superseded status responses and retains successful observations on failure", async () => {
+  api.fetchPackage.mockResolvedValue({ ...pkg(), versions: [], aliases: [] });
+  let resolve!: (records: PackageWorkerPreparation[]) => void;
+  api.fetchPackagePreparations.mockImplementationOnce(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
+  api.fetchPackagePreparations.mockResolvedValueOnce([workerPreparation("new-worker")]);
+  const service = createPackagesService(app, api);
+  await service.selectPackage(pkg());
+  const first = service.refreshPreparations();
+  await service.refreshPreparations();
+  resolve([workerPreparation("old-worker")]);
+  await first;
+  expect(service.getState().preparations[0].worker_name).toBe("new-worker");
+  api.fetchPackagePreparations.mockRejectedValueOnce(new Error("offline"));
+  await service.refreshPreparations();
+  expect(service.getState().preparations[0].worker_name).toBe("new-worker");
+  expect(service.getState().preparationError).toBe("offline");
 });

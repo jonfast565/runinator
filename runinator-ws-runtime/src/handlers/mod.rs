@@ -9,6 +9,7 @@ pub mod ingress_control;
 pub mod notifications;
 pub mod observability;
 pub mod package_invocations;
+pub mod package_preparations;
 pub mod provisioning;
 pub mod replicas;
 pub mod runs;

@@ -19,6 +19,7 @@ impl AgentReportContext {
         provider_count: usize,
         outbox: std::sync::Arc<dyn ResultOutbox>,
     ) -> Self {
+        runinator_package_runtime::clear_preparation_observations();
         let broker_mode = if config.broker.backend == "ws" {
             "relay"
         } else {
@@ -82,6 +83,7 @@ impl AgentReportContext {
             connection_state = AgentConnectionState::Draining;
         }
         AgentStatusReport {
+            package_preparations: runinator_package_runtime::preparation_observations(),
             connection_state,
             reconnect_retry_seconds,
             reconnect_attempt,

@@ -13,6 +13,7 @@ export interface ProvidersState {
 }
 
 export function createProvidersService(api: ProvidersApi = defaultApi) {
+  let revision = 0;
   const store = createStore<ProvidersState>({
     providers: [],
     loading: false,
@@ -31,16 +32,26 @@ export function createProvidersService(api: ProvidersApi = defaultApi) {
       }));
     },
     async fetchProviders() {
+      const requestRevision = ++revision;
       store.setState((state) => ({ ...state, loading: true, error: null }));
 
       try {
         const response = await api.fetchProviders();
+
+        if (requestRevision !== revision) {
+          return;
+        }
+
         const providers = response
           .map(normalizeProvider)
           .filter((provider) => provider.name)
           .sort((left, right) => left.name.localeCompare(right.name));
         store.setState((state) => ({ ...state, providers, loading: false }));
       } catch (err) {
+        if (requestRevision !== revision) {
+          return;
+        }
+
         store.setState((state) => ({
           ...state,
           error: errorMessage(err) || "Failed to fetch providers",
@@ -49,6 +60,7 @@ export function createProvidersService(api: ProvidersApi = defaultApi) {
       }
     },
     clearProviders() {
+      revision += 1;
       store.setState(() => ({
         providers: [],
         error: null,

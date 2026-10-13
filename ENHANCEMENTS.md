@@ -16,12 +16,13 @@ The guiding constraint from `AGENTS.md`: keep dependency direction services→sh
 
 **Last reprioritized:** 2026-09-04, after the systems-inspired product review (11.1–11.4).
 
-**Unified code packages — Command Center follow-up:** Merge the existing Functions and Providers
-screens into one Packages catalog. Each package should expose its callable exports, input/output
-schemas, authentication requirements, source language, dependency/environment setup, immutable
-versions, promoted aliases, and preparation/build status in the same UI. Preserve provider names
-as authoring identities while making the underlying package visible. Source editing remains a
-file/CLI workflow for the initial release.
+**Unified code packages — Command Center:** Functions and Providers share one Packages catalog,
+with version-specific callable schemas, authentication, runtime/environment configuration, immutable
+versions, promoted aliases, and observed per-worker preparation status. Provider names remain
+visible authoring identities alongside canonical package references. Runtime-only contracts remain
+read-only catalog entries. Source editing uses files/CLI; normal calls generate preparation telemetry,
+and stale or absent observations never imply readiness.
+
 
 ---
 

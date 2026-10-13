@@ -231,3 +231,24 @@ there is no separate in-app source editor in this feature.
 Archiving a package retains releases pinned by existing workflows. Its artifacts remain until no
 version references them and the normal grace period expires; publishing identical bytes can reuse
 an artifact during that window.
+
+## Command Center catalog and preparation
+
+The Packages screen combines function exports and provider actions. Search package/provider names,
+callables, schemas, descriptions, and credentials; select a version to inspect its immutable contract
+and runtime setup. Promote aliases for future compilation, or archive packages while retaining
+versions pinned by existing workflows. Runtime-only contracts are visible read-only entries.
+
+The worker preparation panel observes builds performed by normal calls; it does not launch builds.
+It refreshes every five seconds while visible and connected, using the existing worker heartbeat
+cadence. Each observation identifies a worker activation, package version/digest, export, and exact
+preparation cache identity (empty while resolving a toolchain/image). Preparing, ready, failed, canceled, and evicted describe that environment;
+ready is not a fleet-wide guarantee. Offline/stale workers are labeled stale, and no report means
+not observed. Workers retain the 128 most recently updated observations per activation; cache
+readiness is revalidated against local ready markers when sending snapshots. Error reports expose
+stable codes and dictionary summaries rather than build output, credentials, or local paths. Source editing remains a file/CLI
+workflow; the browser publish dialog uploads an already-built archive.
+
+`GET /packages/{package}/preparations` requires view permission on the resolved package and returns
+only matching immutable versions and permitted worker tenant observations. It reuses replica
+heartbeat persistence and does not create a separate build-status database.

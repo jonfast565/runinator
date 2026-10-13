@@ -126,92 +126,94 @@ impl HostInvocationRuntime {
         deadline: Instant,
         token: &CancellationToken,
     ) -> Result<(PreparedPackage, HostToolchain), SendableError> {
-        let logs = Arc::new(ProcessLogs {
-            sink: super::preparation_logs::diagnostic_sink(logs.sink.clone()),
-            tail: Mutex::new(VecDeque::new()),
-            capture: Mutex::new(None),
-            truncated: std::sync::atomic::AtomicBool::new(false),
-        });
-        let adapter = crate::languages::adapter_for_request(request)?;
-        let toolchain = HostToolchain::resolve(request, logs.clone(), deadline, token)?;
-        let prepared = PreparedPackage::prepare_with(
-            request,
-            &toolchain.identity,
-            deadline,
-            token,
-            |_| true,
-            |environment| {
-                if let Some(python) = &toolchain.python {
-                    let mut command = Command::new(python);
-                    command.args(["-m", "venv"]).arg(environment.join("venv"));
-                    toolchain.configure(&mut command);
-                    host_process::run(&mut command, logs.clone(), deadline, token)?;
-                    if request.package_path.join("requirements.lock").is_file() {
-                        let mut command = Command::new(environment_python(environment));
-                        command
-                            .args([
-                                "-m",
-                                "pip",
-                                "install",
-                                "--require-hashes",
-                                "--no-input",
-                                "-r",
-                            ])
-                            .arg(request.package_path.join("requirements.lock"));
+        crate::preparation_observer::observe_resolution(request, token, deadline, || {
+            let logs = Arc::new(ProcessLogs {
+                sink: super::preparation_logs::diagnostic_sink(logs.sink.clone()),
+                tail: Mutex::new(VecDeque::new()),
+                capture: Mutex::new(None),
+                truncated: std::sync::atomic::AtomicBool::new(false),
+            });
+            let adapter = crate::languages::adapter_for_request(request)?;
+            let toolchain = HostToolchain::resolve(request, logs.clone(), deadline, token)?;
+            let prepared = PreparedPackage::prepare_with(
+                request,
+                &toolchain.identity,
+                deadline,
+                token,
+                |_| true,
+                |environment| {
+                    if let Some(python) = &toolchain.python {
+                        let mut command = Command::new(python);
+                        command.args(["-m", "venv"]).arg(environment.join("venv"));
                         toolchain.configure(&mut command);
                         host_process::run(&mut command, logs.clone(), deadline, token)?;
+                        if request.package_path.join("requirements.lock").is_file() {
+                            let mut command = Command::new(environment_python(environment));
+                            command
+                                .args([
+                                    "-m",
+                                    "pip",
+                                    "install",
+                                    "--require-hashes",
+                                    "--no-input",
+                                    "-r",
+                                ])
+                                .arg(request.package_path.join("requirements.lock"));
+                            toolchain.configure(&mut command);
+                            host_process::run(&mut command, logs.clone(), deadline, token)?;
+                        }
                     }
-                }
-                let adapter_directory = environment.join("adapter");
-                let mut preparation = request.runtime.prepare.clone();
-                if request.runtime.command.is_empty() || toolchain.python.is_some() {
-                    std::fs::create_dir_all(&adapter_directory).map_err(|error| {
-                        crate::errors::PACKAGE_UNREADABLE.error(error.to_string())
-                    })?;
-                    adapter.stage(
-                        &request.package_path,
-                        &request.handler,
-                        &adapter_directory,
-                        &adapter_directory.to_string_lossy(),
-                    )?;
-                    let mut compilation = adapter.preparation(
-                        &adapter_directory.to_string_lossy(),
-                        &environment.to_string_lossy(),
-                    );
-                    for command in &mut compilation {
-                        super::apply_build_toolchain(request, command)?;
+                    let adapter_directory = environment.join("adapter");
+                    let mut preparation = request.runtime.prepare.clone();
+                    if request.runtime.command.is_empty() || toolchain.python.is_some() {
+                        std::fs::create_dir_all(&adapter_directory).map_err(|error| {
+                            crate::errors::PACKAGE_UNREADABLE.error(error.to_string())
+                        })?;
+                        adapter.stage(
+                            &request.package_path,
+                            &request.handler,
+                            &adapter_directory,
+                            &adapter_directory.to_string_lossy(),
+                        )?;
+                        let mut compilation = adapter.preparation(
+                            &adapter_directory.to_string_lossy(),
+                            &environment.to_string_lossy(),
+                        );
+                        for command in &mut compilation {
+                            super::apply_build_toolchain(request, command)?;
+                        }
+                        if request.runtime.command.is_empty() {
+                            preparation.extend(compilation);
+                        }
                     }
-                    if request.runtime.command.is_empty() {
-                        preparation.extend(compilation);
+                    for argv in preparation {
+                        let mut argv = toolchain.expand(
+                            &argv,
+                            &request.package_path,
+                            environment,
+                            &request.handler,
+                        );
+                        toolchain.default_executable(&mut argv);
+                        let mut command = Command::new(&argv[0]);
+                        toolchain.configure(&mut command);
+                        command
+                            .args(&argv[1..])
+                            .current_dir(if request.runtime.command.is_empty() {
+                                &adapter_directory
+                            } else {
+                                &request.package_path
+                            })
+                            .env("RUNINATOR_PACKAGE", &request.package_path)
+                            .env("RUNINATOR_ENVIRONMENT", environment);
+                        if toolchain.rust.is_some() {
+                            command.env("CARGO_HOME", environment.join("cargo-cache"));
+                        }
+                        host_process::run(&mut command, logs.clone(), deadline, token)?;
                     }
-                }
-                for argv in preparation {
-                    let mut argv = toolchain.expand(
-                        &argv,
-                        &request.package_path,
-                        environment,
-                        &request.handler,
-                    );
-                    toolchain.default_executable(&mut argv);
-                    let mut command = Command::new(&argv[0]);
-                    toolchain.configure(&mut command);
-                    command
-                        .args(&argv[1..])
-                        .current_dir(if request.runtime.command.is_empty() {
-                            &adapter_directory
-                        } else {
-                            &request.package_path
-                        })
-                        .env("RUNINATOR_PACKAGE", &request.package_path)
-                        .env("RUNINATOR_ENVIRONMENT", environment);
-                    if toolchain.rust.is_some() {
-                        command.env("CARGO_HOME", environment.join("cargo-cache"));
-                    }
-                    host_process::run(&mut command, logs.clone(), deadline, token)?;
-                }
-                Ok(())
-            },
-        )?;
-        Ok((prepared, toolchain))
+                    Ok(())
+                },
+            )?;
+            Ok((prepared, toolchain))
+        })
     }
 }

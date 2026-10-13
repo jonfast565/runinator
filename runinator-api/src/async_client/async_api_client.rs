@@ -2108,6 +2108,14 @@ where
     }
 
     /// The flattened catalog of every published export.
+    pub async fn fetch_package_preparations(
+        &self,
+        package: &str,
+    ) -> Result<Vec<runinator_models::packages::PackageWorkerPreparation>> {
+        self.get_json_path(&format!("/packages/{package}/preparations"))
+            .await
+    }
+
     pub async fn fetch_package_catalog(&self) -> Result<Vec<PackageCatalogEntry>> {
         let url = self.build_url(API_PACKAGES_CATALOG).await?;
         let response = self.send(self.http_get(url.clone())).await?;

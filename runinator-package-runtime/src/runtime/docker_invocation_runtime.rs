@@ -36,189 +36,191 @@ impl DockerInvocationRuntime {
         deadline: Instant,
         token: &CancellationToken,
     ) -> Result<(PreparedPackage, String), SendableError> {
-        let logs = super::preparation_logs::diagnostic_sink(logs);
-        let version = crate::adapter_for(&request.runtime.runtime)
-            .map(|(_, version)| version)
-            .unwrap_or_default();
-        let adapter = crate::languages::adapter_for_request(request)?;
-        let image = request
-            .runtime
-            .image
-            .as_ref()
-            .filter(|image| !image.trim().is_empty())
-            .cloned()
-            .unwrap_or_else(|| crate::languages::image_for(adapter, &version));
-        if image.trim().is_empty() {
-            return Err(crate::errors::INVALID_REQUEST
-                .error("custom container runtimes require an explicit image"));
-        }
-        let cancel = || token.is_cancelled();
-        let identity = self
-            .runner
-            .image_identity(
-                &image,
-                deadline.saturating_duration_since(Instant::now()),
-                &cancel,
-            )
-            .map_err(|error| map_sandbox_error(error, &request.handler))?;
-        let prepared = PreparedPackage::prepare_with(
-            request,
-            &identity,
-            deadline,
-            token,
-            |environment| {
-                let Ok(bytes) = fs::read(environment.join(".container-image")) else {
-                    return false;
-                };
-                let Ok(info) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
-                    return false;
-                };
-                info["id"].as_str().is_some_and(|id| {
-                    self.runner
-                        .image_exists(
-                            id,
+        crate::preparation_observer::observe_resolution(request, token, deadline, || {
+            let logs = super::preparation_logs::diagnostic_sink(logs);
+            let version = crate::adapter_for(&request.runtime.runtime)
+                .map(|(_, version)| version)
+                .unwrap_or_default();
+            let adapter = crate::languages::adapter_for_request(request)?;
+            let image = request
+                .runtime
+                .image
+                .as_ref()
+                .filter(|image| !image.trim().is_empty())
+                .cloned()
+                .unwrap_or_else(|| crate::languages::image_for(adapter, &version));
+            if image.trim().is_empty() {
+                return Err(crate::errors::INVALID_REQUEST
+                    .error("custom container runtimes require an explicit image"));
+            }
+            let cancel = || token.is_cancelled();
+            let identity = self
+                .runner
+                .image_identity(
+                    &image,
+                    deadline.saturating_duration_since(Instant::now()),
+                    &cancel,
+                )
+                .map_err(|error| map_sandbox_error(error, &request.handler))?;
+            let prepared = PreparedPackage::prepare_with(
+                request,
+                &identity,
+                deadline,
+                token,
+                |environment| {
+                    let Ok(bytes) = fs::read(environment.join(".container-image")) else {
+                        return false;
+                    };
+                    let Ok(info) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+                        return false;
+                    };
+                    info["id"].as_str().is_some_and(|id| {
+                        self.runner
+                            .image_exists(
+                                id,
+                                deadline.saturating_duration_since(Instant::now()),
+                                &cancel,
+                            )
+                            .unwrap_or(false)
+                    })
+                },
+                |environment| {
+                    fs::create_dir_all(environment.join("adapter")).map_err(unreadable)?;
+                    let mut commands = Vec::new();
+                    if request.runtime.image.is_none() && let Some(runtime) = runinator_models::foreign_language_runtime::ForeignLanguageRuntime::for_language(adapter.family()) {
+                commands.extend(runtime.prepare.iter().map(|command| command.iter().map(|argument| argument.to_string()).collect::<Vec<_>>()));
+            }
+                    if adapter.family() == "python" {
+                        commands.push(vec![
+                            "python".into(),
+                            "-m".into(),
+                            "venv".into(),
+                            "/environment/venv".into(),
+                        ]);
+                        if request.package_path.join("requirements.lock").is_file() {
+                            commands.push(vec![
+                                "/environment/venv/bin/python".into(),
+                                "-m".into(),
+                                "pip".into(),
+                                "install".into(),
+                                "--require-hashes".into(),
+                                "--no-input".into(),
+                                "-r".into(),
+                                "/package/requirements.lock".into(),
+                            ]);
+                        }
+                    }
+                    commands.extend(
+                        request
+                            .runtime
+                            .prepare
+                            .iter()
+                            .map(|command| expand(command, &request.handler)),
+                    );
+                    if request.runtime.command.is_empty() || adapter.family() == "python" {
+                        adapter.stage(
+                            &request.package_path,
+                            &request.handler,
+                            &environment.join("adapter"),
+                            "/environment/adapter",
+                        )?;
+                        let mut compilation =
+                            adapter.preparation("/environment/adapter", "/environment");
+                        for command in &mut compilation {
+                            super::apply_build_toolchain(request, command)?;
+                        }
+                        if request.runtime.command.is_empty() {
+                            commands.extend(compilation);
+                        }
+                    }
+                    if commands.is_empty() {
+                        save_image_info(
+                            environment,
+                            &serde_json::json!({"id":identity,"tag":null,"size_bytes":0}),
+                        )?;
+                        return Ok(());
+                    }
+                    let shell = commands
+                        .iter()
+                        .map(|command| {
+                            command
+                                .iter()
+                                .map(|argument| shell_quote(argument))
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                        })
+                        .collect::<Vec<_>>()
+                        .join("; ");
+                    let shell = if shell.is_empty() { "true" } else { &shell };
+                    let command = vec![
+                        "sh".into(),
+                        "-c".into(),
+                        format!("set -eu; umask 000; {shell}; chmod -R a+rwX /environment"),
+                    ];
+                    let tag = super::prepared_package::image_tag(environment)?;
+                    save_image_info(
+                        environment,
+                        &serde_json::json!({"id":null,"tag":tag,"size_bytes":0}),
+                    )?;
+                    let mut spec = base_spec(request, &identity)?
+                        .with_command(command)
+                        .with_mount(Mount::writable(environment, "/environment"))
+                        .with_env("RUNINATOR_PACKAGE", PACKAGE_DIR)
+                        .with_env("RUNINATOR_ENVIRONMENT", "/environment")
+                        .with_env("HOME", "/environment")
+                        .with_env("CARGO_HOME", "/environment/cargo-cache")
+                        .with_env("DOTNET_CLI_HOME", "/environment")
+                        .with_env("GOCACHE", "/environment/go-cache")
+                        .with_env("PYTHONDONTWRITEBYTECODE", "1");
+                    spec.working_dir = Some(
+                        if request.runtime.command.is_empty() {
+                            "/environment/adapter"
+                        } else {
+                            PACKAGE_DIR
+                        }
+                        .into(),
+                    );
+                    spec.limits.timeout = deadline.saturating_duration_since(Instant::now());
+                    spec.limits.user = Some("0:0".into());
+                    spec.limits.read_only_root = false;
+                    spec.limits.add_capabilities =
+                        ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]
+                            .iter()
+                            .map(|capability| capability.to_string())
+                            .collect();
+                    let (result, prepared_image) = self
+                        .runner
+                        .prepare_image(&spec, &tag, logs.clone(), &cancel)
+                        .map_err(|error| map_sandbox_error(error, &request.handler))?;
+                    check_result(&result, &request.handler)?;
+                    let prepared_image = prepared_image.ok_or_else(|| {
+                        INVOCATION_FAILED.error("container preparation did not produce an image")
+                    })?;
+                    let size = self
+                        .runner
+                        .image_size(
+                            &prepared_image,
                             deadline.saturating_duration_since(Instant::now()),
                             &cancel,
                         )
-                        .unwrap_or(false)
-                })
-            },
-            |environment| {
-                fs::create_dir_all(environment.join("adapter")).map_err(unreadable)?;
-                let mut commands = Vec::new();
-                if request.runtime.image.is_none() && let Some(runtime) = runinator_models::foreign_language_runtime::ForeignLanguageRuntime::for_language(adapter.family()) {
-                commands.extend(runtime.prepare.iter().map(|command| command.iter().map(|argument| argument.to_string()).collect::<Vec<_>>()));
-            }
-                if adapter.family() == "python" {
-                    commands.push(vec![
-                        "python".into(),
-                        "-m".into(),
-                        "venv".into(),
-                        "/environment/venv".into(),
-                    ]);
-                    if request.package_path.join("requirements.lock").is_file() {
-                        commands.push(vec![
-                            "/environment/venv/bin/python".into(),
-                            "-m".into(),
-                            "pip".into(),
-                            "install".into(),
-                            "--require-hashes".into(),
-                            "--no-input".into(),
-                            "-r".into(),
-                            "/package/requirements.lock".into(),
-                        ]);
-                    }
-                }
-                commands.extend(
-                    request
-                        .runtime
-                        .prepare
-                        .iter()
-                        .map(|command| expand(command, &request.handler)),
-                );
-                if request.runtime.command.is_empty() || adapter.family() == "python" {
-                    adapter.stage(
-                        &request.package_path,
-                        &request.handler,
-                        &environment.join("adapter"),
-                        "/environment/adapter",
-                    )?;
-                    let mut compilation =
-                        adapter.preparation("/environment/adapter", "/environment");
-                    for command in &mut compilation {
-                        super::apply_build_toolchain(request, command)?;
-                    }
-                    if request.runtime.command.is_empty() {
-                        commands.extend(compilation);
-                    }
-                }
-                if commands.is_empty() {
+                        .map_err(|error| map_sandbox_error(error, &request.handler))?;
                     save_image_info(
                         environment,
-                        &serde_json::json!({"id":identity,"tag":null,"size_bytes":0}),
+                        &serde_json::json!({"id":prepared_image,"tag":tag,"size_bytes":size}),
                     )?;
-                    return Ok(());
-                }
-                let shell = commands
-                    .iter()
-                    .map(|command| {
-                        command
-                            .iter()
-                            .map(|argument| shell_quote(argument))
-                            .collect::<Vec<_>>()
-                            .join(" ")
-                    })
-                    .collect::<Vec<_>>()
-                    .join("; ");
-                let shell = if shell.is_empty() { "true" } else { &shell };
-                let command = vec![
-                    "sh".into(),
-                    "-c".into(),
-                    format!("set -eu; umask 000; {shell}; chmod -R a+rwX /environment"),
-                ];
-                let tag = super::prepared_package::image_tag(environment)?;
-                save_image_info(
-                    environment,
-                    &serde_json::json!({"id":null,"tag":tag,"size_bytes":0}),
-                )?;
-                let mut spec = base_spec(request, &identity)?
-                    .with_command(command)
-                    .with_mount(Mount::writable(environment, "/environment"))
-                    .with_env("RUNINATOR_PACKAGE", PACKAGE_DIR)
-                    .with_env("RUNINATOR_ENVIRONMENT", "/environment")
-                    .with_env("HOME", "/environment")
-                    .with_env("CARGO_HOME", "/environment/cargo-cache")
-                    .with_env("DOTNET_CLI_HOME", "/environment")
-                    .with_env("GOCACHE", "/environment/go-cache")
-                    .with_env("PYTHONDONTWRITEBYTECODE", "1");
-                spec.working_dir = Some(
-                    if request.runtime.command.is_empty() {
-                        "/environment/adapter"
-                    } else {
-                        PACKAGE_DIR
-                    }
-                    .into(),
-                );
-                spec.limits.timeout = deadline.saturating_duration_since(Instant::now());
-                spec.limits.user = Some("0:0".into());
-                spec.limits.read_only_root = false;
-                spec.limits.add_capabilities =
-                    ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]
-                        .iter()
-                        .map(|capability| capability.to_string())
-                        .collect();
-                let (result, prepared_image) = self
-                    .runner
-                    .prepare_image(&spec, &tag, logs.clone(), &cancel)
-                    .map_err(|error| map_sandbox_error(error, &request.handler))?;
-                check_result(&result, &request.handler)?;
-                let prepared_image = prepared_image.ok_or_else(|| {
-                    INVOCATION_FAILED.error("container preparation did not produce an image")
-                })?;
-                let size = self
-                    .runner
-                    .image_size(
-                        &prepared_image,
-                        deadline.saturating_duration_since(Instant::now()),
-                        &cancel,
-                    )
-                    .map_err(|error| map_sandbox_error(error, &request.handler))?;
-                save_image_info(
-                    environment,
-                    &serde_json::json!({"id":prepared_image,"tag":tag,"size_bytes":size}),
-                )?;
-                Ok(())
-            },
-        )?;
-        let info: serde_json::Value = serde_json::from_slice(
-            &fs::read(prepared.directory.join(".container-image")).map_err(unreadable)?,
-        )
-        .map_err(|error| PACKAGE_UNREADABLE.error(error.to_string()))?;
-        let image = info["id"]
-            .as_str()
-            .ok_or_else(|| PACKAGE_UNREADABLE.error("prepared image ID is missing"))?
-            .to_string();
-        Ok((prepared, image))
+                    Ok(())
+                },
+            )?;
+            let info: serde_json::Value = serde_json::from_slice(
+                &fs::read(prepared.directory.join(".container-image")).map_err(unreadable)?,
+            )
+            .map_err(|error| PACKAGE_UNREADABLE.error(error.to_string()))?;
+            let image = info["id"]
+                .as_str()
+                .ok_or_else(|| PACKAGE_UNREADABLE.error("prepared image ID is missing"))?
+                .to_string();
+            Ok((prepared, image))
+        })
     }
 }
 

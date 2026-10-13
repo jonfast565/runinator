@@ -139,6 +139,14 @@ pub async fn fetch_package(
 }
 
 #[tauri::command]
+pub async fn fetch_package_preparations(
+    state: State<'_, CommandCenterState>,
+    package_name: String,
+) -> CommandResult<Value> {
+    get_json(&state, &format!("packages/{package_name}/preparations")).await
+}
+
+#[tauri::command]
 pub async fn fetch_package_catalog(state: State<'_, CommandCenterState>) -> CommandResult<Value> {
     get_json(&state, "packages/catalog").await
 }
