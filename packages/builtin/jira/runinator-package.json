@@ -30,10 +30,19 @@
         {
           "name": "email",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "jql",
@@ -175,10 +184,19 @@
         {
           "name": "email",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "key",
@@ -320,10 +338,19 @@
         {
           "name": "email",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "key",
@@ -473,10 +500,19 @@
         {
           "name": "email",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "key",
@@ -497,10 +533,19 @@
         {
           "name": "operation_key",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -548,10 +593,19 @@
         {
           "name": "email",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "key",
@@ -564,10 +618,19 @@
         {
           "name": "download_dir",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -702,10 +765,19 @@
         {
           "name": "email",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "key",
@@ -855,10 +927,19 @@
         {
           "name": "email",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "key",
@@ -887,10 +968,19 @@
         {
           "name": "operation_key",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -944,10 +1034,19 @@
         {
           "name": "email",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "key",
@@ -1092,10 +1191,19 @@
           {
             "name": "email",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "jql",
@@ -1251,10 +1359,19 @@
           {
             "name": "email",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "key",
@@ -1410,10 +1527,19 @@
           {
             "name": "email",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "key",
@@ -1577,10 +1703,19 @@
           {
             "name": "email",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "key",
@@ -1601,10 +1736,19 @@
           {
             "name": "operation_key",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1666,10 +1810,19 @@
           {
             "name": "email",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "key",
@@ -1682,10 +1835,19 @@
           {
             "name": "download_dir",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1834,10 +1996,19 @@
           {
             "name": "email",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "key",
@@ -2001,10 +2172,19 @@
           {
             "name": "email",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "key",
@@ -2033,10 +2213,19 @@
           {
             "name": "operation_key",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -2104,10 +2293,19 @@
           {
             "name": "email",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "key",

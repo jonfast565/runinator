@@ -50,200 +50,263 @@
         {
           "name": "team_id",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Slack workspace id retained in the delivery receipt for inbound thread correlation.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "attachments",
           "type": {
-            "items": {
-              "additional": {
-                "type": "any"
-              },
-              "fields": {
-                "author_icon": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "author_link": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "author_name": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "color": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "fallback": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "fields": {
-                  "required": false,
-                  "ty": {
-                    "items": {
-                      "additional": {
-                        "type": "any"
+            "type": "union",
+            "variants": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "struct",
+                  "fields": {
+                    "author_icon": {
+                      "ty": {
+                        "type": "string"
                       },
-                      "fields": {
-                        "short": {
-                          "required": false,
-                          "ty": {
-                            "type": "boolean"
-                          }
-                        },
-                        "title": {
-                          "required": false,
-                          "ty": {
-                            "type": "string"
-                          }
-                        },
-                        "value": {
-                          "required": false,
-                          "ty": {
-                            "type": "string"
+                      "required": false
+                    },
+                    "author_link": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "author_name": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "color": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "fallback": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "fields": {
+                      "ty": {
+                        "type": "array",
+                        "items": {
+                          "type": "struct",
+                          "fields": {
+                            "short": {
+                              "ty": {
+                                "type": "boolean"
+                              },
+                              "required": false
+                            },
+                            "title": {
+                              "ty": {
+                                "type": "string"
+                              },
+                              "required": false
+                            },
+                            "value": {
+                              "ty": {
+                                "type": "string"
+                              },
+                              "required": false
+                            }
+                          },
+                          "additional": {
+                            "type": "any"
                           }
                         }
                       },
-                      "type": "struct"
+                      "required": false
                     },
-                    "type": "array"
-                  }
-                },
-                "footer": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "footer_icon": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "image_url": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "mrkdwn_in": {
-                  "required": false,
-                  "ty": {
-                    "items": {
-                      "type": "string"
+                    "footer": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
                     },
-                    "type": "array"
-                  }
-                },
-                "pretext": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "text": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "thumb_url": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "title": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "title_link": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "ts": {
-                  "required": false,
-                  "ty": {
-                    "type": "integer"
+                    "footer_icon": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "image_url": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "mrkdwn_in": {
+                      "ty": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "required": false
+                    },
+                    "pretext": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "text": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "thumb_url": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "title": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "title_link": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "ts": {
+                      "ty": {
+                        "type": "integer"
+                      },
+                      "required": false
+                    }
+                  },
+                  "additional": {
+                    "type": "any"
                   }
                 }
               },
-              "type": "struct"
-            },
-            "type": "array"
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Slack attachment array (typed).",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "blocks",
           "type": {
-            "items": {
-              "type": "map",
-              "values": {
-                "type": "any"
+            "type": "union",
+            "variants": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "map",
+                  "values": {
+                    "type": "any"
+                  }
+                }
+              },
+              {
+                "type": "null"
               }
-            },
-            "type": "array"
+            ]
           },
           "description": "Slack block kit array.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "thread_ts",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "mrkdwn",
           "type": {
-            "type": "boolean"
+            "type": "union",
+            "variants": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "unfurl_links",
           "type": {
-            "type": "boolean"
+            "type": "union",
+            "variants": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "unfurl_media",
           "type": {
-            "type": "boolean"
+            "type": "union",
+            "variants": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -330,38 +393,74 @@
         {
           "name": "types",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Channel types: public_channel, private_channel, mpim, im.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "exclude_archived",
           "type": {
-            "type": "boolean"
+            "type": "union",
+            "variants": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Omit archived channels.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "limit",
           "type": {
-            "type": "integer"
+            "type": "union",
+            "variants": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Maximum items to return (Slack caps per method).",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "cursor",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Pagination cursor from a prior response_metadata.next_cursor.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -431,47 +530,92 @@
         {
           "name": "oldest",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Only messages after this ts (inclusive with `inclusive`).",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "latest",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Only messages before this ts.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "inclusive",
           "type": {
-            "type": "boolean"
+            "type": "union",
+            "variants": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Include messages exactly at oldest/latest.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "limit",
           "type": {
-            "type": "integer"
+            "type": "union",
+            "variants": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Maximum items to return (Slack caps per method).",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "cursor",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Pagination cursor from a prior response_metadata.next_cursor.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -550,47 +694,92 @@
         {
           "name": "oldest",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Only replies after this ts.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "latest",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Only replies before this ts.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "inclusive",
           "type": {
-            "type": "boolean"
+            "type": "union",
+            "variants": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Include messages exactly at oldest/latest.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "limit",
           "type": {
-            "type": "integer"
+            "type": "union",
+            "variants": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Maximum items to return (Slack caps per method).",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "cursor",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Pagination cursor from a prior response_metadata.next_cursor.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -660,11 +849,20 @@
         {
           "name": "include_num_members",
           "type": {
-            "type": "boolean"
+            "type": "union",
+            "variants": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Include the member count.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -793,38 +991,74 @@
         {
           "name": "count",
           "type": {
-            "type": "integer"
+            "type": "union",
+            "variants": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Results per page.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "page",
           "type": {
-            "type": "integer"
+            "type": "union",
+            "variants": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Page number (1-based).",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "sort",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "score or timestamp.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "sort_dir",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "asc or desc.",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -901,200 +1135,263 @@
           {
             "name": "team_id",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Slack workspace id retained in the delivery receipt for inbound thread correlation.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "attachments",
             "type": {
-              "items": {
-                "additional": {
-                  "type": "any"
-                },
-                "fields": {
-                  "author_icon": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "author_link": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "author_name": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "color": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "fallback": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "fields": {
-                    "required": false,
-                    "ty": {
-                      "items": {
-                        "additional": {
-                          "type": "any"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "struct",
+                    "fields": {
+                      "author_icon": {
+                        "ty": {
+                          "type": "string"
                         },
-                        "fields": {
-                          "short": {
-                            "required": false,
-                            "ty": {
-                              "type": "boolean"
-                            }
-                          },
-                          "title": {
-                            "required": false,
-                            "ty": {
-                              "type": "string"
-                            }
-                          },
-                          "value": {
-                            "required": false,
-                            "ty": {
-                              "type": "string"
+                        "required": false
+                      },
+                      "author_link": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "author_name": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "color": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "fallback": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "fields": {
+                        "ty": {
+                          "type": "array",
+                          "items": {
+                            "type": "struct",
+                            "fields": {
+                              "short": {
+                                "ty": {
+                                  "type": "boolean"
+                                },
+                                "required": false
+                              },
+                              "title": {
+                                "ty": {
+                                  "type": "string"
+                                },
+                                "required": false
+                              },
+                              "value": {
+                                "ty": {
+                                  "type": "string"
+                                },
+                                "required": false
+                              }
+                            },
+                            "additional": {
+                              "type": "any"
                             }
                           }
                         },
-                        "type": "struct"
+                        "required": false
                       },
-                      "type": "array"
-                    }
-                  },
-                  "footer": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "footer_icon": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "image_url": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "mrkdwn_in": {
-                    "required": false,
-                    "ty": {
-                      "items": {
-                        "type": "string"
+                      "footer": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
                       },
-                      "type": "array"
-                    }
-                  },
-                  "pretext": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "text": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "thumb_url": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "title": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "title_link": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "ts": {
-                    "required": false,
-                    "ty": {
-                      "type": "integer"
+                      "footer_icon": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "image_url": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "mrkdwn_in": {
+                        "ty": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "required": false
+                      },
+                      "pretext": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "text": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "thumb_url": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "title": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "title_link": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
+                      },
+                      "ts": {
+                        "ty": {
+                          "type": "integer"
+                        },
+                        "required": false
+                      }
+                    },
+                    "additional": {
+                      "type": "any"
                     }
                   }
                 },
-                "type": "struct"
-              },
-              "type": "array"
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Slack attachment array (typed).",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "blocks",
             "type": {
-              "items": {
-                "type": "map",
-                "values": {
-                  "type": "any"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "map",
+                    "values": {
+                      "type": "any"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
                 }
-              },
-              "type": "array"
+              ]
             },
             "description": "Slack block kit array.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "thread_ts",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "mrkdwn",
             "type": {
-              "type": "boolean"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "unfurl_links",
             "type": {
-              "type": "boolean"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "unfurl_media",
             "type": {
-              "type": "boolean"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1195,38 +1492,74 @@
           {
             "name": "types",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Channel types: public_channel, private_channel, mpim, im.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "exclude_archived",
             "type": {
-              "type": "boolean"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Omit archived channels.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "limit",
             "type": {
-              "type": "integer"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Maximum items to return (Slack caps per method).",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "cursor",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Pagination cursor from a prior response_metadata.next_cursor.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1310,47 +1643,92 @@
           {
             "name": "oldest",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Only messages after this ts (inclusive with `inclusive`).",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "latest",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Only messages before this ts.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "inclusive",
             "type": {
-              "type": "boolean"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Include messages exactly at oldest/latest.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "limit",
             "type": {
-              "type": "integer"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Maximum items to return (Slack caps per method).",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "cursor",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Pagination cursor from a prior response_metadata.next_cursor.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1443,47 +1821,92 @@
           {
             "name": "oldest",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Only replies after this ts.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "latest",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Only replies before this ts.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "inclusive",
             "type": {
-              "type": "boolean"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Include messages exactly at oldest/latest.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "limit",
             "type": {
-              "type": "integer"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Maximum items to return (Slack caps per method).",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "cursor",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Pagination cursor from a prior response_metadata.next_cursor.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1567,11 +1990,20 @@
           {
             "name": "include_num_members",
             "type": {
-              "type": "boolean"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Include the member count.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1728,38 +2160,74 @@
           {
             "name": "count",
             "type": {
-              "type": "integer"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Results per page.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "page",
             "type": {
-              "type": "integer"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Page number (1-based).",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "sort",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "score or timestamp.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "sort_dir",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "asc or desc.",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [

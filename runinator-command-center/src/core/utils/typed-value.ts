@@ -126,6 +126,8 @@ export function defaultExpressionForType(ty: RuninatorType): JsonRecord {
 
 export interface TypeDescriptionOptions {
   maxStructFields?: number;
+  maxDepth?: number;
+  includeAdditional?: boolean;
   arrayStyle?: "suffix" | "generic";
   mapKeys?: boolean;
 }
@@ -167,7 +169,7 @@ export function describeType(
   const entries = Object.entries(ty.fields);
 
   if (
-    depth > 0 ||
+    depth > (options.maxDepth ?? 0) ||
     options.maxStructFields === 0 ||
     entries.length > (options.maxStructFields ?? 3)
   ) {
@@ -180,7 +182,11 @@ export function describeType(
         `${name}${field.required ? "" : "?"}: ${describeType(field.ty, depth + 1, options)}`,
     )
     .join("; ");
-  return `{ ${fields} }`;
+  const additional =
+    options.includeAdditional && ty.additional
+      ? `${fields ? "; " : ""}[key: string]: ${describeType(ty.additional, depth + 1, options)}`
+      : "";
+  return `{ ${fields}${additional} }`;
 }
 
 export function validateJsonValueType(

@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 
 import httpx
 from helpers import BUILTINS, RecordingContext, provider
-from runinator_sdk import ProviderError, describe
+from runinator_sdk import Context, ProviderError, describe, invoke
 
 HTTP = provider("http")
 GITHUB = provider("github")
@@ -69,15 +69,73 @@ class ManifestTests(unittest.TestCase):
                         ),
                     )
                     for action in manifest["provider"]["actions"]:
+                        exported = getattr(actions, action["function_name"])
+                        signature = inspect.signature(exported)
+                        self.assertIsNot(
+                            signature.return_annotation, inspect.Signature.empty
+                        )
+                        for parameter in signature.parameters.values():
+                            self.assertNotIn(
+                                parameter.kind,
+                                (parameter.VAR_KEYWORD, parameter.VAR_POSITIONAL),
+                            )
+                            self.assertIsNot(
+                                parameter.annotation, inspect.Parameter.empty
+                            )
+
+                        def value(ty):
+                            return (
+                                {
+                                    "string": "fixture",
+                                    "integer": 1,
+                                    "number": 1.5,
+                                    "boolean": True,
+                                    "any": {},
+                                    "array": [],
+                                    "map": {},
+                                    "struct": {},
+                                }.get(ty["type"])
+                                if ty["type"] not in ("enum", "union")
+                                else ty["values"][0]
+                                if ty["type"] == "enum"
+                                else value(ty["variants"][0])
+                            )
+
+                        inputs = {
+                            parameter["name"]: value(parameter["type"])
+                            for parameter in action["parameters"]
+                            if parameter["required"]
+                        }
+                        with patch.object(
+                            implementation, action["function_name"], return_value={}
+                        ) as called:
+                            self.assertEqual(
+                                invoke(
+                                    exported,
+                                    {"input": inputs, "context": {"request": {}}},
+                                ),
+                                {},
+                            )
+                            self.assertIsInstance(called.call_args.args[0], Context)
+                            for parameter in action["parameters"]:
+                                wire_name = parameter["name"]
+                                argument_name = (
+                                    "from_" if wire_name == "from" else wire_name
+                                )
+                                self.assertIn(argument_name, called.call_args.kwargs)
+                                self.assertEqual(
+                                    called.call_args.kwargs[argument_name],
+                                    inputs.get(
+                                        wire_name, parameter.get("default_value")
+                                    ),
+                                )
                         fn = getattr(implementation, action["function_name"])
                         signature = inspect.signature(fn)
-                        if any(
-                            p.kind == p.VAR_KEYWORD
-                            for p in signature.parameters.values()
-                        ):
-                            continue
                         declared = {
-                            parameter["name"] for parameter in action["parameters"]
+                            "from_"
+                            if parameter["name"] == "from"
+                            else parameter["name"]
+                            for parameter in action["parameters"]
                         }
                         actual = set(signature.parameters) - {"context"}
                         self.assertEqual(declared, actual)
@@ -191,6 +249,7 @@ class ReconciliationTests(unittest.TestCase):
         pull.number = 4
         pull.html_url = "https://example.test/pr/4"
         pull.head.ref = "feature"
+        pull.head.sha = "abc123"
         pull.raw_data = {"number": 4}
         repository.get_pulls.return_value = [pull]
         with patch.object(GITHUB, "_repository", return_value=repository):
@@ -199,7 +258,7 @@ class ReconciliationTests(unittest.TestCase):
             )
             self.assertFalse(result["created"])
             issue.create_comment.assert_not_called()
-            GITHUB.ensure_pr(
+            pull_result = GITHUB.ensure_pr(
                 context,
                 owner="org",
                 repo="repo",
@@ -207,6 +266,7 @@ class ReconciliationTests(unittest.TestCase):
                 head="feature",
                 body="Body",
             )
+            self.assertEqual(pull_result["head"], {"ref": "feature", "sha": "abc123"})
             self.assertIn(
                 "<!-- runinator-operation:operation-1 -->",
                 pull.edit.call_args.kwargs["body"],
@@ -360,7 +420,7 @@ class ClientTests(unittest.TestCase):
             EMAIL.send(
                 RecordingContext(),
                 to="reader@example.com",
-                **{"from": "sender@example.com"},
+                from_="sender@example.com",
                 subject="Subject",
                 smtp_host="smtp.test",
             )

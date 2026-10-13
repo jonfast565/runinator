@@ -30,10 +30,19 @@
         {
           "name": "region",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "query_type",
@@ -51,18 +60,36 @@
         {
           "name": "key_condition_expression",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "partiql_statement",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "format",
@@ -80,88 +107,187 @@
         {
           "name": "index_name",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         },
         {
           "name": "filter_expression",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         },
         {
           "name": "projection_expression",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         },
         {
           "name": "file_name",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         },
         {
           "name": "sheet_name",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         },
         {
           "name": "limit",
           "type": {
-            "type": "integer"
+            "type": "union",
+            "variants": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         },
         {
           "name": "consistent_read",
           "type": {
-            "type": "boolean"
+            "type": "union",
+            "variants": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         },
         {
           "name": "scan_index_forward",
           "type": {
-            "type": "boolean"
+            "type": "union",
+            "variants": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         },
         {
           "name": "expression_attribute_values",
           "type": {
-            "type": "map",
-            "values": {
-              "type": "any"
-            }
+            "type": "union",
+            "variants": [
+              {
+                "type": "map",
+                "values": {
+                  "type": "any"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         },
         {
           "name": "expression_attribute_names",
           "type": {
-            "type": "map",
-            "values": {
-              "type": "string"
-            }
+            "type": "union",
+            "variants": [
+              {
+                "type": "map",
+                "values": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         },
         {
           "name": "partiql_parameters",
           "type": {
-            "type": "array",
-            "items": {
-              "type": "any"
-            }
+            "type": "union",
+            "variants": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "any"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "required": false
+          "required": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -253,10 +379,19 @@
           {
             "name": "region",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "query_type",
@@ -274,18 +409,36 @@
           {
             "name": "key_condition_expression",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "partiql_statement",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "format",
@@ -303,88 +456,187 @@
           {
             "name": "index_name",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           },
           {
             "name": "filter_expression",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           },
           {
             "name": "projection_expression",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           },
           {
             "name": "file_name",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           },
           {
             "name": "sheet_name",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           },
           {
             "name": "limit",
             "type": {
-              "type": "integer"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           },
           {
             "name": "consistent_read",
             "type": {
-              "type": "boolean"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           },
           {
             "name": "scan_index_forward",
             "type": {
-              "type": "boolean"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           },
           {
             "name": "expression_attribute_values",
             "type": {
-              "type": "map",
-              "values": {
-                "type": "any"
-              }
+              "type": "union",
+              "variants": [
+                {
+                  "type": "map",
+                  "values": {
+                    "type": "any"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           },
           {
             "name": "expression_attribute_names",
             "type": {
-              "type": "map",
-              "values": {
-                "type": "string"
-              }
+              "type": "union",
+              "variants": [
+                {
+                  "type": "map",
+                  "values": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           },
           {
             "name": "partiql_parameters",
             "type": {
-              "type": "array",
-              "items": {
-                "type": "any"
-              }
+              "type": "union",
+              "variants": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "any"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
-            "required": false
+            "required": false,
+            "default_value": null
           }
         ],
         "results": [

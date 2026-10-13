@@ -7,7 +7,7 @@ import types
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from typing import Literal, NotRequired, TypedDict
+from typing import Annotated, Any, Literal, NotRequired, TypedDict
 
 from runinator_sdk import (
     Context,
@@ -36,7 +36,35 @@ class Answer(TypedDict):
     notes: NotRequired[str]
 
 
+class OpenAnswer(TypedDict):
+    __extra_items__ = Any
+    total: int
+
+
 class SdkTests(unittest.TestCase):
+    def test_open_typed_record_preserves_extra_argument_and_result_fields(self):
+        @action(open_results=True)
+        def echo(value: OpenAnswer | None = None) -> OpenAnswer:
+            return value or {"total": 0}
+
+        self.assertEqual(native_type(OpenAnswer)["additional"], {"type": "any"})
+        value = {"total": 42, "extra": {"nested": True}}
+        self.assertEqual(invoke(echo, {"input": {"value": value}}), value)
+
+    def test_keyword_parameter_alias_regenerates_and_invokes(self):
+        @action
+        def send(from_: Annotated[str | None, {"name": "from"}] = None) -> str:
+            return from_ or "default"
+
+        self.assertEqual(send.__runinator_action__["parameters"][0]["name"], "from")
+        self.assertEqual(invoke(send, {"input": {"from": "sender"}}), {"result": "sender"})
+        self.assertEqual(invoke(send, {}), {"result": "default"})
+        with self.assertRaises(TypeError):
+
+            @action
+            def duplicate(value: Annotated[str, {"name": "other"}], other: str) -> None:
+                pass
+
     def test_describe_struct_defaults_and_authentication(self):
         @action(
             authentication={

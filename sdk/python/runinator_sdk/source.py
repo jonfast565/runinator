@@ -173,7 +173,14 @@ class SourceTypes:
                 (ast.literal_eval(item.value) for item in node.keywords if item.arg == "total"),
                 True,
             )
-            return typing.TypedDict(node.name, {**inherited, **hints}, total=total)
+            record = typing.TypedDict(node.name, {**inherited, **hints}, total=total)
+            for item in node.body:
+                if isinstance(item, ast.Assign) and any(
+                    isinstance(target, ast.Name) and target.id == "__extra_items__"
+                    for target in item.targets
+                ):
+                    record.__extra_items__ = self.annotation(module, item.value)
+            return record
         if any(self.decorator_name(item) == "dataclass" for item in node.decorator_list):
             definitions = []
             for item in fields:

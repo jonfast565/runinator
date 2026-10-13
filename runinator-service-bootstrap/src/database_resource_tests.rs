@@ -1,10 +1,13 @@
 use super::*;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 fn unique_sqlite_path() -> PathBuf {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
     let suffix = runinator_platform::time::unix_timestamp_nanos();
+    let sequence = NEXT.fetch_add(1, Ordering::Relaxed);
     std::env::temp_dir()
-        .join(format!("runinator-service-bootstrap-{suffix}"))
+        .join(format!("runinator-service-bootstrap-{suffix}-{sequence}"))
         .join("runinator.db")
 }
 

@@ -46,18 +46,29 @@ def create_pr(
     return {
         "number": pull.number,
         "html_url": pull.html_url,
-        "head": pull.head.ref,
+        "head": {"ref": pull.head.ref, "sha": pull.head.sha},
         "response": pull.raw_data,
     }
 
 
-def ensure_pr(context, **parameters):
-    operation_key = _operation_key(context, parameters.pop("operation_key", None))
+def ensure_pr(
+    context, *, token=None, owner, repo, title, head, base_branch="main", body=None
+):
+    operation_key = _operation_key(context, None)
     marker = f"<!-- runinator-operation:{operation_key} -->"
-    body = parameters.get("body") or ""
+    body = body or ""
     if marker not in body:
-        parameters["body"] = f"{body}\n\n{marker}" if body else marker
-    return create_pr(context, **parameters)
+        body = f"{body}\n\n{marker}" if body else marker
+    return create_pr(
+        context,
+        token=token,
+        owner=owner,
+        repo=repo,
+        title=title,
+        head=head,
+        base_branch=base_branch,
+        body=body,
+    )
 
 
 def reviews(context, *, token=None, owner, repo, pull_number):
@@ -167,8 +178,10 @@ def checks(context, *, token=None, owner, repo, ref):
     return {"response": {"total_count": runs.totalCount, "check_runs": _list(runs)}}
 
 
-def checks_summary(context, **parameters):
-    return _summarize(checks(context, **parameters)["response"])
+def checks_summary(context, *, token=None, owner, repo, ref):
+    return _summarize(
+        checks(context, token=token, owner=owner, repo=repo, ref=ref)["response"]
+    )
 
 
 def _summarize(raw):
@@ -198,8 +211,8 @@ def _summarize(raw):
     }
 
 
-def exact_revision_check_summary(context, *, revision, **parameters):
-    raw = checks(context, ref=revision, **parameters)["response"]
+def exact_revision_check_summary(context, *, token=None, owner, repo, revision):
+    raw = checks(context, token=token, owner=owner, repo=repo, ref=revision)["response"]
     if any(row.get("head_sha", revision) != revision for row in raw["check_runs"]):
         raise errors.REVISION_MISMATCH.error(f"expected {revision}")
     return {"revision": revision, **_summarize(raw)}

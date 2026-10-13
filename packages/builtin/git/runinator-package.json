@@ -83,18 +83,36 @@
         {
           "name": "path",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "base_ref",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -380,10 +398,19 @@
         {
           "name": "name",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -421,18 +448,36 @@
         {
           "name": "workspace",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "repo",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "candidate_sha",
@@ -453,10 +498,19 @@
         {
           "name": "expected_target_sha",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "remote",
@@ -625,18 +679,36 @@
           {
             "name": "path",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "base_ref",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -943,10 +1015,19 @@
           {
             "name": "name",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -987,18 +1068,36 @@
           {
             "name": "workspace",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "repo",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "candidate_sha",
@@ -1019,10 +1118,19 @@
           {
             "name": "expected_target_sha",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "remote",

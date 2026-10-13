@@ -4,8 +4,10 @@
 The worker family guide covers execution/delivery; `runinator-package-runtime` owns preparation and
 host/container execution, and `sdk/python` owns typed Python exports and invocation services.
 
-- Author metadata once in `runinator-package.json`; built-in Python decorators and Rust catalog
-  projections read it. Export schemas and provider action schemas must agree.
+- Python signatures, typed records, defaults, and docstrings own callable schemas. Built-in
+  decorators read presentation, credential, and delivery policies from `runinator-package.json`;
+  publish regeneration updates both export and provider schemas. Keep every Python export typed
+  and non-variadic. Rust catalog projections read the canonical manifest.
 - Keep provider identities, action names, authentication alternatives/scopes, delivery semantics,
   result shapes, domain error numbers, idempotency markers, and artifact metadata stable.
 - Prefer maintained third-party libraries. Lock transitive dependencies with hashes in

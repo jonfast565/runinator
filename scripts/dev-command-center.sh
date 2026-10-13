@@ -27,6 +27,14 @@ export RUNINATOR_COMMAND_CENTER_SERVICE_URL="http://127.0.0.1:$RUNINATOR_PORT/"
 export VITE_RUNINATOR_WS_URL="$RUNINATOR_COMMAND_CENTER_SERVICE_URL"
 "$RUNINATOR_BUILD_BIN_DIR/runinator-standalone" restart --profile personal --no-default-pack --no-desktop-agent
 "$RUNINATOR_BUILD_BIN_DIR/runinator-standalone" status
+readiness_deadline=$((SECONDS + 120))
+while ! curl --fail --silent --max-time 2 "${RUNINATOR_COMMAND_CENTER_SERVICE_URL}system/profile" >/dev/null; do
+  if (( SECONDS >= readiness_deadline )); then
+    echo "Standalone did not become ready. Check $RUNINATOR_STANDALONE_STATE_DIR/standalone.log." >&2
+    exit 1
+  fi
+  sleep 1
+done
 cd runinator-command-center
 if [[ ! -d node_modules ]]; then
   npm install --no-package-lock

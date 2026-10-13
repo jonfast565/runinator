@@ -37,32 +37,59 @@
         {
           "name": "name",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Label for this statement, used in results and export filenames",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "sql",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Statement text for sqlite, postgres, and mariadb",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "params",
           "type": {
-            "items": {
-              "type": "any"
-            },
-            "type": "array"
+            "type": "union",
+            "variants": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "any"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Positional bind parameters ($1.. on postgres, ? elsewhere)",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "shape",
@@ -81,37 +108,46 @@
         {
           "name": "export",
           "type": {
-            "fields": {
-              "file_prefix": {
-                "required": false,
-                "ty": {
-                  "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "struct",
+                "fields": {
+                  "file_prefix": {
+                    "ty": {
+                      "type": "string"
+                    },
+                    "required": false
+                  },
+                  "folder": {
+                    "ty": {
+                      "type": "string"
+                    },
+                    "required": true
+                  },
+                  "format": {
+                    "ty": {
+                      "type": "string"
+                    },
+                    "required": false
+                  },
+                  "name": {
+                    "ty": {
+                      "type": "string"
+                    },
+                    "required": false
+                  }
                 }
               },
-              "folder": {
-                "required": true,
-                "ty": {
-                  "type": "string"
-                }
-              },
-              "format": {
-                "required": false,
-                "ty": {
-                  "type": "string"
-                }
-              },
-              "name": {
-                "required": false,
-                "ty": {
-                  "type": "string"
-                }
+              {
+                "type": "null"
               }
-            },
-            "type": "struct"
+            ]
           },
           "description": "Also write the rows to an Excel or CSV file and attach it as an artifact",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -260,32 +296,59 @@
         {
           "name": "name",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Label for this statement, used in results and export filenames",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "sql",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Statement text for sqlite, postgres, and mariadb",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "params",
           "type": {
-            "items": {
-              "type": "any"
-            },
-            "type": "array"
+            "type": "union",
+            "variants": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "any"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Positional bind parameters ($1.. on postgres, ? elsewhere)",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -382,37 +445,46 @@
         {
           "name": "export",
           "type": {
-            "fields": {
-              "file_prefix": {
-                "required": false,
-                "ty": {
-                  "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "struct",
+                "fields": {
+                  "file_prefix": {
+                    "ty": {
+                      "type": "string"
+                    },
+                    "required": false
+                  },
+                  "folder": {
+                    "ty": {
+                      "type": "string"
+                    },
+                    "required": true
+                  },
+                  "format": {
+                    "ty": {
+                      "type": "string"
+                    },
+                    "required": false
+                  },
+                  "name": {
+                    "ty": {
+                      "type": "string"
+                    },
+                    "required": false
+                  }
                 }
               },
-              "folder": {
-                "required": true,
-                "ty": {
-                  "type": "string"
-                }
-              },
-              "format": {
-                "required": false,
-                "ty": {
-                  "type": "string"
-                }
-              },
-              "name": {
-                "required": false,
-                "ty": {
-                  "type": "string"
-                }
+              {
+                "type": "null"
               }
-            },
-            "type": "struct"
+            ]
           },
           "description": "Also write the rows to an Excel or CSV file and attach it as an artifact",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -541,67 +613,103 @@
         {
           "name": "admin_connection",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Maintenance connection used to CREATE DATABASE on postgres and mariadb",
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "database",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Database name to create; derived from the connection when omitted",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "schema",
           "type": {
-            "items": {
-              "type": "any"
-            },
-            "type": "array"
+            "type": "union",
+            "variants": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "any"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "DDL statements applied in order once the database exists",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "seed",
           "type": {
-            "items": {
-              "fields": {
-                "on_conflict": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "rows": {
-                  "required": true,
-                  "ty": {
-                    "items": {
-                      "type": "any"
+            "type": "union",
+            "variants": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "struct",
+                  "fields": {
+                    "on_conflict": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
                     },
-                    "type": "array"
-                  }
-                },
-                "table": {
-                  "required": true,
-                  "ty": {
-                    "type": "string"
+                    "rows": {
+                      "ty": {
+                        "type": "array",
+                        "items": {
+                          "type": "any"
+                        }
+                      },
+                      "required": true
+                    },
+                    "table": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": true
+                    }
                   }
                 }
               },
-              "type": "struct"
-            },
-            "type": "array"
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": "Rows inserted after the schema is in place",
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -753,32 +861,59 @@
           {
             "name": "name",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Label for this statement, used in results and export filenames",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "sql",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Statement text for sqlite, postgres, and mariadb",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "params",
             "type": {
-              "items": {
-                "type": "any"
-              },
-              "type": "array"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "any"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Positional bind parameters ($1.. on postgres, ? elsewhere)",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "shape",
@@ -797,37 +932,46 @@
           {
             "name": "export",
             "type": {
-              "fields": {
-                "file_prefix": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "struct",
+                  "fields": {
+                    "file_prefix": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "folder": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": true
+                    },
+                    "format": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "name": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    }
                   }
                 },
-                "folder": {
-                  "required": true,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "format": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "name": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
+                {
+                  "type": "null"
                 }
-              },
-              "type": "struct"
+              ]
             },
             "description": "Also write the rows to an Excel or CSV file and attach it as an artifact",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -990,32 +1134,59 @@
           {
             "name": "name",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Label for this statement, used in results and export filenames",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "sql",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Statement text for sqlite, postgres, and mariadb",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "params",
             "type": {
-              "items": {
-                "type": "any"
-              },
-              "type": "array"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "any"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Positional bind parameters ($1.. on postgres, ? elsewhere)",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1126,37 +1297,46 @@
           {
             "name": "export",
             "type": {
-              "fields": {
-                "file_prefix": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "struct",
+                  "fields": {
+                    "file_prefix": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "folder": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": true
+                    },
+                    "format": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    },
+                    "name": {
+                      "ty": {
+                        "type": "string"
+                      },
+                      "required": false
+                    }
                   }
                 },
-                "folder": {
-                  "required": true,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "format": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
-                },
-                "name": {
-                  "required": false,
-                  "ty": {
-                    "type": "string"
-                  }
+                {
+                  "type": "null"
                 }
-              },
-              "type": "struct"
+              ]
             },
             "description": "Also write the rows to an Excel or CSV file and attach it as an artifact",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1299,67 +1479,103 @@
           {
             "name": "admin_connection",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Maintenance connection used to CREATE DATABASE on postgres and mariadb",
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "database",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Database name to create; derived from the connection when omitted",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "schema",
             "type": {
-              "items": {
-                "type": "any"
-              },
-              "type": "array"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "any"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "DDL statements applied in order once the database exists",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "seed",
             "type": {
-              "items": {
-                "fields": {
-                  "on_conflict": {
-                    "required": false,
-                    "ty": {
-                      "type": "string"
-                    }
-                  },
-                  "rows": {
-                    "required": true,
-                    "ty": {
-                      "items": {
-                        "type": "any"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "struct",
+                    "fields": {
+                      "on_conflict": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": false
                       },
-                      "type": "array"
-                    }
-                  },
-                  "table": {
-                    "required": true,
-                    "ty": {
-                      "type": "string"
+                      "rows": {
+                        "ty": {
+                          "type": "array",
+                          "items": {
+                            "type": "any"
+                          }
+                        },
+                        "required": true
+                      },
+                      "table": {
+                        "ty": {
+                          "type": "string"
+                        },
+                        "required": true
+                      }
                     }
                   }
                 },
-                "type": "struct"
-              },
-              "type": "array"
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": "Rows inserted after the schema is in place",
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [

@@ -61,8 +61,19 @@ python -m runinator_sdk describe actions --name image_tools --namespace demo \
 
 The SDK injects typed `Context` parameters, awaits asynchronous actions, converts dataclass/enum
 values, and wraps a scalar return in `result`. Explicit schemas support callables whose native
-signatures cannot fully describe their API. Built-in packages read their action schemas from their
-canonical manifest, so their execution and catalog descriptions share one source.
+signatures cannot fully describe their API. All 55 built-in Python exports use explicit typed
+signatures and `TypedDict` results. Their source owns schemas, defaults, and callable descriptions;
+the canonical manifest retains presentation, authentication, credential injection, delivery, and
+runtime policy. Publishing regenerates both export and provider schemas from source, so editing a
+built-in has the same autocomplete behavior as editing an authored function.
+
+Use `NotRequired[T]` for optional record fields. An open `TypedDict` may declare
+`__extra_items__ = Any` (or another supported type) to preserve service response fields beyond its
+named fields. The SDK preserves those additional fields during invocation and schema regeneration.
+For a wire parameter that is a Python keyword, use a typed alias, for example
+`from_: Annotated[str | None, {"name": "from"}] = None`. Workflows keep the `from` argument name;
+Python receives `from_`. Optional credential strings may be annotated `str | None`; null does not
+select a secret authentication alternative.
 
 An SDK is optional for other languages: each language uses the same JSON invocation and event
 protocol, and the manifest supplies the contract used by REXRAP tooling. Language SDKs can add typed
@@ -246,6 +257,12 @@ callables, schemas, descriptions, and credentials; select a version to inspect i
 and runtime setup. Promote aliases for future compilation, or archive packages while retaining
 versions pinned by existing workflows. Runtime-only contracts are visible read-only entries.
 
+**API reference** presents a navigable function index, signatures, complete nested types, parameter
+descriptions and defaults, return fields, credential policy, and REXRAP usage examples pinned to the
+selected immutable version. **Releases and aliases** contains version history and promotion controls;
+**Runtime and environment** contains dependencies, preparation commands, and worker observations.
+**Edit source** remains available while browsing an API.
+
 REXRAP completion and hover use the immutable contract selected by `@revision(N)`, including
 unpromoted versions. Package aliases appear as callable namespaces in the editor; their actions,
 arguments, and result fields come from that selected release. An unavailable revision never borrows
@@ -272,7 +289,7 @@ only matching immutable versions and permitted worker tenant observations. It re
 heartbeat persistence and does not create a separate build-status database.
 
 The catalog is the only Functions/Providers surface. Its overview retains contract-wide credential
-scopes, execution profile support, callable descriptions, and input/output totals, including empty
+scopes, execution profile support, and callable descriptions, including empty
 registered contracts. Search results include callable/version choices, so an older schema match can
 open that release directly. Version and export history compares runtime, publication time, digest,
 and aliases across immutable releases; selecting a historical export opens its own contract.

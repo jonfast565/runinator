@@ -21,7 +21,8 @@
 - Default local integration and UI testing uses native Tauri with `runinator-standalone`:
   run `bash scripts/dev-command-center.sh`. It rebuilds/restarts a dedicated Personal stack with
   SQLite, embedded engine/worker/waker, broker, and blob storage; state and pinned Python stay in
-  ignored `.runinator-dev/`. Verify the changed UI/API behavior and an actual package/workflow run.
+  ignored `.runinator-dev/`. The launcher waits for API readiness before opening Tauri. Verify the
+  changed UI/API behavior and an actual package/workflow run.
   Rerun the launcher after backend changes. Use Docker for container-specific behavior or external
   database dialect checks, and supervisor when testing multi-process composition.
 - Build/deploy to a cluster only on explicit operator request. For any Kubernetes mutation use

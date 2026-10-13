@@ -46,24 +46,42 @@
         {
           "name": "headers",
           "type": {
-            "type": "map",
-            "values": {
-              "type": "string"
-            }
+            "type": "union",
+            "variants": [
+              {
+                "type": "map",
+                "values": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "query",
           "type": {
-            "type": "map",
-            "values": {
-              "type": "string"
-            }
+            "type": "union",
+            "variants": [
+              {
+                "type": "map",
+                "values": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "body",
@@ -71,7 +89,8 @@
             "type": "any"
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "body_format",
@@ -91,10 +110,19 @@
         {
           "name": "timeout_seconds",
           "type": {
-            "type": "integer"
+            "type": "union",
+            "variants": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "follow_redirects",
@@ -108,13 +136,22 @@
         {
           "name": "expect_status",
           "type": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array"
+            "type": "union",
+            "variants": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -169,24 +206,42 @@
           {
             "name": "headers",
             "type": {
-              "type": "map",
-              "values": {
-                "type": "string"
-              }
+              "type": "union",
+              "variants": [
+                {
+                  "type": "map",
+                  "values": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "query",
             "type": {
-              "type": "map",
-              "values": {
-                "type": "string"
-              }
+              "type": "union",
+              "variants": [
+                {
+                  "type": "map",
+                  "values": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "body",
@@ -194,7 +249,8 @@
               "type": "any"
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "body_format",
@@ -214,10 +270,19 @@
           {
             "name": "timeout_seconds",
             "type": {
-              "type": "integer"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "follow_redirects",
@@ -231,13 +296,22 @@
           {
             "name": "expect_status",
             "type": {
-              "items": {
-                "type": "integer"
-              },
-              "type": "array"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [

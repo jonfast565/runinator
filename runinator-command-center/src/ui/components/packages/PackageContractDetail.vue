@@ -16,6 +16,7 @@
       <div class="detail-header">
         <div class="min-w-0">
           <h2 class="m-0 break-words text-lg font-semibold text-fg">
+            <span class="font-mono text-fg-muted">fn</span>
             {{ currentAction.function_name }}
           </h2>
           <p
@@ -73,30 +74,45 @@
         </span>
       </div>
 
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-2">
-        <div class="metric-card">
-          <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted"
-            >Inputs</span
-          >
-          <strong class="text-lg text-fg">{{ currentAction.parameters.length }}</strong>
-        </div>
-        <div class="metric-card">
-          <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted"
-            >Required</span
-          >
-          <strong class="text-lg text-fg">{{ requiredParameterCount }}</strong>
-        </div>
-        <div class="metric-card">
-          <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted"
-            >Outputs</span
-          >
-          <strong class="text-lg text-fg">{{ currentAction.results.length }}</strong>
-        </div>
-      </div>
-
+      <nav
+        class="flex flex-wrap gap-4 border-b border-border pb-2 text-xs"
+        aria-label="On this page"
+      >
+        <a
+          href="#api-signature"
+          class="text-accent-text hover:underline"
+          @click.prevent="jumpTo('api-signature')"
+          >Signature</a
+        >
+        <a
+          href="#provider-action-inputs"
+          class="text-accent-text hover:underline"
+          @click.prevent="jumpTo('provider-action-inputs')"
+          >Parameters</a
+        >
+        <a
+          href="#provider-action-outputs"
+          class="text-accent-text hover:underline"
+          @click.prevent="jumpTo('provider-action-outputs')"
+          >Returns</a
+        >
+        <a
+          href="#api-example"
+          class="text-accent-text hover:underline"
+          @click.prevent="jumpTo('api-example')"
+          >REXRAP usage</a
+        >
+      </nav>
+      <section aria-labelledby="api-signature" class="min-w-0">
+        <h3 id="api-signature" class="api-heading">Signature</h3>
+        <pre class="api-code"><code>{{ signature }}</code></pre>
+        <p class="hint mt-2 mb-0">
+          ? marks an optional argument. Record fields and their types are shown in full.
+        </p>
+      </section>
       <section class="grid gap-2" aria-labelledby="provider-action-inputs">
         <div class="flex items-center justify-between gap-2">
-          <h3 id="provider-action-inputs" class="text-[13px] font-semibold text-fg">Inputs</h3>
+          <h3 id="provider-action-inputs" class="api-heading">Parameters</h3>
           <span class="text-xs text-fg-muted">{{ currentAction.parameters.length }}</span>
         </div>
         <div
@@ -105,11 +121,11 @@
         >
           This action takes no inputs.
         </div>
-        <ul v-else class="m-0 grid list-none gap-2 p-0">
+        <ul v-else class="m-0 list-none p-0">
           <li
             v-for="param in currentAction.parameters"
             :key="param.name"
-            class="rounded-md border border-border-subtle bg-surface-subtle p-3"
+            class="border-b border-border-subtle py-3"
           >
             <div class="flex flex-wrap items-center gap-2">
               <code class="mr-auto font-semibold">{{ param.name }}</code>
@@ -165,10 +181,9 @@
         </ul>
       </section>
 
-      <p v-if="currentAction.open_results" class="hint">Additional output fields are allowed.</p>
       <section class="grid gap-2" aria-labelledby="provider-action-outputs">
         <div class="flex items-center justify-between gap-2">
-          <h3 id="provider-action-outputs" class="text-[13px] font-semibold text-fg">Outputs</h3>
+          <h3 id="provider-action-outputs" class="api-heading">Returns</h3>
           <span class="text-xs text-fg-muted">{{ currentAction.results.length }}</span>
         </div>
         <div
@@ -177,11 +192,11 @@
         >
           This action declares no outputs.
         </div>
-        <ul v-else class="m-0 grid list-none gap-2 p-0">
+        <ul v-else class="m-0 list-none p-0">
           <li
             v-for="result in currentAction.results"
             :key="result.name"
-            class="rounded-md border border-border-subtle bg-surface-subtle p-3"
+            class="border-b border-border-subtle py-3"
           >
             <code class="font-semibold">{{ result.name }}</code>
             <p
@@ -201,6 +216,19 @@
           </li>
         </ul>
       </section>
+      <p v-if="currentAction.open_results" class="hint">Additional output fields are allowed.</p>
+      <section aria-labelledby="api-example" class="min-w-0">
+        <h3 id="api-example" class="api-heading">REXRAP usage</h3>
+        <p class="mt-0 mb-2 text-xs text-fg-subtle">
+          Use this call inside a workflow. Supply required arguments through workflow parameters;
+          credentials may also be supplied by the declared authentication policy.
+        </p>
+        <pre class="api-code"><code>{{ example }}</code></pre>
+        <p v-if="entry" class="hint mt-2 mb-0">
+          This import pins version {{ entry.version }}. Publishing or promoting an alias does not
+          change that contract.
+        </p>
+      </section>
     </template>
   </div>
 </template>
@@ -211,22 +239,41 @@ import type {
   ProviderMetadata,
   DeliverySemantics,
   RuninatorType,
+  PackageCatalogEntry,
 } from "../../../core/domain/models";
-import { describeType as describeTypedValue } from "../../../core/utils/typed-value";
+import { qualifiedPackageName } from "../../../core/domain/models";
+import { apiType, callableExample, callableSignature } from "../../../core/utils/package-api";
 import Icon from "../shared/Icon.vue";
-const props = defineProps<{ provider: ProviderMetadata; action: ActionMetadata }>();
+const props = defineProps<{
+  provider: ProviderMetadata;
+  action: ActionMetadata;
+  entry?: PackageCatalogEntry | null;
+}>();
 const emit = defineEmits<{ back: [] }>();
 const currentProvider = computed(() => props.provider);
 const currentAction = computed(() => props.action);
-const requiredParameterCount = computed(
-  () => props.action.parameters.filter((parameter) => parameter.required).length,
+const signature = computed(() => callableSignature(props.action));
+const example = computed(() =>
+  props.entry
+    ? callableExample(props.action, props.entry)
+    : callableExample(props.action).replace("provider.", `${props.provider.name}.`),
 );
+
+function jumpTo(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 const copiedReference = ref(false);
+const reference = computed(() =>
+  props.entry
+    ? `packages.${qualifiedPackageName({ namespace: props.entry.namespace, name: props.entry.package_name })}.${props.action.function_name}`
+    : `${props.provider.name}.${props.action.function_name}`,
+);
 let copiedTimer: ReturnType<typeof window.setTimeout> | null = null;
 
 async function copyReference() {
   try {
-    await navigator.clipboard.writeText(`${props.provider.name}.${props.action.function_name}`);
+    await navigator.clipboard.writeText(reference.value);
     copiedReference.value = true;
 
     if (copiedTimer !== null) {
@@ -273,7 +320,7 @@ function deliveryLabel(semantics: DeliverySemantics | undefined): string {
 }
 
 function describeType(type: RuninatorType | undefined): string {
-  return describeTypedValue(type, 0, { maxStructFields: 4, mapKeys: false });
+  return apiType(type);
 }
 
 function shortJson(value: unknown): string {
@@ -281,3 +328,24 @@ function shortJson(value: unknown): string {
   return text.length > 72 ? `${text.slice(0, 69)}…` : text;
 }
 </script>
+
+<style scoped>
+.api-heading {
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.875rem;
+  font-weight: 600;
+  scroll-margin-top: 1rem;
+}
+.api-code {
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.375rem;
+  background: var(--color-surface-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+</style>

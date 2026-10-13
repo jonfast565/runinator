@@ -69,3 +69,57 @@ fn repeated_secret_names_precede_invalid_secret_references() {
         "provider 'fixture.run' repeats secret parameter 'token' in one authentication alternative"
     );
 }
+
+#[test]
+fn nullable_string_credentials_preserve_authentication_and_injection_checks() {
+    let nullable = RuninatorType::Union(vec![RuninatorType::String, RuninatorType::Null]);
+    let mut metadata = provider(
+        ActionMetadata::new("run", "run")
+            .with_parameters(vec![
+                ParameterMetadata::optional("token", nullable.clone()).secret(),
+                ParameterMetadata::optional("target", nullable),
+            ])
+            .with_authentication(ActionAuthenticationMetadata::required(vec![
+                ActionAuthenticationAlternative::secrets(["token"]),
+            ])),
+    );
+    metadata.actions[0].parameters[0]
+        .credential_injections
+        .push(CredentialInjection::Parameter {
+            name: "target".into(),
+            template: "${secret}".into(),
+        });
+    assert!(validate_provider_metadata(&metadata).is_ok());
+    assert!(
+        validate_action_authentication(
+            &metadata.actions[0],
+            &serde_json::json!({"token": "secret"}).into(),
+            false
+        )
+        .is_ok()
+    );
+    assert!(
+        validate_action_authentication(
+            &metadata.actions[0],
+            &serde_json::json!({"token": null}).into(),
+            false
+        )
+        .is_err()
+    );
+    metadata.actions[0].parameters[1].ty =
+        RuninatorType::Union(vec![RuninatorType::String, RuninatorType::Integer]);
+    assert!(
+        validate_provider_metadata(&metadata)
+            .unwrap_err()
+            .contains("not a declared string parameter")
+    );
+    metadata.actions[0].parameters[0]
+        .credential_injections
+        .clear();
+    metadata.actions[0].parameters[0].ty = RuninatorType::Any;
+    assert!(
+        validate_provider_metadata(&metadata)
+            .unwrap_err()
+            .contains("non-secret string parameter")
+    );
+}

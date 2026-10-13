@@ -79,7 +79,8 @@ working tree, executes source, or installs dependencies. CLI publishing owns dir
 Default end-to-end verification is `bash scripts/dev-command-center.sh` from the repository root.
 It uses native Tauri and a dedicated Personal `runinator-standalone` stack. Exercise the changed UI
 and complete a real package/workflow invocation; use Docker only for container-specific checks.
-The launcher stages pinned Python and restarts standalone after building, so backend changes are live.
+The launcher stages pinned Python, restarts standalone after building, and waits for API readiness
+before opening Tauri, so backend changes are live before the UI initializes.
 
 ```bash
 npm --prefix runinator-command-center run lint

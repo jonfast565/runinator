@@ -31,24 +31,36 @@ def _notification(
     return identifier
 
 
-def send(context, **parameters):
-    recipient, subject = parameters["to"], parameters["subject"]
+def send(
+    context,
+    *,
+    to,
+    subject,
+    from_=None,
+    body=None,
+    html_body=None,
+    smtp_host=None,
+    smtp_port=None,
+    smtp_user=None,
+    smtp_password=None,
+):
+    recipient = to
     if not recipient.strip() or not subject.strip():
         raise errors.INVALID.error("recipient and subject must not be empty")
-    host = parameters.get("smtp_host") or os.environ.get("SMTP_HOST")
+    host = smtp_host or os.environ.get("SMTP_HOST")
     if not host:
         raise errors.SMTP_CONFIG.error("smtp_host or SMTP_HOST is required")
-    port = parameters.get("smtp_port") or int(os.environ.get("SMTP_PORT", "587"))
-    user = parameters.get("smtp_user") or os.environ.get("SMTP_USER", "")
-    password = parameters.get("smtp_password") or os.environ.get("SMTP_PASSWORD", "")
-    sender = parameters.get("from") or os.environ.get("SMTP_FROM", user)
+    port = smtp_port or int(os.environ.get("SMTP_PORT", "587"))
+    user = smtp_user or os.environ.get("SMTP_USER", "")
+    password = smtp_password or os.environ.get("SMTP_PASSWORD", "")
+    sender = from_ or os.environ.get("SMTP_FROM", user)
     if not sender.strip() or not parseaddr(sender)[1] or not parseaddr(recipient)[1]:
         raise errors.INVALID.error("valid sender and recipient mailboxes are required")
-    body = parameters.get("body") or ""
+    body = body or ""
     message = EmailMessage()
     message["To"], message["From"], message["Subject"] = recipient, sender, subject
-    if parameters.get("html_body") is not None:
-        message.set_content(parameters["html_body"], subtype="html")
+    if html_body is not None:
+        message.set_content(html_body, subtype="html")
     else:
         message.set_content(body)
     factory = smtplib.SMTP_SSL if port == 465 else smtplib.SMTP

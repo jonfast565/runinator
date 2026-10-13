@@ -76,6 +76,37 @@
               {{ packages.detailError }}
               <button class="btn btn-sm" @click="selectItem(selectedItem)">Retry details</button>
             </p>
+            <nav
+              class="flex flex-wrap gap-1 border-b border-border pb-2"
+              aria-label="Package sections"
+            >
+              <button
+                class="btn btn-sm"
+                :class="{ selected: detailTab === 'api' }"
+                :aria-pressed="detailTab === 'api'"
+                @click="detailTab = 'api'"
+              >
+                API reference
+              </button>
+              <button
+                v-if="selectedItem.package"
+                class="btn btn-sm"
+                :class="{ selected: detailTab === 'releases' }"
+                :aria-pressed="detailTab === 'releases'"
+                @click="detailTab = 'releases'"
+              >
+                Releases and aliases
+              </button>
+              <button
+                v-if="selectedItem.package"
+                class="btn btn-sm"
+                :class="{ selected: detailTab === 'runtime' }"
+                :aria-pressed="detailTab === 'runtime'"
+                @click="detailTab = 'runtime'"
+              >
+                Runtime and environment
+              </button>
+            </nav>
             <template v-if="packages.selectedPackage && selectedItem.package">
               <label class="grid gap-1 text-xs text-fg-muted"
                 >Version<select v-model.number="selectedVersion" aria-label="Version">
@@ -97,110 +128,122 @@
               <p v-if="!aliases.some((alias) => alias.name === 'latest')" class="hint m-0">
                 No latest alias is promoted. Select a version to inspect its exports.
               </p>
-              <PackageRuntimeDetails v-if="currentVersion" :version="currentVersion" />
-              <details class="grid gap-2">
-                <summary class="cursor-pointer text-sm font-semibold">
-                  Aliases and promotion
-                  <span class="badge bg-surface-muted text-fg-muted">{{ aliases.length }}</span>
-                </summary>
-                <p class="hint">
-                  Moving an alias changes future resolution. Compiled workflows retain their pinned
-                  versions.
-                </p>
-                <DataTable
-                  ><thead>
-                    <tr>
-                      <th>Alias</th>
-                      <th>Version</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="alias in aliases" :key="alias.id">
-                      <td class="font-mono">{{ alias.name }}</td>
-                      <td>{{ alias.version }}</td>
-                      <td>
-                        <button
-                          class="btn btn-sm"
-                          :disabled="!canManage"
-                          @click="packages.removeAlias(alias.name)"
-                        >
-                          <Icon name="trash" />
-                        </button>
-                      </td>
-                    </tr>
-                    <tr v-if="!aliases.length">
-                      <td colspan="3">No promoted aliases.</td>
-                    </tr>
-                  </tbody></DataTable
-                >
-                <form class="mt-2 flex flex-wrap items-end gap-2" @submit.prevent="promote">
-                  <label class="grid gap-1 text-xs text-fg-muted"
-                    >Alias<input
-                      v-model.trim="promoteAlias"
-                      required
-                      maxlength="64"
-                      pattern="[A-Za-z][A-Za-z0-9_-]*"
-                      placeholder="production" /></label
-                  ><button
-                    class="btn btn-primary"
-                    type="submit"
-                    :disabled="!canManage || !!aliasError || selectedVersion === null"
+              <div v-show="detailTab === 'releases'" class="grid gap-4">
+                <details class="grid gap-2" open>
+                  <summary class="cursor-pointer text-sm font-semibold">
+                    Aliases and promotion
+                    <span class="badge bg-surface-muted text-fg-muted">{{ aliases.length }}</span>
+                  </summary>
+                  <p class="hint">
+                    Moving an alias changes future resolution. Compiled workflows retain their
+                    pinned versions.
+                  </p>
+                  <DataTable
+                    ><thead>
+                      <tr>
+                        <th>Alias</th>
+                        <th>Version</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="alias in aliases" :key="alias.id">
+                        <td class="font-mono">{{ alias.name }}</td>
+                        <td>{{ alias.version }}</td>
+                        <td>
+                          <button
+                            class="btn btn-sm"
+                            :disabled="!canManage"
+                            @click="packages.removeAlias(alias.name)"
+                          >
+                            <Icon name="trash" />
+                          </button>
+                        </td>
+                      </tr>
+                      <tr v-if="!aliases.length">
+                        <td colspan="3">No promoted aliases.</td>
+                      </tr>
+                    </tbody></DataTable
                   >
-                    Promote v{{ selectedVersion }}
-                  </button>
-                </form>
-                <p v-if="aliasError" class="error text-xs">{{ aliasError }}</p>
-              </details>
-              <PackageReleaseHistory
-                :versions="versions"
-                :aliases="aliases"
-                :exports="selectedItem.exports"
-                @select="inspectRelease"
-              />
+                  <form class="mt-2 flex flex-wrap items-end gap-2" @submit.prevent="promote">
+                    <label class="grid gap-1 text-xs text-fg-muted"
+                      >Alias<input
+                        v-model.trim="promoteAlias"
+                        required
+                        maxlength="64"
+                        pattern="[A-Za-z][A-Za-z0-9_-]*"
+                        placeholder="production" /></label
+                    ><button
+                      class="btn btn-primary"
+                      type="submit"
+                      :disabled="!canManage || !!aliasError || selectedVersion === null"
+                    >
+                      Promote v{{ selectedVersion }}
+                    </button>
+                  </form>
+                  <p v-if="aliasError" class="error text-xs">{{ aliasError }}</p>
+                </details>
+                <PackageReleaseHistory
+                  :versions="versions"
+                  :aliases="aliases"
+                  :exports="selectedItem.exports"
+                  @select="inspectRelease"
+                />
+              </div>
             </template>
             <section
-              v-if="!selectedItem.package || packages.selectedPackage"
+              v-if="detailTab === 'api' && (!selectedItem.package || packages.selectedPackage)"
               class="grid gap-2"
               aria-label="Callable exports"
             >
-              <h3 class="m-0 text-sm font-semibold">
-                {{ selectedItem.package ? "Exports" : "Runtime callables" }}
-              </h3>
-              <div v-if="selectedExport" class="flex flex-wrap gap-1">
-                <button class="btn btn-sm" @click="selectedExport = ''">Overview</button>
-                <button
-                  v-for="action in actions"
-                  :key="action.function_name"
-                  class="btn btn-sm font-mono"
-                  :class="{ selected: selectedExport === action.function_name }"
-                  @click="selectedExport = action.function_name"
-                >
-                  {{ action.function_name }}
-                </button>
-              </div>
-              <PackageOverview
-                v-if="!selectedExport && currentProvider"
-                :provider="currentProvider"
-                @select="selectedExport = $event"
-              />
-              <template v-if="currentAction && currentProvider">
-                <div v-if="canonicalReference" class="flex flex-wrap items-center gap-2 text-xs">
-                  <code class="break-all">{{ canonicalReference }}</code
-                  ><button class="btn btn-sm" @click="copyCanonical">Copy package reference</button>
+              <div class="api-shell">
+                <div class="api-layout">
+                  <nav class="api-index" aria-label="Package functions">
+                    <button
+                      class="api-index-link"
+                      :aria-current="!selectedExport ? 'page' : undefined"
+                      @click="selectedExport = ''"
+                    >
+                      Overview
+                    </button>
+                    <span
+                      class="mt-2 text-[10px] font-semibold uppercase tracking-wide text-fg-muted"
+                      >Functions</span
+                    >
+                    <button
+                      v-for="action in actions"
+                      :key="action.function_name"
+                      class="api-index-link font-mono"
+                      :aria-current="selectedExport === action.function_name ? 'page' : undefined"
+                      @click="selectedExport = action.function_name"
+                    >
+                      {{ action.function_name }}
+                    </button>
+                  </nav>
+                  <div class="min-w-0">
+                    <PackageOverview
+                      v-if="!selectedExport && currentProvider"
+                      :provider="currentProvider"
+                      @select="selectedExport = $event"
+                    />
+                    <template v-if="currentAction && currentProvider">
+                      <PackageContractDetail
+                        :provider="currentProvider"
+                        :action="currentAction"
+                        :entry="currentCallable?.entry"
+                        @back="selectedExport = ''"
+                      />
+                    </template>
+                  </div>
                 </div>
-                <PackageContractDetail
-                  :provider="currentProvider"
-                  :action="currentAction"
-                  @back="selectedExport = ''"
-                />
-              </template>
+              </div>
             </section>
             <section
-              v-if="selectedItem.package && currentVersion"
-              class="grid gap-2"
+              v-if="detailTab === 'runtime' && selectedItem.package && currentVersion"
+              class="grid gap-4"
               aria-label="Worker preparation"
             >
+              <PackageRuntimeDetails :version="currentVersion" />
               <button
                 class="btn justify-start"
                 :aria-expanded="preparationVisible"
@@ -283,6 +326,7 @@ const kind = ref("all");
 const selectedId = ref("");
 const selectedVersion = ref<number | null>(null);
 const selectedExport = ref("");
+const detailTab = ref<"api" | "releases" | "runtime">("api");
 const publishing = ref(false);
 const editingSource = ref<{ pkg: CodePackage; version: PackageVersion } | null>(null);
 const refreshing = ref(false);
@@ -313,16 +357,18 @@ const actions = computed(() =>
     ? packageCallables(selectedItem.value, selectedVersion.value).map((callable) => callable.action)
     : [],
 );
+const currentCallable = computed(() =>
+  selectedItem.value
+    ? packageCallables(selectedItem.value, selectedVersion.value).find(
+        (callable) => callable.action.function_name === selectedExport.value,
+      )
+    : null,
+);
 const currentAction = computed(() =>
   actions.value.find((action) => action.function_name === selectedExport.value),
 );
 const currentProvider = computed(() =>
   selectedItem.value ? packageVersionProvider(selectedItem.value, selectedVersion.value) : null,
-);
-const canonicalReference = computed(() =>
-  selectedItem.value?.package && selectedExport.value
-    ? `packages.${qualifiedPackageName(selectedItem.value.package)}.${selectedExport.value}`
-    : "",
 );
 const preparations = computed(() =>
   packages.preparations.filter(
@@ -342,6 +388,7 @@ let selectionRevision = 0;
 async function selectItem(item: PackageCatalogItem) {
   const revision = ++selectionRevision;
   selectedId.value = item.id;
+  detailTab.value = "api";
   selectedExport.value = "";
   selectedVersion.value = null;
   await packages.selectPackage(item.package);
@@ -368,6 +415,7 @@ function inspectRelease(version: number, name = "") {
 
   selectedVersion.value = version;
   selectedExport.value = name;
+  detailTab.value = "api";
 }
 
 function clearSelection() {
@@ -492,14 +540,6 @@ async function promote() {
   }
 }
 
-async function copyCanonical() {
-  try {
-    await navigator.clipboard.writeText(canonicalReference.value);
-  } catch {
-    app.setError("Clipboard access is unavailable.");
-  }
-}
-
 let pollTimer: ReturnType<typeof window.setTimeout> | null = null;
 let pollGeneration = 0;
 
@@ -517,6 +557,7 @@ async function startPolling() {
   stopPolling();
 
   if (
+    detailTab.value !== "runtime" ||
     !preparationVisible.value ||
     !packages.selectedPackage ||
     document.hidden ||
@@ -541,7 +582,12 @@ async function startPolling() {
 }
 
 watch(
-  () => [preparationVisible.value, packages.selectedPackage?.id, app.backendReachable],
+  () => [
+    detailTab.value,
+    preparationVisible.value,
+    packages.selectedPackage?.id,
+    app.backendReachable,
+  ],
   startPolling,
 );
 
@@ -558,3 +604,52 @@ onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", onVisibilityChange);
 });
 </script>
+
+<style scoped>
+.api-shell {
+  container-type: inline-size;
+}
+.api-layout {
+  display: grid;
+  gap: 1.5rem;
+}
+.api-index {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.75rem;
+}
+.api-index-link {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 0.25rem 0;
+  font-size: 0.75rem;
+  color: var(--color-fg-subtle);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.api-index-link:hover,
+.api-index-link[aria-current="page"] {
+  color: var(--color-accent-text);
+}
+.api-index-link[aria-current="page"] {
+  font-weight: 600;
+}
+@container (min-width: 560px) {
+  .api-layout {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+  .api-index {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: start;
+    border-bottom: 0;
+    border-right: 1px solid var(--color-border);
+    padding: 0 1rem 0 0;
+  }
+}
+</style>

@@ -122,7 +122,7 @@ fn validate_action_metadata(
             ));
         }
         if !parameter.credential_injections.is_empty()
-            && (!parameter.secret || parameter.ty != RuninatorType::String)
+            && (!parameter.secret || !is_credential_string(&parameter.ty))
         {
             return Err(format!(
                 "provider '{}.{}' parameter '{}' may inject credentials only when it is a secret string",
@@ -194,8 +194,7 @@ fn validate_authentication_metadata(
                             provider.name, action.function_name, name
                         ));
                     }
-                    if !parameter
-                        .is_some_and(|item| item.secret && item.ty == RuninatorType::String)
+                    if !parameter.is_some_and(|item| item.secret && is_credential_string(&item.ty))
                     {
                         return Err(format!(
                             "provider '{}.{}' authentication references non-secret string parameter '{}'",
@@ -220,6 +219,19 @@ fn validate_authentication_metadata(
     Ok(())
 }
 
+fn is_credential_string(ty: &RuninatorType) -> bool {
+    match ty {
+        RuninatorType::String => true,
+        RuninatorType::Union(variants) => {
+            variants.contains(&RuninatorType::String)
+                && variants
+                    .iter()
+                    .all(|variant| matches!(variant, RuninatorType::String | RuninatorType::Null))
+        }
+        _ => false,
+    }
+}
+
 fn validate_credential_injection(
     provider: &ProviderMetadata,
     action: &ActionMetadata,
@@ -232,7 +244,7 @@ fn validate_credential_injection(
             if !action
                 .parameters
                 .iter()
-                .any(|candidate| candidate.name == *name && candidate.ty == RuninatorType::String)
+                .any(|candidate| candidate.name == *name && is_credential_string(&candidate.ty))
             {
                 return Err(format!(
                     "provider '{}.{}' credential parameter target '{}' is not a declared string parameter",

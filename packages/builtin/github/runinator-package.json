@@ -14,10 +14,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -66,15 +75,25 @@
             "type": "string"
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": ""
         },
         {
           "name": "operation_key",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -133,10 +152,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -182,10 +210,19 @@
         {
           "name": "body",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -244,10 +281,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -292,10 +338,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -338,26 +393,53 @@
         {
           "name": "commit_title",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "commit_message",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "sha",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -378,10 +460,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -426,10 +517,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -482,10 +582,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -522,10 +631,19 @@
         {
           "name": "operation_key",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -557,10 +675,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -589,24 +716,42 @@
         {
           "name": "reviewers",
           "type": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "type": "union",
+            "variants": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "team_reviewers",
           "type": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "type": "union",
+            "variants": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -627,10 +772,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -686,10 +840,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -734,10 +897,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -811,10 +983,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -894,10 +1075,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -934,13 +1124,22 @@
         {
           "name": "inputs",
           "type": {
-            "type": "map",
-            "values": {
-              "type": "string"
-            }
+            "type": "union",
+            "variants": [
+              {
+                "type": "map",
+                "values": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -961,10 +1160,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -985,34 +1193,70 @@
         {
           "name": "branch",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "event",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "status",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         },
         {
           "name": "workflow_id",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": false
+          "secret": false,
+          "default_value": null
         }
       ],
       "output": [
@@ -1033,10 +1277,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -1081,10 +1334,19 @@
         {
           "name": "token",
           "type": {
-            "type": "string"
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required": false,
-          "secret": true
+          "secret": true,
+          "default_value": null
         },
         {
           "name": "owner",
@@ -1132,10 +1394,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -1184,15 +1455,25 @@
               "type": "string"
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": ""
           },
           {
             "name": "operation_key",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1271,10 +1552,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -1320,10 +1610,19 @@
           {
             "name": "body",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1402,10 +1701,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -1470,10 +1778,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -1516,26 +1833,53 @@
           {
             "name": "commit_title",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "commit_message",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "sha",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1576,10 +1920,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -1644,10 +1997,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -1720,10 +2082,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -1760,10 +2131,19 @@
           {
             "name": "operation_key",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1815,10 +2195,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -1847,24 +2236,42 @@
           {
             "name": "reviewers",
             "type": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "team_reviewers",
             "type": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -1905,10 +2312,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -1984,10 +2400,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -2052,10 +2477,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -2149,10 +2583,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -2252,10 +2695,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -2292,13 +2744,22 @@
           {
             "name": "inputs",
             "type": {
-              "type": "map",
-              "values": {
-                "type": "string"
-              }
+              "type": "union",
+              "variants": [
+                {
+                  "type": "map",
+                  "values": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -2339,10 +2800,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -2363,34 +2833,70 @@
           {
             "name": "branch",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "event",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "status",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           },
           {
             "name": "workflow_id",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": false
+            "secret": false,
+            "default_value": null
           }
         ],
         "results": [
@@ -2431,10 +2937,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",
@@ -2499,10 +3014,19 @@
           {
             "name": "token",
             "type": {
-              "type": "string"
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "required": false,
-            "secret": true
+            "secret": true,
+            "default_value": null
           },
           {
             "name": "owner",

@@ -1,3 +1,4 @@
+import ast
 import json
 import tempfile
 import unittest
@@ -232,6 +233,45 @@ def calculate(context: Context, values: list[int], mode: Literal['fast', 'safe']
             )
             count += 1
         self.assertEqual(count, 10)
+
+    def test_builtin_signatures_replace_stale_schemas_without_variadic_exports(self):
+        root = Path(__file__).resolve().parents[3] / "packages" / "builtin"
+        count = 0
+        for path in root.glob("*/runinator-package.json"):
+            original = json.loads(path.read_text())
+            if not original["runtime"]["runtime"].startswith("python"):
+                continue
+            sources = {
+                str(item.relative_to(path.parent)): item.read_text()
+                for item in path.parent.rglob("*.py")
+            }
+            tree = ast.parse(sources["actions.py"])
+            functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
+            self.assertEqual(len(functions), len(original["exports"]))
+            for function in functions:
+                self.assertIsNone(function.args.vararg)
+                self.assertIsNone(function.args.kwarg)
+                self.assertIsNotNone(function.returns)
+            stale = json.loads(json.dumps(original))
+            for item in stale["exports"]:
+                for field in item["input"] + item["output"]:
+                    field["type"] = {"type": "null"}
+            for item in stale["provider"]["actions"]:
+                for field in item["parameters"] + item["results"]:
+                    field["type"] = {"type": "null"}
+            regenerated = describe_source(sources, stale)
+            self.assertEqual(
+                {item["name"]: item for item in regenerated["exports"]},
+                {item["name"]: item for item in original["exports"]},
+                path.parent.name,
+            )
+            self.assertEqual(
+                {item["function_name"]: item for item in regenerated["provider"]["actions"]},
+                {item["function_name"]: item for item in original["provider"]["actions"]},
+                path.parent.name,
+            )
+            count += len(functions)
+        self.assertEqual(count, 55)
 
 
 if __name__ == "__main__":

@@ -18,6 +18,9 @@ PROTOCOL_VERSION = 1
 
 
 def native_type(annotation):
+    origin, arguments = typing.get_origin(annotation), typing.get_args(annotation)
+    if origin in (typing.Annotated, typing.Required, typing.NotRequired):
+        return native_type(arguments[0])
     primitives = {
         str: "string",
         int: "integer",
@@ -28,9 +31,6 @@ def native_type(annotation):
     }
     if annotation in primitives:
         return {"type": primitives[annotation]}
-    origin, arguments = typing.get_origin(annotation), typing.get_args(annotation)
-    if origin in (typing.Annotated, typing.Required, typing.NotRequired):
-        return native_type(arguments[0])
     if origin in (typing.Union, types.UnionType):
         return {"type": "union", "variants": [native_type(item) for item in arguments]}
     if origin is typing.Literal:
@@ -57,13 +57,16 @@ def native_type(annotation):
                 if field.default is dataclasses.MISSING
                 and field.default_factory is dataclasses.MISSING
             }
-        return {
+        result = {
             "type": "struct",
             "fields": {
                 name: {"ty": native_type(value), "required": name in required}
                 for name, value in hints.items()
             },
         }
+        if typing.is_typeddict(annotation) and hasattr(annotation, "__extra_items__"):
+            result["additional"] = native_type(annotation.__extra_items__)
+        return result
     raise TypeError(f"unsupported annotation {annotation!r}; declare an explicit action schema")
 
 
@@ -87,7 +90,7 @@ def action(
             for parameter in signature.parameters.values()
         )
         if metadata is None or typed:
-            hints = typing.get_type_hints(fn)
+            hints = typing.get_type_hints(fn, include_extras=True)
             parameters = []
             for name, parameter in inspect.signature(fn).parameters.items():
                 if parameter.kind is parameter.POSITIONAL_ONLY:
@@ -99,7 +102,7 @@ def action(
                 if name not in hints:
                     raise TypeError(f"{fn.__name__}.{name} requires a type annotation")
                 item = {
-                    "name": name,
+                    "name": _parameter_name(name, hints[name]),
                     "type": native_type(hints[name]),
                     "required": parameter.default is inspect.Parameter.empty,
                 }
@@ -107,6 +110,8 @@ def action(
                     json.dumps(parameter.default, allow_nan=False)
                     item["default_value"] = parameter.default
                 parameters.append(item)
+            if len({item["name"] for item in parameters}) != len(parameters):
+                raise TypeError("exported parameter names must be unique")
             returns = hints.get("return", type(None))
             results = []
             if typing.is_typeddict(returns) or dataclasses.is_dataclass(returns):
@@ -151,6 +156,27 @@ def action(
         return fn
 
     return decorate(function) if function is not None else decorate
+
+
+def _parameter_name(name, annotation):
+    """Annotated[T, {\"name\": \"from\"}] preserves wire names that are Python keywords."""
+    if typing.get_origin(annotation) is not typing.Annotated:
+        return name
+    aliases = [
+        item["name"]
+        for item in typing.get_args(annotation)[1:]
+        if isinstance(item, dict) and "name" in item
+    ]
+    if not aliases:
+        return name
+    if (
+        len(aliases) != 1
+        or not isinstance(aliases[0], str)
+        or not aliases[0]
+        or aliases[0] == "context"
+    ):
+        raise TypeError("parameter aliases require one nonempty name other than context")
+    return aliases[0]
 
 
 def _merge_action_schema(inferred, metadata):
@@ -362,15 +388,17 @@ def invoke(fn, payload):
     ):
         fn = action(fn)
     args = dict(payload.get("input") or {})
-    hints = typing.get_type_hints(fn)
+    hints = typing.get_type_hints(fn, include_extras=True)
     for parameter in getattr(fn, "__runinator_action__", {}).get("parameters", []):
         if "default_value" in parameter:
             args.setdefault(parameter["name"], parameter["default_value"])
     for name, annotation in hints.items():
         if annotation is Context:
             args[name] = Context(payload["context"]["request"])
-        elif name != "return" and name in args:
-            args[name] = _argument(annotation, args[name])
+        elif name != "return":
+            wire_name = _parameter_name(name, annotation)
+            if wire_name in args:
+                args[name] = _argument(annotation, args.pop(wire_name))
     result = fn(**args)
     if inspect.isawaitable(result):
         result = asyncio.run(result)
@@ -397,7 +425,10 @@ def _argument(annotation, value):
         return annotation(**{name: _argument(hints[name], item) for name, item in value.items()})
     if typing.is_typeddict(annotation):
         hints = typing.get_type_hints(annotation)
-        return {name: _argument(hints[name], item) for name, item in value.items()}
+        extra = getattr(annotation, "__extra_items__", None)
+        if extra is None:
+            return {name: _argument(hints[name], item) for name, item in value.items()}
+        return {name: _argument(hints.get(name, extra), item) for name, item in value.items()}
     if inspect.isclass(annotation) and issubclass(annotation, enum.Enum):
         return annotation(value)
     if origin in (list, tuple):
@@ -429,10 +460,17 @@ def _matches(annotation, value):
     if dataclasses.is_dataclass(annotation) or typing.is_typeddict(annotation):
         if not isinstance(value, dict):
             return False
-        fields = native_type(annotation)["fields"]
+        schema = native_type(annotation)
+        fields = schema["fields"]
         hints = typing.get_type_hints(annotation)
         return all(name in value for name, field in fields.items() if field["required"]) and all(
-            name in hints and _matches(hints[name], item) for name, item in value.items()
+            (name in hints and _matches(hints[name], item))
+            or (
+                name not in hints
+                and "additional" in schema
+                and _matches(annotation.__extra_items__, item)
+            )
+            for name, item in value.items()
         )
     if inspect.isclass(annotation) and issubclass(annotation, enum.Enum):
         return any(type(value) is type(item.value) and value == item.value for item in annotation)

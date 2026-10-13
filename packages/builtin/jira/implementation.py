@@ -95,8 +95,8 @@ def fetch(context, *, base_url, token, key, email=None):
     return _issue_response(_client(context, base_url, token, email).issue(key))
 
 
-def poll(context, **parameters):
-    return fetch(context, **parameters)
+def poll(context, *, base_url, token, email=None, key):
+    return fetch(context, base_url=base_url, token=token, email=email, key=key)
 
 
 def comment(context, *, base_url, token, key, body, email=None):
