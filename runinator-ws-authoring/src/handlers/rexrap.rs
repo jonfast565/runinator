@@ -23,12 +23,51 @@ use runinator_store::{
 use serde::{Deserialize, Serialize};
 
 use crate::handlers::providers::provider_metadata_from_items;
-use runinator_engine::services::{CatalogOperations, WorkflowAuthoring};
+use runinator_engine::services::{CatalogOperations, CodePackages, WorkflowAuthoring};
 use runinator_ws_core::ValidatedJson;
 use runinator_ws_core::models::ApiResponse;
 use runinator_ws_core::openapi::docs::{EndpointDoc, Example, endpoint, json_body};
 use runinator_ws_core::responses::{api_error, bad_request};
 use runinator_ws_middleware::authz::{AuthorizationStore, AuthzChecker};
+
+/// immutable package contracts visible to the caller, including unpromoted releases.
+pub async fn get_package_versions<
+    T: AuthorizationStore + DefinitionStore + EngineStore + PackageStore,
+>(
+    Extension(db): Extension<Arc<T>>,
+    Extension(packages): Extension<Arc<CodePackages<T>>>,
+    Extension(ctx): Extension<AuthContext>,
+) -> (StatusCode, Json<ApiResponse>) {
+    let visible = match AuthzChecker::new(db.as_ref(), &ctx)
+        .visible_resource_ids(runinator_models::auth::ResourceType::CodePackage)
+        .await
+    {
+        Ok(visible) => visible,
+        Err(reply) => {
+            use runinator_ws_middleware::authz::IntoReply;
+            return reply.into_reply();
+        }
+    };
+    let catalog = match packages.catalog().await {
+        Ok(catalog) => catalog
+            .into_iter()
+            .filter(|entry| {
+                visible
+                    .as_ref()
+                    .is_none_or(|ids| ids.contains(&entry.package_id))
+            })
+            .collect(),
+        Err(error) => return api_error(error.to_string()),
+    };
+    let options = CompileOptions {
+        packages: catalog,
+        ..Default::default()
+    };
+    match options.package_version_providers() {
+        Ok(providers) => (StatusCode::OK, Json(ApiResponse::ProviderList(providers))),
+        Err(error) => api_error(error.to_string()),
+    }
+}
 
 pub async fn complete_rexrap(
     ValidatedJson(request): ValidatedJson<runinator_rexrap_ide::RexRapCompletionRequest>,
@@ -408,8 +447,12 @@ pub fn routes<
     pool: std::sync::Arc<T>,
 ) -> axum::Router {
     use axum::Extension;
-    use axum::routing::post;
+    use axum::routing::{get, post};
     axum::Router::new()
+        .route(
+            runinator_models::api_routes::API_REXRAP_PACKAGE_VERSIONS,
+            get(get_package_versions::<T>).layer(Extension(pool.clone())),
+        )
         .route(
             runinator_models::api_routes::API_REXRAP_COMPLETE,
             post(complete_rexrap),
@@ -454,6 +497,19 @@ pub fn routes<
 
 /// the openapi entries for the routes above.
 pub const DOCS: &[EndpointDoc] = &[
+    endpoint!(
+        "get",
+        "/rexrap/package-versions",
+        "REXRAP",
+        "List package version contracts",
+        "Returns exact-version completion and hover contracts for packages the caller may view, including unpromoted releases.",
+        false,
+        None,
+        &[],
+        200,
+        "package version contracts",
+        Example::ProviderList,
+    ),
     endpoint!(
         "post",
         "/rexrap/complete",

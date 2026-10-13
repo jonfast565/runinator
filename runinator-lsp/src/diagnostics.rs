@@ -2,19 +2,33 @@
 
 use std::path::Path;
 
-use runinator_models::semver::SemVer;
 use runinator_rexrap::{
-    CompileOptions, Diagnostic as RexRapDiagnostic, RexRapError, Severity,
-    analyze_source_with_options, compile_str_with_diagnostics,
+    Diagnostic as RexRapDiagnostic, RexRapError, Severity, analyze_source_with_options,
+    compile_str_with_diagnostics,
 };
 use tower_lsp::lsp_types::{Diagnostic, DiagnosticSeverity, NumberOrString};
 
+use crate::metadata::MetadataSnapshot;
 use crate::position::{span_to_range, whole_document_range};
 
 /// analyze `text` and, when `check_lowering` is set (on save), also attempt a full compile to
 /// surface lowering/validation errors that analysis alone does not catch.
-pub fn compute(text: &str, path: Option<&Path>, check_lowering: bool) -> Vec<Diagnostic> {
-    let providers = runinator_provider_catalog::metadata();
+pub fn compute(
+    text: &str,
+    path: Option<&Path>,
+    check_lowering: bool,
+    metadata: &MetadataSnapshot,
+) -> Vec<Diagnostic> {
+    let mut options = metadata.compile_options();
+    let providers = match options.all_providers() {
+        Ok(providers) => providers,
+        Err(error) => {
+            return vec![from_error(
+                text,
+                &RexRapError::Validation(error.to_string()),
+            )];
+        }
+    };
     let workflow_signatures = path
         .and_then(|path| {
             runinator_pack::source::rexrap_context_workflow_signatures(path, Some(text)).ok()
@@ -30,14 +44,9 @@ pub fn compute(text: &str, path: Option<&Path>, check_lowering: bool) -> Vec<Dia
             let mut out: Vec<Diagnostic> =
                 diagnostics.iter().map(|d| from_rexrap(text, d)).collect();
             if check_lowering {
-                let options = CompileOptions {
-                    enabled: true,
-                    default_version: SemVer::default(),
-                    source_dir: path.and_then(Path::parent).map(Path::to_path_buf),
-                    providers: providers.clone(),
-                    workflow_signatures,
-                    ..CompileOptions::default()
-                };
+                options.enabled = true;
+                options.source_dir = path.and_then(Path::parent).map(Path::to_path_buf);
+                options.workflow_signatures = workflow_signatures;
                 if let Err(err) = compile_str_with_diagnostics(text, &options) {
                     out.push(from_error(text, &err));
                 }

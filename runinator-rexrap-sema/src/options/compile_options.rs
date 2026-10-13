@@ -101,13 +101,36 @@ impl CompileOptions {
             .collect()
     }
 
+    /// Exact-version contracts for editor clients; unpromoted releases require an explicit pin.
+    pub fn package_version_providers(
+        &self,
+    ) -> Result<Vec<ProviderMetadata>, runinator_platform::validation::ValidationError> {
+        Ok(self
+            .package_providers()?
+            .into_iter()
+            .filter(|provider| provider.name.contains('@'))
+            .collect())
+    }
+
     /// Every provider a compile types against: the caller's plus the package contracts.
     pub fn all_providers(
         &self,
     ) -> Result<Vec<ProviderMetadata>, runinator_platform::validation::ValidationError> {
-        let mut providers = self.providers.clone();
-        providers.extend(self.package_providers()?);
-        Ok(providers)
+        let mut providers: std::collections::BTreeMap<String, ProviderMetadata> = self
+            .providers
+            .iter()
+            .cloned()
+            .map(|provider| (provider.name.clone(), provider))
+            .collect();
+        for mut provider in self.package_providers()? {
+            if let Some(registered) = providers.remove(&provider.name) {
+                provider
+                    .actions
+                    .extend(registered.actions.into_iter().filter(|action| action.pure));
+            }
+            providers.insert(provider.name.clone(), provider);
+        }
+        Ok(providers.into_values().collect())
     }
 
     /// Resolve a promoted authoring name or an exact canonical revision selector once at compile

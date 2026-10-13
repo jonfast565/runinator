@@ -11,10 +11,13 @@ use crate::metadata::MetadataSnapshot;
 use crate::position::{bytes_to_range, position_to_byte};
 
 pub fn complete(text: &str, position: Position, metadata: &MetadataSnapshot) -> CompletionResponse {
+    let Ok(providers) = metadata.compile_options().all_providers() else {
+        return CompletionResponse::Array(Vec::new());
+    };
     let request = RexRapCompletionRequest {
         source: text.to_string(),
         cursor_byte: position_to_byte(text, position),
-        providers: metadata.providers.clone(),
+        providers,
         settings: metadata.settings.clone(),
     };
     let response = complete_source(request);

@@ -23,6 +23,7 @@ pub const API_PACKS_IMPORT: &str = "/packs/import";
 pub const API_STARTER_PACKS: &str = "/starter-packs";
 pub const API_STARTER_PACK_INSTALL: &str = "/starter-packs/{key}/install";
 pub const API_REXRAP_COMPLETE: &str = "/rexrap/complete";
+pub const API_REXRAP_PACKAGE_VERSIONS: &str = "/rexrap/package-versions";
 pub const API_REXRAP_HOVER: &str = "/rexrap/hover";
 pub const API_REXRAP_COMPILE: &str = "/rexrap/compile";
 pub const API_REXRAP_ANALYZE: &str = "/rexrap/analyze";

@@ -246,6 +246,18 @@ callables, schemas, descriptions, and credentials; select a version to inspect i
 and runtime setup. Promote aliases for future compilation, or archive packages while retaining
 versions pinned by existing workflows. Runtime-only contracts are visible read-only entries.
 
+REXRAP completion and hover use the immutable contract selected by `@revision(N)`, including
+unpromoted versions. Package aliases appear as callable namespaces in the editor; their actions,
+arguments, and result fields come from that selected release. An unavailable revision never borrows
+the promoted contract. Command Center refreshes version metadata after publication, promotion, and
+catalog changes, and clears it when the organization or service changes.
+
+`GET /rexrap/package-versions` supplies exact-version authoring contracts for packages the caller may
+view. It uses the compiler's catalog projection and the same live package grants as source browsing.
+The LSP refreshes provider, package, and setting metadata every 45 seconds and uses its snapshot for
+completion, hover, and save diagnostics. A failed refresh retains the last successful data for each
+source; before the first successful fetch, only language assistance is available.
+
 The worker preparation panel observes builds performed by normal calls; it does not launch builds.
 It refreshes every five seconds while visible and connected, using the existing worker heartbeat
 cadence. Each observation identifies a worker activation, package version/digest, export, and exact

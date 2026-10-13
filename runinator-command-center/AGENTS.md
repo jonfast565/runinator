@@ -44,6 +44,9 @@ contracts. Preparation status is an observation scoped to a worker activation an
 never a global readiness guarantee. Source editing uses a scoped in-memory draft from an authorized
 immutable artifact download. Preserve all files, including binary assets, validate the canonical
 manifest, and publish a new version through the existing upload/publish path.
+Version contracts for REXRAP come from the compiler projection at `/rexrap/package-versions`.
+Keep them out of the Packages listing, refresh them after catalog changes, and discard in-flight
+completion/hover responses when their metadata scope changes.
 
 ## Console and Package Publishing
 

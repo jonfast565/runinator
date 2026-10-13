@@ -8,7 +8,7 @@ import { createResourcesService } from "./resources";
 import { createNotificationsService } from "./notifications";
 import { createSchedulesService } from "./schedules";
 import { createSecretsService } from "./secrets";
-import { createProvidersService } from "./providers";
+import { bindProviderScope, createProvidersService } from "./providers";
 import { createCatalogMetadataService } from "./catalogMetadata";
 import { createOrgsService } from "./orgs";
 import { createAdminSettingsService } from "./admin-settings";
@@ -100,12 +100,15 @@ export const profileSecurityService = createProfileSecurityService(appService, a
 export const resourcesService = createResourcesService(appService);
 export const consoleService = createConsoleService(appService);
 export const consoleTerminalService = createConsoleTerminalService(consoleService);
-export const packagesService = createPackagesService(appService);
+export const providersService = createProvidersService();
+bindProviderScope(appService, providersService);
+export const packagesService = createPackagesService(appService, undefined, () =>
+  providersService.fetchProviders(),
+);
 export const gatesService = createGatesService(appService);
 export const notificationsService = createNotificationsService(appService);
 export const schedulesService = createSchedulesService(appService);
 export const secretsService = createSecretsService(appService);
-export const providersService = createProvidersService();
 export const catalogMetadataService = createCatalogMetadataService();
 export const orgsService = createOrgsService(appService, authService);
 export const adminSettingsService = createAdminSettingsService(appService);
@@ -124,7 +127,11 @@ export const workflowServices = createWorkflowServices({
 export const workflowCatalogService = workflowServices.catalog;
 export const workflowEditorService = workflowServices.editor;
 export const workflowRunService = workflowServices.runs;
-export const rexrapLanguageService = createRexRapLanguageService(appService);
+export const rexrapLanguageService = createRexRapLanguageService(
+  appService,
+  undefined,
+  () => providersService.getState().packageVersions,
+);
 export const expressionService = createExpressionService(appService);
 export const auditLogService = createAuditLogService(appService);
 export const deadLettersService = createDeadLettersService(appService);

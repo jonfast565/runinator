@@ -57,7 +57,8 @@ impl Backend {
             return;
         }
         let path = uri.to_file_path().ok();
-        let diagnostics = diagnostics::compute(&text, path.as_deref(), check_lowering);
+        let metadata = self.metadata.snapshot();
+        let diagnostics = diagnostics::compute(&text, path.as_deref(), check_lowering, &metadata);
         self.client
             .publish_diagnostics(uri, diagnostics, None)
             .await;
@@ -194,6 +195,7 @@ impl LanguageServer for Backend {
             &text,
             path.as_deref(),
             params.text_document_position_params.position,
+            &self.metadata.snapshot(),
         ))
     }
 

@@ -1108,6 +1108,7 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
       body: (args) => ({ source: arg(args, "source"), context: arg(args, "context") }),
     },
     fetch_providers: { method: "GET", path: () => "providers" },
+    fetch_rexrap_package_versions: { method: "GET", path: () => "rexrap/package-versions" },
     fetch_node_kinds: { method: "GET", path: () => "node-kinds" },
     fetch_trigger_kinds: { method: "GET", path: () => "trigger-kinds" },
     fetch_enum_catalogs: { method: "GET", path: () => "catalog/enums" },

@@ -7,17 +7,23 @@ use runinator_rexrap::errors::DICTIONARY;
 use runinator_rexrap::{Diagnostic as RexRapDiagnostic, RexRapError, analyze_source_with_options};
 use tower_lsp::lsp_types::{Hover, HoverContents, MarkupContent, MarkupKind, Position, Range};
 
+use crate::metadata::MetadataSnapshot;
 use crate::position::{position_to_byte, span_to_range};
 
-pub fn hover(text: &str, path: Option<&Path>, position: Position) -> Option<Hover> {
+pub fn hover(
+    text: &str,
+    path: Option<&Path>,
+    position: Position,
+    metadata: &MetadataSnapshot,
+) -> Option<Hover> {
     let offset = position_to_byte(text, position);
-    let providers = runinator_provider_catalog::metadata();
+    let providers = metadata.compile_options().all_providers().ok()?;
     if let Some(hover) =
         runinator_rexrap_ide::hover_source(runinator_rexrap_ide::RexRapHoverRequest {
             source: text.to_string(),
             cursor_byte: offset,
             providers: providers.clone(),
-            settings: Vec::new(),
+            settings: metadata.settings.clone(),
         })
     {
         let range = span_to_range(

@@ -1340,3 +1340,53 @@ fn package_export_completion_resolves_typed_aliases_without_using_the_promoted_c
         "{labels:?}"
     );
 }
+
+#[test]
+fn package_versions_complete_through_authored_aliases_instead_of_internal_selector_names() {
+    let labels = completion_labels_with_providers(
+        r#"workflow "Aliases" {
+            import packages tests.images @revision(1) as images
+            do { <> }
+        }"#,
+        "<>",
+        versioned_package_providers(),
+    );
+    assert!(labels.iter().any(|label| label == "images"), "{labels:?}");
+    assert!(
+        !labels.iter().any(|label| label.contains('@')),
+        "{labels:?}"
+    );
+}
+
+#[test]
+fn editor_payload_validation_accepts_only_valid_package_version_contracts() {
+    use runinator_platform::validation::Validate;
+    let mut request = RexRapCompletionRequest {
+        source: String::new(),
+        cursor_byte: 0,
+        providers: versioned_package_providers(),
+        settings: Vec::new(),
+    };
+    request.validate().unwrap();
+    RexRapHoverRequest {
+        source: request.source.clone(),
+        cursor_byte: request.cursor_byte,
+        providers: request.providers.clone(),
+        settings: Vec::new(),
+    }
+    .validate()
+    .unwrap();
+    for name in [
+        "packages.tests.images@0",
+        "packages.tests.images@-1",
+        "packages.tests.images@bad",
+        "jira@1",
+        "packages.tests.images@@1",
+    ] {
+        request.providers[0].name = name.into();
+        assert!(request.validate().is_err(), "{name}");
+    }
+    request.providers[0].name = "packages.tests.images@1".into();
+    request.providers[0].actions[0].parameters[0].name = "bad parameter".into();
+    assert!(request.validate().is_err());
+}

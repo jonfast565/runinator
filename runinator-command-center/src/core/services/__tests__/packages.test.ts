@@ -78,6 +78,34 @@ describe("packages service", () => {
     vi.mocked(fetchPackage).mockResolvedValue({ ...pkg(), versions: [], aliases: [] });
   });
 
+  it("refreshes editor contracts after a successful catalog update", async () => {
+    const refreshContracts = vi.fn().mockResolvedValue(undefined);
+    const service = createPackagesService(app, api, refreshContracts);
+    await service.refreshPackages();
+    expect(refreshContracts).toHaveBeenCalledOnce();
+    fetchPackageCatalog.mockRejectedValueOnce(new Error("offline"));
+    await service.refreshPackages();
+    expect(refreshContracts).toHaveBeenCalledOnce();
+  });
+
+  it("does not reload old selections if the scope clears during an editor metadata refresh", async () => {
+    let finish!: () => void;
+    const refreshContracts = () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+    const service = createPackagesService(app, api, refreshContracts);
+    const pending = service.refreshPackages();
+    await vi.waitFor(() => {
+      expect(finish).toBeTypeOf("function");
+    });
+    service.clearPackages();
+    finish();
+    await pending;
+    expect(fetchPackage).not.toHaveBeenCalled();
+    expect(service.getState().catalog).toEqual([]);
+  });
+
   it("does not upload a source release after the endpoint or organization scope changes", async () => {
     const service = createPackagesService(app, api);
     const publishing = service.publish({

@@ -8,7 +8,8 @@ for the Runinator REXRAP workflow language. It reuses the pure analyzer, complet
   lowering/validation pass on save.
 - **Completion** — provider names, action functions, action parameters, and `config.`/`secret.`
   paths, driven by **live** provider/setting metadata fetched from a running web service.
-- **Hover** — the REXRAP error code + summary for the diagnostic under the cursor.
+- **Hover** — symbol documentation and types from live metadata, plus the REXRAP error code and
+  summary for the diagnostic under the cursor.
 - **Formatting** — `format_str` on the whole document (format-on-save).
 - **Apply-on-save** — optionally compile the saved pack client-side and import it into a running
   web service (`POST /packs/import?overwrite=true`), the editor-native equivalent of
@@ -31,11 +32,19 @@ cargo build -p runinator-lsp --release
 | Setting (LSP `initializationOptions`) | Env | Purpose |
 | --- | --- | --- |
 | — | `RUNINATOR_API_BASE_URL` (default `http://127.0.0.1:8080/`) | service queried for completion metadata |
+| — | `RUNINATOR_API_TOKEN` | JWT or API key used for metadata reads and configured apply-on-save |
 | `runinator.autoApply` (bool) | — | import the pack on every save |
 | `runinator.serviceUrl` (string) | — | service that apply-on-save imports into |
 
-Metadata is refreshed on a timer; when the service is unreachable, completion degrades to
-language keywords and apply-on-save reports a graceful error rather than failing the editor.
+Provider, package, and setting metadata refresh every 45 seconds. Completion, hover, and save
+diagnostics share that snapshot. Pinned imports use the exact release's schemas, including staged
+versions; unpinned imports use the promoted release. Failed fetches retain the last successful data
+for each source; an empty cache still offers language keywords. Apply-on-save reports connection
+errors through the editor.
+
+Supply a token with view access to the packages you author against. Apply-on-save additionally
+requires the target service's import permissions. The token is sent as a bearer header, never stored
+in editor settings or included in diagnostics.
 
 ## Editor setup
 

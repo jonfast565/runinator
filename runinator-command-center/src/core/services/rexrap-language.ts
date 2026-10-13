@@ -11,7 +11,33 @@ import type {
 } from "../domain/models";
 import type { AppService } from "./app";
 
-export function createRexRapLanguageService(app: AppService, api: RexrapLanguageApi = defaultApi) {
+const EMPTY_PACKAGE_VERSIONS: ProviderMetadata[] = [];
+
+export function createRexRapLanguageService(
+  app: AppService,
+  api: RexrapLanguageApi = defaultApi,
+  packageVersions: () => ProviderMetadata[] = () => EMPTY_PACKAGE_VERSIONS,
+) {
+  async function withPackageVersions<Request extends { providers: ProviderMetadata[] }, Response>(
+    request: Request,
+    operation: (request: Request) => Promise<Response>,
+  ): Promise<Response> {
+    const versions = packageVersions();
+    const providers = new Map(request.providers.map((provider) => [provider.name, provider]));
+
+    for (const provider of versions) {
+      providers.set(provider.name, provider);
+    }
+
+    const response = await operation({ ...request, providers: [...providers.values()] });
+
+    if (versions !== packageVersions()) {
+      throw new Error("REXRAP metadata changed while the request was running.");
+    }
+
+    return response;
+  }
+
   return {
     analyze(source: string, sourcePath?: string | null, document: RexRapDocumentKind = "workflow") {
       return app.runOperation("Analyzing REXRAP", () =>
@@ -22,10 +48,10 @@ export function createRexRapLanguageService(app: AppService, api: RexrapLanguage
       return app.runOperation("Formatting REXRAP", () => api.formatRexRap(source, document));
     },
     complete(request: RexRapCompletionRequest) {
-      return api.completeRexRap(request);
+      return withPackageVersions(request, api.completeRexRap);
     },
     hover(request: RexRapHoverRequest) {
-      return api.hoverRexRap(request);
+      return withPackageVersions(request, api.hoverRexRap);
     },
     analyzeSilent(
       source: string,

@@ -33,7 +33,11 @@ export interface PackagesState {
   detailError: string | null;
 }
 
-export function createPackagesService(app: AppService, api: PackagesApi = defaultApi) {
+export function createPackagesService(
+  app: AppService,
+  api: PackagesApi = defaultApi,
+  onCatalogRefreshed?: () => Promise<void>,
+) {
   let refreshRevision = 0;
   let selectionRevision = 0;
   let preparationRevision = 0;
@@ -71,7 +75,11 @@ export function createPackagesService(app: AppService, api: PackagesApi = defaul
       const selectedId = store.getState().selectedPackage?.id;
       store.setState((state) => ({ ...state, packages, catalog, refreshError }));
 
-      if (selectionAtStart !== selectionRevision) {
+      if (catalogResult.status === "fulfilled") {
+        await onCatalogRefreshed?.();
+      }
+
+      if (revision !== refreshRevision || selectionAtStart !== selectionRevision) {
         return;
       }
 

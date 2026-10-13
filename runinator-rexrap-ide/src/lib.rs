@@ -26,7 +26,6 @@ fn validate_ide_payload(
     providers: &[runinator_models::providers::ProviderMetadata],
     payload: &impl serde::Serialize,
 ) -> Result<(), runinator_platform::validation::ValidationError> {
-    use runinator_platform::validation::Validate;
     use runinator_platform::validation::ValidationError;
     use runinator_platform::validation::bounded_text;
     use runinator_platform::validation::serialized;
@@ -39,11 +38,34 @@ fn validate_ide_payload(
         ));
     }
     for (index, provider) in providers.iter().enumerate() {
-        provider.validate().map_err(|error| {
+        validate_ide_provider(provider).map_err(|error| {
             ValidationError::new(format!("providers[{index}].{}", error.path), error.message)
         })?;
     }
     serialized("ide_request", payload)
+}
+
+fn validate_ide_provider(
+    provider: &runinator_models::providers::ProviderMetadata,
+) -> Result<(), runinator_platform::validation::ValidationError> {
+    use runinator_platform::validation::{Validate, ValidationError};
+
+    let Some((name, revision)) = provider.name.rsplit_once('@') else {
+        return provider.validate();
+    };
+    if name
+        .strip_prefix(runinator_models::packages::PACKAGES_NAMESPACE_PREFIX)
+        .is_none_or(str::is_empty)
+        || !revision.parse::<i64>().is_ok_and(|revision| revision > 0)
+    {
+        return Err(ValidationError::new(
+            "name",
+            "version contracts require a canonical package name and a positive revision",
+        ));
+    }
+    let mut contract = provider.clone();
+    contract.name = name.to_owned();
+    contract.validate()
 }
 
 impl runinator_platform::validation::Validate for RexRapCompletionRequest {

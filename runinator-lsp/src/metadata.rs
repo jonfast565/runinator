@@ -5,12 +5,11 @@
 use std::sync::{Arc, RwLock};
 
 use runinator_api::{AsyncApiClient, StaticLocator};
+use runinator_models::packages::PackageCatalogEntry;
 use runinator_models::providers::ProviderMetadata;
 use runinator_models::settings::SettingSummary;
 
 type BoxError = Box<dyn std::error::Error + Send + Sync>;
-
-/// holds the API client used for metadata and the latest fetched snapshot.
 
 #[cfg(test)]
 #[path = "metadata_tests.rs"]

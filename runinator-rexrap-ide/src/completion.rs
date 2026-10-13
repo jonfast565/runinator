@@ -162,14 +162,32 @@ fn complete_bare(
     replace_end: usize,
 ) -> RexRapCompletionResponse {
     let mut items = construct_completion_items();
-    items.extend(providers.iter().map(|provider| RexRapCompletionItem {
-        label: provider.name.clone(),
-        kind: "provider".into(),
-        detail: Some("provider".into()),
-        documentation: None,
-        insert_text: provider.name.clone(),
-        is_snippet: false,
-    }));
+    items.extend(
+        providers
+            .iter()
+            .filter(|provider| !provider.name.contains('@'))
+            .map(|provider| RexRapCompletionItem {
+                label: provider.name.clone(),
+                kind: "provider".into(),
+                detail: Some("provider".into()),
+                documentation: None,
+                insert_text: provider.name.clone(),
+                is_snippet: false,
+            }),
+    );
+    for (alias, provider) in &context.namespace.packages {
+        if find_provider(providers, provider).is_none() {
+            continue;
+        }
+        items.push(RexRapCompletionItem {
+            label: alias.clone(),
+            kind: "provider".into(),
+            detail: Some(provider.clone()),
+            documentation: None,
+            insert_text: alias.clone(),
+            is_snippet: false,
+        });
+    }
     for name in &context.namespace.user_fns {
         items.push(RexRapCompletionItem {
             label: name.clone(),

@@ -8,7 +8,10 @@ pub struct MetadataCache {
 
 impl MetadataCache {
     pub fn new(base_url: String) -> Result<Self, BoxError> {
-        let client = AsyncApiClient::new(StaticLocator::new(base_url))?;
+        let client = AsyncApiClient::with_credentials(
+            StaticLocator::new(base_url),
+            runinator_platform::env::string("RUNINATOR_API_TOKEN"),
+        )?;
         Ok(Self::with_source(Arc::new(client)))
     }
 
@@ -19,10 +22,13 @@ impl MetadataCache {
         }
     }
 
-    /// fetch providers and settings, swapping each into the cache only on success.
+    /// fetch contracts and settings, retaining each last successful snapshot independently.
     pub async fn refresh(&self) {
-        let providers = self.source.providers().await;
-        let settings = self.source.settings().await;
+        let (providers, settings, packages) = tokio::join!(
+            self.source.providers(),
+            self.source.settings(),
+            self.source.packages(),
+        );
         let Ok(mut snapshot) = self.snapshot.write() else {
             return;
         };
@@ -32,6 +38,15 @@ impl MetadataCache {
         }
         if let Ok(settings) = settings {
             snapshot.settings = settings;
+        }
+        if let Ok(packages) = packages {
+            let options = runinator_rexrap::CompileOptions {
+                packages,
+                ..Default::default()
+            };
+            if options.package_version_providers().is_ok() {
+                snapshot.packages = options.packages;
+            }
         }
     }
 

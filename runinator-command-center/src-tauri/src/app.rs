@@ -184,6 +184,7 @@ pub fn run() {
             crate::commands::delete_workflow_run,
             crate::commands::fetch_resource_records,
             crate::commands::fetch_providers,
+            crate::commands::fetch_rexrap_package_versions,
             crate::commands::fetch_node_kinds,
             crate::commands::fetch_trigger_kinds,
             crate::commands::fetch_enum_catalogs,

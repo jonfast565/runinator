@@ -1712,6 +1712,10 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     return command<ProviderMetadata[]>("fetch_providers");
   }
 
+  async function fetchRexRapPackageVersions() {
+    return command<ProviderMetadata[]>("fetch_rexrap_package_versions");
+  }
+
   async function fetchNodeKinds() {
     return command<WorkflowNodeKindMetadata[]>("fetch_node_kinds");
   }
@@ -2713,6 +2717,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     fetchSupervisorStatus,
     fetchResourceRecords,
     fetchProviders,
+    fetchRexRapPackageVersions,
     fetchNodeKinds,
     fetchTriggerKinds,
     fetchEnumCatalogs,
@@ -3029,6 +3034,7 @@ export const {
   fetchSupervisorStatus,
   fetchResourceRecords,
   fetchProviders,
+  fetchRexRapPackageVersions,
   fetchNodeKinds,
   fetchTriggerKinds,
   fetchEnumCatalogs,

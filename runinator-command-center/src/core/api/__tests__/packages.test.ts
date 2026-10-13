@@ -12,6 +12,11 @@ function transport() {
 }
 
 describe("code package HTTP contract", () => {
+  it("loads version contracts through the scoped REXRAP metadata endpoint", async () => {
+    const { fetch, runtime } = transport();
+    await runtime.invokeViaHttp("fetch_rexrap_package_versions");
+    expect(fetch.mock.calls[0][0]).toBe("https://service.test/api/rexrap/package-versions");
+  });
   it("downloads authenticated source as bytes and conceals inaccessible archives", async () => {
     const bytes = new Uint8Array([0, 0xff, 0x80]);
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(new Response(bytes));

@@ -306,6 +306,7 @@ fn incomplete_explicit_provider_contracts_fail_compilation() {
     let options = package_options(vec![entry]);
     assert!(options.package_providers().is_err());
     assert!(options.all_providers().is_err());
+    assert!(options.package_version_providers().is_err());
     let error = compile_str(SOURCE, &options).unwrap_err();
     assert!(
         error
@@ -326,6 +327,42 @@ fn several_versions_of_one_export_present_as_a_single_action() {
             .resolve_package("packages.image_tools", "resize")
             .map(|entry| entry.version),
         Some(3)
+    );
+}
+
+#[test]
+fn package_contracts_replace_registered_effects_and_preserve_pure_intrinsics() {
+    let mut entry = catalog_entry(2);
+    entry.namespace = Some("tests".into());
+    let name = entry.canonical_provider_name();
+    let mut intrinsic =
+        runinator_models::providers::ActionMetadata::new("intrinsic", "pure helper");
+    intrinsic.pure = true;
+    let options = CompileOptions {
+        providers: vec![ProviderMetadata {
+            name: name.clone(),
+            actions: vec![
+                runinator_models::providers::ActionMetadata::new("obsolete", "retired effect"),
+                intrinsic,
+            ],
+            metadata: Default::default(),
+        }],
+        packages: vec![entry],
+        ..Default::default()
+    };
+    let providers = options.all_providers().unwrap();
+    let promoted: Vec<_> = providers
+        .iter()
+        .filter(|provider| provider.name == name)
+        .collect();
+    assert_eq!(promoted.len(), 1);
+    assert_eq!(
+        promoted[0]
+            .actions
+            .iter()
+            .map(|action| action.function_name.as_str())
+            .collect::<Vec<_>>(),
+        ["resize", "intrinsic"]
     );
 }
 

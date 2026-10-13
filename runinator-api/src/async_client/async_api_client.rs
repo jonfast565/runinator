@@ -1173,6 +1173,12 @@ where
         Ok(response.json::<Vec<ProviderMetadata>>().await?)
     }
 
+    /// Exact-version authoring contracts for visible packages, including staged releases.
+    pub async fn fetch_rexrap_package_versions(&self) -> Result<Vec<ProviderMetadata>> {
+        self.get_json_path(runinator_models::api_routes::API_REXRAP_PACKAGE_VERSIONS)
+            .await
+    }
+
     /// Register provider/action metadata with the web service.
     pub async fn upsert_provider(&self, provider: &ProviderMetadata) -> Result<ProviderMetadata> {
         let url = self.build_url(API_PROVIDERS).await?;

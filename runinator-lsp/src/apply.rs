@@ -20,8 +20,11 @@ pub async fn apply(service_url: &str, path: &Path) -> Result<String, String> {
     let secrets = source::load_pack_settings(path).map_err(|err| err.to_string())?;
     let pipelines = source::load_pack_pipelines(path).map_err(|err| err.to_string())?;
 
-    let client = AsyncApiClient::new(StaticLocator::new(service_url.to_string()))
-        .map_err(|err| err.to_string())?;
+    let client = AsyncApiClient::with_credentials(
+        StaticLocator::new(service_url.to_string()),
+        runinator_platform::env::string("RUNINATOR_API_TOKEN"),
+    )
+    .map_err(|err| err.to_string())?;
     let result = client
         .import_pack(&bundle, secrets.as_ref(), pipelines.as_ref(), true)
         .await

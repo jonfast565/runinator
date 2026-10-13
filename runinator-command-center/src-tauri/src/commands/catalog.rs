@@ -16,6 +16,13 @@ pub async fn fetch_providers(
 }
 
 #[tauri::command]
+pub async fn fetch_rexrap_package_versions(
+    state: State<'_, CommandCenterState>,
+) -> CommandResult<Vec<ProviderMetadata>> {
+    get_json(&state, "rexrap/package-versions").await
+}
+
+#[tauri::command]
 pub async fn fetch_node_kinds(state: State<'_, CommandCenterState>) -> CommandResult<Vec<Value>> {
     get_json(&state, "node-kinds").await
 }
