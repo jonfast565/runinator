@@ -334,7 +334,7 @@ pub(super) async fn lifecycle<T: DatabaseImpl + WorkflowVmStore>(db: &T) {
         serde_json::from_slice(&cipher.try_decrypt(&setting.value).unwrap()).unwrap();
     assert_eq!(
         config["value"]["prepare"],
-        serde_json::json!([["sh", "-eu", "-c", "install"]])
+        serde_json::json!([["bash", "-eu", "-c", "install"]])
     );
     assert!(config["schema"]["properties"].get("setup_script").is_none());
     let snapshot = db

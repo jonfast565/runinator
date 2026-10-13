@@ -103,6 +103,36 @@ fn legacy_setup_is_a_single_cached_prepare_step() {
 }
 
 #[test]
+fn foreign_setup_keeps_bash_syntax_during_the_explicit_upgrade() {
+    let script = r#"values=(installed prepared); [[ ${values[1]} == prepared ]]; printf '%s' "${values[0]}""#;
+    let mut setting = serde_json::json!({"image":"python:3.13", "setup_script":script});
+    PackageCutover::rewrite_runtime_setting(&mut setting).unwrap();
+    assert_eq!(
+        setting["prepare"],
+        serde_json::json!([["bash", "-eu", "-c", script]])
+    );
+    #[cfg(unix)]
+    {
+        let command = setting["prepare"][0]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|part| part.as_str().unwrap())
+            .collect::<Vec<_>>();
+        let output = std::process::Command::new(command[0])
+            .args(&command[1..])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(output.stdout, b"installed");
+    }
+}
+
+#[test]
 fn revision_pin_references_upgrade_but_user_metadata_does_not() {
     let mut cutover = PackageCutover::new(&[]);
     cutover.digests.insert("old".into(), "new".into());
@@ -132,7 +162,7 @@ fn compiled_compute_and_runtime_overrides_migrate_in_their_owned_locations() {
     );
     assert_eq!(
         document["locals"]["config"]["foreign_languages"]["python"]["prepare"],
-        serde_json::json!([["sh", "-eu", "-c", "install"]])
+        serde_json::json!([["bash", "-eu", "-c", "install"]])
     );
     assert_eq!(
         document["locals"]["input"]["runtime"]["setup_script"],
@@ -142,7 +172,7 @@ fn compiled_compute_and_runtime_overrides_migrate_in_their_owned_locations() {
     PackageCutover::new(&[]).rewrite(&mut effect).unwrap();
     assert_eq!(
         effect["input"]["runtime"]["prepare"],
-        serde_json::json!([["sh", "-eu", "-c", "compile"]])
+        serde_json::json!([["bash", "-eu", "-c", "compile"]])
     );
 }
 

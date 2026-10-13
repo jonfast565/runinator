@@ -598,6 +598,10 @@ impl PackageCutover {
 
     /// Old manifests and their separately stored runtime must migrate together.
     pub(super) fn rewrite_runtime(value: &mut Value) -> Result<(), SendableError> {
+        Self::rewrite_runtime_shell(value, "sh")
+    }
+
+    fn rewrite_runtime_shell(value: &mut Value, shell: &str) -> Result<(), SendableError> {
         let Some(object) = value.as_object_mut() else {
             return Err(invalid("stored package runtime must be an object"));
         };
@@ -619,13 +623,13 @@ impl PackageCutover {
         let commands = commands
             .as_array_mut()
             .ok_or_else(|| invalid("stored runtime prepare must be an array"))?;
-        commands.insert(0, serde_json::json!(["sh", "-eu", "-c", script]));
+        commands.insert(0, serde_json::json!([shell, "-eu", "-c", script]));
         Ok(())
     }
 
     fn rewrite_code_input(value: &mut Value) -> Result<(), SendableError> {
         if let Some(runtime) = value.get_mut("runtime") {
-            Self::rewrite_runtime(runtime)?;
+            Self::rewrite_runtime_shell(runtime, "bash")?;
         }
         if let Some(config) = value
             .get_mut("context")
@@ -644,14 +648,14 @@ impl PackageCutover {
             return Ok(());
         };
         for runtime in languages.values_mut() {
-            Self::rewrite_runtime(runtime)?;
+            Self::rewrite_runtime_shell(runtime, "bash")?;
         }
         Ok(())
     }
 
     pub(super) fn rewrite_runtime_setting(document: &mut Value) -> Result<(), SendableError> {
         if document.get("schema").is_some() && document.get("value").is_some() {
-            Self::rewrite_runtime(&mut document["value"])?;
+            Self::rewrite_runtime_shell(&mut document["value"], "bash")?;
             if let Some(properties) = document["schema"]
                 .get_mut("properties")
                 .and_then(Value::as_object_mut)
@@ -668,7 +672,7 @@ impl PackageCutover {
             return Ok(());
         }
         // Headerless JSON config values are explicitly converted during this upgrade too.
-        Self::rewrite_runtime(document)
+        Self::rewrite_runtime_shell(document, "bash")
     }
 
     pub(super) fn dependencies(value: &Value, dependencies: &mut Vec<String>) {
