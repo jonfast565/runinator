@@ -427,4 +427,4 @@ pub fn describe_package(
 }
 
 mod source_schema;
-pub use source_schema::regenerate_python_schema;
+pub use source_schema::regenerate_package_schema;

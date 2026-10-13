@@ -38,9 +38,15 @@ impl<T> CodePackages<T> {
         let cancellation = super::schema_cancellation::SchemaCancellation(
             runinator_platform::cancellation_token::CancellationToken::new(),
         );
+        let python = request
+            .manifest
+            .pointer("/runtime/runtime")
+            .and_then(runinator_models::value::Value::as_str)
+            .and_then(|runtime| runinator_package_runtime::adapter_for(runtime).ok())
+            .is_some_and(|(adapter, _)| adapter.family() == "python");
         let token = cancellation.0.clone();
         let manifest = tokio::task::spawn_blocking(move || {
-            runinator_package_runtime::regenerate_python_schema(&request, &token)
+            runinator_package_runtime::regenerate_package_schema(&request, &token)
         })
         .await
         .map_err(|error| {
@@ -55,15 +61,19 @@ impl<T> CodePackages<T> {
         })?;
         Ok(runinator_models::packages::PackageSchemaResult {
             manifest,
-            sdk_sources: runinator_package_sdk::PYTHON_FILES
-                .iter()
-                .map(|(path, bytes)| {
-                    (
-                        path.to_string(),
-                        String::from_utf8_lossy(bytes).into_owned(),
-                    )
-                })
-                .collect(),
+            sdk_sources: if python {
+                runinator_package_sdk::PYTHON_FILES
+                    .iter()
+                    .map(|(path, bytes)| {
+                        (
+                            path.to_string(),
+                            String::from_utf8_lossy(bytes).into_owned(),
+                        )
+                    })
+                    .collect()
+            } else {
+                Default::default()
+            },
         })
     }
 
@@ -259,3 +269,7 @@ impl<T: PackageStore + DefinitionStore + EngineStore> CodePackages<T> {
         repository::packages::packages_with_artifact(self.store.as_ref(), digest).await
     }
 }
+
+#[cfg(test)]
+#[path = "code_packages_schema_tests.rs"]
+mod schema_tests;

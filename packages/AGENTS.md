@@ -4,7 +4,10 @@
 The worker family guide covers execution/delivery; `runinator-package-runtime` owns preparation and
 host/container execution, and `sdk/python` owns typed Python exports and invocation services.
 
-- Python signatures, typed records, defaults, and docstrings own callable schemas. Built-in
+- Python signatures, typed records, defaults, and docstrings own callable schemas. Rust signatures
+  and source comment contracts cover other runtimes; retained Rust built-ins own their complete
+  JSON API in root `runinator-api.rs`. Every Packages publication regenerates from source and
+  fails on missing contracts. No manifest-schema fallback is permitted. Built-in
   decorators read presentation, credential, and delivery policies from `runinator-package.json`;
   publish regeneration updates both export and provider schemas. Keep every Python export typed
   and non-variadic. Rust catalog projections read the canonical manifest.

@@ -205,6 +205,7 @@ def calculate(context: Context, values: list[int], mode: Literal['fast', 'safe']
             {"actions.py": "def calculate(value: External) -> None: pass"},
             {"actions.py": "def calculate(value: int): pass"},
             {"actions.py": "def calculate(value: int, /) -> int: pass"},
+            {"actions.py": "def calculate(**kwargs) -> int: pass"},
         ):
             with self.assertRaises((ValueError, TypeError, SyntaxError)):
                 describe_source(sources, manifest())

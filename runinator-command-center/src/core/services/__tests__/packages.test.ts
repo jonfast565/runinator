@@ -208,6 +208,43 @@ describe("packages service", () => {
     expect(api.publishPackageVersion.mock.calls[0][0].alias).toBeNull();
   });
 
+  it.each(["rust", "javascript", "bash", "go", "csharp"])(
+    "regenerates %s before hashing and uploading",
+    async (runtime) => {
+      const manifest = structuredClone(sourceManifestFixture);
+      manifest.runtime.runtime = runtime;
+      manifest.exports[0].output = [{ name: "value", type: { type: "boolean" } }];
+      manifest.provider!.actions[0].results = manifest.exports[0].output;
+      api.regeneratePackageSchema.mockResolvedValueOnce({ manifest, sdk_sources: {} });
+      api.publishPackageVersion.mockResolvedValueOnce({
+        id: "v",
+        package_id: "p",
+        version: 2,
+        artifact_digest: digest,
+        runtime: manifest.runtime,
+        created_at: "",
+      });
+      const source = '// @runinator {"name":"answer","input":{},"output":{"value":"boolean"}}';
+      await createPackagesService(app, api).publish({
+        manifest,
+        archive: await createZip([
+          { name: "runinator-api.source", content: source },
+          { name: "source/unused.rs", content: "unrelated dependency" },
+          { name: "assets/raw.bin", content: new Uint8Array([0, 255]) },
+        ]).arrayBuffer(),
+      });
+      expect(api.regeneratePackageSchema.mock.calls[0][0].sources).toEqual({
+        "runinator-api.source": source,
+      });
+      const entries = await readZipEntries(api.uploadPackageArtifact.mock.calls[0][1]);
+      expect(entries.find((entry) => entry.name === "assets/raw.bin")?.content).toEqual(
+        new Uint8Array([0, 255]),
+      );
+      expect(entries.some((entry) => entry.name.startsWith("runinator_sdk/"))).toBe(false);
+      expect(api.publishPackageVersion.mock.calls[0][0].manifest).toEqual(manifest);
+    },
+  );
+
   it("discards schemas that finish after the server or organization changes", async () => {
     let finish!: () => void;
     api.regeneratePackageSchema.mockImplementationOnce(

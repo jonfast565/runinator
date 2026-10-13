@@ -113,6 +113,7 @@ const props = withDefaults(
     secondIcon?: IconName;
     // 'stack' keeps both panes stacked on mobile; 'toggle' shows one pane at a time (master-detail).
     mobileMode?: "stack" | "toggle";
+    toggleAt?: "mobile" | "tablet";
     // in 'toggle' mode, true means the detail (second) pane is active; false shows the list (first).
     mobileDetailActive?: boolean;
     // lets permission-gated layouts keep one split definition without reserving an empty track.
@@ -131,6 +132,7 @@ const props = withDefaults(
     firstIcon: undefined,
     secondIcon: undefined,
     mobileMode: "stack",
+    toggleAt: "mobile",
     mobileDetailActive: false,
     secondEnabled: true,
   },
@@ -141,7 +143,11 @@ const { isTablet, isMobile } = useBreakpoint();
 // on tablet and below we stop enforcing pixel mins / drag handles and let panes flow vertically.
 const isStacked = computed(() => isTablet.value && !isToggle.value);
 // master-detail: on mobile, show only the list or only the detail pane, never both.
-const isToggle = computed(() => isMobile.value && props.mobileMode === "toggle");
+const isToggle = computed(
+  () =>
+    props.mobileMode === "toggle" &&
+    (props.toggleAt === "tablet" ? isTablet.value : isMobile.value),
+);
 const showFirst = computed(() => !isToggle.value || !props.mobileDetailActive);
 const showSecond = computed(
   () => props.secondEnabled && (!isToggle.value || props.mobileDetailActive),

@@ -8,6 +8,7 @@
       :min-second="420"
       collapsible-second
       mobile-mode="toggle"
+      toggle-at="tablet"
       :mobile-detail-active="!!selectedItem"
     >
       <template #first>
@@ -27,8 +28,8 @@
         />
       </template>
       <template #second>
-        <div class="panel details overflow-auto">
-          <MobileBackBar label="Back to packages" @back="clearSelection" />
+        <div class="panel details package-documentation">
+          <MobileBackBar show-at="tablet" label="Back to packages" @back="clearSelection" />
           <EmptyState
             v-if="!selectedItem"
             icon="box"
@@ -606,6 +607,24 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.package-documentation {
+  overflow-y: scroll;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+}
+.package-documentation > * {
+  flex-shrink: 0;
+}
+.package-documentation::-webkit-scrollbar {
+  width: 12px;
+}
+.package-documentation::-webkit-scrollbar-thumb {
+  background: var(--color-fg-muted);
+  border: 3px solid var(--color-surface);
+  border-radius: 8px;
+}
+
 .api-shell {
   container-type: inline-size;
 }

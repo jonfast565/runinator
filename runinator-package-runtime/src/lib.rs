@@ -34,4 +34,4 @@ pub use foreign_invocation::ForeignInvocation;
 
 mod package_describe_request;
 pub use package_describe_request::PackageDescribeRequest;
-pub use runtime::regenerate_python_schema;
+pub use runtime::regenerate_package_schema;

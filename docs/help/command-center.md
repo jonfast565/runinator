@@ -56,7 +56,7 @@ State, SQLite, toolchains, and artifacts live in ignored `.runinator-dev/`. Pers
 local owner and requires no login or Docker. The in-process worker advertises package execution.
 
 Use Packages to edit source, dependencies, and runtime setup, publish a new release, then invoke
-an export or run a workflow to verify execution. Python schemas regenerate automatically during
+an export or run a workflow to verify execution. Schemas regenerate from Python/Rust types or source contract comments for all supported languages during
 publication and the REXRAP catalog refreshes. Rerun the launcher after backend changes; frontend
 changes reload through Vite. Stop the local stack with
 `target/debug/runinator-standalone --state-dir .runinator-dev stop`.

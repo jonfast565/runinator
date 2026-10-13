@@ -6,8 +6,8 @@
   >
     <template #help>
       Publishing takes a built package archive and the manifest that describes it. The archive is
-      stored under the SHA-256 of its bytes, so the version is pinned to exactly these bytes. To
-      build one from a working tree, run
+      validated and its API schemas regenerated from source before hashing and uploading. The
+      version is pinned to the resulting archive. To build one from a working tree, run
       <code>runinatorctl packages publish &lt;path&gt;</code>.
     </template>
 

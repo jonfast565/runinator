@@ -308,13 +308,64 @@ invocation command. Command fields preserve individual arguments, including spac
 they do not imply a shell. Dependency resolution and compilation still happen on the worker during
 normal preparation. **Advanced manifest** edits export/provider contracts, authentication, limits,
 and other canonical metadata. Keep the package name and namespace; provider schemas must still match
-their exports. Publishing a Python draft automatically regenerates export and provider schemas from typed
-signatures, supported annotations, literal defaults, and docstrings. The service statically parses
-source without importing it, installing dependencies, or running runtime setup. Both source editing
-and archive uploads publish a canonical manifest and matching SDK in the new archive. Generated Python bytecode is excluded so edited source is executed. Authentication,
-credential settings, limits, and runtime setup remain intact. Source inspection supports at most 1024 Python files totaling 4 MiB. Unsupported or missing annotations
-stop publication and leave the draft available to fix. Variadic wrappers keep their explicit manifest
-contracts; edit those contracts in Advanced when changing their dynamic parameter/result shapes.
+their exports. Every Packages publication regenerates export and provider schemas from the
+archive's source before hashing and uploading. Source inspection never executes authored code,
+imports, macros, dependency installation, or runtime setup. Python archives also receive the
+matching trusted SDK. Authentication, credential settings, delivery, limits, and runtime setup
+remain intact. Missing or unsupported contracts stop publication and leave the draft available.
+
+Python uses typed signatures, supported annotations, literal defaults, and docstrings. Variadic
+entry points must declare a source-owned API contract; publishing never preserves stale schemas
+from a variadic manifest as a fallback.
+
+Rust uses static signatures, named records, type aliases, unit enums, primitive types, references,
+arrays/slices, `Vec`, `Option`, `Box`, `Arc`, and string-keyed maps. An outer `Result` return
+is unwrapped to its successful value; `Result` parameters or record fields require explicit
+contracts for their tagged JSON shape. Common Serde
+`rename`, `rename_all`, `default`, `skip`, and flattened map annotations describe the wire shape.
+Existing exports match their handler/function names; mark newly exported functions with
+`/// @runinator-export`. A named input record called `input`, `params`, `parameters`, or `request`
+is expanded into named arguments. Named return records become result fields; scalar returns use
+`result`. The authored JSON entry point must return that wire shape. Generic/recursive types,
+ambiguous names, custom serialization, and data-carrying enums require explicit source contracts.
+Non-null Serde defaults on an expanded input record require a source contract with literal
+default values. Schema analysis neither compiles Rust nor expands procedural macros.
+
+All 22 languages support source comment contracts, including full-context JSON entry points and
+retained Rust built-ins. Declare the public wire API next to its implementation:
+
+```javascript
+// @runinator
+// {
+//   "name": "greet",
+//   "handler": "actions.greet",
+//   "description": "Greet someone by name.",
+//   "input": {"name": "string", "count?": {"type": "integer", "default": 1}},
+//   "output": {"message": "string"}
+// }
+// @endruninator
+export function greet(input) {
+  return { message: Array(input.count ?? 1).fill(`Hello ${input.name}`).join(" ") };
+}
+```
+
+Use the language's line comment prefix (`#`, `;`, `*>`, `!`, `%`, `'`, `--`, `//`), or
+`(*` comment lines in OCaml ending with `*)`. A one-line `@runinator {...}` also works.
+Input/output values accept native Runinator type objects; a `?` suffix marks an optional input,
+and `default` supplies its literal default. For labels, descriptions, files, ranges, credential
+metadata, or other complete contracts, use native parameter/result metadata arrays instead of
+shorthand maps. New exports require a handler. Removing a source declaration removes its export
+from the new version. Contracts do not change a runtime's handler or JSON invocation convention.
+
+For a large archive, put the complete public API in a package-root `runinator-api.<source extension>`
+file. This file is authoritative: dependency sources and deleted exports cannot restore old contracts.
+The five retained Rust built-ins use `runinator-api.rs` because their entry points dispatch JSON
+through provider traits. Edit that source contract when changing their API. Other language packages
+use these explicit source contracts rather than native signature inference; no additional SDK is
+required. Source requests support 10,000 relative UTF-8 files, 2 MiB each and 64 MiB total, with a
+manifest up to 1 MiB. Analysis is cancellation-aware and limited to ten seconds. Generated Python
+bytecode is excluded from the published archive.
+
 
 **Review & publish** shows changed files and runtime/export details. Publishing creates a new version
 through the existing content-addressed artifact upload and package publication API. The archive and

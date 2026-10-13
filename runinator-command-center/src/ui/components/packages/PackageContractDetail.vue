@@ -1,5 +1,5 @@
 <template>
-  <div class="grid gap-3 [&_code]:font-mono [&_code]:text-[11px]">
+  <div class="grid min-w-0 gap-3 [&_code]:font-mono [&_code]:text-[11px]">
     <template v-if="currentAction && currentProvider">
       <div class="flex flex-wrap items-center gap-1 text-xs text-fg-muted">
         <button
@@ -105,7 +105,7 @@
       </nav>
       <section aria-labelledby="api-signature" class="min-w-0">
         <h3 id="api-signature" class="api-heading">Signature</h3>
-        <pre class="api-code"><code>{{ signature }}</code></pre>
+        <CodeSnippet :source="signature" language="rust" label="Function signature" />
         <p class="hint mt-2 mb-0">
           ? marks an optional argument. Record fields and their types are shown in full.
         </p>
@@ -223,7 +223,7 @@
           Use this call inside a workflow. Supply required arguments through workflow parameters;
           credentials may also be supplied by the declared authentication policy.
         </p>
-        <pre class="api-code"><code>{{ example }}</code></pre>
+        <CodeSnippet :source="example" language="rexrap" label="REXRAP usage example" />
         <p v-if="entry" class="hint mt-2 mb-0">
           This import pins version {{ entry.version }}. Publishing or promoting an alias does not
           change that contract.
@@ -243,6 +243,7 @@ import type {
 } from "../../../core/domain/models";
 import { qualifiedPackageName } from "../../../core/domain/models";
 import { apiType, callableExample, callableSignature } from "../../../core/utils/package-api";
+import CodeSnippet from "../shared/CodeSnippet.vue";
 import Icon from "../shared/Icon.vue";
 const props = defineProps<{
   provider: ProviderMetadata;
@@ -337,15 +338,5 @@ function shortJson(value: unknown): string {
   font-size: 0.875rem;
   font-weight: 600;
   scroll-margin-top: 1rem;
-}
-.api-code {
-  margin: 0;
-  padding: 1rem;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 0.375rem;
-  background: var(--color-surface-subtle);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.8;
 }
 </style>

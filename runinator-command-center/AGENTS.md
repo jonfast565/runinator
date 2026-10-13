@@ -57,8 +57,8 @@ Interactive process terminals remain worker PTY/ConPTY streams rendered by xterm
 PTY and never launches processes.
 
 The Packages publish dialog accepts an archive the operator already built plus its manifest and
-computes the SHA-256 from the final uploaded bytes. Python publication statically regenerates
-schemas through `/packages/schema` before upload, replaces the canonical manifest and trusted SDK,
+computes the SHA-256 from the final uploaded bytes. Every publication statically regenerates
+schemas through `/packages/schema` before upload, replaces the canonical manifest (and trusted SDK for Python),
 and preserves the rest of the complete archive. Failures retain the draft without publishing or
 promoting aliases; all async boundaries must reject scope changes. A browser has no working tree to archive. `src/core/utils/zip.ts`
 may recover the manifest from a walkable ZIP and otherwise leaves it for manual entry. The source

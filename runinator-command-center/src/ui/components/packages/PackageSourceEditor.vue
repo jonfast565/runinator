@@ -141,10 +141,10 @@
         <p v-else-if="tab === 'runtime'" class="error text-xs">{{ runtimeIssue }}</p>
         <section v-else-if="tab === 'manifest'" class="grid gap-2">
           <p class="hint m-0">
-            Python schemas regenerate from typed source when publishing. Advanced: edit explicit
-            variadic schemas, provider authentication, resource limits, and other manifest metadata.
-            Keep this package's name and namespace. Provider action schemas must match their
-            exports.
+            Schemas regenerate from Python/Rust types or @runinator source contracts when
+            publishing. Advanced: edit provider authentication, resource limits, and other manifest
+            metadata. Keep this package's name and namespace. Provider action schemas must match
+            their exports.
           </p>
           <CodeEditor
             v-model="manifestText"
@@ -188,7 +188,7 @@
             >Alias name<input v-model.trim="alias" maxlength="64" placeholder="latest"
           /></label>
           <p class="hint m-0">
-            Python schemas regenerate from source when publishing. Publishing stores this source
+            API schemas regenerate from source when publishing. Publishing stores this source
             release. Workers prepare dependencies and compiled code when it is used. Moving an alias
             affects future compilation; existing workflows retain their pinned versions.
           </p>
@@ -277,7 +277,7 @@ const selectedFile = computed(() =>
 );
 const managedSdk = computed(() =>
   Boolean(
-    draft.value?.base.runtime.runtime.startsWith("python") &&
+    /^(python|py)(?:\d|$)/i.test(draft.value?.base.runtime.runtime.trim() ?? "") &&
     selectedFile.value?.name.startsWith("runinator_sdk/"),
   ),
 );

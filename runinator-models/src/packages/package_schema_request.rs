@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use super::{NewPackage, PackageRuntimeSpec};
 use crate::value::Value;
 
-/// Authored Python text and policy metadata for passive schema regeneration.
+/// Authored source text and policy metadata for passive schema regeneration.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PackageSchemaRequest {
     pub manifest: Value,
@@ -31,26 +31,22 @@ impl Validate for PackageSchemaRequest {
             .decode()
             .map_err(|error| ValidationError::new("manifest.runtime", error.to_string()))?;
         runtime.validate()?;
-        if !runtime.runtime.starts_with("python") {
-            return Err(ValidationError::new(
-                "manifest.runtime",
-                "schema regeneration requires Python",
-            ));
-        }
         if self.sources.is_empty()
-            || self.sources.len() > 1024
-            || self.sources.iter().any(|(path, _)| {
-                !path.ends_with(".py")
+            || self.sources.len() > 10000
+            || self.sources.iter().any(|(path, text)| {
+                text.len() > 2 * 1024 * 1024
                     || path.starts_with('/')
+                    || path.len() > 4096
+                    || path.chars().any(|c| c.is_control() || c == ':')
                     || path.contains('\\')
                     || path.split('/').any(|part| matches!(part, "" | "." | ".."))
             })
-            || self.sources.values().map(String::len).sum::<usize>() > 4 * 1024 * 1024
+            || self.sources.values().map(String::len).sum::<usize>() > 64 * 1024 * 1024
             || self.manifest.to_string().len() > 1024 * 1024
         {
             return Err(ValidationError::new(
                 "sources",
-                "requires at most 1024 relative Python files totaling 4 MiB and a manifest up to 1 MiB",
+                "requires at most 10000 relative source files up to 2 MiB each, totaling 64 MiB and a manifest up to 1 MiB",
             ));
         }
         Ok(())

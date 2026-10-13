@@ -1,4 +1,8 @@
-//! Run only the embedded AST analyzer. Authored modules and setup are never executed.
+//! Passive schema regeneration; authored code, macros, imports and setup are never executed.
+
+mod contracts;
+mod rust_source;
+mod schema_budget;
 
 use runinator_models::{packages::PackageSchemaRequest, value::Value};
 use runinator_platform::{
@@ -14,13 +18,29 @@ use std::{
 use super::{InvocationDirectory, host_process, host_toolchain, process_logs::ProcessLogs};
 use crate::errors::{INVALID_OUTPUT, INVALID_REQUEST, PACKAGE_UNREADABLE};
 
-pub fn regenerate_python_schema(
+pub fn regenerate_package_schema(
     request: &PackageSchemaRequest,
     token: &CancellationToken,
 ) -> Result<Value, SendableError> {
     request
         .validate()
         .map_err(|error| INVALID_REQUEST.error(error.to_string()))?;
+    let runtime = request
+        .manifest
+        .pointer("/runtime/runtime")
+        .and_then(Value::as_str)
+        .ok_or_else(|| INVALID_REQUEST.error("runtime is missing"))?;
+    let family = crate::languages::adapter_for(runtime)
+        .map(|(adapter, _)| adapter.family())
+        .unwrap_or("custom");
+    if family != "python"
+        || request
+            .sources
+            .keys()
+            .any(|path| path.starts_with("runinator-api.") && !path.contains('/'))
+    {
+        return contracts::regenerate(request, family, &schema_budget::SchemaBudget::new(token));
+    }
     let directory = InvocationDirectory::create(&std::env::temp_dir().join("schema"))?;
     #[cfg(unix)]
     {

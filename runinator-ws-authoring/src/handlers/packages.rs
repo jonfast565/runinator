@@ -111,7 +111,7 @@ pub async fn get_package_catalog<
     }
 }
 
-/// Regenerate Python contracts without importing source or running environment setup.
+/// Regenerate source contracts without executing authored code or environment setup.
 pub async fn regenerate_package_schema<
     T: AuthorizationStore + PackageStore + DefinitionStore + EngineStore,
 >(
@@ -619,7 +619,11 @@ pub fn routes<
         )
         .route(
             "/packages/schema",
-            post(regenerate_package_schema::<T>).layer(Extension(pool.clone())),
+            post(regenerate_package_schema::<T>)
+                .layer::<_, std::convert::Infallible>(axum::extract::DefaultBodyLimit::max(
+                    128 * 1024 * 1024,
+                ))
+                .layer(Extension(pool.clone())),
         )
         .route(
             "/packages/catalog",
@@ -669,11 +673,11 @@ pub const DOCS: &[EndpointDoc] = &[
         "post",
         "/packages/schema",
         "Packages",
-        "Regenerate Python schemas",
-        "Parses Python source without executing it and returns the canonical manifest with updated export and provider schemas.",
+        "Regenerate package schemas",
+        "Passively analyzes Python/Rust types or source contract comments for every supported language and returns the canonical manifest with updated export and provider schemas.",
         false,
         json_body(
-            "Manifest and relative Python sources.",
+            "Manifest and relative authored source files.",
             Example::PackageSchemaRequest
         ),
         &[],

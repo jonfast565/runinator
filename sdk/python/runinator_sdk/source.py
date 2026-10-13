@@ -100,7 +100,7 @@ class SourceTypes:
         if name in safe:
             return safe[name]
         raise ValueError(
-            f"unsupported annotation {module}.{name}; use a supported type or explicit variadic schema"
+            f"unsupported annotation {module}.{name}; use a supported type or a source-owned runinator-api contract"
         )
 
     def annotation(self, module, node):
@@ -321,19 +321,9 @@ def describe_source(sources, manifest):
             if declared is not None:
                 contract = {**contract, **declared}
             if node.args.vararg or node.args.kwarg:
-                if not old or (result.get("provider") and not contract):
-                    raise ValueError(
-                        f"{handler}: variadic exports require an explicit manifest action schema"
-                    )
-                export = {**copy.deepcopy(old), "handler": handler}
-                if not contract:
-                    contract = {
-                        "function_name": old["name"],
-                        "description": old.get("description"),
-                        "parameters": old.get("input", []),
-                        "results": old.get("output", []),
-                        "pure": False,
-                    }
+                raise ValueError(
+                    f"{handler}: variadic exports require a source-owned runinator-api contract"
+                )
             else:
                 options = {}
                 if isinstance(decorator, ast.Call):
