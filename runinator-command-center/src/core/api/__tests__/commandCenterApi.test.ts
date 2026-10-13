@@ -19,6 +19,7 @@ import {
   fetchStarterPacks,
   fetchTriggerKinds,
   fetchWorkflowRun,
+  downloadPackageArtifact,
   importPackArchive,
   installStarterPack,
   listTeamMembers,
@@ -54,6 +55,14 @@ describe("command center catalog metadata API", () => {
   it("requests node kinds", async () => {
     await fetchNodeKinds();
     expect(invoke).toHaveBeenCalledWith("fetch_node_kinds", undefined);
+  });
+
+  it("decodes desktop source bytes without changing binary data", async () => {
+    vi.mocked(invoke).mockResolvedValue([0, 255, 128]);
+    expect(new Uint8Array(await downloadPackageArtifact("sha256:abc"))).toEqual(
+      new Uint8Array([0, 255, 128]),
+    );
+    expect(invoke).toHaveBeenCalledWith("download_package_artifact", { digest: "sha256:abc" });
   });
 
   it("requests trigger kinds", async () => {

@@ -27,7 +27,7 @@
 
 ARG ALPINE_VERSION=3.24
 ARG RUST_VERSION=1.98.1
-ARG RUNINATOR_VERSION=0.56.1085
+ARG RUNINATOR_VERSION=0.57.1086
 
 # ---- shared builder: compile every Kubernetes binary once ----
 FROM rust:${RUST_VERSION}-alpine${ALPINE_VERSION} AS builder

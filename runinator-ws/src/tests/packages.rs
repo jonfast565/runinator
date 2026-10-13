@@ -16,6 +16,8 @@ use runinator_ws_middleware::authz::AuthContextExt;
 
 use crate::models::ApiResponse;
 
+mod source;
+
 const MANIFEST: &str = r#"{
   "name": "image-tools",
   "namespace": "runinator.examples",

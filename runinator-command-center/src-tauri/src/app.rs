@@ -44,6 +44,7 @@ pub fn run() {
             crate::commands::delete_package,
             crate::commands::restore_package,
             crate::commands::upload_package_artifact,
+            crate::commands::download_package_artifact,
             crate::commands::list_workflow_files,
             crate::commands::list_execution_profiles,
             crate::commands::list_execution_profile_collection_statuses,

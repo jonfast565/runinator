@@ -1,4 +1,8 @@
 export type TextEditorLanguage =
+  | "text"
+  | "rust"
+  | "toml"
+  | "yaml"
   | "rexrap"
   | "json"
   | "expression"

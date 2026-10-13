@@ -4,7 +4,7 @@
       title="Packages"
       icon="box"
       eyebrow="Callable catalog"
-      description="Browse provider actions and function exports together. Inspect contracts, runtime setup, versions, and worker preparation. Edit source with files and runinatorctl, then publish an archive."
+      description="Browse provider actions and function exports together. Inspect contracts, edit published source and runtime setup, and publish new versions."
     >
       <div class="btn-row">
         <button class="btn" :disabled="loading" @click="emit('refresh')">

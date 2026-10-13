@@ -223,10 +223,9 @@ once that startup completes. Do not run mixed old/new writers or rely on runtime
 The old manifest, API namespace, serialized binding fields, and native provider executors are not
 accepted as alternative runtime formats.
 
-In Command Center, the package catalog exposes exports, versions, aliases, and provider metadata.
-Source edits and publication use files and the CLI. The planned follow-up is to merge the existing
-Functions and Providers screens into one code-package surface, as recorded in `ENHANCEMENTS.md`;
-there is no separate in-app source editor in this feature.
+In Command Center, Packages is the unified provider/function catalog. Select a published version
+and choose **Edit source** to edit an archive draft, its dependencies, and runtime setup, then publish
+a new immutable version. Files and the CLI remain available for local development.
 
 Archiving a package retains releases pinned by existing workflows. Its artifacts remain until no
 version references them and the normal grace period expires; publishing identical bytes can reuse
@@ -246,8 +245,7 @@ preparation cache identity (empty while resolving a toolchain/image). Preparing,
 ready is not a fleet-wide guarantee. Offline/stale workers are labeled stale, and no report means
 not observed. Workers retain the 128 most recently updated observations per activation; cache
 readiness is revalidated against local ready markers when sending snapshots. Error reports expose
-stable codes and dictionary summaries rather than build output, credentials, or local paths. Source editing remains a file/CLI
-workflow; the browser publish dialog uploads an already-built archive.
+stable codes and dictionary summaries rather than build output, credentials, or local paths.
 
 `GET /packages/{package}/preparations` requires view permission on the resolved package and returns
 only matching immutable versions and permitted worker tenant observations. It reuses replica
@@ -258,3 +256,31 @@ scopes, execution profile support, callable descriptions, and input/output total
 registered contracts. Search results include callable/version choices, so an older schema match can
 open that release directly. Version and export history compares runtime, publication time, digest,
 and aliases across immutable releases; selecting a historical export opens its own contract.
+
+## Editing published source
+
+Choose a version in Packages, then **Edit source**. The draft is based on that exact artifact digest,
+including older releases. **Source** edits UTF-8 files; **Dependencies** lists declarations and
+lockfiles such as `requirements.lock`, `Cargo.toml`, and `package-lock.json`. Add, rename, remove,
+or upload files as needed. Binary assets remain unchanged unless explicitly removed or replaced.
+The source editor accepts complete stored/deflated ZIP archives with at most 10,000 files and
+64 MiB of expanded content. Unsupported or damaged archives fail without opening a partial draft.
+
+**Runtime setup** edits the runtime, host/container execution, image, preparation steps, and
+invocation command. Command fields preserve individual arguments, including spaces and placeholders;
+they do not imply a shell. Dependency resolution and compilation still happen on the worker during
+normal preparation. **Advanced manifest** edits export/provider contracts, authentication, limits,
+and other canonical metadata. Keep the package name and namespace; provider schemas must still match
+their exports. Changing a source signature also requires updating its declared contract.
+
+**Review & publish** shows changed files and runtime/export details. Publishing creates a new version
+through the existing content-addressed artifact upload and package publication API. The archive and
+stored manifest describe the same draft; untouched files are retained. By default, current aliases
+remain in place. Choose an alias explicitly to promote the new release. Existing compiled workflows
+keep their exact bindings.
+
+Drafts live in memory while the editor is open. Failed publication retains edits for retry.
+Discarding a draft or switching organization/server clears it, and late source reads are ignored.
+Source downloads require live view permission through a stored package version; publication still
+requires package-management capability and edit permission on the package. Runtime intrinsics
+without a published source package remain read-only.

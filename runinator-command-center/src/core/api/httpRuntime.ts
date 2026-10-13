@@ -25,6 +25,7 @@ interface HttpDescriptor {
   headers?: (args: CommandArgs) => Record<string, string>;
   transform?: (raw: unknown) => unknown;
   accept404?: boolean;
+  response?: "bytes";
 }
 export interface HttpRuntimeOptions {
   apiBaseUrl?: () => string;
@@ -1373,6 +1374,11 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
         contentType: "application/zip",
       }),
     },
+    download_package_artifact: {
+      method: "GET",
+      path: (args) => `package_artifacts/${escape(arg(args, "digest"))}/content`,
+      response: "bytes",
+    },
     publish_package_version: {
       method: "POST",
       path: () => "packages",
@@ -1627,6 +1633,10 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
 
     if (response.status === 204) {
       return undefined as unknown as T;
+    }
+
+    if (descriptor.response === "bytes") {
+      return (await response.arrayBuffer()) as T;
     }
 
     const raw: unknown = await response.json();

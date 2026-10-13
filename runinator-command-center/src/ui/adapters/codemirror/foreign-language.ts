@@ -46,6 +46,7 @@ const aliases: Record<string, TextEditorLanguage> = {
 };
 
 const supported = new Set<TextEditorLanguage>([
+  "rust",
   "python",
   "javascript",
   "bash",
@@ -69,6 +70,14 @@ const supported = new Set<TextEditorLanguage>([
   "vbnet",
 ]);
 
+export function codeEditorLanguage(language: string): TextEditorLanguage {
+  if (["json", "rexrap", "expression", "text", "toml", "yaml"].includes(language)) {
+    return language as TextEditorLanguage;
+  }
+
+  return canonicalForeignLanguage(language) ?? "text";
+}
+
 export function canonicalForeignLanguage(language: string): TextEditorLanguage | null {
   const normalized = language.trim().toLowerCase();
   const canonical = aliases[normalized] ?? normalized;
@@ -79,6 +88,21 @@ export async function loadForeignLanguageExtension(
   language: TextEditorLanguage,
 ): Promise<Extension> {
   switch (language) {
+    case "rust": {
+      const { rust } = await import("@codemirror/legacy-modes/mode/rust");
+      return StreamLanguage.define(rust);
+    }
+
+    case "toml": {
+      const { toml } = await import("@codemirror/legacy-modes/mode/toml");
+      return StreamLanguage.define(toml);
+    }
+
+    case "yaml": {
+      const { yaml } = await import("@codemirror/legacy-modes/mode/yaml");
+      return StreamLanguage.define(yaml);
+    }
+
     case "python": {
       const { python } = await import("@codemirror/legacy-modes/mode/python");
       return StreamLanguage.define(python);

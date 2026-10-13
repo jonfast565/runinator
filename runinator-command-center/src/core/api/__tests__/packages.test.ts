@@ -12,6 +12,24 @@ function transport() {
 }
 
 describe("code package HTTP contract", () => {
+  it("downloads authenticated source as bytes and conceals inaccessible archives", async () => {
+    const bytes = new Uint8Array([0, 0xff, 0x80]);
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(new Response(bytes));
+    const runtime = createHttpRuntime({ fetch, apiBaseUrl: () => "https://service.test/api" });
+    await runtime.invokeViaHttp("set_access_token", { token: "source-viewer" });
+    const content = await runtime.invokeViaHttp<ArrayBuffer>("download_package_artifact", {
+      digest: "sha256:abc",
+    });
+    expect(new Uint8Array(content)).toEqual(bytes);
+    expect(fetch.mock.calls[0][0]).toBe(
+      "https://service.test/api/package_artifacts/sha256%3Aabc/content",
+    );
+    expect(fetch.mock.calls[0][1]?.headers).toEqual({ authorization: "Bearer source-viewer" });
+    fetch.mockResolvedValueOnce(new Response("artifact not found", { status: 404 }));
+    await expect(
+      runtime.invokeViaHttp("download_package_artifact", { digest: "sha256:abc" }),
+    ).rejects.toThrow("404");
+  });
   it("uses neutral catalog and artifact endpoints", async () => {
     const { fetch, runtime } = transport();
     await runtime.invokeViaHttp("fetch_packages");

@@ -2,7 +2,7 @@
   "name": "runinator-rexrap",
   "displayName": "Runinator REXRAP",
   "description": "Diagnostics, completion, hover, formatting, and apply-on-save for Runinator REXRAP workflows.",
-  "version": "0.56.1085",
+  "version": "0.57.1086",
   "publisher": "runinator",
   "engines": {
     "vscode": "^1.75.0"

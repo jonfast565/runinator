@@ -43,6 +43,10 @@ authoritative ownership row and generic grants using `View < Run < Edit < Own` (
 records inherit through their stored parent. Organization and team roles do not expose user-owned
 resources without an explicit grant.
 
+Code-package source downloads inherit `View` through the stored package versions that reference
+the artifact digest. A known digest or an unpublished upload grants no access. Publishing edited
+source requires the package-management action and `Edit` on the existing package.
+
 Handlers use `require_scope_action` for scoped operations, `AuthzChecker::require_resource` for
 top-level resources, and a database-backed child resolver for descendants. `is_platform_admin()` is
 the sole administrative short-circuit. Service credentials never bypass these checks; data-plane

@@ -1,13 +1,11 @@
-// a dependency-free zip writer and a single-entry reader.
+// dependency-free ZIP writing and bounded complete archive reading.
 //
 // the writer stores (no compression) and is enough to bundle a few small text files — an exported
 // `.rexrapm` pack and its `.rexrap` sources — into one downloadable archive.
 //
-// the reader exists for one thing: pulling `runinator-package.json` out of a package archive the
-// operator picked, so publishing does not also ask them to hand over the manifest separately. it
-// walks the central directory and inflates a single entry through the platform's own
-// `DecompressionStream`; anything it does not understand — zip64, an encrypted entry, a compression
-// method other than stored or deflate — reports nothing found, and the caller falls back to asking.
+// the complete reader preserves binary files and verifies stored/deflated entries for package
+// source drafts. the manifest picker reports unsupported archives as nothing found, allowing the
+// archive publish dialog to request an explicit manifest.
 
 export interface ZipEntry {
   name: string;
@@ -58,8 +56,8 @@ function toBytes(content: string | Uint8Array): Uint8Array {
 }
 
 // build a store-only zip archive blob from the given entries.
-export function createZip(entries: ZipEntry[]): Blob {
-  const now = dosDateTime(new Date());
+export function createZip(entries: ZipEntry[], options: { deterministic?: boolean } = {}): Blob {
+  const now = options.deterministic ? { time: 0, date: 33 } : dosDateTime(new Date());
   const encoder = new TextEncoder();
   const localChunks: Uint8Array[] = [];
   const centralChunks: Uint8Array[] = [];
@@ -73,7 +71,7 @@ export function createZip(entries: ZipEntry[]): Blob {
     const local = new DataView(new ArrayBuffer(30 + nameBytes.length));
     local.setUint32(0, 0x04034b50, true);
     local.setUint16(4, 20, true); // version needed
-    local.setUint16(6, 0, true); // flags
+    local.setUint16(6, 0x800, true); // utf-8 names
     local.setUint16(8, 0, true); // method: store
     local.setUint16(10, now.time, true);
     local.setUint16(12, now.date, true);
@@ -87,9 +85,9 @@ export function createZip(entries: ZipEntry[]): Blob {
 
     const central = new DataView(new ArrayBuffer(46 + nameBytes.length));
     central.setUint32(0, 0x02014b50, true);
-    central.setUint16(4, 20, true); // version made by
+    central.setUint16(4, 0x314, true); // unix, zip 2.0
     central.setUint16(6, 20, true); // version needed
-    central.setUint16(8, 0, true); // flags
+    central.setUint16(8, 0x800, true); // utf-8 names
     central.setUint16(10, 0, true); // method: store
     central.setUint16(12, now.time, true);
     central.setUint16(14, now.date, true);
@@ -101,7 +99,7 @@ export function createZip(entries: ZipEntry[]): Blob {
     central.setUint16(32, 0, true); // comment length
     central.setUint16(34, 0, true); // disk number start
     central.setUint16(36, 0, true); // internal attrs
-    central.setUint32(38, 0, true); // external attrs
+    central.setUint32(38, 0o100644 << 16, true); // regular file, fixed permissions
     central.setUint32(42, offset, true); // local header offset
     const centralBytes = new Uint8Array(central.buffer);
     centralBytes.set(nameBytes, 46);
@@ -152,73 +150,169 @@ export interface ZipTextEntry {
   text: string;
 }
 
+export interface ZipBinaryEntry {
+  name: string;
+  content: Uint8Array;
+}
+
+export const MAX_EDITABLE_ARCHIVE_BYTES = 64 * 1024 * 1024;
+const MAX_EDITABLE_ENTRIES = 10_000;
+
+// a complete read for source editing must fail on unsupported or damaged entries rather than
+// silently losing a file when the operator publishes the draft.
+export async function readZipEntries(archive: ArrayBuffer): Promise<ZipBinaryEntry[]> {
+  if (archive.byteLength > MAX_EDITABLE_ARCHIVE_BYTES) {
+    throw new Error("Source editing supports archives up to 64 MiB.");
+  }
+
+  const view = new DataView(archive);
+  const end = findEndRecord(view);
+
+  if (end === null || view.getUint16(end + 4, true) || view.getUint16(end + 6, true)) {
+    throw new Error("The package is not a supported single-volume ZIP archive.");
+  }
+
+  const count = view.getUint16(end + 10, true);
+  const centralSize = view.getUint32(end + 12, true);
+  let at = view.getUint32(end + 16, true);
+
+  if (
+    count > MAX_EDITABLE_ENTRIES ||
+    view.getUint16(end + 8, true) !== count ||
+    at + centralSize !== end ||
+    end + 22 + view.getUint16(end + 20, true) !== archive.byteLength
+  ) {
+    throw new Error("The package ZIP directory is invalid or exceeds the source editor limits.");
+  }
+
+  const entries: ZipBinaryEntry[] = [];
+  const names = new Set<string>();
+  let expanded = 0;
+
+  for (let index = 0; index < count; index += 1) {
+    if (at + 46 > end || view.getUint32(at, true) !== CENTRAL_FILE_HEADER) {
+      throw new Error("The package ZIP directory is damaged.");
+    }
+
+    const flags = view.getUint16(at + 8, true);
+    const method = view.getUint16(at + 10, true);
+    const checksum = view.getUint32(at + 16, true);
+    const compressed = view.getUint32(at + 20, true);
+    const size = view.getUint32(at + 24, true);
+    const nameLength = view.getUint16(at + 28, true);
+    const next =
+      at + 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+    const local = view.getUint32(at + 42, true);
+    const mode = view.getUint32(at + 38, true) >>> 16;
+
+    if (
+      next > end ||
+      flags & ~0x80e ||
+      ![STORED, DEFLATED].includes(method) ||
+      view.getUint16(at + 34, true) ||
+      (mode & 0xf000) === 0xa000
+    ) {
+      throw new Error("Encrypted, linked, or unsupported ZIP entries cannot be edited.");
+    }
+
+    const name = new TextDecoder("utf-8", { fatal: true }).decode(
+      new Uint8Array(archive, at + 46, nameLength),
+    );
+    at = next;
+
+    if (names.has(name)) {
+      throw new Error("The package contains duplicate ZIP paths.");
+    }
+
+    names.add(name);
+
+    if (local + 30 > view.byteLength || view.getUint32(local, true) !== LOCAL_FILE_HEADER) {
+      throw new Error("The package ZIP file header is damaged.");
+    }
+
+    const localNameLength = view.getUint16(local + 26, true);
+    const start = local + 30 + localNameLength + view.getUint16(local + 28, true);
+
+    if (start + compressed > end - centralSize || expanded + size > MAX_EDITABLE_ARCHIVE_BYTES) {
+      throw new Error("The package exceeds the 64 MiB expanded source limit or is damaged.");
+    }
+
+    if (
+      view.getUint16(local + 8, true) !== method ||
+      view.getUint16(local + 6, true) !== flags ||
+      start > archive.byteLength ||
+      decodeName(archive, local + 30, localNameLength) !== name
+    ) {
+      throw new Error("The package ZIP headers disagree.");
+    }
+
+    const data = new Uint8Array(archive, start, compressed);
+    const content = method === STORED ? data.slice() : await inflateEntry(data, size);
+
+    if (content.byteLength !== size || crc32(content) !== checksum) {
+      throw new Error("The package contains a damaged file: " + name);
+    }
+
+    expanded += size;
+
+    if (name.endsWith("/") && size > 0) {
+      throw new Error("A package directory contains an unsupported data payload.");
+    }
+
+    if (!name.endsWith("/")) {
+      entries.push({ name, content });
+    }
+  }
+
+  if (at !== end) {
+    throw new Error("The package ZIP directory is incomplete.");
+  }
+
+  return entries;
+}
+
+async function inflateEntry(data: Uint8Array, size: number): Promise<Uint8Array> {
+  const stream = new Blob([new Uint8Array(data)])
+    .stream()
+    .pipeThrough(new DecompressionStream("deflate-raw"));
+  const reader = stream.getReader();
+  const output = new Uint8Array(size);
+  let at = 0;
+
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+
+      if (chunk.done) {
+        break;
+      }
+
+      if (at + chunk.value.byteLength > size) {
+        throw new Error("A package file exceeds its declared expanded size.");
+      }
+
+      output.set(chunk.value, at);
+      at += chunk.value.byteLength;
+    }
+  } finally {
+    await reader.cancel();
+  }
+
+  if (at !== size) {
+    throw new Error("A package file has an incomplete compressed payload.");
+  }
+
+  return output;
+}
+
 /// the first entry whose name satisfies `matches`, decoded as utf-8 text.
 export async function readZipTextEntry(
   archive: ArrayBuffer,
   matches: (name: string) => boolean,
 ): Promise<ZipTextEntry | null> {
-  const view = new DataView(archive);
-  const end = findEndRecord(view);
-
-  if (end === null) {
-    return null;
-  }
-
-  const count = view.getUint16(end + 10, true);
-  let at = view.getUint32(end + 16, true);
-
-  for (let index = 0; index < count; index += 1) {
-    if (at + 46 > view.byteLength || view.getUint32(at, true) !== CENTRAL_FILE_HEADER) {
-      return null;
-    }
-
-    const method = view.getUint16(at + 10, true);
-    const compressedSize = view.getUint32(at + 20, true);
-    const nameLength = view.getUint16(at + 28, true);
-    const extraLength = view.getUint16(at + 30, true);
-    const commentLength = view.getUint16(at + 32, true);
-    const localOffset = view.getUint32(at + 42, true);
-    const name = decodeName(archive, at + 46, nameLength);
-
-    if (matches(name)) {
-      const bytes = await entryBytes(archive, view, localOffset, compressedSize, method);
-      return bytes && { name, text: new TextDecoder().decode(bytes) };
-    }
-
-    at += 46 + nameLength + extraLength + commentLength;
-  }
-
-  return null;
-}
-
-async function entryBytes(
-  archive: ArrayBuffer,
-  view: DataView,
-  localOffset: number,
-  compressedSize: number,
-  method: number,
-): Promise<Uint8Array | null> {
-  // a zip64 entry stores its real sizes in the extra field, which this reader does not walk.
-  if (compressedSize === 0xffffffff || view.getUint32(localOffset, true) !== LOCAL_FILE_HEADER) {
-    return null;
-  }
-
-  const nameLength = view.getUint16(localOffset + 26, true);
-  const extraLength = view.getUint16(localOffset + 28, true);
-  const start = localOffset + 30 + nameLength + extraLength;
-  const data = new Uint8Array(archive, start, compressedSize);
-
-  if (method === STORED) {
-    return data;
-  }
-
-  if (method !== DEFLATED || typeof DecompressionStream === "undefined") {
-    return null;
-  }
-
   try {
-    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+    const entry = (await readZipEntries(archive)).find((entry) => matches(entry.name));
+    return entry ? { name: entry.name, text: new TextDecoder().decode(entry.content) } : null;
   } catch {
     return null;
   }

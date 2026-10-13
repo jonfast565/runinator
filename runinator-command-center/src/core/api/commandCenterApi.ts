@@ -2135,6 +2135,15 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     );
   }
 
+  async function downloadPackageArtifact(digest: string): Promise<ArrayBuffer> {
+    if (isTauriRuntime()) {
+      const bytes = await command<number[]>("download_package_artifact", { digest });
+      return new Uint8Array(bytes).buffer;
+    }
+
+    return command<ArrayBuffer>("download_package_artifact", { digest });
+  }
+
   function base64Encode(bytes: ArrayBuffer): string {
     // chunked so a multi-megabyte archive does not blow the argument limit of `String.fromCharCode`.
     const view = new Uint8Array(bytes);
@@ -2775,6 +2784,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     deletePackage,
     restorePackage,
     uploadPackageArtifact,
+    downloadPackageArtifact,
     publishPackageVersion,
     setPackageAlias,
     deletePackageAlias,
@@ -3090,6 +3100,7 @@ export const {
   deletePackage,
   restorePackage,
   uploadPackageArtifact,
+  downloadPackageArtifact,
   publishPackageVersion,
   setPackageAlias,
   deletePackageAlias,

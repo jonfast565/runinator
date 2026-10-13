@@ -12,6 +12,7 @@ import type { AppService } from "../app";
 import type { PackagesApi } from "../../api/ports/packages";
 
 const api = {
+  downloadPackageArtifact: vi.fn<PackagesApi["downloadPackageArtifact"]>(),
   fetchPackagePreparations: vi.fn<PackagesApi["fetchPackagePreparations"]>(),
   fetchPackages: vi.fn<PackagesApi["fetchPackages"]>(),
   fetchPackage: vi.fn<PackagesApi["fetchPackage"]>(),
@@ -24,6 +25,8 @@ const api = {
   uploadPackageArtifact: vi.fn<PackagesApi["uploadPackageArtifact"]>(),
 } satisfies PackagesApi;
 const { fetchPackages, fetchPackage, fetchPackageCatalog, setPackageAlias } = api;
+
+import { sourceManifestFixture } from "../../utils/__tests__/fixtures/package-source";
 
 const digest = `sha256:${"a".repeat(64)}`;
 
@@ -73,6 +76,48 @@ describe("packages service", () => {
     vi.mocked(fetchPackages).mockResolvedValue([pkg()]);
     vi.mocked(fetchPackageCatalog).mockResolvedValue([entry(1), entry(3), entry(2)]);
     vi.mocked(fetchPackage).mockResolvedValue({ ...pkg(), versions: [], aliases: [] });
+  });
+
+  it("does not upload a source release after the endpoint or organization scope changes", async () => {
+    const service = createPackagesService(app, api);
+    const publishing = service.publish({
+      manifest: sourceManifestFixture,
+      archive: new ArrayBuffer(1),
+    });
+    service.clearPackages();
+    await expect(publishing).rejects.toThrow("scope changed");
+    expect(api.uploadPackageArtifact).not.toHaveBeenCalled();
+    expect(api.publishPackageVersion).not.toHaveBeenCalled();
+  });
+
+  it("does not publish metadata in a new scope when an earlier source upload finishes", async () => {
+    let finish!: () => void;
+    api.uploadPackageArtifact.mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          finish = () => {
+            done({
+              digest: "",
+              size_bytes: 1,
+              media_type: "application/zip",
+              uri: "",
+              created_at: "",
+            });
+          };
+        }),
+    );
+    const service = createPackagesService(app, api);
+    const publishing = service.publish({
+      manifest: sourceManifestFixture,
+      archive: new ArrayBuffer(1),
+    });
+    await vi.waitFor(() => {
+      expect(api.uploadPackageArtifact).toHaveBeenCalledOnce();
+    });
+    service.clearPackages();
+    finish();
+    await expect(publishing).rejects.toThrow("scope changed");
+    expect(api.publishPackageVersion).not.toHaveBeenCalled();
   });
 
   it("keeps the selection on the same package across a refresh", async () => {

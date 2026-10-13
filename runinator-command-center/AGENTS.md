@@ -41,7 +41,9 @@ Do not duplicate backend validation; client validation is fast feedback only. Ke
 compatible with `src/core/domain/models/`. Providers and functions share package DTOs, canonical
 manifest metadata, and neutral package API paths. The Packages catalog combines provider contracts and function exports, including runtime-only
 contracts. Preparation status is an observation scoped to a worker activation and exact cache identity,
-never a global readiness guarantee. Do not create an in-app source editor without an explicit request.
+never a global readiness guarantee. Source editing uses a scoped in-memory draft from an authorized
+immutable artifact download. Preserve all files, including binary assets, validate the canonical
+manifest, and publish a new version through the existing upload/publish path.
 
 ## Console and Package Publishing
 
@@ -53,9 +55,10 @@ PTY and never launches processes.
 
 The Packages publish dialog uploads an archive the operator already built plus its manifest and
 computes the SHA-256 from uploaded bytes. A browser has no working tree to archive. `src/core/utils/zip.ts`
-may recover the manifest from a walkable ZIP and otherwise leaves it for manual entry. Do not make
-the browser path imitate `runinatorctl packages publish`, which deterministically archives a
-directory.
+may recover the manifest from a walkable ZIP and otherwise leaves it for manual entry. The source
+editor owns a complete archive draft with structured runtime/command controls and an advanced
+manifest editor. It writes deterministic archives of that explicit file set; it never scans a local
+working tree, executes source, or installs dependencies. CLI publishing owns directory discovery.
 
 ## Where to Start
 

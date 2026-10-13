@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { getTextEditorHostFactory } from "../../../core/platform";
-import { canonicalForeignLanguage } from "../../adapters/codemirror/foreign-language";
+import { codeEditorLanguage } from "../../adapters/codemirror/foreign-language";
 
 const props = withDefaults(
   defineProps<{
@@ -32,7 +32,7 @@ onMounted(() => {
     return;
   }
 
-  const language = canonicalForeignLanguage(props.language) ?? "javascript";
+  const language = codeEditorLanguage(props.language);
   host = getTextEditorHostFactory().create({
     language,
     value: props.modelValue,
@@ -57,11 +57,7 @@ watch(
 watch(
   () => props.language,
   (language) => {
-    const canonical = canonicalForeignLanguage(language);
-
-    if (canonical) {
-      host?.setLanguage?.(canonical);
-    }
+    host?.setLanguage?.(codeEditorLanguage(language));
   },
 );
 

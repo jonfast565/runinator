@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createZip, readZipTextEntry } from "../zip";
+import { createZip, readZipTextEntry, readZipEntries, MAX_EDITABLE_ARCHIVE_BYTES } from "../zip";
 
 // minimal store-only zip reader: walk the end-of-central-directory record and pull each entry back
 // out by its local header so we can assert the writer round-trips names and contents.
@@ -48,6 +48,52 @@ describe("createZip", () => {
     const blob = createZip([{ name: "u.rexrap", content: "héllo → wörld" }]);
     const entries = await readZip(blob);
     expect(entries.get("u.rexrap")).toBe("héllo → wörld");
+  });
+});
+
+describe("complete source archive reading", () => {
+  it("reads every file from deflated ZIP archives", async () => {
+    const archive = Uint8Array.from(
+      atob(
+        "UEsDBBQAAAAIAE1zTV1wgihwDgAAAAwAAAAJAAAAc291cmNlLnB5S8wrLk8tUrBVMDHiAgBQSwMEFAAAAAgATXNNXUCn3YEFAAAAAwAAAAoAAABiaW5hcnkuZGF0Y/jfAABQSwECFAMUAAAACABNc01dcIIocA4AAAAMAAAACQAAAAAAAAAAAAAAgAEAAAAAc291cmNlLnB5UEsBAhQDFAAAAAgATXNNXUCn3YEFAAAAAwAAAAoAAAAAAAAAAAAAAIABNQAAAGJpbmFyeS5kYXRQSwUGAAAAAAIAAgBvAAAAYgAAAAAA",
+      ),
+      (character) => character.charCodeAt(0),
+    ).buffer;
+    const entries = await readZipEntries(archive);
+    expect(new TextDecoder().decode(entries[0].content)).toBe("answer = 42\n");
+    expect(entries[1].content).toEqual(new Uint8Array([0, 255, 128]));
+  });
+
+  it("round-trips every binary and UTF-8 file without lossy text decoding", async () => {
+    const archive = await createZip(
+      [{ name: "assets/é.bin", content: new Uint8Array([0, 255, 128]) }],
+      { deterministic: true },
+    ).arrayBuffer();
+    expect(await readZipEntries(archive)).toEqual([
+      { name: "assets/é.bin", content: new Uint8Array([0, 255, 128]) },
+    ]);
+  });
+  it("rejects corruption, duplicate paths and incomplete directories", async () => {
+    const archive = await createZip([{ name: "a", content: "payload" }]).arrayBuffer();
+    const corrupted = archive.slice(0);
+    new Uint8Array(corrupted)[31] ^= 1;
+    await expect(readZipEntries(corrupted)).rejects.toThrow("damaged file");
+    await expect(readZipEntries(archive.slice(0, -1))).rejects.toThrow();
+    const duplicates = await createZip([
+      { name: "a", content: "" },
+      { name: "a", content: "" },
+    ]).arrayBuffer();
+    await expect(readZipEntries(duplicates)).rejects.toThrow("duplicate");
+  });
+  it("rejects symlinks and declared expansion beyond the editor budget before allocation", async () => {
+    const archive = await createZip([{ name: "a", content: "payload" }]).arrayBuffer();
+    const central = new DataView(archive).getUint32(archive.byteLength - 6, true);
+    const linked = archive.slice(0);
+    new DataView(linked).setUint32(central + 38, 0o120777 << 16, true);
+    await expect(readZipEntries(linked)).rejects.toThrow("linked");
+    const huge = archive.slice(0);
+    new DataView(huge).setUint32(central + 24, MAX_EDITABLE_ARCHIVE_BYTES + 1, true);
+    await expect(readZipEntries(huge)).rejects.toThrow("expanded source limit");
   });
 });
 

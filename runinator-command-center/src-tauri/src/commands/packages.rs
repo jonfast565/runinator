@@ -171,6 +171,15 @@ pub async fn upload_package_artifact(
     .await
 }
 
+#[tauri::command]
+pub async fn download_package_artifact(
+    state: State<'_, CommandCenterState>,
+    digest: String,
+) -> CommandResult<Vec<u8>> {
+    let digest = runinator_platform::encoding::percent_encode(&digest, true);
+    crate::client::get_bytes(&state, &format!("package_artifacts/{digest}/content")).await
+}
+
 // ---- VM-native workflow input files ----
 
 #[tauri::command]

@@ -37,6 +37,7 @@ export function createPackagesService(app: AppService, api: PackagesApi = defaul
   let refreshRevision = 0;
   let selectionRevision = 0;
   let preparationRevision = 0;
+  let scopeRevision = 0;
   const store = createStore<PackagesState>({
     packages: [],
     selectedPackage: null,
@@ -123,8 +124,17 @@ export function createPackagesService(app: AppService, api: PackagesApi = defaul
     // directory itself, deterministically; a browser has no working tree to archive, so the zip
     // arrives already made and is addressed by the digest of exactly those bytes.
     async publish({ manifest, archive, alias }: PackagePublish): Promise<PackageVersion | null> {
+      const scope = scopeRevision;
+
+      function requirePublishScope() {
+        if (scope !== scopeRevision) {
+          throw new Error("The package scope changed. Reopen the package before publishing.");
+        }
+      }
+
       validateManifest(manifest);
       const digest = await archiveDigest(archive);
+      requirePublishScope();
       const request = publishRequest(manifest, digest);
 
       if (alias !== undefined) {
@@ -137,9 +147,11 @@ export function createPackagesService(app: AppService, api: PackagesApi = defaul
           // the server keeps the bytes only if it does not already hold that digest, so republishing
           // unchanged code is a no-op rather than a second copy.
           await api.uploadPackageArtifact(digest, archive);
+          requirePublishScope();
           return api.publishPackageVersion(request);
         },
       );
+      requirePublishScope();
       app.setStatus(
         `Published ${qualifiedPackageName(manifest)} version ${String(published.version)}`,
       );
@@ -178,6 +190,7 @@ export function createPackagesService(app: AppService, api: PackagesApi = defaul
       }
     },
     clearPackages() {
+      scopeRevision += 1;
       refreshRevision += 1;
       selectionRevision += 1;
       preparationRevision += 1;

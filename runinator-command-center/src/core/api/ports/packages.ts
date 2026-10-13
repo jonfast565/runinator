@@ -5,6 +5,7 @@ export type PackagesApi = Pick<
   typeof Api,
   | "deletePackageAlias"
   | "deletePackage"
+  | "downloadPackageArtifact"
   | "fetchPackageCatalog"
   | "fetchPackagePreparations"
   | "fetchPackage"

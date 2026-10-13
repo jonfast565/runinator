@@ -1,4 +1,4 @@
-//! packaged functions: publishing code, promoting it, and serving the artifact a worker runs.
+//! code packages: publishing source, promoting it, and serving authorized source archives.
 //!
 //! the two halves of the surface have different shapes on purpose. everything about packages,
 //! versions, exports, and aliases is ordinary json; the artifact endpoints move raw bytes, because
@@ -471,7 +471,7 @@ pub async fn upload_package_artifact<
     }
 }
 
-/// stream an artifact's bytes. this is the worker's fetch path.
+/// stream source bytes through the stored package's view permission.
 pub async fn download_package_artifact<
     T: AuthorizationStore + PackageStore + DefinitionStore + EngineStore,
 >(
@@ -480,12 +480,6 @@ pub async fn download_package_artifact<
     Extension(ctx): Extension<AuthContext>,
     Path(digest): Path<String>,
 ) -> Response {
-    if let Err(reply) = ctx.require_system_role(&[
-        runinator_models::rbac::SystemRole::Worker,
-        runinator_models::rbac::SystemRole::Agent,
-    ]) {
-        return reply.into_reply().into_response();
-    }
     if !is_valid_digest(&digest) {
         return (
             StatusCode::BAD_REQUEST,
@@ -493,7 +487,7 @@ pub async fn download_package_artifact<
         )
             .into_response();
     }
-    if !function_artifact_visible(db.as_ref(), &service, &ctx, &digest).await {
+    if !package_artifact_visible(db.as_ref(), &service, &ctx, &digest).await {
         return (StatusCode::NOT_FOUND, "artifact not found").into_response();
     }
     let content = match service.open_artifact(&digest).await {
@@ -506,9 +500,8 @@ pub async fn download_package_artifact<
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, ARTIFACT_MEDIA_TYPE)
         .header(header::CONTENT_LENGTH, length)
-        // the digest names the bytes, so the response is immutable by construction and a worker's
-        // cache never needs to revalidate it.
-        .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
+        // workers cache by digest themselves; HTTP caches must not bypass a revoked source grant.
+        .header(header::CACHE_CONTROL, "private, no-store")
         .header(header::ETAG, format!("\"{digest}\""))
         .body(body)
         .unwrap_or_else(|_| {
@@ -533,7 +526,7 @@ async fn package_export_visible<
         .is_ok()
 }
 
-async fn function_artifact_visible<
+async fn package_artifact_visible<
     T: AuthorizationStore + PackageStore + DefinitionStore + EngineStore,
 >(
     db: &T,
@@ -568,7 +561,7 @@ async fn resolve_package<T: AuthorizationStore + PackageStore + DefinitionStore 
     Ok(found.filter(|package| package.archived_at.is_none()))
 }
 
-/// the `functions` endpoints.
+/// the code-package endpoints.
 pub fn routes<
     T: AuthorizationStore + PackageStore + DefinitionStore + EngineStore + ExecutionProfileStore,
 >(
@@ -785,7 +778,8 @@ pub const DOCS: &[EndpointDoc] = &[
         "/package_artifacts/{digest}/content",
         "Packages",
         "Download an artifact",
-        "Streams a package archive's bytes. This is the path a worker fetches code from.",
+        "Streams source archive bytes for an authorized package viewer or worker. Access inherits \
+         through a stored package version that owns this digest.",
         false,
         None,
         &[],

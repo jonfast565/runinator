@@ -49,6 +49,14 @@
               </div>
               <button
                 v-if="selectedItem.package"
+                class="btn btn-primary"
+                :disabled="!canManage || !currentVersion"
+                @click="editSource"
+              >
+                <Icon name="edit" />Edit source
+              </button>
+              <button
+                v-if="selectedItem.package"
                 class="btn btn-danger"
                 :disabled="!canManage || !packages.selectedPackage"
                 @click="packages.removeSelected"
@@ -222,6 +230,14 @@
       </template>
     </SplitPane>
     <PublishPackageDialog v-if="publishing" @close="publishing = false" />
+    <PackageSourceEditor
+      v-if="editingSource"
+      :pkg="editingSource.pkg"
+      :version="editingSource.version"
+      :can-manage="canManage"
+      @close="editingSource = null"
+      @published="sourcePublished"
+    />
   </section>
 </template>
 
@@ -237,6 +253,7 @@ import {
   unifiedPackageCatalog,
 } from "../../core/utils/package-catalog";
 import { qualifiedPackageName } from "../../core/domain/models";
+import type { CodePackage, PackageVersion } from "../../core/domain/models";
 import { usePackagesStore } from "../adapters/pinia/packages";
 import { useOrgsStore } from "../adapters/pinia/orgs";
 import { useProvidersStore } from "../adapters/pinia/providers";
@@ -255,6 +272,7 @@ import PublishPackageDialog from "../components/packages/PublishPackageDialog.vu
 import PackageRuntimeDetails from "../components/packages/PackageRuntimeDetails.vue";
 import PackagePreparationDetails from "../components/packages/PackagePreparationDetails.vue";
 import PackageContractDetail from "../components/packages/PackageContractDetail.vue";
+import PackageSourceEditor from "../components/packages/PackageSourceEditor.vue";
 
 const packages = usePackagesStore();
 const orgs = useOrgsStore();
@@ -267,6 +285,7 @@ const selectedId = ref("");
 const selectedVersion = ref<number | null>(null);
 const selectedExport = ref("");
 const publishing = ref(false);
+const editingSource = ref<{ pkg: CodePackage; version: PackageVersion } | null>(null);
 const refreshing = ref(false);
 const preparationVisible = ref(true);
 const promoteAlias = ref("production");
@@ -356,6 +375,20 @@ function clearSelection() {
   selectionRevision += 1;
   selectedId.value = "";
   void packages.selectPackage(null);
+}
+
+function editSource() {
+  if (canManage.value && selectedItem.value?.package && currentVersion.value) {
+    editingSource.value = { pkg: selectedItem.value.package, version: currentVersion.value };
+  }
+}
+
+async function sourcePublished(version: PackageVersion) {
+  await refresh();
+
+  if (packages.selectedPackage?.id === version.package_id) {
+    inspectRelease(version.version);
+  }
 }
 
 let refreshRevision = 0;
@@ -448,6 +481,8 @@ watch(matches, (list) => {
 watch(
   () => [orgs.activeOrgId, app.serviceUrl],
   () => {
+    editingSource.value = null;
+    publishing.value = false;
     void refresh();
   },
 );

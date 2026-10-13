@@ -1,7 +1,11 @@
 import { syntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-import { canonicalForeignLanguage, loadForeignLanguageExtension } from "../foreign-language";
+import {
+  canonicalForeignLanguage,
+  codeEditorLanguage,
+  loadForeignLanguageExtension,
+} from "../foreign-language";
 
 describe("foreign do language highlighting", () => {
   it.each([
@@ -31,6 +35,9 @@ describe("foreign do language highlighting", () => {
   });
 
   it.each([
+    "rust",
+    "toml",
+    "yaml",
     "python",
     "javascript",
     "bash",
@@ -63,5 +70,11 @@ describe("foreign do language highlighting", () => {
     const tree = syntaxTree(state);
     expect(tree.length).toBeGreaterThan(0);
     expect(tree.topNode.type.isError).toBe(false);
+  });
+
+  it("uses JSON and plain text editors for manifest and lock files", () => {
+    expect(codeEditorLanguage("json")).toBe("json");
+    expect(codeEditorLanguage("text")).toBe("text");
+    expect(codeEditorLanguage("unknown")).toBe("text");
   });
 });
