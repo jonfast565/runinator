@@ -69,3 +69,8 @@ fn unknown_broker_mode_is_rejected_during_configuration() {
     let args = CliArgs::try_parse_from(["worker", "--broker-mode", "unknown"]).unwrap();
     assert!(config_from_args(args).is_err());
 }
+
+#[test]
+fn provider_dll_search_paths_are_rejected() {
+    assert!(CliArgs::try_parse_from(["worker", "--dll-path", "plugins"]).is_err());
+}

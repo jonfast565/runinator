@@ -28,7 +28,7 @@ mounting.
 
 ## Area Wiring
 
-Functions, Console, and Orchestrations use the same vertical slice:
+Packages, Console, and Orchestrations use the same vertical slice:
 
 - Wire/domain model under `src/core/domain/models/<area>/` and its central export.
 - Service under `src/core/services/` and `src/core/services/index.ts`.
@@ -38,9 +38,11 @@ Functions, Console, and Orchestrations use the same vertical slice:
   where desktop bridging is required.
 
 Do not duplicate backend validation; client validation is fast feedback only. Keep API payloads
-compatible with `src/core/domain/models/`.
+compatible with `src/core/domain/models/`. Providers and functions share package DTOs, canonical
+manifest metadata, and neutral package API paths. Provider/Packages UI merge remains a planned
+follow-up; do not create an in-app source editor without an explicit request.
 
-## Console and Function Publishing
+## Console and Package Publishing
 
 The browser console derives parsing, validation, help, completion, and multiline readiness from
 `runinator-ctl-wasm`. TypeScript command objects are execution adapters, not a second command
@@ -48,10 +50,10 @@ registry or tokenizer. Read `runinator-ctl/AGENTS.md` for the shared command-sur
 Interactive process terminals remain worker PTY/ConPTY streams rendered by xterm; WASM is not a
 PTY and never launches processes.
 
-The Functions publish dialog uploads an archive the operator already built plus its manifest and
+The Packages publish dialog uploads an archive the operator already built plus its manifest and
 computes the SHA-256 from uploaded bytes. A browser has no working tree to archive. `src/core/utils/zip.ts`
 may recover the manifest from a walkable ZIP and otherwise leaves it for manual entry. Do not make
-the browser path imitate `runinatorctl functions publish`, which deterministically archives a
+the browser path imitate `runinatorctl packages publish`, which deterministically archives a
 directory.
 
 ## Where to Start

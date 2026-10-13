@@ -1,0 +1,1518 @@
+{
+  "name": "db",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "python3.14.7",
+    "execution": "host"
+  },
+  "exports": [
+    {
+      "name": "query",
+      "handler": "actions.query",
+      "description": "Run a row-returning statement and return the rows, optionally exporting them",
+      "input": [
+        {
+          "name": "engine",
+          "type": {
+            "type": "enum",
+            "values": [
+              "sqlite",
+              "postgres",
+              "mariadb"
+            ]
+          },
+          "description": "Database engine to connect to",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "connection",
+          "type": {
+            "type": "string"
+          },
+          "description": "Connection string or URI; include the database name",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "name",
+          "type": {
+            "type": "string"
+          },
+          "description": "Label for this statement, used in results and export filenames",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "sql",
+          "type": {
+            "type": "string"
+          },
+          "description": "Statement text for sqlite, postgres, and mariadb",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "params",
+          "type": {
+            "items": {
+              "type": "any"
+            },
+            "type": "array"
+          },
+          "description": "Positional bind parameters ($1.. on postgres, ? elsewhere)",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "shape",
+          "type": {
+            "type": "enum",
+            "values": [
+              "rows",
+              "table"
+            ]
+          },
+          "description": "'rows' returns typed objects; 'table' returns flat string headers and rows",
+          "required": false,
+          "default_value": "rows",
+          "secret": false
+        },
+        {
+          "name": "export",
+          "type": {
+            "fields": {
+              "file_prefix": {
+                "required": false,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "folder": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "format": {
+                "required": false,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "name": {
+                "required": false,
+                "ty": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "struct"
+          },
+          "description": "Also write the rows to an Excel or CSV file and attach it as an artifact",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "provider",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "engine",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "shape",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "columns",
+          "type": {
+            "items": {
+              "fields": {
+                "name": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "native_type": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "type": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "rows",
+          "type": {
+            "items": {
+              "type": "any"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "headers",
+          "type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "row_count",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "exports",
+          "type": {
+            "items": {
+              "fields": {
+                "format": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "name": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "path": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "rows": {
+                  "required": true,
+                  "ty": {
+                    "type": "integer"
+                  }
+                },
+                "size_bytes": {
+                  "required": true,
+                  "ty": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          }
+        }
+      ]
+    },
+    {
+      "name": "execute",
+      "handler": "actions.execute",
+      "description": "Run a non-query statement (insert, update, delete, or DDL) and return the affected count",
+      "input": [
+        {
+          "name": "engine",
+          "type": {
+            "type": "enum",
+            "values": [
+              "sqlite",
+              "postgres",
+              "mariadb"
+            ]
+          },
+          "description": "Database engine to connect to",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "connection",
+          "type": {
+            "type": "string"
+          },
+          "description": "Connection string or URI; include the database name",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "name",
+          "type": {
+            "type": "string"
+          },
+          "description": "Label for this statement, used in results and export filenames",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "sql",
+          "type": {
+            "type": "string"
+          },
+          "description": "Statement text for sqlite, postgres, and mariadb",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "params",
+          "type": {
+            "items": {
+              "type": "any"
+            },
+            "type": "array"
+          },
+          "description": "Positional bind parameters ($1.. on postgres, ? elsewhere)",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "provider",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "engine",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "rows_affected",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "last_insert_id",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "script",
+      "handler": "actions.script",
+      "description": "Run an ordered list of statements, optionally in a single transaction",
+      "input": [
+        {
+          "name": "engine",
+          "type": {
+            "type": "enum",
+            "values": [
+              "sqlite",
+              "postgres",
+              "mariadb"
+            ]
+          },
+          "description": "Database engine to connect to",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "connection",
+          "type": {
+            "type": "string"
+          },
+          "description": "Connection string or URI; include the database name",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "statements",
+          "type": {
+            "items": {
+              "type": "any"
+            },
+            "type": "array"
+          },
+          "description": "Statement texts or statement objects, run in order",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "transaction",
+          "type": {
+            "type": "boolean"
+          },
+          "description": "Wrap every statement in one transaction and roll back on failure",
+          "required": false,
+          "default_value": false,
+          "secret": false
+        },
+        {
+          "name": "shape",
+          "type": {
+            "type": "enum",
+            "values": [
+              "rows",
+              "table"
+            ]
+          },
+          "description": "'rows' returns typed objects; 'table' returns flat string headers and rows",
+          "required": false,
+          "default_value": "rows",
+          "secret": false
+        },
+        {
+          "name": "export",
+          "type": {
+            "fields": {
+              "file_prefix": {
+                "required": false,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "folder": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "format": {
+                "required": false,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "name": {
+                "required": false,
+                "ty": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "struct"
+          },
+          "description": "Also write the rows to an Excel or CSV file and attach it as an artifact",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "provider",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "engine",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "shape",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "transaction",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "steps",
+          "type": {
+            "items": {
+              "type": "any"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "step_count",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "row_count",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "rows_affected",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "exports",
+          "type": {
+            "items": {
+              "fields": {
+                "format": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "name": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "path": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "rows": {
+                  "required": true,
+                  "ty": {
+                    "type": "integer"
+                  }
+                },
+                "size_bytes": {
+                  "required": true,
+                  "ty": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          }
+        }
+      ]
+    },
+    {
+      "name": "provision",
+      "handler": "actions.provision",
+      "description": "Ensure the database exists, apply schema statements, then seed rows",
+      "input": [
+        {
+          "name": "engine",
+          "type": {
+            "type": "enum",
+            "values": [
+              "sqlite",
+              "postgres",
+              "mariadb"
+            ]
+          },
+          "description": "Database engine to connect to",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "connection",
+          "type": {
+            "type": "string"
+          },
+          "description": "Connection string or URI; include the database name",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "admin_connection",
+          "type": {
+            "type": "string"
+          },
+          "description": "Maintenance connection used to CREATE DATABASE on postgres and mariadb",
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "database",
+          "type": {
+            "type": "string"
+          },
+          "description": "Database name to create; derived from the connection when omitted",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "schema",
+          "type": {
+            "items": {
+              "type": "any"
+            },
+            "type": "array"
+          },
+          "description": "DDL statements applied in order once the database exists",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "seed",
+          "type": {
+            "items": {
+              "fields": {
+                "on_conflict": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "rows": {
+                  "required": true,
+                  "ty": {
+                    "items": {
+                      "type": "any"
+                    },
+                    "type": "array"
+                  }
+                },
+                "table": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          },
+          "description": "Rows inserted after the schema is in place",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "provider",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "engine",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "created",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "applied",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "seeded",
+          "type": {
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "inspect",
+      "handler": "actions.inspect",
+      "description": "List tables and their columns",
+      "input": [
+        {
+          "name": "engine",
+          "type": {
+            "type": "enum",
+            "values": [
+              "sqlite",
+              "postgres",
+              "mariadb"
+            ]
+          },
+          "description": "Database engine to connect to",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "connection",
+          "type": {
+            "type": "string"
+          },
+          "description": "Connection string or URI; include the database name",
+          "required": true,
+          "secret": true
+        }
+      ],
+      "output": [
+        {
+          "name": "provider",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "engine",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "tables",
+          "type": {
+            "items": {
+              "fields": {
+                "columns": {
+                  "required": true,
+                  "ty": {
+                    "items": {
+                      "type": "any"
+                    },
+                    "type": "array"
+                  }
+                },
+                "name": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "schema": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "table_count",
+          "type": {
+            "type": "integer"
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "db",
+    "actions": [
+      {
+        "function_name": "query",
+        "description": "Run a row-returning statement and return the rows, optionally exporting them",
+        "parameters": [
+          {
+            "name": "engine",
+            "type": {
+              "type": "enum",
+              "values": [
+                "sqlite",
+                "postgres",
+                "mariadb"
+              ]
+            },
+            "description": "Database engine to connect to",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "connection",
+            "type": {
+              "type": "string"
+            },
+            "description": "Connection string or URI; include the database name",
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "name",
+            "type": {
+              "type": "string"
+            },
+            "description": "Label for this statement, used in results and export filenames",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "sql",
+            "type": {
+              "type": "string"
+            },
+            "description": "Statement text for sqlite, postgres, and mariadb",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "params",
+            "type": {
+              "items": {
+                "type": "any"
+              },
+              "type": "array"
+            },
+            "description": "Positional bind parameters ($1.. on postgres, ? elsewhere)",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "shape",
+            "type": {
+              "type": "enum",
+              "values": [
+                "rows",
+                "table"
+              ]
+            },
+            "description": "'rows' returns typed objects; 'table' returns flat string headers and rows",
+            "required": false,
+            "default_value": "rows",
+            "secret": false
+          },
+          {
+            "name": "export",
+            "type": {
+              "fields": {
+                "file_prefix": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "folder": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "format": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "name": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "description": "Also write the rows to an Excel or CSV file and attach it as an artifact",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "provider",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "engine",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shape",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "columns",
+            "type": {
+              "items": {
+                "fields": {
+                  "name": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "native_type": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "type": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "name": "rows",
+            "type": {
+              "items": {
+                "type": "any"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "name": "headers",
+            "type": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "name": "row_count",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "exports",
+            "type": {
+              "items": {
+                "fields": {
+                  "format": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "name": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "path": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "rows": {
+                    "required": true,
+                    "ty": {
+                      "type": "integer"
+                    }
+                  },
+                  "size_bytes": {
+                    "required": true,
+                    "ty": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "connection"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "execute",
+        "description": "Run a non-query statement (insert, update, delete, or DDL) and return the affected count",
+        "parameters": [
+          {
+            "name": "engine",
+            "type": {
+              "type": "enum",
+              "values": [
+                "sqlite",
+                "postgres",
+                "mariadb"
+              ]
+            },
+            "description": "Database engine to connect to",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "connection",
+            "type": {
+              "type": "string"
+            },
+            "description": "Connection string or URI; include the database name",
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "name",
+            "type": {
+              "type": "string"
+            },
+            "description": "Label for this statement, used in results and export filenames",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "sql",
+            "type": {
+              "type": "string"
+            },
+            "description": "Statement text for sqlite, postgres, and mariadb",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "params",
+            "type": {
+              "items": {
+                "type": "any"
+              },
+              "type": "array"
+            },
+            "description": "Positional bind parameters ($1.. on postgres, ? elsewhere)",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "provider",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "engine",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rows_affected",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "last_insert_id",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "connection"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "script",
+        "description": "Run an ordered list of statements, optionally in a single transaction",
+        "parameters": [
+          {
+            "name": "engine",
+            "type": {
+              "type": "enum",
+              "values": [
+                "sqlite",
+                "postgres",
+                "mariadb"
+              ]
+            },
+            "description": "Database engine to connect to",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "connection",
+            "type": {
+              "type": "string"
+            },
+            "description": "Connection string or URI; include the database name",
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "statements",
+            "type": {
+              "items": {
+                "type": "any"
+              },
+              "type": "array"
+            },
+            "description": "Statement texts or statement objects, run in order",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "transaction",
+            "type": {
+              "type": "boolean"
+            },
+            "description": "Wrap every statement in one transaction and roll back on failure",
+            "required": false,
+            "default_value": false,
+            "secret": false
+          },
+          {
+            "name": "shape",
+            "type": {
+              "type": "enum",
+              "values": [
+                "rows",
+                "table"
+              ]
+            },
+            "description": "'rows' returns typed objects; 'table' returns flat string headers and rows",
+            "required": false,
+            "default_value": "rows",
+            "secret": false
+          },
+          {
+            "name": "export",
+            "type": {
+              "fields": {
+                "file_prefix": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "folder": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "format": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "name": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "description": "Also write the rows to an Excel or CSV file and attach it as an artifact",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "provider",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "engine",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shape",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "steps",
+            "type": {
+              "items": {
+                "type": "any"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "name": "step_count",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "row_count",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "rows_affected",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "exports",
+            "type": {
+              "items": {
+                "fields": {
+                  "format": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "name": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "path": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "rows": {
+                    "required": true,
+                    "ty": {
+                      "type": "integer"
+                    }
+                  },
+                  "size_bytes": {
+                    "required": true,
+                    "ty": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "connection"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "provision",
+        "description": "Ensure the database exists, apply schema statements, then seed rows",
+        "parameters": [
+          {
+            "name": "engine",
+            "type": {
+              "type": "enum",
+              "values": [
+                "sqlite",
+                "postgres",
+                "mariadb"
+              ]
+            },
+            "description": "Database engine to connect to",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "connection",
+            "type": {
+              "type": "string"
+            },
+            "description": "Connection string or URI; include the database name",
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "admin_connection",
+            "type": {
+              "type": "string"
+            },
+            "description": "Maintenance connection used to CREATE DATABASE on postgres and mariadb",
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "database",
+            "type": {
+              "type": "string"
+            },
+            "description": "Database name to create; derived from the connection when omitted",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "schema",
+            "type": {
+              "items": {
+                "type": "any"
+              },
+              "type": "array"
+            },
+            "description": "DDL statements applied in order once the database exists",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "seed",
+            "type": {
+              "items": {
+                "fields": {
+                  "on_conflict": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "rows": {
+                    "required": true,
+                    "ty": {
+                      "items": {
+                        "type": "any"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "table": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            },
+            "description": "Rows inserted after the schema is in place",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "provider",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "engine",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "created",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "applied",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "seeded",
+            "type": {
+              "type": "integer"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "connection"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "inspect",
+        "description": "List tables and their columns",
+        "parameters": [
+          {
+            "name": "engine",
+            "type": {
+              "type": "enum",
+              "values": [
+                "sqlite",
+                "postgres",
+                "mariadb"
+              ]
+            },
+            "description": "Database engine to connect to",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "connection",
+            "type": {
+              "type": "string"
+            },
+            "description": "Connection string or URI; include the database name",
+            "required": true,
+            "secret": true
+          }
+        ],
+        "results": [
+          {
+            "name": "provider",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "engine",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tables",
+            "type": {
+              "items": {
+                "fields": {
+                  "columns": {
+                    "required": true,
+                    "ty": {
+                      "items": {
+                        "type": "any"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "name": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "schema": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "name": "table_count",
+            "type": {
+              "type": "integer"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "connection"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [
+        "db"
+      ],
+      "execution_profile": "unsupported"
+    }
+  },
+  "alias": "latest"
+}

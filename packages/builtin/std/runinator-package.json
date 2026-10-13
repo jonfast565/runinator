@@ -1,0 +1,741 @@
+{
+  "name": "std",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "rust1.98.1",
+    "execution": "host",
+    "prepare": [
+      [
+        "{cargo}",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "{package}/source/Cargo.toml",
+        "--package",
+        "runinator-builtin-package",
+        "--target-dir",
+        "{environment}/target"
+      ]
+    ],
+    "command": [
+      "{environment}/target/release/runinator-builtin-package{exe_suffix}"
+    ]
+  },
+  "exports": [
+    {
+      "name": "code",
+      "handler": "std.code",
+      "description": "execute foreign compute code in a docker container",
+      "input": [
+        {
+          "name": "language",
+          "type": {
+            "type": "enum",
+            "values": [
+              "python",
+              "javascript",
+              "bash",
+              "commonlisp",
+              "cobol",
+              "c",
+              "cpp",
+              "fortran",
+              "ada",
+              "haskell",
+              "ocaml",
+              "erlang",
+              "ruby",
+              "perl",
+              "php",
+              "go",
+              "swift",
+              "powershell",
+              "csharp",
+              "fsharp",
+              "vbnet",
+              "rust"
+            ]
+          },
+          "description": "Language used to compile or run the source code.",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "source",
+          "type": {
+            "type": "string"
+          },
+          "description": "Source code executed inside the configured container.",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "runtime",
+          "type": {
+            "fields": {
+              "environment": {
+                "required": false,
+                "ty": {
+                  "type": "map",
+                  "values": {
+                    "type": "string"
+                  }
+                }
+              },
+              "image": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "limits": {
+                "required": false,
+                "ty": {
+                  "fields": {
+                    "cpu_millis": {
+                      "required": false,
+                      "ty": {
+                        "base": {
+                          "type": "integer"
+                        },
+                        "min": 1,
+                        "type": "range"
+                      }
+                    },
+                    "max_output_bytes": {
+                      "required": false,
+                      "ty": {
+                        "base": {
+                          "type": "integer"
+                        },
+                        "min": 1,
+                        "type": "range"
+                      }
+                    },
+                    "memory_mb": {
+                      "required": false,
+                      "ty": {
+                        "base": {
+                          "type": "integer"
+                        },
+                        "min": 1,
+                        "type": "range"
+                      }
+                    },
+                    "pids": {
+                      "required": false,
+                      "ty": {
+                        "base": {
+                          "type": "integer"
+                        },
+                        "min": 1,
+                        "type": "range"
+                      }
+                    },
+                    "tmpfs_mb": {
+                      "required": false,
+                      "ty": {
+                        "base": {
+                          "type": "integer"
+                        },
+                        "min": 1,
+                        "type": "range"
+                      }
+                    }
+                  },
+                  "type": "struct"
+                }
+              },
+              "toolchain": {
+                "required": false,
+                "ty": {
+                  "fields": {
+                    "build_args": {
+                      "required": false,
+                      "ty": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "executable": {
+                      "required": false,
+                      "ty": {
+                        "type": "string"
+                      }
+                    },
+                    "run_args": {
+                      "required": false,
+                      "ty": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    }
+                  },
+                  "type": "struct"
+                }
+              },
+              "prepare": {
+                "required": false,
+                "ty": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "network": {
+                "required": false,
+                "ty": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "type": "struct"
+          },
+          "description": "Container image, optional toolchain overrides, environment, and limits.",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "context",
+          "type": {
+            "type": "any"
+          },
+          "description": "JSON value exposed to the foreign program as its input context.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "expected_output_type",
+          "type": {
+            "type": "any"
+          },
+          "description": "Optional Runinator type used to validate the returned JSON value.",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": []
+    },
+    {
+      "name": "http_get",
+      "handler": "std.http_get",
+      "description": "perform an HTTP GET request",
+      "input": [
+        {
+          "name": "url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "fields": {
+              "body": {
+                "required": true,
+                "ty": {
+                  "type": "any"
+                }
+              },
+              "status": {
+                "required": true,
+                "ty": {
+                  "type": "integer"
+                }
+              }
+            },
+            "type": "struct"
+          }
+        }
+      ]
+    },
+    {
+      "name": "http_post",
+      "handler": "std.http_post",
+      "description": "perform an HTTP POST request",
+      "input": [
+        {
+          "name": "url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "any"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "fields": {
+              "body": {
+                "required": true,
+                "ty": {
+                  "type": "any"
+                }
+              },
+              "status": {
+                "required": true,
+                "ty": {
+                  "type": "integer"
+                }
+              }
+            },
+            "type": "struct"
+          }
+        }
+      ]
+    },
+    {
+      "name": "now",
+      "handler": "std.now",
+      "description": "current UTC timestamp in RFC 3339",
+      "input": [],
+      "output": [
+        {
+          "name": "result",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "uuid",
+      "handler": "std.uuid",
+      "description": "generate a random UUID v4",
+      "input": [],
+      "output": [
+        {
+          "name": "result",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "env",
+      "handler": "std.env",
+      "description": "read an environment variable",
+      "input": [
+        {
+          "name": "name",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "result",
+          "type": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "std",
+    "actions": [
+      {
+        "function_name": "code",
+        "description": "execute foreign compute code in a docker container",
+        "parameters": [
+          {
+            "name": "language",
+            "type": {
+              "type": "enum",
+              "values": [
+                "python",
+                "javascript",
+                "bash",
+                "commonlisp",
+                "cobol",
+                "c",
+                "cpp",
+                "fortran",
+                "ada",
+                "haskell",
+                "ocaml",
+                "erlang",
+                "ruby",
+                "perl",
+                "php",
+                "go",
+                "swift",
+                "powershell",
+                "csharp",
+                "fsharp",
+                "vbnet",
+                "rust"
+              ]
+            },
+            "description": "Language used to compile or run the source code.",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "source",
+            "type": {
+              "type": "string"
+            },
+            "description": "Source code executed inside the configured container.",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "runtime",
+            "type": {
+              "fields": {
+                "environment": {
+                  "required": false,
+                  "ty": {
+                    "type": "map",
+                    "values": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "image": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "limits": {
+                  "required": false,
+                  "ty": {
+                    "fields": {
+                      "cpu_millis": {
+                        "required": false,
+                        "ty": {
+                          "base": {
+                            "type": "integer"
+                          },
+                          "min": 1,
+                          "type": "range"
+                        }
+                      },
+                      "max_output_bytes": {
+                        "required": false,
+                        "ty": {
+                          "base": {
+                            "type": "integer"
+                          },
+                          "min": 1,
+                          "type": "range"
+                        }
+                      },
+                      "memory_mb": {
+                        "required": false,
+                        "ty": {
+                          "base": {
+                            "type": "integer"
+                          },
+                          "min": 1,
+                          "type": "range"
+                        }
+                      },
+                      "pids": {
+                        "required": false,
+                        "ty": {
+                          "base": {
+                            "type": "integer"
+                          },
+                          "min": 1,
+                          "type": "range"
+                        }
+                      },
+                      "tmpfs_mb": {
+                        "required": false,
+                        "ty": {
+                          "base": {
+                            "type": "integer"
+                          },
+                          "min": 1,
+                          "type": "range"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "toolchain": {
+                  "required": false,
+                  "ty": {
+                    "fields": {
+                      "build_args": {
+                        "required": false,
+                        "ty": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "executable": {
+                        "required": false,
+                        "ty": {
+                          "type": "string"
+                        }
+                      },
+                      "run_args": {
+                        "required": false,
+                        "ty": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "prepare": {
+                  "required": false,
+                  "ty": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "network": {
+                  "required": false,
+                  "ty": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "description": "Container image, optional toolchain overrides, environment, and limits.",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "context",
+            "type": {
+              "type": "any"
+            },
+            "description": "JSON value exposed to the foreign program as its input context.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "expected_output_type",
+            "type": {
+              "type": "any"
+            },
+            "description": "Optional Runinator type used to validate the returned JSON value.",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "http_get",
+        "description": "perform an HTTP GET request",
+        "parameters": [
+          {
+            "name": "url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "fields": {
+                "body": {
+                  "required": true,
+                  "ty": {
+                    "type": "any"
+                  }
+                },
+                "status": {
+                  "required": true,
+                  "ty": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "type": "struct"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "http_post",
+        "description": "perform an HTTP POST request",
+        "parameters": [
+          {
+            "name": "url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "any"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "fields": {
+                "body": {
+                  "required": true,
+                  "ty": {
+                    "type": "any"
+                  }
+                },
+                "status": {
+                  "required": true,
+                  "ty": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "type": "struct"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "now",
+        "description": "current UTC timestamp in RFC 3339",
+        "parameters": [],
+        "results": [
+          {
+            "name": "result",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "uuid",
+        "description": "generate a random UUID v4",
+        "parameters": [],
+        "results": [
+          {
+            "name": "result",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "env",
+        "description": "read an environment variable",
+        "parameters": [
+          {
+            "name": "name",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "result",
+            "type": {
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [],
+      "execution_profile": "unsupported"
+    }
+  },
+  "alias": "latest"
+}

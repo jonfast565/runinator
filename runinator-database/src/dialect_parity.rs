@@ -157,6 +157,7 @@ pub(crate) async fn assert_dialect_parity<T: DatabaseImpl + WorkflowVmStore>(db:
     assert_workflow_effect_retry_lifecycle(db, &after).await;
     durable_workspace_tests::lifecycle(db, &after).await;
     assert_unreferenced_artifacts(db).await;
+    package_cutover_tests::lifecycle(db).await;
 }
 
 async fn assert_implicit_platform_identity<T: DatabaseImpl>(db: &T) {
@@ -2385,7 +2386,7 @@ async fn assert_catalog_upsert<T: DatabaseImpl>(db: &T) {
         "the uri unique key must update in place"
     );
 
-    // a mirror row (a packaged function's `functions.<pkg>` provider metadata) has to be removable
+    // a mirror row (a packaged function's `packages.<pkg>` provider metadata) has to be removable
     // when the thing it mirrors is deleted, or it outlives its package advertising exports nothing
     // can run. `affected()` is what reports whether anything was deleted, and mariadb and postgres
     // disagree enough about row counts that this is worth asserting on every engine.
@@ -2476,18 +2477,18 @@ async fn assert_automation_records<T: DatabaseImpl>(db: &T, run_id: Uuid) {
 // what a retention sweep reads. the query is a left join rather than `NOT IN` because the engines
 // disagree about how `NOT IN` treats a null in the subquery, so this has to be asserted on each.
 async fn assert_unreferenced_artifacts<T: DatabaseImpl>(db: &T) {
-    use runinator_models::functions::FunctionArtifact;
+    use runinator_models::packages::PackageArtifact;
 
-    let orphan = FunctionArtifact {
+    let orphan = PackageArtifact {
         digest: format!("sha256:{}", "c".repeat(64)),
         size_bytes: 10,
         uri: "blob://runinator-function-artifacts/sha256/cc/cc/c.zip".into(),
         media_type: "application/zip".into(),
         created_at: Utc::now(),
     };
-    db.upsert_function_artifact(&orphan).await.unwrap();
+    db.upsert_package_artifact(&orphan).await.unwrap();
 
-    let unreferenced = db.fetch_unreferenced_function_artifacts().await.unwrap();
+    let unreferenced = db.fetch_unreferenced_package_artifacts().await.unwrap();
     assert!(
         unreferenced.iter().any(|item| item.digest == orphan.digest),
         "an artifact no version references must be sweepable"
@@ -2957,27 +2958,27 @@ async fn assert_console_lifecycle<T: DatabaseImpl>(db: &T) {
 }
 
 async fn assert_function_lifecycle<T: DatabaseImpl>(db: &T, workflow_id: Uuid) {
-    use runinator_models::functions::{
-        FunctionArtifact, NewFunctionExport, NewFunctionPackage, NewFunctionVersion,
+    use runinator_models::packages::{
+        NewPackage, NewPackageExport, NewPackageVersion, PackageArtifact,
     };
     use runinator_models::providers::{ParameterMetadata, ResultMetadata};
     use runinator_models::types::RuninatorType;
 
     let digest = format!("sha256:{}", "1".repeat(64));
-    let artifact = FunctionArtifact {
+    let artifact = PackageArtifact {
         digest: digest.clone(),
         size_bytes: 1234,
         uri: format!("blob://runinator-function-artifacts/sha256/{digest}.zip"),
         media_type: "application/zip".into(),
         created_at: Utc::now(),
     };
-    let stored = db.upsert_function_artifact(&artifact).await.unwrap();
+    let stored = db.upsert_package_artifact(&artifact).await.unwrap();
     assert_eq!(stored.digest, digest);
     // content-addressed: storing the same bytes twice is a no-op rather than a duplicate or an error.
-    db.upsert_function_artifact(&artifact).await.unwrap();
+    db.upsert_package_artifact(&artifact).await.unwrap();
 
-    let request = NewFunctionVersion {
-        package: NewFunctionPackage {
+    let request = NewPackageVersion {
+        package: NewPackage {
             name: "image-tools".into(),
             namespace: None,
             description: Some("image helpers".into()),
@@ -2985,8 +2986,8 @@ async fn assert_function_lifecycle<T: DatabaseImpl>(db: &T, workflow_id: Uuid) {
         },
         artifact_digest: digest.clone(),
         manifest: runinator_models::json!({ "package": { "name": "image-tools" } }),
-        runtime: runinator_models::functions::FunctionRuntimeSpec::new("python3.13"),
-        exports: vec![NewFunctionExport {
+        runtime: runinator_models::packages::PackageRuntimeSpec::new("python3.13"),
+        exports: vec![NewPackageExport {
             name: "resize".into(),
             handler: "src.images.resize".into(),
             description: Some("resize an image".into()),
@@ -2997,30 +2998,30 @@ async fn assert_function_lifecycle<T: DatabaseImpl>(db: &T, workflow_id: Uuid) {
         alias: Some("production".into()),
     };
 
-    let first = db.publish_function_version(&request).await.unwrap();
+    let first = db.publish_package_version(&request).await.unwrap();
     assert_eq!(first.version, 1);
     assert_eq!(first.artifact_digest, digest);
     assert_eq!(first.runtime.runtime, "python3.13");
 
     // republishing the same package must advance the version rather than collide on identity.
-    let second = db.publish_function_version(&request).await.unwrap();
+    let second = db.publish_package_version(&request).await.unwrap();
     assert_eq!(second.version, 2);
     assert_eq!(second.package_id, first.package_id);
 
     let package = db
-        .fetch_function_package(None, None, "image-tools")
+        .fetch_package(None, None, "image-tools")
         .await
         .unwrap()
         .expect("package by identity");
     assert_eq!(package.id, first.package_id);
     assert_eq!(package.latest_version, Some(2));
 
-    let versions = db.fetch_function_versions(package.id).await.unwrap();
+    let versions = db.fetch_package_versions(package.id).await.unwrap();
     assert_eq!(versions.len(), 2);
     // newest first, so a listing shows the current release at the top.
     assert_eq!(versions[0].version, 2);
 
-    let exports = db.fetch_function_exports(first.id).await.unwrap();
+    let exports = db.fetch_package_exports(first.id).await.unwrap();
     assert_eq!(exports.len(), 1);
     assert_eq!(exports[0].name, "resize");
     assert_eq!(exports[0].input.len(), 1);
@@ -3031,7 +3032,7 @@ async fn assert_function_lifecycle<T: DatabaseImpl>(db: &T, workflow_id: Uuid) {
 
     // publishing moved the alias to the newest version.
     let alias = db
-        .fetch_function_alias(package.id, "production")
+        .fetch_package_alias(package.id, "production")
         .await
         .unwrap()
         .expect("alias");
@@ -3039,35 +3040,32 @@ async fn assert_function_lifecycle<T: DatabaseImpl>(db: &T, workflow_id: Uuid) {
 
     // and it can be pointed back, which is what a rollback is.
     let rolled_back = db
-        .set_function_alias(package.id, "production", first.id)
+        .set_package_alias(package.id, "production", first.id)
         .await
         .unwrap();
     assert_eq!(rolled_back.version, 1);
-    assert_eq!(
-        db.fetch_function_aliases(package.id).await.unwrap().len(),
-        1
-    );
+    assert_eq!(db.fetch_package_aliases(package.id).await.unwrap().len(), 1);
 
-    let catalog = db.fetch_function_catalog().await.unwrap();
+    let catalog = db.fetch_package_catalog().await.unwrap();
     assert_eq!(catalog.len(), 2, "one entry per export per version");
     let pinned = catalog
         .iter()
         .find(|entry| entry.version == 1)
         .expect("version 1 stays in the catalog so a pinned workflow still type-checks");
-    assert_eq!(pinned.provider_name(), "functions.image-tools");
+    assert_eq!(pinned.provider_name(), "packages.image-tools");
     assert_eq!(pinned.aliases, vec!["production".to_string()]);
     assert_eq!(pinned.binding().artifact_digest, digest);
 
     // an artifact a published version pins cannot be deleted out from under it.
-    assert!(db.delete_function_artifact(&digest).await.is_err());
+    assert!(db.delete_package_artifact(&digest).await.is_err());
 
     let adapter = db
-        .upsert_function_adapter_workflow(pinned.export_id, workflow_id)
+        .upsert_package_adapter_workflow(pinned.export_id, workflow_id)
         .await
         .unwrap();
     assert_eq!(adapter.workflow_id, workflow_id);
     assert_eq!(
-        db.fetch_function_adapter_workflow(pinned.export_id)
+        db.fetch_package_adapter_workflow(pinned.export_id)
             .await
             .unwrap()
             .map(|record| record.workflow_id),
@@ -3075,23 +3073,23 @@ async fn assert_function_lifecycle<T: DatabaseImpl>(db: &T, workflow_id: Uuid) {
     );
 
     assert!(
-        db.delete_function_alias(package.id, "production")
+        db.delete_package_alias(package.id, "production")
             .await
             .unwrap()
     );
-    assert!(db.delete_function_package(package.id).await.unwrap());
+    assert!(db.delete_package(package.id).await.unwrap());
     // archival removes authoring visibility without invalidating immutable bindings.
-    assert!(db.fetch_function_catalog().await.unwrap().is_empty());
+    assert!(db.fetch_package_catalog().await.unwrap().is_empty());
     let archived = db
-        .fetch_function_package_by_id(package.id)
+        .fetch_package_by_id(package.id)
         .await
         .unwrap()
         .expect("archived package remains");
     assert!(archived.archived_at.is_some());
-    assert!(db.delete_function_artifact(&digest).await.is_err());
+    assert!(db.delete_package_artifact(&digest).await.is_err());
 
-    assert!(db.restore_function_package(package.id).await.unwrap());
-    assert_eq!(db.fetch_function_catalog().await.unwrap().len(), 2);
+    assert!(db.restore_package(package.id).await.unwrap());
+    assert_eq!(db.fetch_package_catalog().await.unwrap().len(), 2);
 }
 
 /// Re-arming a failed effect: the attempt advances, the outcome is cleared, the continuation stays
@@ -3414,4 +3412,6 @@ async fn assert_policy_insert_parity<T: DatabaseImpl>(db: &T, workflow_id: Uuid)
     );
 }
 
+mod package_cutover_tests;
+pub(crate) mod package_schema_upgrade_tests;
 mod role_safety_tests;

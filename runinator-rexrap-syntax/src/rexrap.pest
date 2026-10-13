@@ -145,7 +145,7 @@ key_decl = { "key" ~ ns_path }
 // another pack's workflows into subflow scope. pure surface sugar carried in metadata; the compiled
 // graph only ever holds fully-resolved names.
 import_decl = { "import" ~ import_kind? ~ import_path ~ revision_selector? ~ ("as" ~ ident)? }
-import_kind = { "workflow" | "functions" | "settings" | "module" }
+import_kind = { "workflow" | "packages" | "settings" | "module" }
 revision_selector = { "@revision" ~ "(" ~ integer ~ ")" }
 import_path = @{ import_segment ~ ("." ~ import_segment)* }
 import_segment = { ident ~ ("-" ~ ident)* }

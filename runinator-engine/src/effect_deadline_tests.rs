@@ -36,7 +36,7 @@ fn action(timeout_seconds: Option<i64>) -> WorkflowEffectRequest {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     }
 }
 

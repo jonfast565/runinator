@@ -12,7 +12,7 @@ export type AppTab =
   | "Workflows"
   | "Runs"
   | "Providers"
-  | "Functions"
+  | "Packages"
   | "Files"
   | "Workspaces"
   | "ExecutionProfiles"

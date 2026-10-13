@@ -1,6 +1,8 @@
 //! Portable workspace authoring survives source and module round trips.
 use runinator_models::{
     json,
+    packages::PackageCatalogEntry,
+    providers::{ActionMetadata, ProviderMetadata},
     workflow_vm::{WorkflowEffectRequest, WorkflowInstruction},
 };
 use runinator_rexrap::{
@@ -17,6 +19,26 @@ workflow "Portable" v1 {
 }"#;
     let options = CompileOptions {
         enabled: true,
+        providers: runinator_provider_catalog::metadata(),
+        packages: vec![PackageCatalogEntry {
+            package_id: uuid::Uuid::from_u128(1),
+            package_name: "workspace".into(),
+            namespace: Some("runinator.builtin".into()),
+            version_id: uuid::Uuid::from_u128(2),
+            version: 1,
+            export_id: uuid::Uuid::from_u128(3),
+            export_name: "checkpoint".into(),
+            artifact_digest: format!("sha256:{}", "a".repeat(64)),
+            description: None,
+            input: vec![],
+            output: vec![],
+            provider: Some(ProviderMetadata {
+                name: "workspace".into(),
+                actions: vec![ActionMetadata::new("checkpoint", "Persist a checkpoint")],
+                metadata: Default::default(),
+            }),
+            aliases: vec!["latest".into()],
+        }],
         ..Default::default()
     };
     let definition = compile_str(source, &options).unwrap();
@@ -30,9 +52,13 @@ workflow "Portable" v1 {
             reparsed.definition.metadata.get("workspace"),
             definition.definition.metadata.get("workspace")
         );
+        assert_eq!(
+            reparsed.definition.metadata["execution_packages"],
+            definition.definition.metadata["execution_packages"]
+        );
     }
     let module = runinator_workflows::compile_workflow_module(&definition).unwrap();
-    assert!(module.instructions.iter().any(|instruction| matches!(instruction, WorkflowInstruction::Effect { request: WorkflowEffectRequest::Action { provider, function, .. } } if provider == "workspace" && function == "checkpoint")));
+    assert!(module.instructions.iter().any(|instruction| matches!(instruction, WorkflowInstruction::Effect { request: WorkflowEffectRequest::Action { provider, function, package_binding: Some(binding), .. } } if provider == "packages" && function == "invoke" && binding.package_name == "workspace" && binding.export_name == "checkpoint" && binding.version == 1)));
 }
 
 #[test]

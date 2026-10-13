@@ -4,9 +4,10 @@ Guidance for `runinator-worker`, `runinator-desktop-agent`, `runinator-plugin`, 
 
 ## Ownership
 
-`runinator-worker` consumes provider effects, resolves providers/plugins, executes actions, and
-publishes results. It self-publishes built-in provider metadata at startup. It does not calculate
-schedules or write workflow state directly; durable orchestration belongs to the engine.
+`runinator-worker` consumes provider effects, stages immutable code-package bindings, executes
+exports through the shared package runtime, and publishes results. The control plane installs
+built-in source baselines and catalog metadata before dispatch; it does not depend on worker
+availability. Workers do not calculate schedules or write workflow state directly.
 
 `runinator-desktop-agent` is a standalone, exclusive desktop `WorkerRuntime` host with tray UI,
 relay support, and sandboxed local-files access. Reusable execution behavior stays in the worker;
@@ -30,23 +31,27 @@ never move its lifecycle into the command center.
   blocking work and release the effect id; completed work unregisters without changing its outcome.
 - Executor cancellation waits on the platform token. A primary timeout settles its timed-out
   result even though it cancels the underlying work; shutdown cancellation remains redeliverable.
-- Keep blocking provider/plugin calls behind `spawn_blocking` or equivalent isolation.
+- Keep blocking provider calls behind `spawn_blocking` or equivalent isolation.
 
 ## Provider and Plugin Boundaries
 
-- Provider resolution stays in `runinator-worker`; provider loading and provider ABI contracts stay
-  in `runinator-plugin`. Generic C-string, symbol, and file-operation helpers live in platform;
-  native hosts explicitly enable its `dynamic-library` feature. Treat `runinator_marker`, `name`,
-  `call_service`, and metadata ABI symbols as public contracts.
-- A new provider is a separate `runinator-provider-<name>` crate. Built-in provider metadata is
-  authored once in `runinator-provider-metadata`; executable providers delegate `Provider::metadata()` to it. Dynamic plugins expose their metadata ABI.
-  Authoring callers use the metadata-only catalog; only execution hosts enable its `runtime` feature.
+- Provider resolution stays in `runinator-worker`; native provider and event-sink traits stay in
+  `runinator-plugin`. Workers resolve the configured `ProviderFactory`, whose production default
+  contains only `PackagesProvider`. Embedding tests may inject fake providers through that factory.
+- New outbound providers are code packages, in any supported language or with explicit preparation
+  and invocation commands. `packages/AGENTS.md` owns source/manifest rules. The canonical manifest
+  supplies provider/action metadata; Python decorators may generate it from typed code.
+- Native source retained for AI, console, local files, workspace, and `std` is built on demand as a
+  package executable. Workers and desktop hosts instantiate `PackagesProvider`; never add a second
+  static built-in list or native-provider fallback.
 - Providers perform outbound actions. They do not schedule, persist, or implement inbound adapter
-  polling/webhooks. Prefer a maintained client library over hand-written third-party API semantics.
-- Dynamic plugins are host-only. Static musl container binaries cannot `dlopen`; Kubernetes workers
-  contain only compiled-in providers. Do not add plugin directories, `--dll-path`, or staging init
-  containers to images/manifests. The desktop agent, `xtask local up`, and release bundles ship
-  plugins. A provider required in Kubernetes must be compiled in.
+  polling/webhooks. Prefer maintained client libraries over handwritten third-party semantics.
+- Shared package preparation/runtime belongs to `runinator-package-runtime`; the worker owns
+  authenticated staging/materialization and resource routing. Host services own credentials,
+  workspace fences, process trees, PTY/ConPTY controls, and cancellation. Preparation receives no
+  invocation credentials and writes only to its environment directory.
+- Workers have no provider DLL discovery, search-path option, or dynamic-library execution path.
+  Generic ABI helpers stay in platform for the separate inbound adapter loader.
 - `action_name`, `action_function`, and `action_configuration` remain compatible with existing
   import and execution paths.
 - An action declares how it may authenticate through `ActionAuthenticationMetadata`. `Secrets` and
@@ -64,9 +69,11 @@ never move its lifecycle into the command center.
 ## Where to Start
 
 - Worker runtime/effect loop/provider resolution: `src/`.
-- Plugin loading/ABI: `../runinator-plugin/src/`.
+- Native provider/event-sink traits: `../runinator-plugin/src/provider/`.
 - Desktop lifecycle: `../runinator-desktop-agent/src/`.
-- Provider metadata/action behavior: the relevant `../runinator-provider-*/src/`.
+- Provider metadata/action behavior: `../packages/builtin/`, `../sdk/python/`, and retained Rust
+  source crates; package facade: `../runinator-provider-packages/`; shared execution:
+  `../runinator-package-runtime/`.
 - Container execution: `../runinator-sandbox/AGENTS.md`.
 
 ## Verification
@@ -76,6 +83,6 @@ cargo check -p runinator-worker
 cargo test -p runinator-worker
 ```
 
-Provider/plugin changes require the focused provider/plugin tests. Delivery, timeout, or shared
+Provider changes require focused source-package/runtime tests. Delivery, timeout, or shared
 payload changes also require engine and broker checks; desktop-only changes use the desktop build
 and do not trigger a cluster deployment unless shared cluster-owned code changed.

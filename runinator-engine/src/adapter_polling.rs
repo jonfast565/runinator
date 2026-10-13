@@ -478,7 +478,7 @@ pub async fn create_poll_attempt<
             workspace_affinity: None,
             execution_profile: profile,
             idempotency_key: None,
-            function_binding: None,
+            package_binding: None,
         },
         executor: EffectExecutor::Provider,
         target: ActionTarget::labels(required_labels),

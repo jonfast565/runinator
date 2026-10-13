@@ -1,6 +1,6 @@
 mod code;
 mod errors;
-mod foreign_languages;
+use runinator_package_runtime::foreign_languages;
 mod intrinsics;
 mod provider;
 

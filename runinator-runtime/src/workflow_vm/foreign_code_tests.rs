@@ -37,7 +37,14 @@ fn gcc_frontend_aliases_have_explicit_runtime_defaults() {
         let runtime = ForeignLanguageRuntime::for_language(alias).expect(alias);
         assert_eq!(runtime.canonical, canonical, "{alias}");
         assert_eq!(runtime.image, "debian:bookworm-slim", "{alias}");
-        assert!(runtime.setup_script.contains(package), "{alias}");
+        assert!(
+            runtime
+                .prepare
+                .iter()
+                .flatten()
+                .any(|argument| argument.contains(package)),
+            "{alias}"
+        );
     }
 }
 
@@ -47,7 +54,14 @@ fn haskell_aliases_have_explicit_runtime_defaults() {
         let runtime = ForeignLanguageRuntime::for_language(alias).expect(alias);
         assert_eq!(runtime.canonical, "haskell", "{alias}");
         assert_eq!(runtime.image, "debian:bookworm-slim", "{alias}");
-        assert!(runtime.setup_script.contains("libghc-aeson-dev"), "{alias}");
+        assert!(
+            runtime
+                .prepare
+                .iter()
+                .flatten()
+                .any(|argument| argument.contains("libghc-aeson-dev")),
+            "{alias}"
+        );
     }
 }
 
@@ -66,6 +80,13 @@ fn ocaml_and_erlang_aliases_have_explicit_runtime_defaults() {
         let runtime = ForeignLanguageRuntime::for_language(alias).expect(alias);
         assert_eq!(runtime.canonical, canonical, "{alias}");
         assert_eq!(runtime.image, "debian:bookworm-slim", "{alias}");
-        assert!(runtime.setup_script.contains(package), "{alias}");
+        assert!(
+            runtime
+                .prepare
+                .iter()
+                .flatten()
+                .any(|argument| argument.contains(package)),
+            "{alias}"
+        );
     }
 }

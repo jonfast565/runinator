@@ -26,7 +26,7 @@ mod metadata;
 mod modifiers;
 mod namespaces;
 mod nodes;
-mod packaged_functions;
+mod packages;
 mod parsing;
 mod schedules;
 mod settings;
@@ -155,7 +155,7 @@ fn strict_test_resources(mut source: String) -> String {
     }
 
     let mut search_from = 0;
-    while let Some(found) = source[search_from..].find("functions.") {
+    while let Some(found) = source[search_from..].find("packages.") {
         let start = search_from + found;
         let Some(open) = source[start..].find('(').map(|open| start + open) else {
             break;
@@ -165,11 +165,11 @@ fn strict_test_resources(mut source: String) -> String {
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.'))
         {
-            search_from = start + "functions.".len();
+            search_from = start + "packages.".len();
             continue;
         }
         let Some((package, export)) = call
-            .strip_prefix("functions.")
+            .strip_prefix("packages.")
             .and_then(|call| call.rsplit_once('.'))
         else {
             search_from = open + 1;
@@ -180,7 +180,7 @@ fn strict_test_resources(mut source: String) -> String {
             .next()
             .unwrap_or("package")
             .replace('-', "_");
-        imports.insert(format!("import functions {package} as {alias}"));
+        imports.insert(format!("import packages {package} as {alias}"));
         source.replace_range(start..open, &format!("{alias}.{export}"));
         search_from = start + alias.len() + export.len() + 2;
     }

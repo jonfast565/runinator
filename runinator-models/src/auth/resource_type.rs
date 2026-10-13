@@ -7,7 +7,7 @@ use super::*;
 pub enum ResourceType {
     Workflow,
     Pipeline,
-    FunctionPackage,
+    CodePackage,
     ConsoleSession,
     Workspace,
     Setting,
@@ -22,7 +22,7 @@ impl ResourceType {
         match self {
             ResourceType::Workflow => "workflow",
             ResourceType::Pipeline => "pipeline",
-            ResourceType::FunctionPackage => "function_package",
+            ResourceType::CodePackage => "code_package",
             ResourceType::ConsoleSession => "console_session",
             ResourceType::Workspace => "workspace",
             ResourceType::Setting => "setting",
@@ -37,7 +37,7 @@ impl ResourceType {
         match value {
             "workflow" => Some(Self::Workflow),
             "pipeline" => Some(Self::Pipeline),
-            "function_package" => Some(Self::FunctionPackage),
+            "code_package" => Some(Self::CodePackage),
             "console_session" => Some(Self::ConsoleSession),
             "workspace" => Some(Self::Workspace),
             "setting" => Some(Self::Setting),

@@ -37,7 +37,7 @@ impl<T> PackOperations<T> {
     }
 }
 
-impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + ScheduleStore>
+impl<T: DefinitionStore + EngineStore + PackageStore + NotificationStore + ScheduleStore>
     PackOperations<T>
 {
     pub async fn import_workflows(
@@ -57,12 +57,12 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
         .await
     }
 
-    pub async fn put_function_artifact_if_absent(
+    pub async fn put_package_artifact_if_absent(
         &self,
         digest: &str,
         bytes: Vec<u8>,
-    ) -> Result<FunctionArtifact, SendableError> {
-        repository::functions::put_artifact_if_absent(
+    ) -> Result<PackageArtifact, SendableError> {
+        repository::packages::put_artifact_if_absent(
             self.store.as_ref(),
             &self.blobs,
             digest,
@@ -73,51 +73,35 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
 
     /// Upload immutable bytes before a compiled pack opens its database transaction. The returned
     /// descriptor is persisted by `import_compiled_pack` inside that transaction.
-    pub async fn stage_function_artifact(
+    pub async fn stage_package_artifact(
         &self,
         digest: &str,
         bytes: Vec<u8>,
-    ) -> Result<FunctionArtifact, SendableError> {
-        repository::functions::stage_artifact(&self.blobs, digest, bytes).await
+    ) -> Result<PackageArtifact, SendableError> {
+        repository::packages::stage_artifact(&self.blobs, digest, bytes).await
     }
 
-    pub async fn publish_function(
+    pub async fn publish_package(
         &self,
-        request: &NewFunctionVersion,
-    ) -> Result<FunctionVersion, SendableError>
+        request: &NewPackageVersion,
+    ) -> Result<PackageVersion, SendableError>
     where
         T: ExecutionProfileStore,
     {
-        repository::functions::publish_version(self.store.as_ref(), request).await
+        repository::packages::publish_version(self.store.as_ref(), request).await
     }
 
-    /// Resolve calls compiled against functions a pack publishes in the same import.
+    /// Resolve calls compiled against packages a pack publishes in the same import.
     ///
     /// Local pack compilation uses deterministic temporary IDs because the real version and export
-    /// IDs are only minted by `publish_function`. The reserved provisional version makes the
+    /// IDs are only minted by `publish_package`. The reserved provisional version makes the
     /// replacement unambiguous: existing bindings are already hard references and are left alone.
-    pub async fn resolve_provisional_function_bindings(
+    pub async fn resolve_provisional_package_bindings(
         &self,
         bundle: &mut WorkflowBundle,
-        published: &[FunctionVersion],
+        published: &[PackageVersion],
     ) -> Result<(), SendableError> {
-        if published.is_empty()
-            || !bundle
-                .workflows
-                .iter()
-                .flat_map(|workflow| &workflow.definition.nodes)
-                .any(|node| {
-                    node.action
-                        .iter()
-                        .chain(node.compensation.iter())
-                        .any(|action| {
-                            action
-                                .function_binding
-                                .as_ref()
-                                .is_some_and(|binding| binding.is_provisional())
-                        })
-                })
-        {
+        if published.is_empty() {
             return Ok(());
         }
 
@@ -125,41 +109,39 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
             published.iter().map(|version| version.id).collect();
         let entries = self
             .store
-            .fetch_function_catalog()
+            .fetch_package_catalog()
             .await?
             .into_iter()
             .filter(|entry| published_versions.contains(&entry.version_id))
             .collect::<Vec<_>>();
 
         for workflow in &mut bundle.workflows {
-            for node in &mut workflow.definition.nodes {
-                for action in node.action.iter_mut().chain(node.compensation.iter_mut()) {
-                    let Some(binding) = action.function_binding.as_mut() else {
-                        continue;
-                    };
-                    if !binding.is_provisional() {
-                        continue;
-                    }
-                    let candidates = entries
-                        .iter()
-                        .filter(|entry| {
-                            entry.package_name == binding.package_name
-                                && entry.namespace == binding.namespace
-                                && entry.export_name == binding.export_name
-                                && entry.artifact_digest == binding.artifact_digest
-                        })
-                        .collect::<Vec<_>>();
-                    if candidates.len() != 1 {
-                        return Err(crate::errors::FUNCTION_NOT_FOUND.error(format!(
-                            "node '{}' calls provisional '{}', but pack publish resolved {} matching exports",
-                            node.id,
-                            binding.call_path(),
-                            candidates.len()
-                        )));
-                    }
-                    *binding = candidates[0].binding();
+            runinator_workflows::packages::transform_package_bindings(workflow, |_, binding| {
+                if !binding.is_provisional() {
+                    return Ok(());
                 }
-            }
+                let candidates: Vec<_> = entries
+                    .iter()
+                    .filter(|entry| {
+                        entry.package_name == binding.package_name
+                            && entry.namespace == binding.namespace
+                            && entry.export_name == binding.export_name
+                            && entry.artifact_digest == binding.artifact_digest
+                    })
+                    .collect();
+                if candidates.len() != 1 {
+                    return Err(format!(
+                        "provisional '{}' resolved {} matching exports",
+                        binding.call_path(),
+                        candidates.len()
+                    ));
+                }
+                *binding = candidates[0].binding();
+                Ok(())
+            })
+            .map_err(|error| crate::errors::FUNCTION_NOT_FOUND.error(error))?;
+            runinator_rexrap::normalize_package_imports(&mut workflow.definition)
+                .map_err(|error| crate::errors::FUNCTION_NOT_FOUND.error(error.to_string()))?;
         }
         Ok(())
     }
@@ -211,7 +193,7 @@ impl<
     T: DefinitionStore
         + EngineStore
         + PackTransactionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + SettingStore
@@ -232,7 +214,7 @@ impl<
             mut workflows,
             settings,
             pipelines,
-            functions,
+            packages,
             artifacts,
             import_org,
             owner,
@@ -250,7 +232,7 @@ impl<
         let applied: Result<PackImportResult, PackImportError> = async {
             for artifact in artifacts {
                 transaction
-                    .upsert_function_artifact(artifact)
+                    .upsert_package_artifact(artifact)
                     .await
                     .map_err(|error| {
                         PackImportError::internal(format!(
@@ -260,12 +242,12 @@ impl<
                     })?;
             }
 
-            let mut published = Vec::with_capacity(functions.len());
-            for request in functions {
+            let mut published = Vec::with_capacity(packages.len());
+            for request in packages {
                 let mut request = request.clone();
                 request.package.org_id = import_org;
                 let version = transactional
-                    .publish_function(&request)
+                    .publish_package(&request)
                     .await
                     .map_err(|error| {
                         PackImportError::internal(format!(
@@ -275,7 +257,7 @@ impl<
                     })?;
                 ensure_pack_ownership(
                     transaction.as_ref(),
-                    ResourceType::FunctionPackage,
+                    ResourceType::CodePackage,
                     version.package_id,
                     tenant,
                     owner,
@@ -289,7 +271,7 @@ impl<
                 log::info!("Imported {} function versions from pack", published.len());
             }
             transactional
-                .resolve_provisional_function_bindings(&mut workflows, &published)
+                .resolve_provisional_package_bindings(&mut workflows, &published)
                 .await
                 .map_err(|error| {
                     PackImportError::internal(format!(

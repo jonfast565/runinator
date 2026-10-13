@@ -100,7 +100,7 @@ impl Lowerer {
         for entry in &self.lowered_functions {
             functions.push(assembled_function(entry)?);
         }
-        assemble_module(&entry, &functions, &self.callable_catalog())
+        assemble_module(&entry, &functions, &self.callable_catalog()?)
             .map_err(|err| RexRapError::lower(format!("failed to assemble the program: {err}")))
     }
 
@@ -109,7 +109,7 @@ impl Lowerer {
     /// built from the same three sources the type checker sees — the intrinsic library, the
     /// document's own `fn`s, and the compile options' providers and packaged exports — so a name
     /// that type-checked as a provider action cannot assemble as a module function, or the reverse.
-    fn callable_catalog(&self) -> CallableCatalog {
+    pub(super) fn callable_catalog(&self) -> Result<CallableCatalog, RexRapError> {
         let mut catalog = CallableCatalog::builtin();
         for entry in &self.lowered_functions {
             let Some(name) = entry.get("name").and_then(Value::as_str) else {
@@ -125,6 +125,9 @@ impl Lowerer {
             catalog.add_provider(provider);
         }
         catalog
+            .add_packages(&self.packages)
+            .map_err(|error| RexRapError::lower(error.to_string()))?;
+        Ok(catalog)
     }
 
     fn lower_foreign_do(
@@ -158,6 +161,12 @@ impl Lowerer {
             Value::from(compute.modifiers.timeout_seconds.unwrap_or(60)),
         );
         action_obj.insert("configuration".into(), Value::Object(config));
+        self.bind_package_call(
+            "std",
+            "code",
+            compute.modifiers.runner.is_some(),
+            &mut action_obj,
+        )?;
 
         let mut fields = vec![
             ("action", Value::Object(action_obj)),
@@ -181,7 +190,19 @@ impl Lowerer {
     }
 
     fn lower_program(&self, body: &[ComputeLine]) -> Result<Vec<Value>, RexRapError> {
-        body.iter().map(|line| self.lower_do_line(line)).collect()
+        let saved = self.call_locals.borrow().clone();
+        let result = body
+            .iter()
+            .map(|line| {
+                let result = self.lower_do_line(line)?;
+                if let ComputeLine::Let { name, .. } = line {
+                    self.call_locals.borrow_mut().insert(name.clone());
+                }
+                Ok(result)
+            })
+            .collect();
+        self.call_locals.replace(saved);
+        result
     }
 
     fn lower_do_line(&self, line: &ComputeLine) -> Result<Value, RexRapError> {

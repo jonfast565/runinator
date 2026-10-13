@@ -33,7 +33,7 @@ pub fn merge_json_object(defaults: &Value, parameters: &Value) -> Value {
 }
 
 pub async fn upsert_workflow<
-    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
+    T: DefinitionStore + EngineStore + PackageStore + ExecutionProfileStore,
 >(
     db: &T,
     workflow: &WorkflowDefinition,
@@ -49,7 +49,7 @@ pub async fn upsert_workflow<
 }
 
 pub async fn upsert_workflow_with_cipher<
-    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
+    T: DefinitionStore + EngineStore + PackageStore + ExecutionProfileStore,
 >(
     cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
@@ -81,7 +81,7 @@ pub async fn prepare_workflow_for_save<T: DefinitionStore + EngineStore + Execut
 /// `known_subflows` permits mutually-recursive workflows in the same pack: their UUIDs are
 /// preassigned and committed exactly once, instead of using a name lookup or creating a second
 /// revision just to backfill their edges.
-pub async fn upsert_prepared_workflow<T: DefinitionStore + EngineStore + FunctionStore>(
+pub async fn upsert_prepared_workflow<T: DefinitionStore + EngineStore + PackageStore>(
     db: &T,
     workflow: &WorkflowDefinition,
     known_subflows: &HashSet<Uuid>,
@@ -98,7 +98,7 @@ pub async fn upsert_prepared_workflow<T: DefinitionStore + EngineStore + Functio
 }
 
 pub async fn upsert_prepared_workflow_with_cipher<
-    T: DefinitionStore + EngineStore + FunctionStore,
+    T: DefinitionStore + EngineStore + PackageStore,
 >(
     cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
@@ -286,7 +286,7 @@ pub async fn fetch_workflow_revision<T: DefinitionStore>(
 /// from resurrecting a definition referencing an action that has since been removed — it fails
 /// loudly instead of persisting something that cannot run.
 pub async fn restore_workflow_revision<
-    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
+    T: DefinitionStore + EngineStore + PackageStore + ExecutionProfileStore,
 >(
     db: &T,
     workflow_id: Uuid,
@@ -304,7 +304,7 @@ pub async fn restore_workflow_revision<
 }
 
 pub async fn restore_workflow_revision_with_cipher<
-    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
+    T: DefinitionStore + EngineStore + PackageStore + ExecutionProfileStore,
 >(
     cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
@@ -335,7 +335,7 @@ pub async fn restore_workflow_revision_with_cipher<
 }
 
 pub async fn validate_workflow_definition_with_catalog<
-    T: DefinitionStore + EngineStore + FunctionStore,
+    T: DefinitionStore + EngineStore + PackageStore,
 >(
     db: &T,
     workflow: &WorkflowDefinition,
@@ -349,7 +349,7 @@ pub async fn validate_workflow_definition_with_catalog<
 }
 
 pub async fn validate_workflow_definition_with_catalog_with_cipher<
-    T: DefinitionStore + EngineStore + FunctionStore,
+    T: DefinitionStore + EngineStore + PackageStore,
 >(
     cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
@@ -365,23 +365,45 @@ pub async fn validate_workflow_definition_with_catalog_with_cipher<
 }
 
 async fn validate_workflow_definition_with_catalog_and_known_subflows_with_cipher<
-    T: DefinitionStore + EngineStore + FunctionStore,
+    T: DefinitionStore + EngineStore + PackageStore,
 >(
     cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,
     workflow: &WorkflowDefinition,
     known_subflows: &HashSet<Uuid>,
 ) -> Result<WorkflowDefinition, SendableError> {
-    let workflow = validate_workflow_definition(workflow)?;
+    let mut workflow = validate_workflow_definition(workflow)?;
+    let reachable: HashSet<_> = db
+        .fetch_packages()
+        .await?
+        .into_iter()
+        .filter(|package| package.org_id.is_none() || package.org_id == workflow.org_id)
+        .map(|package| package.id)
+        .collect();
+    let packages: Vec<_> = db
+        .fetch_package_catalog()
+        .await?
+        .into_iter()
+        .filter(|entry| reachable.contains(&entry.package_id))
+        .collect();
+    runinator_workflows::packages::bind_workflow_packages(&mut workflow, &packages)
+        .map_err(|error| crate::errors::FUNCTION_NOT_FOUND.error(error))?;
+    runinator_rexrap::normalize_package_imports(&mut workflow.definition)
+        .map_err(|error| crate::errors::FUNCTION_NOT_FOUND.error(error.to_string()))?;
     let providers = catalog::fetch_catalog_items(db, Some("provider_metadata".into())).await?;
     let providers = provider_metadata_from_items(providers)?;
     // type-check `config.*` references against the stored settings schema.
     let config_type =
         crate::settings::config_type_tree_with_cipher(cipher, db, workflow.org_id).await;
-    runinator_workflows::validate_workflow_with_config(&workflow, &providers, &config_type)
-        .map_err(|err| -> SendableError { Box::new(err) })?;
+    runinator_workflows::package_validation::validate_workflow_packages(
+        &workflow,
+        &providers,
+        &packages,
+        &config_type,
+    )
+    .map_err(|err| -> SendableError { Box::new(err) })?;
     validate_workflow_subflows(db, &workflow, known_subflows).await?;
-    validate_workflow_function_bindings(db, &workflow).await?;
+    validate_workflow_package_bindings(db, &workflow).await?;
     Ok(workflow)
 }
 
@@ -392,44 +414,30 @@ async fn validate_workflow_definition_with_catalog_and_known_subflows_with_ciphe
 /// rollback are all covered by the same check — a rollback in particular can restore a definition
 /// whose package was deleted since, and a run that discovers that at dispatch time is far worse
 /// than a save that refuses it.
-async fn validate_workflow_function_bindings<T: FunctionStore>(
+async fn validate_workflow_package_bindings<T: PackageStore>(
     db: &T,
     workflow: &WorkflowDefinition,
 ) -> Result<(), SendableError> {
-    let bindings: Vec<_> = workflow
-        .definition
-        .nodes
-        .iter()
-        .flat_map(|node| {
-            node.action
-                .iter()
-                .chain(node.compensation.iter())
-                .filter_map(|action| {
-                    action
-                        .function_binding
-                        .as_ref()
-                        .map(|binding| (node.id.clone(), binding))
-                })
-        })
-        .collect();
+    let bindings = runinator_workflows::packages::package_bindings(workflow)
+        .map_err(|error| crate::errors::FUNCTION_NOT_FOUND.error(error))?;
     if bindings.is_empty() {
         return Ok(());
     }
     for (node_id, binding) in bindings {
-        let Some(export) = db.fetch_function_export(binding.export_id).await? else {
+        let Some(export) = db.fetch_package_export(binding.export_id).await? else {
             return Err(crate::errors::FUNCTION_NOT_FOUND.error(format!(
                 "node '{node_id}' calls '{}', which is no longer published",
                 binding.call_path()
             )));
         };
-        if export.version_id != binding.version_id {
+        if export.version_id != binding.version_id || export.name != binding.export_name {
             return Err(crate::errors::FUNCTION_NOT_FOUND.error(format!(
                 "node '{node_id}' calls '{}', but its export does not belong to pinned version {}",
                 binding.call_path(),
                 binding.version_id
             )));
         }
-        let Some(version) = db.fetch_function_version(export.version_id).await? else {
+        let Some(version) = db.fetch_package_version(export.version_id).await? else {
             return Err(crate::errors::FUNCTION_NOT_FOUND.error(format!(
                 "node '{node_id}' calls '{}', whose version is missing",
                 binding.call_path()
@@ -437,7 +445,13 @@ async fn validate_workflow_function_bindings<T: FunctionStore>(
         };
         // the binding pins a digest, so a version that somehow points at different bytes is a
         // different thing than the workflow was compiled against.
-        if version.artifact_digest != binding.artifact_digest {
+        if version.artifact_digest != binding.artifact_digest
+            || version.version != binding.version
+            || runinator_models::packages::provider_metadata(&version.manifest)?
+                .as_ref()
+                .map(|provider| provider.name.as_str())
+                != binding.authoring_provider.as_deref()
+        {
             return Err(crate::errors::FUNCTION_NOT_FOUND.error(format!(
                 "node '{node_id}' pins artifact {} for '{}', but that version now holds {}",
                 binding.artifact_digest,
@@ -452,7 +466,7 @@ async fn validate_workflow_function_bindings<T: FunctionStore>(
                 binding.package_id
             )));
         }
-        let Some(package) = db.fetch_function_package_by_id(version.package_id).await? else {
+        let Some(package) = db.fetch_package_by_id(version.package_id).await? else {
             return Err(crate::errors::FUNCTION_NOT_FOUND.error(format!(
                 "node '{node_id}' calls '{}', whose package is missing",
                 binding.call_path()
@@ -566,7 +580,7 @@ pub async fn fetch_workflows_with_managed<T: DefinitionStore>(
         // both generated kinds are hidden by the same rule: a function adapter and a console
         // scratch workflow are each one row per published export / per cell run, and either alone
         // would bury the authored workflows.
-        let generated = super::function_adapters::is_adapter_workflow(&workflow)
+        let generated = super::package_adapters::is_adapter_workflow(&workflow)
             || super::console::is_console_workflow(&workflow);
         if include_managed || !generated {
             authored.push(workflow);
@@ -617,7 +631,7 @@ fn incoming_is_newer(incoming: Option<DateTime<Utc>>, stored: Option<DateTime<Ut
 pub async fn import_workflow_bundle<
     T: DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + ExecutionProfileStore,
@@ -636,7 +650,7 @@ pub async fn import_workflow_bundle<
 pub async fn import_workflow_bundle_with_cipher<
     T: DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + ExecutionProfileStore,
@@ -654,7 +668,7 @@ pub async fn import_workflow_bundle_with_cipher<
 pub async fn import_workflow_bundle_with<
     T: DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + ExecutionProfileStore,
@@ -675,7 +689,7 @@ pub async fn import_workflow_bundle_with<
 pub async fn import_workflow_bundle_with_options_and_cipher<
     T: DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + ExecutionProfileStore,
@@ -698,7 +712,7 @@ pub async fn import_workflow_bundle_with_options_and_cipher<
 pub async fn import_workflow_bundle_authored<
     T: DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + ExecutionProfileStore,
@@ -721,7 +735,7 @@ pub async fn import_workflow_bundle_authored<
 pub async fn import_workflow_bundle_authored_with_cipher<
     T: DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + ExecutionProfileStore,
@@ -1532,7 +1546,7 @@ pub async fn export_workflow_bundle<T: DefinitionStore + EngineStore + ScheduleS
 // version. the copy is a fresh, disabled draft (new id) so it never clobbers the original or
 // inherits its triggers; the highest-versioned sibling is left to the caller to promote.
 pub async fn duplicate_workflow<
-    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
+    T: DefinitionStore + EngineStore + PackageStore + ExecutionProfileStore,
 >(
     db: &T,
     workflow_id: Uuid,
@@ -1550,7 +1564,7 @@ pub async fn duplicate_workflow<
 }
 
 pub async fn duplicate_workflow_with_cipher<
-    T: DefinitionStore + EngineStore + FunctionStore + ExecutionProfileStore,
+    T: DefinitionStore + EngineStore + PackageStore + ExecutionProfileStore,
 >(
     cipher: &runinator_secrets::secret_cipher::SecretCipher,
     db: &T,

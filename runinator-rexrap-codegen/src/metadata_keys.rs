@@ -1,6 +1,7 @@
 // metadata keys owned by lowering and excluded from portable authored metadata.
 pub(crate) const OWNED_METADATA_KEYS: &[&str] = &[
     "workspace",
+    "execution_packages",
     "rexrap",
     "triggers",
     "notifications",
@@ -13,5 +14,5 @@ pub(crate) const OWNED_METADATA_KEYS: &[&str] = &[
     "artifact_refs",
     "managed_by",
     "namespace",
-    "function",
+    "package",
 ];

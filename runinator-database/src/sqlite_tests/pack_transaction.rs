@@ -3,9 +3,8 @@
 //! transactions: the latter must become savepoints rather than committing outside the pack.
 
 use super::*;
-use runinator_models::functions::{
-    FunctionArtifact, FunctionRuntimeSpec, NewFunctionExport, NewFunctionPackage,
-    NewFunctionVersion,
+use runinator_models::packages::{
+    NewPackage, NewPackageExport, NewPackageVersion, PackageArtifact, PackageRuntimeSpec,
 };
 
 async fn database(label: &str) -> (SqliteDb, std::path::PathBuf) {
@@ -92,7 +91,7 @@ async fn pack_transaction_rollback_discards_mutations() {
 async fn nested_role_transaction_is_rolled_back_with_the_pack() {
     let (db, path) = database("nested-rollback").await;
     let digest = format!("sha256:{}", "1".repeat(64));
-    db.upsert_function_artifact(&FunctionArtifact {
+    db.upsert_package_artifact(&PackageArtifact {
         digest: digest.clone(),
         size_bytes: 1,
         uri: "blob://runinator-function-artifacts/sha256/archive.zip".into(),
@@ -104,8 +103,8 @@ async fn nested_role_transaction_is_rolled_back_with_the_pack() {
 
     let transaction = db.begin_pack_transaction().await.unwrap();
     transaction
-        .publish_function_version(&NewFunctionVersion {
-            package: NewFunctionPackage {
+        .publish_package_version(&NewPackageVersion {
+            package: NewPackage {
                 name: "pdf".into(),
                 namespace: Some("acme.shared".into()),
                 description: None,
@@ -113,8 +112,8 @@ async fn nested_role_transaction_is_rolled_back_with_the_pack() {
             },
             artifact_digest: digest,
             manifest: Value::Null,
-            runtime: FunctionRuntimeSpec::new("python3.13"),
-            exports: vec![NewFunctionExport {
+            runtime: PackageRuntimeSpec::new("python3.13"),
+            exports: vec![NewPackageExport {
                 name: "render".into(),
                 handler: "render".into(),
                 description: None,
@@ -129,7 +128,7 @@ async fn nested_role_transaction_is_rolled_back_with_the_pack() {
     transaction.rollback_pack_transaction().await.unwrap();
 
     assert!(
-        db.fetch_function_package(None, Some("acme.shared"), "pdf")
+        db.fetch_package(None, Some("acme.shared"), "pdf")
             .await
             .unwrap()
             .is_none(),

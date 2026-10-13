@@ -15,12 +15,12 @@ pub struct CompileOptions {
     pub type_policy: TypePolicy,
     /// pack-local or caller-supplied workflow signatures used to type subflow calls.
     pub workflow_signatures: Vec<WorkflowSignature>,
-    /// published packaged-function exports a `functions.<pkg>.<export>(...)` call may name.
+    /// Published package exports available to typed imports and provider authoring names.
     ///
-    /// one list rather than two: the `functions.<pkg>` provider metadata the type passes check
-    /// against is *derived* from this ([`Self::function_providers`]), so a caller cannot supply a
+    /// one list rather than two: the `packages.<pkg>` provider metadata the type passes check
+    /// against is *derived* from this ([`Self::package_providers`]), so a caller cannot supply a
     /// catalog the compiler types against but cannot bind, or the reverse.
-    pub functions: Vec<FunctionCatalogEntry>,
+    pub packages: Vec<PackageCatalogEntry>,
 }
 
 impl Default for CompileOptions {
@@ -32,30 +32,44 @@ impl Default for CompileOptions {
             providers: Vec::new(),
             type_policy: TypePolicy::Strict,
             workflow_signatures: Vec::new(),
-            functions: Vec::new(),
+            packages: Vec::new(),
         }
     }
 }
 
 impl CompileOptions {
-    /// the synthetic `functions.<pkg>` providers this option set's catalog implies.
+    /// the synthetic `packages.<pkg>` providers this option set's catalog implies.
     ///
-    /// grouped by authoring provider name, one action per export. an export published in several
-    /// versions contributes one action — the newest, since that is what an unversioned call
-    /// resolves to — so the type checker sees exactly what lowering will bind.
-    pub fn function_providers(&self) -> Vec<ProviderMetadata> {
-        let mut by_provider: std::collections::BTreeMap<String, Vec<&FunctionCatalogEntry>> =
+    /// Exact selectors expose every release. Ordinary canonical and provider names expose
+    /// promoted releases, so type checking uses the same contract as immutable binding.
+    pub fn package_providers(
+        &self,
+    ) -> Result<Vec<ProviderMetadata>, runinator_platform::validation::ValidationError> {
+        let mut by_provider: std::collections::BTreeMap<String, Vec<&PackageCatalogEntry>> =
             std::collections::BTreeMap::new();
-        for entry in &self.functions {
+        for entry in &self.packages {
+            let canonical = entry.canonical_provider_name();
             by_provider
-                .entry(entry.provider_name())
+                .entry(format!("{canonical}@{}", entry.version))
                 .or_default()
                 .push(entry);
+            if entry.is_promoted() {
+                by_provider
+                    .entry(canonical.clone())
+                    .or_default()
+                    .push(entry);
+                if entry.provider_name() != canonical {
+                    by_provider
+                        .entry(entry.provider_name())
+                        .or_default()
+                        .push(entry);
+                }
+            }
         }
         by_provider
             .into_iter()
             .map(|(name, entries)| {
-                let mut newest: std::collections::BTreeMap<&str, &FunctionCatalogEntry> =
+                let mut newest: std::collections::BTreeMap<&str, &PackageCatalogEntry> =
                     std::collections::BTreeMap::new();
                 for entry in entries {
                     newest
@@ -67,34 +81,41 @@ impl CompileOptions {
                         })
                         .or_insert(entry);
                 }
-                ProviderMetadata {
+                Ok(ProviderMetadata {
                     name,
                     actions: newest
                         .values()
                         .map(|entry| entry.action_metadata())
-                        .collect(),
-                    metadata: Default::default(),
-                }
+                        .collect::<Result<Vec<_>, _>>()?,
+                    metadata: newest
+                        .values()
+                        .find_map(|entry| {
+                            entry
+                                .provider
+                                .as_ref()
+                                .map(|provider| provider.metadata.clone())
+                        })
+                        .unwrap_or_default(),
+                })
             })
             .collect()
     }
 
-    /// every provider a compile types against: the caller's plus the synthetic function ones.
-    pub fn all_providers(&self) -> Vec<ProviderMetadata> {
+    /// Every provider a compile types against: the caller's plus the package contracts.
+    pub fn all_providers(
+        &self,
+    ) -> Result<Vec<ProviderMetadata>, runinator_platform::validation::ValidationError> {
         let mut providers = self.providers.clone();
-        providers.extend(self.function_providers());
-        providers
+        providers.extend(self.package_providers()?);
+        Ok(providers)
     }
 
-    /// the catalog entry an unversioned `functions.<pkg>.<export>` call resolves to.
-    ///
-    /// the newest published version wins. a compiled workflow then records *that* version in its
-    /// binding, so the resolution happens once at compile time and a later publish never changes
-    /// what an existing workflow calls.
-    pub fn resolve_function(&self, provider: &str, export: &str) -> Option<&FunctionCatalogEntry> {
-        self.functions
+    /// Resolve a promoted authoring name or an exact canonical revision selector once at compile
+    /// time; the resulting binding remains unchanged when promotion moves.
+    pub fn resolve_package(&self, provider: &str, export: &str) -> Option<&PackageCatalogEntry> {
+        self.packages
             .iter()
-            .filter(|entry| entry.provider_name() == provider && entry.export_name == export)
+            .filter(|entry| entry.matches_call(provider, export))
             .max_by_key(|entry| entry.version)
     }
 }

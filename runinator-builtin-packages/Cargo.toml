@@ -1,0 +1,8 @@
+[package]
+name = "runinator-builtin-packages"
+version.workspace = true
+edition = "2024"
+
+[build-dependencies]
+runinator-pack = { path = "../runinator-pack", default-features = false }
+toml = "1"

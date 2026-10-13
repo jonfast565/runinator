@@ -80,20 +80,85 @@ impl Lowerer {
                 Ok(Value::Object(map))
             }
             ExprKind::Call {
-                name, args, named, ..
+                name,
+                args,
+                named,
+                method,
+                ..
             } => {
+                if !method && self.call_locals.borrow().contains(name) {
+                    if !named.is_empty() {
+                        return Err(RexRapError::semantic(
+                            expr.span,
+                            "local callable arguments must be positional",
+                        ));
+                    }
+                    let arguments = args
+                        .iter()
+                        .map(|argument| self.lower_expr(argument))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    return Ok(
+                        runinator_models::json!({"$apply":{"$ref":{"let":[name]}},"args":arguments}),
+                    );
+                }
                 // resolve keyword args into positional order and fill user-function defaults.
                 let positional = self
                     .registry
                     .resolve_args(name, args, named)
                     .map_err(|err| RexRapError::semantic(expr.span, err))?;
+                let mut labels = self
+                    .registry
+                    .provider_parameter_names(name)
+                    .map(|parameters| {
+                        parameters
+                            .into_iter()
+                            .take(args.len())
+                            .chain(named.iter().map(|(name, _)| name.clone()))
+                            .collect::<Vec<_>>()
+                    });
                 let args = positional
                     .iter()
                     .map(|arg| self.lower_expr(arg))
                     .collect::<Result<Vec<_>, _>>()?;
+                let catalog = self.callable_catalog()?;
+                let selected = catalog.resolve(name).filter(|entry| {
+                    matches!(
+                        &entry.kind,
+                        runinator_compute::CallableKind::Packaged { .. }
+                    )
+                });
+                let call = if let Some(entry) = selected {
+                    let runinator_compute::CallableKind::Packaged { binding } = &entry.kind else {
+                        unreachable!()
+                    };
+                    if labels.is_none() {
+                        labels = entry.signature.as_ref().map(|signature| {
+                            signature
+                                .parameters
+                                .iter()
+                                .take(args.len())
+                                .map(|parameter| parameter.name.clone())
+                                .collect()
+                        });
+                    }
+                    format!(
+                        "{}@{}.{}",
+                        binding.canonical_provider_name(),
+                        binding.version,
+                        binding.export_name
+                    )
+                } else {
+                    name.clone()
+                };
                 let mut map = Map::new();
-                map.insert("$call".into(), Value::String(name.clone()));
+                map.insert("$call".into(), Value::String(call));
                 map.insert("args".into(), Value::Array(args));
+                if let Some(labels) = labels {
+                    map.insert(
+                        "names".into(),
+                        Value::Array(labels.into_iter().map(Value::String).collect()),
+                    );
+                }
                 Ok(Value::Object(map))
             }
             // a lambda lowers to `{ "$lambda": { "params": [...], "body": <body> } }`. its params are
@@ -101,12 +166,15 @@ impl Lowerer {
             // a compute block already pre-collected stay (insert returns false); only freshly added
             // ones — the inline-lambda case — are removed afterward, keeping scope correct either way.
             ExprKind::Lambda { params, body } => {
+                let saved_calls = self.call_locals.borrow().clone();
+                self.call_locals.borrow_mut().extend(params.iter().cloned());
                 let added: Vec<String> = params
                     .iter()
                     .filter(|p| self.compute_locals.borrow_mut().insert((*p).clone()))
                     .cloned()
                     .collect();
                 let body_value = self.lower_expr(body);
+                self.call_locals.replace(saved_calls);
                 for name in &added {
                     self.compute_locals.borrow_mut().remove(name);
                 }

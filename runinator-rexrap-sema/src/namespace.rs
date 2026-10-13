@@ -31,8 +31,6 @@ const RESERVED_ROOTS: &[&str] = &[
     "interrupt",
 ];
 
-/// the per-workflow name scope: imports, the leaves they bring into bare scope, and user functions.
-
 /// resolve a standalone expression fragment (editor/tooling surface; no imports or user functions).
 pub fn resolve_expr_fragment(expr: &mut Expr) -> Result<(), RexRapError> {
     resolve_expr(expr, &Scope::empty())
@@ -53,6 +51,10 @@ pub fn resolve(document: &mut Document) -> Result<(), RexRapError> {
     let modules = prepare_source_modules(document)?;
     let function_scope = build_function_scope(document);
     for function in document.functions.iter_mut() {
+        let mut function_scope = function_scope.clone();
+        for parameter in &function.params {
+            shadow_callable(&mut function_scope, &parameter.name);
+        }
         for param in function.params.iter_mut() {
             if let Some(default) = param.default.as_mut() {
                 resolve_expr(default, &function_scope)?;
@@ -177,7 +179,7 @@ fn prepare_source_modules(document: &mut Document) -> Result<ModuleRegistry, Rex
             bare_intrinsics: HashSet::new(),
             user_fns: exports.keys().cloned().collect(),
             workflow_aliases: HashMap::new(),
-            function_aliases: HashMap::new(),
+            package_aliases: HashMap::new(),
             settings_aliases: HashMap::new(),
             module_aliases: HashMap::new(),
             function_renames: exports.clone(),
@@ -213,6 +215,30 @@ pub fn module_function_name(module: &str, function: &str) -> String {
 
 /// build the name scope from the document's user functions and `import` declarations.
 fn build_function_scope(document: &Document) -> Scope {
+    let mut package_aliases = HashMap::new();
+    let mut ambiguous = HashSet::new();
+    for import in document
+        .workflows
+        .iter()
+        .flat_map(|workflow| &workflow.imports)
+        .filter(|import| import.kind == Some(ImportKind::Packages))
+    {
+        let Some(alias) = &import.alias else { continue };
+        let path = import
+            .revision
+            .map(|version| format!("{}@{version}", import.path))
+            .unwrap_or_else(|| import.path.clone());
+        if package_aliases
+            .get(alias)
+            .is_some_and(|existing| existing != &path)
+        {
+            ambiguous.insert(alias.clone());
+        }
+        package_aliases.insert(alias.clone(), path);
+    }
+    for alias in ambiguous {
+        package_aliases.remove(&alias);
+    }
     Scope {
         aliases: HashMap::new(),
         bare_intrinsics: HashSet::new(),
@@ -222,7 +248,7 @@ fn build_function_scope(document: &Document) -> Scope {
             .map(|function| function.name.clone())
             .collect(),
         workflow_aliases: HashMap::new(),
-        function_aliases: HashMap::new(),
+        package_aliases,
         settings_aliases: HashMap::new(),
         module_aliases: HashMap::new(),
         function_renames: HashMap::new(),
@@ -237,7 +263,7 @@ fn build_scope(
     let mut aliases = HashMap::new();
     let mut bare_intrinsics = HashSet::new();
     let mut workflow_aliases = HashMap::new();
-    let mut function_aliases = HashMap::new();
+    let mut package_aliases = HashMap::new();
     let mut settings_aliases = HashMap::new();
     let mut module_aliases = HashMap::new();
     // Every alias shares one workflow-local namespace, even when its consumer is a different
@@ -262,15 +288,19 @@ fn build_scope(
             );
             continue;
         }
-        if import.kind == Some(ImportKind::Functions) {
+        if import.kind == Some(ImportKind::Packages) {
             let alias = import.alias.as_ref().ok_or_else(|| {
                 RexRapError::semantic(
                     import.span,
-                    format!("functions import '{}' requires an alias", import.path),
+                    format!("packages import '{}' requires an alias", import.path),
                 )
             })?;
             claim_import_alias(alias, import.span, &mut claimed_aliases)?;
-            function_aliases.insert(alias.clone(), import.path.clone());
+            let path = match import.revision {
+                Some(version) => format!("{}@{version}", import.path),
+                None => import.path.clone(),
+            };
+            package_aliases.insert(alias.clone(), path);
             continue;
         }
         if matches!(import.kind, Some(ImportKind::Settings | ImportKind::Module)) {
@@ -303,7 +333,7 @@ fn build_scope(
             return Err(RexRapError::semantic(
                 import.span,
                 format!(
-                    "durable import '{}' must declare one of: workflow, functions, settings, module",
+                    "durable import '{}' must declare one of: workflow, packages, settings, module",
                     import.path
                 ),
             ));
@@ -356,7 +386,7 @@ fn build_scope(
         bare_intrinsics,
         user_fns,
         workflow_aliases,
-        function_aliases,
+        package_aliases,
         settings_aliases,
         module_aliases,
         function_renames: HashMap::new(),
@@ -595,37 +625,48 @@ fn resolve_stmt(stmt: &mut Stmt, scope: &Scope) -> Result<(), RexRapError> {
 }
 
 fn resolve_action(action: &mut ActionStmt, scope: &Scope, span: Span) -> Result<(), RexRapError> {
-    if action.provider.starts_with("functions.") {
+    if action.provider.starts_with("packages.") {
         return Err(RexRapError::semantic(
             span,
-            "packaged functions must be referenced through a typed `import functions ... as ...` alias",
+            "package exports must be referenced through a typed `import packages ... as ...` alias",
         ));
     }
-    if let Some(path) = scope.function_aliases.get(&action.provider) {
-        action.provider = format!("functions.{path}");
+    if let Some(path) = scope.package_aliases.get(&action.provider) {
+        action.provider = format!("packages.{path}");
     }
     resolve_entries(&mut action.args, scope)
 }
 
 fn resolve_compute_block(body: &mut [ComputeLine], scope: &Scope) -> Result<(), RexRapError> {
+    let mut scope = scope.clone();
     for line in body.iter_mut() {
         match line {
-            ComputeLine::Let { value, .. }
-            | ComputeLine::Return(value)
-            | ComputeLine::Expr(value) => resolve_expr(value, scope)?,
+            ComputeLine::Let { name, value, .. } => {
+                resolve_expr(value, &scope)?;
+                shadow_callable(&mut scope, name);
+            }
+            ComputeLine::Return(value) | ComputeLine::Expr(value) => resolve_expr(value, &scope)?,
             ComputeLine::If {
                 cond,
                 then_branch,
                 else_branch,
             } => {
-                resolve_cond(cond, scope)?;
-                resolve_compute_block(then_branch, scope)?;
-                resolve_compute_block(else_branch, scope)?;
+                resolve_cond(cond, &scope)?;
+                resolve_compute_block(then_branch, &scope)?;
+                resolve_compute_block(else_branch, &scope)?;
             }
             ComputeLine::Goto(_) => {}
         }
     }
     Ok(())
+}
+
+fn shadow_callable(scope: &mut Scope, name: &str) {
+    scope.user_fns.insert(name.to_owned());
+    scope.aliases.remove(name);
+    scope.package_aliases.remove(name);
+    scope.module_aliases.remove(name);
+    scope.function_renames.remove(name);
 }
 
 fn resolve_cond(cond: &mut Cond, scope: &Scope) -> Result<(), RexRapError> {
@@ -700,10 +741,20 @@ fn resolve_expr(expr: &mut Expr, scope: &Scope) -> Result<(), RexRapError> {
             // try to rewrite a namespaced method call (`std.module.leaf(..)` / `alias.leaf(..)`)
             // into a bare call; otherwise enforce the std-qualification rule on prefix calls.
             if *method {
-                if let Some(leaf) = namespaced_leaf(name, args.first(), scope, span)? {
-                    *name = leaf;
+                let package = args.first().and_then(|receiver| match &receiver.kind {
+                    ExprKind::Path(path) if path.len() == 1 => {
+                        path_key(&path[0]).and_then(|alias| scope.package_aliases.get(alias))
+                    }
+                    _ => None,
+                });
+                if let Some(path) = package {
+                    *name = format!("packages.{path}.{name}");
                     args.remove(0);
                     *method = false;
+                } else if let Some(leaf) = namespaced_leaf(name, args.first(), scope, span)? {
+                    *name = leaf;
+                    args.remove(0);
+                    // Keep explicit std qualification distinguishable from a lexical local call.
                 }
             } else {
                 enforce_prefix_call(name, scope, span)?;
@@ -720,7 +771,13 @@ fn resolve_expr(expr: &mut Expr, scope: &Scope) -> Result<(), RexRapError> {
                 resolve_expr(policy, scope)?;
             }
         }
-        ExprKind::Lambda { body, .. } => resolve_expr(body, scope)?,
+        ExprKind::Lambda { params, body } => {
+            let mut scope = scope.clone();
+            for parameter in params {
+                shadow_callable(&mut scope, parameter);
+            }
+            resolve_expr(body, &scope)?;
+        }
         ExprKind::Cast { expr, .. } => resolve_expr(expr, scope)?,
         ExprKind::Apply { callee, args } => {
             resolve_expr(callee, scope)?;

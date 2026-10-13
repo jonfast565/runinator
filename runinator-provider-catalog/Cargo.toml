@@ -5,28 +5,14 @@ edition = "2024"
 
 [dependencies]
 runinator-provider-metadata = { path = "../runinator-provider-metadata" }
-runinator-provider-workspace = { path = "../runinator-provider-workspace", optional = true }
 runinator-models = { path = "../runinator-models" }
 runinator-plugin = { path = "../runinator-plugin", optional = true }
-runinator-provider-ai = { path = "../runinator-provider-ai", optional = true }
-runinator-provider-approval = { path = "../runinator-provider-approval", optional = true }
-runinator-provider-aws = { path = "../runinator-provider-aws", optional = true }
-runinator-provider-console = { path = "../runinator-provider-console", optional = true }
-runinator-provider-email = { path = "../runinator-provider-email", optional = true }
-runinator-provider-functions = { path = "../runinator-provider-functions", optional = true }
-runinator-provider-git = { path = "../runinator-provider-git", optional = true }
-runinator-provider-github = { path = "../runinator-provider-github", optional = true }
-runinator-provider-github-cli = { path = "../runinator-provider-github-cli", optional = true }
-runinator-provider-http = { path = "../runinator-provider-http", optional = true }
-runinator-provider-jira = { path = "../runinator-provider-jira", optional = true }
-runinator-provider-slack = { path = "../runinator-provider-slack", optional = true }
-runinator-provider-db = { path = "../runinator-provider-db", default-features = false, optional = true }
-runinator-provider-std = { path = "../runinator-provider-std", optional = true }
+runinator-provider-packages = { path = "../runinator-provider-packages", optional = true }
 
 [features]
-default = ["aws", "db-sqlite", "db-postgres", "db-mariadb"]
-aws = []
-db-sqlite = ["runinator-provider-metadata/sqlite", "runinator-provider-db?/sqlite"]
-db-postgres = ["runinator-provider-metadata/postgres", "runinator-provider-db?/postgres"]
-db-mariadb = ["runinator-provider-metadata/mariadb", "runinator-provider-db?/mariadb"]
-runtime = ["dep:runinator-provider-workspace", "dep:runinator-plugin", "dep:runinator-provider-ai", "dep:runinator-provider-approval", "dep:runinator-provider-console", "dep:runinator-provider-email", "dep:runinator-provider-functions", "dep:runinator-provider-git", "dep:runinator-provider-github", "dep:runinator-provider-github-cli", "dep:runinator-provider-http", "dep:runinator-provider-jira", "dep:runinator-provider-slack", "dep:runinator-provider-db", "dep:runinator-provider-std", "dep:runinator-provider-aws"]
+default = []
+runtime = ["dep:runinator-plugin", "dep:runinator-provider-packages"]
+
+[dev-dependencies]
+serde_json = "1"
+runinator-platform = { path = "../runinator-platform" }

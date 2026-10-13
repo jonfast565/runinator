@@ -1,4 +1,4 @@
-use std::{collections::HashMap, fs, path::PathBuf, sync::Arc, time::Duration};
+use std::{fs, path::PathBuf, sync::Arc, time::Duration};
 
 use chrono::{DateTime, Utc};
 use runinator_models::execution_profiles::MaterializedExecutionProfile;
@@ -12,7 +12,6 @@ use runinator_models::value::Value;
 use runinator_models::workflows::WorkflowAction;
 use runinator_platform::app_data;
 use runinator_platform::cancellation_token::CancellationToken;
-use runinator_plugin::plugin::Plugin;
 use runinator_plugin::provider::{Provider, ProviderEventSink};
 use tokio::time;
 use tracing::{error, info, warn};
@@ -22,11 +21,27 @@ use crate::provider_repository::{ProviderFactory, resolve_provider};
 
 pub(crate) fn execution_profile_metadata(
     providers: &ProviderFactory,
-    libraries: &HashMap<String, Plugin>,
     action: &WorkflowAction,
+    parameters: &Value,
 ) -> Result<ExecutionProfileMetadata, String> {
-    let provider =
-        resolve_provider(providers, libraries, action).map_err(|error| error.to_string())?;
+    if action.package_binding.is_some() {
+        let provider = parameters
+            .get(runinator_models::packages::INVOKE_PROVIDER_METADATA)
+            .map(|value| value.decode::<runinator_models::providers::ProviderMetadata>())
+            .transpose()
+            .map_err(|error| error.to_string())?
+            .unwrap_or_else(runinator_models::packages::packages_provider_metadata);
+        let metadata = parameters
+            .get(runinator_models::packages::INVOKE_METADATA)
+            .ok_or_else(|| "package action metadata is missing".to_string())?
+            .decode::<ActionMetadata>()
+            .map_err(|error| error.to_string())?;
+        return Ok(ExecutionProfileMetadata {
+            support: provider.metadata.execution_profile,
+            credential_scopes: metadata.credential_scopes,
+        });
+    }
+    let provider = resolve_provider(providers, action).map_err(|error| error.to_string())?;
     let metadata = provider.metadata();
     let action_metadata = metadata
         .actions
@@ -49,7 +64,6 @@ pub(crate) async fn execute_task(
     task: TaskExecution,
 ) -> ExecutionOutcome {
     let TaskExecution {
-        libraries,
         action,
         execution_id,
         parameters,
@@ -64,7 +78,7 @@ pub(crate) async fn execute_task(
         return canceled_outcome(started_at);
     }
 
-    let provider = match resolve_provider(providers, &libraries, &action) {
+    let provider = match resolve_provider(providers, &action) {
         Ok(provider) => provider,
         Err(err) => {
             error!(
@@ -77,25 +91,49 @@ pub(crate) async fn execute_task(
             return failed_outcome(started_at, err.to_string());
         }
     };
-    let action_metadata = match provider_action_metadata(provider.as_ref(), &action) {
+    let action_metadata = match parameters
+        .get(runinator_models::packages::INVOKE_METADATA)
+        .map(|value| {
+            value
+                .decode::<ActionMetadata>()
+                .map_err(|error| error.to_string())
+        })
+        .unwrap_or_else(|| provider_action_metadata(provider.as_ref(), &action))
+    {
         Ok(metadata) => metadata,
         Err(message) => {
             error!(provider = %action.provider, function = %action.function, "{}", message);
             return failed_outcome(started_at, message);
         }
     };
-    if let Err(message) = validate_runtime_parameters(&action_metadata, &action, &parameters) {
+    let callable_input = if action.package_binding.is_some() {
+        parameters.get("input").unwrap_or(&parameters)
+    } else {
+        &parameters
+    };
+    if let Err(message) = validate_runtime_parameters(&action_metadata, &action, callable_input) {
         error!(provider = %action.provider, function = %action.function, "{}", message);
         return failed_outcome(started_at, message);
     }
-    if let Err(message) =
-        validate_action_authentication(&action_metadata, &parameters, execution_profile.is_some())
-    {
+    if let Err(message) = validate_action_authentication(
+        &action_metadata,
+        callable_input,
+        execution_profile.is_some(),
+    ) {
         error!(provider = %action.provider, function = %action.function, "{}", message);
         return failed_outcome(started_at, message);
     }
-    let (parameters, credential_injections) =
-        materialize_credential_injections(&action_metadata, parameters);
+    let (parameters, credential_injections) = if action.package_binding.is_some() {
+        let (input, injections) =
+            materialize_credential_injections(&action_metadata, callable_input.clone());
+        let mut parameters = parameters;
+        if let Some(object) = parameters.as_object_mut() {
+            object.insert("input".into(), input);
+        }
+        (parameters, injections)
+    } else {
+        materialize_credential_injections(&action_metadata, parameters)
+    };
     let request = build_provider_request(
         &action,
         execution_id,

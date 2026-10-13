@@ -44,11 +44,6 @@ if (-not $TauriBundleDir) {
 $editionManifestPath = Join-Path $Workspace "scripts/release-editions.json"
 $editions = Get-Content -Raw $editionManifestPath | ConvertFrom-Json -AsHashtable
 $readmeSource = Join-Path $Workspace "README.md"
-$pluginName = switch ($runnerOs) {
-    "Windows" { "runinator_plugin_console.dll" }
-    "macOS" { "libruninator_plugin_console.dylib" }
-    default { "libruninator_plugin_console.so" }
-}
 
 function Copy-RequiredFile {
     param([string]$Source, [string]$Destination)
@@ -85,6 +80,8 @@ foreach ($entry in $editions.GetEnumerator()) {
         $fileName = if ($runnerOs -eq "Windows") { "$binary.exe" } else { $binary }
         Copy-RequiredFile (Join-Path $ReleaseDir $fileName) (Join-Path $bundleDir $fileName)
     }
+
+    Copy-RequiredDirectory (Join-Path $ReleaseDir 'python') (Join-Path $bundleDir 'python')
 
     if ($definition.desktopAgent) {
         if ($runnerOs -eq "macOS") {
@@ -135,10 +132,6 @@ foreach ($entry in $editions.GetEnumerator()) {
         }
     }
 
-    if ($definition.consolePlugin) {
-        Copy-RequiredFile (Join-Path $ReleaseDir $pluginName) (Join-Path $bundleDir $pluginName)
-    }
-
     if ($definition.starterPacks) {
         Copy-RequiredDirectory (Join-Path $Workspace "packs") (Join-Path $bundleDir "packs")
     }
@@ -158,6 +151,7 @@ foreach ($entry in $editions.GetEnumerator()) {
         display_name = $definition.displayName
         version = $Version
         description = $definition.description
+        package_python_version = "3.14.7"
         operating_profile = $edition
         data_root = $definition.dataRoot
         runtime_binaries = @($definition.binaries)

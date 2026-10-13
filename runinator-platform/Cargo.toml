@@ -17,10 +17,13 @@ reqwest = { version = "0.13.5", default-features = false, features = ["json", "f
 tempfile = { version = "3", optional = true }
 walkdir = { version = "2", optional = true }
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"], optional = true }
+
 [features]
 dynamic-library = ["dep:libloading"]
 default = []
-native = ["dep:log", "dep:tempfile", "dep:walkdir"]
+native = ["dep:log", "dep:tempfile", "dep:walkdir", "dep:windows-sys"]
 runtime = ["native", "dep:tokio"]
 http = ["dep:http"]
 http-async = ["http", "dep:reqwest"]

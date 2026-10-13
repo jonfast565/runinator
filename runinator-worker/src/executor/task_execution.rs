@@ -2,7 +2,6 @@
 use super::*;
 
 pub(crate) struct TaskExecution {
-    pub libraries: Arc<HashMap<String, Plugin>>,
     pub action: WorkflowAction,
     pub execution_id: Uuid,
     pub parameters: Value,

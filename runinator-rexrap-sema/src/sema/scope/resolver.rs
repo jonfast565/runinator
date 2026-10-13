@@ -444,12 +444,16 @@ impl Resolver<'_> {
                 }
             }
             ExprKind::Call {
-                name, args, named, ..
+                name,
+                args,
+                named,
+                method,
+                ..
             } => {
                 let is_user = self.symbols.registry.is_user(name);
                 // a local bound to a first-class lambda is a valid callee; its type-correctness
                 // (that it really is a function, and its arity) is checked by the type pass.
-                let is_local = scope.iter().any(|local| local == name);
+                let is_local = !method && scope.iter().any(|local| local == name);
                 // validate the call against the callable vocabulary: unknown names (typos), arity,
                 // and keyword-argument mistakes are reported here rather than failing late at the
                 // worker.
@@ -460,6 +464,11 @@ impl Resolver<'_> {
                     ));
                 } else if !is_user
                     && !is_local
+                    && self
+                        .symbols
+                        .registry
+                        .provider_parameter_names(name)
+                        .is_none()
                     && let Some((min, max)) = runinator_compute::intrinsic_arity(name)
                     && named.is_empty()
                     && (args.len() < min || args.len() > max)
@@ -476,7 +485,10 @@ impl Resolver<'_> {
                             args.len()
                         ),
                     ));
-                } else if ctx == ExprCtx::Declarative && self.symbols.registry.is_effectful(name) {
+                } else if !is_local
+                    && ctx == ExprCtx::Declarative
+                    && self.symbols.registry.is_effectful(name)
+                {
                     // a declarative position is folded eagerly in the reducer, which cannot run
                     // side effects; an effectful call (intrinsic or user function) must live in a
                     // `do` block (it dispatches to a worker).
@@ -485,7 +497,9 @@ impl Resolver<'_> {
                         expr.span,
                         format!("effectful {kind} '{name}' must be inside a compute block"),
                     ));
-                } else if let Err(err) = self.symbols.registry.resolve_args(name, args, named) {
+                } else if !is_local
+                    && let Err(err) = self.symbols.registry.resolve_args(name, args, named)
+                {
                     // keyword/arity resolution errors (unknown keyword, missing required, gaps).
                     diagnostics.push(Diagnostic::error(expr.span, err));
                 }

@@ -1,0 +1,190 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPackagesService } from "../packages";
+import { packageCallPath, shortDigest } from "../../domain/models";
+import type { PackageCatalogEntry, CodePackage, PackageDetail } from "../../domain/models";
+import type { AppService } from "../app";
+
+import type { PackagesApi } from "../../api/ports/packages";
+
+const api = {
+  fetchPackages: vi.fn<PackagesApi["fetchPackages"]>(),
+  fetchPackage: vi.fn<PackagesApi["fetchPackage"]>(),
+  fetchPackageCatalog: vi.fn<PackagesApi["fetchPackageCatalog"]>(),
+  deletePackage: vi.fn<PackagesApi["deletePackage"]>(),
+  restorePackage: vi.fn<PackagesApi["restorePackage"]>(),
+  setPackageAlias: vi.fn<PackagesApi["setPackageAlias"]>(),
+  deletePackageAlias: vi.fn<PackagesApi["deletePackageAlias"]>(),
+  publishPackageVersion: vi.fn<PackagesApi["publishPackageVersion"]>(),
+  uploadPackageArtifact: vi.fn<PackagesApi["uploadPackageArtifact"]>(),
+} satisfies PackagesApi;
+const { fetchPackages, fetchPackage, fetchPackageCatalog, setPackageAlias } = api;
+
+const digest = `sha256:${"a".repeat(64)}`;
+
+function pkg(overrides: Partial<CodePackage> = {}): CodePackage {
+  return {
+    id: "package-1",
+    org_id: null,
+    namespace: null,
+    name: "image-tools",
+    description: "image utilities",
+    latest_version: 3,
+    created_at: "2026-08-16T00:00:00Z",
+    updated_at: "2026-08-16T00:00:00Z",
+    ...overrides,
+  };
+}
+
+function entry(version: number): PackageCatalogEntry {
+  return {
+    package_id: "package-1",
+    package_name: "image-tools",
+    namespace: null,
+    version_id: `version-${String(version)}`,
+    version,
+    export_id: `export-${String(version)}`,
+    export_name: "resize",
+    artifact_digest: digest,
+    aliases: version === 3 ? ["latest"] : [],
+  };
+}
+
+// a minimal app stub: runOperation passes the call through so rejections reach the service.
+const messages: string[] = [];
+const app = {
+  runOperation: <T>(_label: string, run: () => Promise<T>) => run(),
+  setError: (message: string) => {
+    messages.push(message);
+  },
+  setStatus: (message: string) => {
+    messages.push(message);
+  },
+} as unknown as AppService;
+
+describe("packages service", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(fetchPackages).mockResolvedValue([pkg()]);
+    vi.mocked(fetchPackageCatalog).mockResolvedValue([entry(1), entry(3), entry(2)]);
+    vi.mocked(fetchPackage).mockResolvedValue({ ...pkg(), versions: [], aliases: [] });
+  });
+
+  it("lists a package's exports newest version first", async () => {
+    // a reader tracing which version a workflow pinned needs the older ones too, so this reads the
+    // catalog rather than the package's `exports` — which only carries the default alias's.
+    const service = createPackagesService(app, api);
+    await service.refreshPackages();
+
+    const versions = service.exportsForPackage("package-1").map((item) => item.version);
+    expect(versions).toEqual([3, 2, 1]);
+  });
+
+  it("keeps the selection on the same package across a refresh", async () => {
+    // publishing should not move what the reader is looking at.
+    const service = createPackagesService(app, api);
+    await service.refreshPackages();
+    expect(service.getState().selectedPackage?.id).toBe("package-1");
+
+    vi.mocked(fetchPackages).mockResolvedValue([pkg({ id: "package-2", name: "other" }), pkg()]);
+    vi.mocked(fetchPackage).mockResolvedValue({ ...pkg(), versions: [], aliases: [] });
+    await service.refreshPackages();
+
+    expect(service.getState().selectedPackage?.id).toBe("package-1");
+  });
+
+  it("promotes an alias to a named version", async () => {
+    const service = createPackagesService(app, api);
+    await service.refreshPackages();
+    await service.promote("production", 2);
+
+    // the package is addressed by its qualified name, which is what the endpoint path expects.
+    expect(vi.mocked(setPackageAlias)).toHaveBeenCalledWith("image-tools", "production", 2);
+  });
+
+  it("keeps injected service instances isolated", async () => {
+    const secondApi = {
+      ...api,
+      fetchPackages: vi.fn<PackagesApi["fetchPackages"]>().mockResolvedValue([]),
+      fetchPackageCatalog: vi.fn<PackagesApi["fetchPackageCatalog"]>().mockResolvedValue([]),
+    };
+    const first = createPackagesService(app, api);
+    const second = createPackagesService(app, secondApi);
+    await Promise.all([first.refreshPackages(), second.refreshPackages()]);
+    expect(first.getState().packages).toHaveLength(1);
+    expect(second.getState().packages).toEqual([]);
+    expect(secondApi.fetchPackages).toHaveBeenCalledOnce();
+  });
+
+  it("filters packages by qualified name", async () => {
+    const service = createPackagesService(app, api);
+    vi.mocked(fetchPackages).mockResolvedValue([
+      pkg(),
+      pkg({ id: "package-2", namespace: "media", name: "video-tools", description: null }),
+    ]);
+    await service.refreshPackages();
+
+    expect(service.filteredPackages("media").map((item) => item.id)).toEqual(["package-2"]);
+    expect(service.filteredPackages("image").map((item) => item.id)).toEqual(["package-1"]);
+  });
+
+  it("discards a list response after clearing the organization scope", async () => {
+    let resolve!: (packages: CodePackage[]) => void;
+    fetchPackages.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
+    const service = createPackagesService(app, api);
+    const refresh = service.refreshPackages();
+    service.clearPackages();
+    resolve([pkg()]);
+    await refresh;
+    expect(service.getState()).toEqual({ packages: [], catalog: [], selectedPackage: null });
+    expect(fetchPackage).not.toHaveBeenCalled();
+  });
+
+  it("keeps the latest package selection when detail responses arrive out of order", async () => {
+    let resolve!: (detail: PackageDetail) => void;
+    fetchPackage.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
+    const service = createPackagesService(app, api);
+    const first = service.selectPackage(pkg({ id: "old" }));
+    await service.selectPackage(pkg());
+    resolve({ ...pkg({ id: "old" }), versions: [], aliases: [] });
+    await first;
+    expect(service.getState().selectedPackage?.id).toBe("package-1");
+  });
+
+  it("does not replace a selection made while the package list is loading", async () => {
+    let resolve!: (packages: CodePackage[]) => void;
+    fetchPackages.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
+    const service = createPackagesService(app, api);
+    const refresh = service.refreshPackages();
+    await service.selectPackage(pkg());
+    resolve([pkg()]);
+    await refresh;
+    expect(fetchPackage).toHaveBeenCalledOnce();
+    expect(service.getState().selectedPackage?.id).toBe("package-1");
+  });
+
+  it("does not restore cleared selection from a late detail response", async () => {
+    let resolve!: (detail: PackageDetail) => void;
+    fetchPackage.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
+    const service = createPackagesService(app, api);
+    const selection = service.selectPackage(pkg());
+    service.clearPackages();
+    resolve({ ...pkg(), versions: [], aliases: [] });
+    await selection;
+    expect(service.getState().selectedPackage).toBeNull();
+  });
+});
+
+describe("function display helpers", () => {
+  it("renders the dotted call an author writes", () => {
+    expect(packageCallPath(entry(3))).toBe("packages.image-tools.resize");
+    expect(packageCallPath({ ...entry(3), namespace: "media" })).toBe(
+      "packages.media.image-tools.resize",
+    );
+  });
+
+  it("shortens a digest to something a table can show", () => {
+    // a full sha-256 is 71 characters and tells a reader nothing the first few do not.
+    expect(shortDigest(digest)).toBe("aaaaaaaaaaaa");
+    expect(shortDigest(digest).length).toBe(12);
+  });
+});

@@ -14,6 +14,9 @@ pub struct WorkflowModule {
     /// are keyed by their distinct `timer_id`, allowing several periodic handlers in one workflow.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub interrupt_handlers: Vec<WorkflowVmInterruptHandler>,
+    /// Frozen default for provider calls inside resumable compute programs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workspace_affinity: Option<Value>,
 }
 
 impl WorkflowModule {
@@ -23,6 +26,7 @@ impl WorkflowModule {
             instructions,
             source_map: Vec::new(),
             interrupt_handlers: Vec::new(),
+            workspace_affinity: None,
         }
     }
 

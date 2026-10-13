@@ -1,0 +1,119 @@
+{
+  "name": "approval",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "python3.14.7",
+    "execution": "host"
+  },
+  "exports": [
+    {
+      "name": "request",
+      "handler": "actions.request",
+      "description": "Request manual approval to proceed",
+      "input": [
+        {
+          "name": "approval_type",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "generic",
+          "secret": false
+        },
+        {
+          "name": "prompt",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "Approval required",
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "approval_type",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "prompt",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "metadata",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "approval",
+    "actions": [
+      {
+        "function_name": "request",
+        "description": "Request manual approval to proceed",
+        "parameters": [
+          {
+            "name": "approval_type",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "generic",
+            "secret": false
+          },
+          {
+            "name": "prompt",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "Approval required",
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "approval_type",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "prompt",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "metadata",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [],
+      "execution_profile": "unsupported"
+    }
+  },
+  "alias": "latest"
+}

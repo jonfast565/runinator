@@ -50,5 +50,5 @@ fn is_new_work_admission(method: &Method, path: &str) -> bool {
         || path.starts_with("/orchestrations/")
         || path.starts_with("/triggers/")
         || path.starts_with("/schedules/")
-        || path.starts_with("/functions/invoke")
+        || path.starts_with("/packages/invoke")
 }

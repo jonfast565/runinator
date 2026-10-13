@@ -23,10 +23,11 @@ pub enum ForeignLanguage {
     CSharp,
     FSharp,
     VbNet,
+    Rust,
 }
 
 impl ForeignLanguage {
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 22] = [
         Self::Python,
         Self::JavaScript,
         Self::Bash,
@@ -48,6 +49,7 @@ impl ForeignLanguage {
         Self::CSharp,
         Self::FSharp,
         Self::VbNet,
+        Self::Rust,
     ];
 
     pub const fn canonical(self) -> &'static str {
@@ -73,6 +75,7 @@ impl ForeignLanguage {
             Self::CSharp => "csharp",
             Self::FSharp => "fsharp",
             Self::VbNet => "vbnet",
+            Self::Rust => "rust",
         }
     }
 
@@ -101,6 +104,7 @@ impl ForeignLanguage {
             "csharp" | "c#" | "cs" => Some(Self::CSharp),
             "fsharp" | "f#" | "fs" => Some(Self::FSharp),
             "vbnet" | "vb.net" | "visualbasic" | "vb" => Some(Self::VbNet),
+            "rust" | "rs" => Some(Self::Rust),
             _ => None,
         }
     }

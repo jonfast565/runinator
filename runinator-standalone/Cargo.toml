@@ -32,22 +32,20 @@ runinator-observability = { path = "../runinator-observability" }
 runinator-tui = { path = "../runinator-tui" }
 runinator-platform = { path = "../runinator-platform", features = ["runtime"] }
 runinator-provider-catalog = { path = "../runinator-provider-catalog", default-features = false, features = ["runtime"] }
-runinator-provider-local-files = { path = "../runinator-provider-local-files" }
 runinator-provisioner = { path = "../runinator-provisioner" }
 runinator-supervisor = { path = "../runinator-supervisor" }
 runinator-store = { path = "../runinator-store" }
-runinator-worker = { path = "../runinator-worker", default-features = false, features = ["tcp", "db-sqlite"] }
+runinator-worker = { path = "../runinator-worker", default-features = false, features = ["tcp"] }
 runinator-waker = { path = "../runinator-waker", default-features = false, features = ["tcp"] }
 runinator-ws = { path = "../runinator-ws", default-features = false, features = ["http", "tcp", "ws"] }
 runinator-ws-middleware = { path = "../runinator-ws-middleware" }
 
 [features]
 default = ["sqlite"]
-sqlite = ["runinator-database/sqlite", "runinator-db-cli/sqlite", "runinator-ws/sqlite", "runinator-provider-catalog/db-sqlite"]
-postgres = ["runinator-database/postgres", "runinator-db-cli/postgres", "runinator-ws/postgres", "runinator-provider-catalog/db-postgres", "runinator-worker/db-postgres"]
-mariadb = ["runinator-database/mariadb", "runinator-db-cli/mariadb", "runinator-ws/mariadb", "runinator-provider-catalog/db-mariadb", "runinator-worker/db-mariadb"]
-aws = ["runinator-provider-catalog/aws", "runinator-worker/provider-aws"]
-full = ["aws", "sqlite", "postgres", "mariadb"]
+sqlite = ["runinator-database/sqlite", "runinator-db-cli/sqlite", "runinator-ws/sqlite"]
+postgres = ["runinator-database/postgres", "runinator-db-cli/postgres", "runinator-ws/postgres"]
+mariadb = ["runinator-database/mariadb", "runinator-db-cli/mariadb", "runinator-ws/mariadb"]
+full = ["sqlite", "postgres", "mariadb"]
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

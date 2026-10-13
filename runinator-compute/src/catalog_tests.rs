@@ -99,15 +99,44 @@ fn a_packaged_export_is_durable_and_keeps_its_binding() {
     let mut catalog = CallableCatalog::builtin();
     catalog.add_packaged(binding(), None);
     let entry = catalog
-        .resolve("functions.image_tools.resize")
+        .resolve("packages.image_tools.resize")
         .expect("entry");
     assert_eq!(entry.effect, EffectClass::Durable);
     let target = entry.target();
     assert_eq!(target.binding().expect("binding").version, 4);
 }
 
-fn binding() -> FunctionBinding {
-    FunctionBinding {
+#[test]
+fn incomplete_explicit_package_metadata_rejects_catalog_updates_atomically() {
+    use runinator_models::packages::PackageCatalogEntry;
+    let good = PackageCatalogEntry {
+        package_id: uuid::Uuid::from_u128(1),
+        package_name: "a_valid".into(),
+        namespace: None,
+        version_id: uuid::Uuid::from_u128(2),
+        version: 1,
+        export_id: uuid::Uuid::from_u128(3),
+        export_name: "call".into(),
+        artifact_digest: format!("sha256:{}", "a".repeat(64)),
+        description: None,
+        input: vec![],
+        output: vec![],
+        provider: None,
+        aliases: vec!["latest".into()],
+    };
+    let mut invalid = good.clone();
+    invalid.package_name = "z_invalid".into();
+    invalid.provider = Some(provider("invalid", vec![]));
+    let mut catalog = CallableCatalog::builtin();
+    assert!(catalog.add_packages(&[good, invalid]).is_err());
+    assert!(!catalog.knows("packages.a_valid.call"));
+    assert!(!catalog.knows("packages.a_valid@1.call"));
+    assert!(!catalog.knows("invalid.call"));
+    assert!(catalog.knows("upper"));
+}
+
+fn binding() -> PackageBinding {
+    PackageBinding {
         package_id: uuid::Uuid::nil(),
         package_name: "image_tools".to_string(),
         namespace: None,
@@ -116,6 +145,7 @@ fn binding() -> FunctionBinding {
         export_id: uuid::Uuid::nil(),
         export_name: "resize".to_string(),
         artifact_digest: "sha256:abc".to_string(),
+        authoring_provider: None,
     }
 }
 

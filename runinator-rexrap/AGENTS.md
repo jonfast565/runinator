@@ -29,13 +29,17 @@
   unmatched parallel joins. A workflow has one runtime `do { ... }`; `let` is its only binding.
 - Outgoing edges use one attached `routes { ... }` whose arms `continue` to a target. `end` and
   `fail` are generated terminals; named `join` continuations are explicit.
-- `compute { ... }` is pure and never schedules provider work.
+- `compute { ... }` lowers to resumable invocation instructions. Package calls retain exact release
+  bindings and argument labels, including calls inside ordinary `fn` bodies. Effectful functions
+  may only be invoked from resumable compute programs.
 - Attributes are prefixes: `@id`, `@skip`, `@lock`, `@deadline` describe graph nodes;
   `@timeout`, `@retry`, `@tags`, `@mcp`, `@runner`, `@idempotent`, `@reentry` describe execution.
   No fluent postfix form. Compensation attributes go between `compensate` and its call.
 - Asyncness belongs to the call site: plain calls bind `T`, `async <call>` binds `task[T]` for
   `await`/`detach`. `task fn` inlines a runtime region with substituted parameters and
-  call-site-namespaced labels; plain `fn` is pure.
+  call-site-namespaced labels; ordinary `fn` bodies use expressions or compute statements.
+- A sole `...params` package-action argument passes the whole input object without creating
+  absent optional fields. Static header aliases retain their existing spread semantics.
 - `group_async_launches` joins consecutive independent launches on first handle consumption;
   one launch remains an ordinary node.
 - Header cron/defaults live in definition metadata; the web importer materializes managed

@@ -85,4 +85,6 @@ mod tests;
 #[cfg(test)]
 mod workflow_ast_tests;
 
+pub mod package_validation;
+pub mod packages;
 pub mod setting_references;

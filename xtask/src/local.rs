@@ -3,11 +3,10 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 
 use crate::exec;
-use crate::paths::ensure_dir;
-use crate::platform::{executable_name, plugin_library_name};
+use crate::platform::executable_name;
 
 pub struct LocalStackOptions<'a> {
     pub topology: LocalTopology,
@@ -18,49 +17,6 @@ pub struct LocalStackOptions<'a> {
 
 mod local_topology;
 pub use self::local_topology::LocalTopology;
-
-/// the checked-in supervisor config doesn't pass `--dll-path` to the worker, so it only looks in
-/// `~/.runinator/plugins` (`runinator-worker`'s own default). copy the freshly built console
-/// plugin there so the console provider actually loads, mirroring what the old artifact-publish
-/// step used to guarantee.
-fn ensure_console_plugin_installed(target_dir: &Path) -> Result<()> {
-    let plugin_file_name = plugin_library_name();
-    let source = target_dir.join(plugin_file_name);
-    if !source.exists() {
-        eprintln!(
-            "warning: plugin library not found at {}. The worker will likely fail to load the console provider.",
-            source.display()
-        );
-        return Ok(());
-    }
-
-    let plugins_dir = runinator_platform::app_data::app_data_path("plugins")
-        .map_err(|err| anyhow::anyhow!("failed to resolve plugin directory: {err}"))?;
-    ensure_dir(&plugins_dir)?;
-    let destination = plugins_dir.join(plugin_file_name);
-
-    let source_modified = std::fs::metadata(&source)
-        .and_then(|meta| meta.modified())
-        .ok();
-    let dest_modified = std::fs::metadata(&destination)
-        .and_then(|meta| meta.modified())
-        .ok();
-    let needs_copy = match (source_modified, dest_modified) {
-        (Some(source_modified), Some(dest_modified)) => source_modified > dest_modified,
-        _ => true,
-    };
-
-    if needs_copy {
-        std::fs::copy(&source, &destination).with_context(|| {
-            format!(
-                "failed to copy {} to {}",
-                source.display(),
-                destination.display()
-            )
-        })?;
-    }
-    Ok(())
-}
 
 /// starts the selected local topology in the foreground.
 pub fn start_local_stack(
@@ -79,7 +35,6 @@ pub fn start_local_stack(
             binary.display()
         );
     }
-    ensure_console_plugin_installed(target_dir)?;
 
     let mut envs: Vec<(&str, String)> =
         vec![("RUNINATOR_DATABASE", options.database_backend.to_string())];

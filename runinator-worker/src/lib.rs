@@ -13,8 +13,8 @@ pub mod events;
 mod execution_profiles;
 pub mod executor;
 mod file_inputs;
-pub mod function_cache;
 pub mod metrics;
+pub mod package_cache;
 pub mod provider_repository;
 pub mod secrets;
 pub mod worker;
@@ -28,7 +28,7 @@ pub use broker::{BrokerConfig, build_broker};
 pub use config::{Config, parse_config, parse_labels};
 pub use events::{ActionOutcome, NoopEventSink, WorkerEvent, WorkerEventSink};
 pub use provider_repository::{ProviderFactory, default_provider_factory, resolve_provider};
-pub use worker::{WorkerRuntime, load_libraries, start_worker_loop};
+pub use worker::{WorkerRuntime, start_worker_loop};
 
 mod durable_workspace;
 mod workspace_objects;

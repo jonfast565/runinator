@@ -8,11 +8,13 @@
 // which is the first crate that can see parse, lower, decompile, and format at once.
 
 mod metadata_keys;
+mod package_imports;
+pub use package_imports::normalize_package_imports;
 
 pub mod decompile;
 pub mod lower;
 
 pub use decompile::{
-    DecompileOptions, decompile_definition, render_compute_program, render_expression,
+    DecompileOptions, decompile_definition, render_compute_program, render_expression, render_type,
 };
 pub use lower::lower_document;

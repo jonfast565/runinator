@@ -10,3 +10,10 @@ pub struct ActionStmt {
     pub args: Vec<(String, Expr)>,
     pub modifiers: Modifiers,
 }
+
+impl ActionStmt {
+    /// A sole workflow-input spread passes the object without manufacturing absent fields.
+    pub fn spreads_input(&self) -> bool {
+        matches!(self.args.as_slice(), [(_, Expr {kind: ExprKind::Spread(name), ..})] if name == "params")
+    }
+}

@@ -776,7 +776,7 @@ where
         });
         let status = query.status.unwrap_or_default();
         let sql = self.render(&format!(
-            "SELECT {PIPELINE_RUN_COLUMNS} FROM pipeline_runs WHERE (? = '' OR status = ?) AND created_at >= ? AND created_at <= ? AND (created_at {op} ? OR (created_at = ? AND id {op} ?)) ORDER BY created_at {order}, id {order} LIMIT ?"
+            "SELECT {PIPELINE_RUN_COLUMNS} FROM pipeline_runs WHERE (LENGTH(?) = 0 OR status = ?) AND created_at >= ? AND created_at <= ? AND (created_at {op} ? OR (created_at = ? AND id {op} ?)) ORDER BY created_at {order}, id {order} LIMIT ?"
         ));
         let rows = sqlx::query(&sql)
             .bind(&status)

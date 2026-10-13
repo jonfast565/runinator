@@ -18,6 +18,7 @@ pub(crate) struct Decompiler<'a> {
     pub(super) alias_decls: Vec<(String, Vec<Value>)>,
     // typed durable-resource imports retained in the authoring sidecar.
     pub(super) resource_imports: Vec<ResourceImport>,
+    pub(super) package_imports: crate::package_imports::PackageImports,
     // per-node `...alias` spread recipes (node id -> recipe segments) recovered from metadata.
     pub(super) spreads: HashMap<String, Vec<Value>>,
     // control-block ids explicitly authored in REXRAP, recovered from metadata.
@@ -95,13 +96,13 @@ impl<'a> Decompiler<'a> {
                 .get(name)
                 .cloned()
                 .unwrap_or_else(|| expr::render_type(&field.ty));
-            // a default implies optionality, so it replaces the `?` marker rather than adding to it.
+            let name = expr::render_field_name(name);
+            let mark = if field.required { "" } else { "?" };
             if let Some(default) = &field.default {
                 let default_text = self.expr(default)?;
                 self.line(&format!("{name}: {rendered} = {default_text}"));
                 continue;
             }
-            let mark = if field.required { "" } else { "?" };
             self.line(&format!("{name}{mark}: {rendered}"));
         }
         if let Some(additional) = additional {
@@ -1161,18 +1162,13 @@ impl<'a> Decompiler<'a> {
             .action
             .as_ref()
             .ok_or_else(|| RexRapError::Decompile("action node missing action".into()))?;
-        // a packaged-function call is rendered from its binding, which carries the authored names
+        // a package call is rendered from its binding, which carries the authored names
         // as well as the ids. reaching into a catalog here would make the same definition decompile
         // differently depending on what the catalog currently holds — including not at all, once
         // the package is deleted. the binding is part of the definition, so it always answers.
-        let (call_provider, call_function) = match &action.function_binding {
+        let (call_provider, call_function) = match &action.package_binding {
             Some(binding) => {
-                let provider = binding.provider_name();
-                let path = provider.strip_prefix("functions.").unwrap_or(&provider);
-                let provider = self
-                    .resource_alias("functions", path)
-                    .unwrap_or(&provider)
-                    .to_string();
+                let provider = self.package_imports.alias(binding)?.to_owned();
                 (provider, binding.export_name.clone())
             }
             None => (action.provider.clone(), action.function.clone()),
@@ -1190,28 +1186,34 @@ impl<'a> Decompiler<'a> {
             let mut merged = Map::new();
             // a bound call nests its authored arguments under `input`; everything else in the
             // configuration is worker staging the author never wrote and must not see back.
-            let configuration = match (&action.function_binding, action.configuration.as_value()) {
+            let configuration = match (&action.package_binding, action.configuration.as_value()) {
                 (Some(_), Value::Object(config)) => config
                     .get("input")
                     .cloned()
                     .unwrap_or(Value::Object(Map::new())),
                 (_, other) => other.clone(),
             };
-            if let Value::Object(config) = &configuration {
-                for (name, value) in config {
-                    merged.insert(name.clone(), value.clone());
+            if action.package_binding.is_some()
+                && configuration == runinator_models::json!({"$ref":{"params":[]}})
+            {
+                vec!["...params".to_owned()]
+            } else {
+                if let Value::Object(config) = &configuration {
+                    for (name, value) in config {
+                        merged.insert(name.clone(), value.clone());
+                    }
                 }
-            }
-            if let Value::Object(params) = node.parameters.as_value() {
-                for (name, value) in params {
-                    merged.insert(name.clone(), value.clone());
+                if let Value::Object(params) = node.parameters.as_value() {
+                    for (name, value) in params {
+                        merged.insert(name.clone(), value.clone());
+                    }
                 }
+                let mut args = Vec::new();
+                for (name, value) in &merged {
+                    args.push(format!("{name}: {}", self.expr_multiline(value, base + 1)?));
+                }
+                args
             }
-            let mut args = Vec::new();
-            for (name, value) in &merged {
-                args.push(format!("{name}: {}", self.expr_multiline(value, base + 1)?));
-            }
-            args
         };
         let mut text = format!(
             "{call_provider}.{call_function}{}",
@@ -1277,8 +1279,8 @@ impl<'a> Decompiler<'a> {
         if let Some(runner) = action.required_labels.get("runner") {
             // lowering adds the functions runner label itself when the author wrote no `.runner`,
             // so re-emitting it here would grow a modifier on every round trip.
-            let implicit = action.function_binding.is_some()
-                && runner == runinator_models::functions::FUNCTIONS_RUNNER_LABEL;
+            let implicit = action.package_binding.is_some()
+                && runner == runinator_models::packages::PACKAGES_RUNNER_LABEL;
             if !implicit {
                 modifiers.push(format!("@runner({})", quote(runner)));
             }
@@ -1301,16 +1303,9 @@ impl<'a> Decompiler<'a> {
         action: &runinator_models::workflows::WorkflowAction,
         base: usize,
     ) -> Result<String, RexRapError> {
-        let (provider, function, configuration) = match &action.function_binding {
+        let (provider, function, configuration) = match &action.package_binding {
             Some(binding) => {
-                let bound_provider = binding.provider_name();
-                let path = bound_provider
-                    .strip_prefix("functions.")
-                    .unwrap_or(&bound_provider);
-                let provider = self
-                    .resource_alias("functions", path)
-                    .unwrap_or(&bound_provider)
-                    .to_string();
+                let provider = self.package_imports.alias(binding)?.to_owned();
                 let configuration = action
                     .configuration
                     .get("input")
@@ -1325,7 +1320,11 @@ impl<'a> Decompiler<'a> {
             ),
         };
         let mut args = Vec::new();
-        if let Value::Object(config) = &configuration {
+        if action.package_binding.is_some()
+            && configuration == runinator_models::json!({"$ref":{"params":[]}})
+        {
+            args.push("...params".to_owned());
+        } else if let Value::Object(config) = &configuration {
             for (name, value) in config {
                 args.push(format!("{name}: {}", self.expr_multiline(value, base + 1)?));
             }

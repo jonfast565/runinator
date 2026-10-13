@@ -1,0 +1,1125 @@
+{
+  "name": "git",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "python3.14.7",
+    "execution": "host"
+  },
+  "exports": [
+    {
+      "name": "worktree",
+      "handler": "actions.worktree",
+      "description": "Manage git worktrees",
+      "input": [
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": ".",
+          "secret": false
+        },
+        {
+          "name": "branch",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "stdout",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "action",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "workspace",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "attempt_worktree",
+      "handler": "actions.attempt_worktree",
+      "description": "Create or reconcile the current attempt's fenced worktree",
+      "input": [
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": ".",
+          "secret": false
+        },
+        {
+          "name": "branch",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "base_ref",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "stdout",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "action",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "workspace",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "prepare_checkout",
+      "handler": "actions.prepare_checkout",
+      "description": "Clone and pin a repository inside the assigned orchestration workspace",
+      "input": [
+        {
+          "name": "repository",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "revision",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "repository",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "revision",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "sha",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "workspace",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "branch",
+      "handler": "actions.branch",
+      "description": "Get current branch name",
+      "input": [
+        {
+          "name": "workspace",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": ".",
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "stdout",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "action",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "commit",
+      "handler": "actions.commit",
+      "description": "Add and commit all changes",
+      "input": [
+        {
+          "name": "workspace",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": ".",
+          "secret": false
+        },
+        {
+          "name": "message",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "stdout",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "action",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "push",
+      "handler": "actions.push",
+      "description": "Push a branch to a remote",
+      "input": [
+        {
+          "name": "workspace",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": ".",
+          "secret": false
+        },
+        {
+          "name": "remote",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "origin",
+          "secret": false
+        },
+        {
+          "name": "branch",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "set_upstream",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "stdout",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "action",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "diff",
+      "handler": "actions.diff",
+      "description": "Get git diff summary",
+      "input": [
+        {
+          "name": "workspace",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": ".",
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "stdout",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "action",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "capture_revision",
+      "handler": "actions.capture_revision",
+      "description": "Capture the exact revision and dirty state of the fenced workspace",
+      "input": [
+        {
+          "name": "workspace",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": ".",
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "sha",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "branch",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "dirty",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "action",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "archive_patch",
+      "handler": "actions.archive_patch",
+      "description": "Capture the workspace patch and current revision as evidence",
+      "input": [
+        {
+          "name": "workspace",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": ".",
+          "secret": false
+        },
+        {
+          "name": "name",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "sha",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "dirty",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "patch_path",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "size_bytes",
+          "type": {
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "promote_revision",
+      "handler": "actions.promote_revision",
+      "description": "Guard and promote the fenced workspace revision to a branch ref",
+      "input": [
+        {
+          "name": "workspace",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "candidate_sha",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "target_ref",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "expected_target_sha",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "remote",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "origin",
+          "secret": false
+        },
+        {
+          "name": "push",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "candidate_sha",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "target_ref",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "previous_target_sha",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "pushed",
+          "type": {
+            "type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cleanup",
+      "handler": "actions.cleanup",
+      "description": "Remove git worktree",
+      "input": [
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": ".",
+          "secret": false
+        },
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "stdout",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "action",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "git",
+    "actions": [
+      {
+        "function_name": "worktree",
+        "description": "Manage git worktrees",
+        "parameters": [
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": ".",
+            "secret": false
+          },
+          {
+            "name": "branch",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "stdout",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "attempt_worktree",
+        "description": "Create or reconcile the current attempt's fenced worktree",
+        "parameters": [
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": ".",
+            "secret": false
+          },
+          {
+            "name": "branch",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "base_ref",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "stdout",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "reconcilable",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "prepare_checkout",
+        "description": "Clone and pin a repository inside the assigned orchestration workspace",
+        "parameters": [
+          {
+            "name": "repository",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "revision",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "repository",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revision",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sha",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "reconcilable",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "branch",
+        "description": "Get current branch name",
+        "parameters": [
+          {
+            "name": "workspace",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": ".",
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "stdout",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "commit",
+        "description": "Add and commit all changes",
+        "parameters": [
+          {
+            "name": "workspace",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": ".",
+            "secret": false
+          },
+          {
+            "name": "message",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "stdout",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "push",
+        "description": "Push a branch to a remote",
+        "parameters": [
+          {
+            "name": "workspace",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": ".",
+            "secret": false
+          },
+          {
+            "name": "remote",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "origin",
+            "secret": false
+          },
+          {
+            "name": "branch",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "set_upstream",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "stdout",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "diff",
+        "description": "Get git diff summary",
+        "parameters": [
+          {
+            "name": "workspace",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": ".",
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "stdout",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "capture_revision",
+        "description": "Capture the exact revision and dirty state of the fenced workspace",
+        "parameters": [
+          {
+            "name": "workspace",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": ".",
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "sha",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dirty",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "action",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "archive_patch",
+        "description": "Capture the workspace patch and current revision as evidence",
+        "parameters": [
+          {
+            "name": "workspace",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": ".",
+            "secret": false
+          },
+          {
+            "name": "name",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "sha",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dirty",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "patch_path",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size_bytes",
+            "type": {
+              "type": "integer"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "promote_revision",
+        "description": "Guard and promote the fenced workspace revision to a branch ref",
+        "parameters": [
+          {
+            "name": "workspace",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "candidate_sha",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "target_ref",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "expected_target_sha",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "remote",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "origin",
+            "secret": false
+          },
+          {
+            "name": "push",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "candidate_sha",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_ref",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "previous_target_sha",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pushed",
+            "type": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "reconcilable",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "cleanup",
+        "description": "Remove git worktree",
+        "parameters": [
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": ".",
+            "secret": false
+          },
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "stdout",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "reconcilable",
+        "credential_scopes": [],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [],
+      "execution_profile": "unsupported"
+    }
+  },
+  "alias": "latest"
+}

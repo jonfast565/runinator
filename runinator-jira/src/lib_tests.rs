@@ -46,9 +46,7 @@ fn consumers_do_not_construct_jira_calls_directly() {
         .parent()
         .unwrap();
     for relative in [
-        "runinator-provider-jira/src/provider.rs",
-        "runinator-provider-jira/src/search.rs",
-        "runinator-provider-jira/src/comments.rs",
+        "packages/builtin/jira/implementation.py",
         "runinator-adapter-host/src/main.rs",
     ] {
         let source = std::fs::read_to_string(root.join(relative)).unwrap();

@@ -617,7 +617,7 @@ async fn meta_command(
             let (alias, version) = function_selector(arguments)?;
             let input = run_parameters(arguments)?;
             let result = client
-                .invoke_function(package, export, alias.as_deref(), version, &input)
+                .invoke_package(package, export, alias.as_deref(), version, &input)
                 .await?;
             println!("{}", serde_json::to_string_pretty(&result)?);
         }

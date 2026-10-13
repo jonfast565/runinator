@@ -58,7 +58,6 @@ fn config_from_args(args: CliArgs) -> Result<Config, SendableError> {
         broker,
         broker_relay_path: args.broker.broker_relay_path,
         tui: args.tui,
-        dll_paths: plugin_search_paths(args.dll_paths),
         broker_mode,
         broker_consumer_id: consumer_id,
         max_concurrent_actions: args.max_concurrent_actions.max(1),
@@ -102,19 +101,6 @@ pub fn parse_labels(raw: Option<&str>) -> BTreeMap<String, String> {
         labels.insert(key.to_string(), value.to_string());
     }
     labels
-}
-
-fn plugin_search_paths(mut paths: Vec<String>) -> Vec<String> {
-    paths.push(default_dll_path());
-    paths.sort();
-    paths.dedup();
-    paths
-}
-
-fn default_dll_path() -> String {
-    app_data::app_data_path("plugins")
-        .map(|path| path.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "plugins".to_string())
 }
 
 mod config;

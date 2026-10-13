@@ -19,7 +19,7 @@ pub enum CallableTarget {
     /// the binding is carried whole rather than copied field-by-field: it is already the single
     /// source for the pinned version and digest, and decompile renders the call back from it
     /// without consulting a catalog, so a definition reads the same after its package is deleted.
-    Packaged { binding: FunctionBinding },
+    Packaged { binding: PackageBinding },
 }
 
 impl CallableTarget {
@@ -33,7 +33,7 @@ impl CallableTarget {
     }
 
     /// the packaged binding this target pins, when it is a packaged call.
-    pub fn binding(&self) -> Option<&FunctionBinding> {
+    pub fn binding(&self) -> Option<&PackageBinding> {
         match self {
             Self::Packaged { binding } => Some(binding),
             _ => None,

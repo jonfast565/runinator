@@ -25,6 +25,37 @@ impl RuntimeError {
     pub fn numbered_code(&self) -> Option<&str> {
         self.numbered_code.as_deref()
     }
+
+    /// Decode the bounded error envelope reported by an out-of-process callable.
+    pub fn from_report(
+        numbered_code: String,
+        key: String,
+        message: String,
+    ) -> Result<Self, std::io::Error> {
+        if !super::is_code_token(&numbered_code)
+            || numbered_code.len() > 64
+            || key.is_empty()
+            || key.len() > 255
+            || !key
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+            || message.len() > 32 * 1024
+        {
+            return Err(std::io::Error::other("invalid reported runtime error"));
+        }
+        Ok(Self {
+            code: key,
+            message,
+            numbered_code: Some(numbered_code),
+        })
+    }
+
+    pub fn key(&self) -> &str {
+        &self.code
+    }
+    pub fn message(&self) -> &str {
+        &self.message
+    }
 }
 
 impl fmt::Display for RuntimeError {

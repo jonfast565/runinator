@@ -67,3 +67,12 @@ impl std::error::Error for ProcessFailure {
 
 mod child_guard;
 pub use child_guard::ChildGuard;
+mod process_tree_guard;
+pub use process_tree_guard::ProcessTreeGuard;
+#[cfg(windows)]
+mod windows_job;
+
+#[cfg(unix)]
+mod process_descendants;
+#[cfg(unix)]
+mod process_identity;

@@ -44,7 +44,7 @@ pub trait DatabaseImpl:
     + roles::ScheduleStore
     + roles::RunStore
     + roles::ConsoleStore
-    + roles::FunctionStore
+    + roles::PackageStore
     + roles::IngressStore
     + roles::FileStore
     + roles::ExecutionProfileStore
@@ -82,9 +82,9 @@ pub mod prelude {
     pub use crate::roles::{
         AdapterControlStore, AiUsageStore, ArchiveStore, AuthStore, AutomationStore, ConsoleStore,
         DefinitionStore, DeliveryStore, DurableWorkspaceStore, ExecutionProfileStore, FileStore,
-        FunctionStore, IngressStore, NewNotificationDelivery, NewNotificationInteraction,
-        NewWorkflowVmRun, NotificationStore, OrchestrationBindingUpdate, OrchestrationStore,
-        OrgStore, QueueSnapshot, RbacStore, ReplicaStore, RunStore, ScheduleStore,
-        ScheduledWorkflowVm, SettingStore, WorkflowTimerInterrupt, WorkflowVmStore, WorkspaceStore,
+        IngressStore, NewNotificationDelivery, NewNotificationInteraction, NewWorkflowVmRun,
+        NotificationStore, OrchestrationBindingUpdate, OrchestrationStore, OrgStore, PackageStore,
+        QueueSnapshot, RbacStore, ReplicaStore, RunStore, ScheduleStore, ScheduledWorkflowVm,
+        SettingStore, WorkflowTimerInterrupt, WorkflowVmStore, WorkspaceStore,
     };
 }

@@ -31,32 +31,33 @@ export {
 } from "./artifact/identity";
 
 export type {
-  FunctionAlias,
-  FunctionArtifact,
-  FunctionCatalogEntry,
-  FunctionExport,
-  FunctionPackage,
-  FunctionPackageDetail,
-  FunctionParameter,
-  FunctionResourceLimits,
-  FunctionResult,
-  FunctionRuntimeSpec,
-  FunctionVersion,
-} from "./function";
-export { functionCallPath, qualifiedPackageName, shortDigest } from "./function";
+  PackageAlias,
+  PackageArtifact,
+  PackageCatalogEntry,
+  PackageExport,
+  CodePackage,
+  PackageDetail,
+  PackageParameter,
+  PackageResourceLimits,
+  PackageResult,
+  PackageRuntimeSpec,
+  PackageVersion,
+} from "./package";
+export { packageCallPath, qualifiedPackageName, shortDigest } from "./package";
 export type {
-  FunctionManifest,
-  NewFunctionExport,
-  NewFunctionPackage,
-  NewFunctionVersion,
-} from "./function/manifest";
+  PackageManifest,
+  NewPackageExport,
+  NewPackage,
+  NewPackageVersion,
+} from "./package/manifest";
 export {
   DEFAULT_ALIAS,
   MANIFEST_FILE,
   parseManifest,
   publishRequest,
   validateManifest,
-} from "./function/manifest";
+  validatePackageAlias,
+} from "./package/manifest";
 export type {
   ConsoleBinding,
   ConsoleCell,

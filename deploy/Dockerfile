@@ -22,13 +22,12 @@
 # dependents rather than the whole graph. cache-mounted paths do not survive into the layer, which
 # is why the build copies its artifacts to /out inside the same RUN.
 #
-# binaries are statically linked (+crt-static is the default for musl targets). that means the
-# worker cannot dlopen dynamic plugins, so no .so plugins ship in these images; container workers
-# run the providers compiled into them. use runinator-desktop-agent or a host worker for plugins.
+# binaries are statically linked (+crt-static is the default for musl targets). workers prepare
+# immutable source packages on first use; provider shared libraries are not staged.
 
 ARG ALPINE_VERSION=3.24
 ARG RUST_VERSION=1.98.1
-ARG RUNINATOR_VERSION=0.54.1081
+ARG RUNINATOR_VERSION=0.55.1083
 
 # ---- shared builder: compile every Kubernetes binary once ----
 FROM rust:${RUST_VERSION}-alpine${ALPINE_VERSION} AS builder
@@ -50,9 +49,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/usr/local/cargo/git,sharing=locked \
     --mount=type=cache,target=/workspace/target,id=runinator-target-${TARGETARCH},sharing=locked \
     case "$RUNINATOR_K8S_DATABASE_BACKEND" in \
-      sqlite) database_features='runinator-ws/sqlite,runinator-engine-worker/sqlite,runinator-worker/db-sqlite,runinator-archiver/sqlite,runinator-bootstrap/sqlite' ;; \
-      postgres) database_features='runinator-ws/postgres,runinator-engine-worker/postgres,runinator-worker/db-postgres,runinator-archiver/postgres,runinator-bootstrap/postgres' ;; \
-      mariadb) database_features='runinator-ws/mariadb,runinator-engine-worker/mariadb,runinator-worker/db-mariadb,runinator-archiver/mariadb,runinator-bootstrap/mariadb' ;; \
+      sqlite) database_features='runinator-ws/sqlite,runinator-engine-worker/sqlite,runinator-archiver/sqlite,runinator-bootstrap/sqlite' ;; \
+      postgres) database_features='runinator-ws/postgres,runinator-engine-worker/postgres,runinator-archiver/postgres,runinator-bootstrap/postgres' ;; \
+      mariadb) database_features='runinator-ws/mariadb,runinator-engine-worker/mariadb,runinator-archiver/mariadb,runinator-bootstrap/mariadb' ;; \
       *) echo "unsupported RUNINATOR_K8S_DATABASE_BACKEND: $RUNINATOR_K8S_DATABASE_BACKEND (expected sqlite, postgres, or mariadb)" >&2; exit 2 ;; \
     esac \
     && case "$RUNINATOR_K8S_BROKER_BACKEND" in \
@@ -129,8 +128,19 @@ COPY --from=builder --chown=root:root --chmod=755 /out/runinator-waker /usr/loca
 USER runinator
 ENTRYPOINT ["/usr/local/bin/runinator-waker"]
 
-# ---- worker: built-in providers only; statically linked, so no dynamic plugin loading ----
+# ---- worker: source packages, managed Python, and first-use pinned Rust compilation ----
 FROM runtime-base AS worker
+COPY scripts/managed-python.json /tmp/managed-python.json
+ARG TARGETARCH
+RUN apk add --no-cache curl jq build-base \
+    && case "$TARGETARCH" in amd64) python_target=x86_64-unknown-linux-musl ;; arm64) python_target=aarch64-unknown-linux-musl ;; *) echo "unsupported managed Python architecture: $TARGETARCH" >&2; exit 2 ;; esac \
+    && python_url="$(jq -r --arg target "$python_target" '.targets[$target].url' /tmp/managed-python.json)" \
+    && python_sha="$(jq -r --arg target "$python_target" '.targets[$target].sha256' /tmp/managed-python.json)" \
+    && curl -fSL "$python_url" -o /tmp/python.tar.gz \
+    && echo "$python_sha  /tmp/python.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/python.tar.gz -C /usr/local/bin \
+    && /usr/local/bin/python/bin/python3 -m ensurepip --default-pip \
+    && rm /tmp/managed-python.json /tmp/python.tar.gz
 ARG CLAUDE_CODE_VERSION=2.1.236-r1
 ARG CODEX_CLI_VERSION=0.154.0
 ARG COPILOT_CLI_VERSION=1.0.87

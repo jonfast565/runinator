@@ -1,0 +1,4 @@
+[package]
+name = "runinator-package-sdk"
+version.workspace = true
+edition = "2024"

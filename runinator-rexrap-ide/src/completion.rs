@@ -90,18 +90,22 @@ pub fn complete_source(request: RexRapCompletionRequest) -> RexRapCompletionResp
         return complete_std_path(path);
     }
 
+    let context = completion_context(&source, pos, &request.providers);
     if let Some(action) = cursor.action_member_context()
-        && find_provider(&request.providers, &action.provider).is_some()
+        && find_provider(
+            &request.providers,
+            package_provider(&context, &action.provider),
+        )
+        .is_some()
     {
         return complete_actions(
             &request.providers,
-            action.provider,
+            package_provider(&context, &action.provider).to_owned(),
             action.replace_start,
             pos,
         );
     }
 
-    let context = completion_context(&source, pos, &request.providers);
     if let Some(target) = cursor.transition_target_context() {
         return complete_transition_targets(&context, target.replace_start, pos);
     }
@@ -120,7 +124,8 @@ pub fn complete_source(request: RexRapCompletionRequest) -> RexRapCompletionResp
         }
     }
 
-    if let Some(call) = cursor.action_call_context() {
+    if let Some(mut call) = cursor.action_call_context() {
+        call.provider = package_provider(&context, &call.provider).to_owned();
         return complete_action_args(&request.providers, call);
     }
 
@@ -1153,13 +1158,25 @@ pub(crate) fn completion_context(
     cursor: usize,
     providers: &[ProviderMetadata],
 ) -> CompletionContext {
-    let document = parse_document(source).or_else(|_| {
-        let mut patched = String::with_capacity(source.len() + "__rexrap_completion__".len());
-        patched.push_str(&source[..cursor]);
-        patched.push_str("__rexrap_completion__");
-        patched.push_str(&source[cursor..]);
-        parse_document(&patched)
-    });
+    let document = parse_document(source)
+        .or_else(|_| {
+            let mut patched = String::with_capacity(source.len() + "__rexrap_completion__".len());
+            patched.push_str(&source[..cursor]);
+            patched.push_str("__rexrap_completion__");
+            patched.push_str(&source[cursor..]);
+            parse_document(&patched)
+        })
+        .or_else(|error| {
+            if Cursor::new(source, cursor)
+                .action_member_context()
+                .is_none()
+            {
+                return Err(error);
+            }
+            let mut patched = source.to_owned();
+            patched.insert_str(cursor, "__rexrap_completion__()");
+            parse_document(&patched)
+        });
     let Ok(mut document) = document else {
         return CompletionContext::default();
     };
@@ -1167,7 +1184,11 @@ pub(crate) fn completion_context(
     // inference (intrinsic and higher-order result typing) sees the same names sema does. errors
     // (e.g. an unknown module mid-edit) leave the partially-resolved document, which is fine here.
     let _ = runinator_rexrap::analysis::resolve_namespaces(&mut document);
-    let workflow = document.workflows.first();
+    let workflow = document
+        .workflows
+        .iter()
+        .find(|workflow| workflow.span.start <= cursor && cursor <= workflow.span.end)
+        .or_else(|| document.workflows.first());
     let input = workflow
         .and_then(|workflow| workflow.input.as_ref().and_then(|ty| lower_type(ty).ok()))
         .unwrap_or(RuninatorType::Any);
@@ -1176,7 +1197,7 @@ pub(crate) fn completion_context(
         labels: workflow
             .map(|workflow| collect_labels(&workflow.body))
             .unwrap_or_default(),
-        namespace: collect_namespace_scope(&document),
+        namespace: collect_namespace_scope(&document, workflow),
         ..Default::default()
     };
     if let Some(workflow) = workflow {
@@ -1204,7 +1225,10 @@ fn collect_block_labels(block: &Block, labels: &mut BTreeSet<String>) {
 
 // gather the bare/aliased names in scope from the document's imports and user functions, mirroring
 // the namespace resolution pass so completion only offers names that resolve.
-fn collect_namespace_scope(document: &runinator_rexrap::ast::Document) -> NamespaceScope {
+fn collect_namespace_scope(
+    document: &runinator_rexrap::ast::Document,
+    workflow: Option<&runinator_rexrap::ast::Workflow>,
+) -> NamespaceScope {
     let mut scope = NamespaceScope {
         user_fns: document
             .functions
@@ -1213,11 +1237,17 @@ fn collect_namespace_scope(document: &runinator_rexrap::ast::Document) -> Namesp
             .collect(),
         ..Default::default()
     };
-    for import in document
-        .workflows
-        .iter()
-        .flat_map(|workflow| &workflow.imports)
-    {
+    for import in workflow.into_iter().flat_map(|workflow| &workflow.imports) {
+        if import.kind == Some(runinator_rexrap::ast::ImportKind::Packages) {
+            if let Some(alias) = &import.alias {
+                let provider = import
+                    .revision
+                    .map(|revision| format!("packages.{}@{revision}", import.path))
+                    .unwrap_or_else(|| format!("packages.{}", import.path));
+                scope.packages.insert(alias.clone(), provider);
+            }
+            continue;
+        }
         let segments: Vec<&str> = import.path.split('.').collect();
         let is_std = segments.first() == Some(&runinator_compute::STD_NAMESPACE);
         match (import.alias.as_deref(), segments.as_slice()) {
@@ -1658,6 +1688,15 @@ pub(crate) fn find_provider<'a>(
                 .iter()
                 .find(|provider| provider.name.eq_ignore_ascii_case(name))
         })
+}
+
+pub(crate) fn package_provider<'a>(context: &'a CompletionContext, name: &'a str) -> &'a str {
+    context
+        .namespace
+        .packages
+        .get(name)
+        .map(String::as_str)
+        .unwrap_or(name)
 }
 
 pub(crate) fn action_signature(action: &ActionMetadata) -> String {

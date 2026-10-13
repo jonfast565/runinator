@@ -14,7 +14,7 @@ export type PermissionsApi = Pick<
   | "fetchConsoleSessions"
   | "fetchCredentials"
   | "fetchExecutionProfiles"
-  | "fetchFunctionPackages"
+  | "fetchPackages"
   | "fetchNotificationPolicies"
   | "fetchPipelines"
   | "fetchWorkflowFiles"

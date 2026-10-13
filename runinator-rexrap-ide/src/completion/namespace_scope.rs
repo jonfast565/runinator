@@ -11,4 +11,5 @@ pub(crate) struct NamespaceScope {
     pub(crate) bare_intrinsics: BTreeSet<String>,
     /// user-defined function names, always callable bare.
     pub(crate) user_fns: BTreeSet<String>,
+    pub(crate) packages: BTreeMap<String, String>,
 }

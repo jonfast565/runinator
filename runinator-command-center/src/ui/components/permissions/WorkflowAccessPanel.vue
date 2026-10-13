@@ -235,7 +235,7 @@ const canTransferToPlatform = computed(
 const resourceTypes: { id: AccessResourceType; label: string }[] = [
   { id: "workflow", label: "Workflows" },
   { id: "pipeline", label: "Pipelines" },
-  { id: "function_package", label: "Function packages" },
+  { id: "code_package", label: "Function packages" },
   { id: "console_session", label: "Console sessions" },
   { id: "setting", label: "Settings and secrets" },
   { id: "execution_profile", label: "Execution profiles" },

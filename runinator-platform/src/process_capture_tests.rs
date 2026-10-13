@@ -21,12 +21,14 @@ fn drains_and_emits_every_line_with_its_stream() {
         "stdout",
         Some(&(sink.clone() as Arc<dyn ProcessEventSink>)),
         true,
+        usize::MAX,
     );
     let stderr = drain_stream(
         std::io::Cursor::new(b"warning\r\n"),
         "stderr",
         Some(&(sink.clone() as Arc<dyn ProcessEventSink>)),
         true,
+        usize::MAX,
     );
 
     assert_eq!(stdout, "one\ntwo\n");

@@ -60,7 +60,7 @@ pub async fn upsert_catalog_item<T: DefinitionStore>(
 }
 
 pub async fn seed_builtin_catalog<T: DefinitionStore>(db: &T) -> Result<(), SendableError> {
-    for provider in runinator_provider_catalog::metadata() {
+    for provider in [runinator_models::packages::packages_provider_metadata()] {
         db.upsert_catalog_item(provider_catalog_item(&provider))
             .await?;
     }

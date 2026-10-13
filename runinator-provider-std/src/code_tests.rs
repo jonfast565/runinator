@@ -55,3 +55,41 @@ fn reserved_environment_names_are_rejected_before_their_values() {
             .to_string()
     );
 }
+
+#[test]
+fn network_configuration_preserves_the_declared_container_policy() {
+    for (runtime, expected) in [
+        (json!({"image":"python:3.14.7"}), Some(true)),
+        (
+            json!({"image":"python:3.14.7","network":false}),
+            Some(false),
+        ),
+        (json!({"image":"python:3.14.7","network":"false"}), None),
+    ] {
+        let request = ProviderExecutionRequest {
+            run_id: None,
+            action_name: "std".into(),
+            action_function: "code".into(),
+            parameters: json!({"runtime":runtime}),
+            timeout_secs: 30,
+            artifact_dir: String::new(),
+            events_jsonl_path: String::new(),
+            idempotency_key: None,
+            workspace_path: None,
+            execution_profile: None,
+            credential_injections: Default::default(),
+        };
+        let result = runtime_param(&request);
+        if let Some(network) = expected {
+            assert_eq!(result.unwrap().network, network);
+        } else {
+            assert!(
+                result
+                    .err()
+                    .unwrap()
+                    .to_string()
+                    .contains("runtime.network must be a boolean")
+            );
+        }
+    }
+}

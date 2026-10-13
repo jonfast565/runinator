@@ -23,6 +23,12 @@ pub enum WorkflowExpression {
         name: String,
         args: Vec<WorkflowExpression>,
     },
+    /// A call retaining trailing named labels; omitted optional parameters stay omitted.
+    NamedCall {
+        name: String,
+        args: Vec<WorkflowExpression>,
+        names: Vec<String>,
+    },
     // an anonymous function passed to a higher-order intrinsic (map/filter/reduce/...). its body is
     // evaluated per element with the params bound into the `let` slot; it has no standalone value.
     Lambda {

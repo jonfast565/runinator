@@ -446,15 +446,15 @@
       }
     },
     {
-      "id": "functions",
+      "id": "packages",
       "area": "Workflow lifecycle",
-      "label": "Packaged functions",
+      "label": "Code packages",
       "summary": "Published packages, immutable artifacts, exports, aliases, and invocations.",
-      "tabs": ["Functions", "Runs"],
+      "tabs": ["Packages", "Runs"],
       "coverage": {
         "discoverable": {
           "outcome": "surface",
-          "detail": "Functions catalog and workflow action picker"
+          "detail": "Packages catalog and workflow action picker"
         },
         "configurable": {
           "outcome": "surface",
@@ -553,8 +553,8 @@
       "id": "packs",
       "area": "Workflow lifecycle",
       "label": "Workflow packs",
-      "summary": "Portable import and export of workflows, pipelines, settings, and functions.",
-      "tabs": ["Workflows", "Pipelines", "Functions", "Missions"],
+      "summary": "Portable import and export of workflows, pipelines, settings, and packages.",
+      "tabs": ["Workflows", "Pipelines", "Packages", "Missions"],
       "coverage": {
         "discoverable": {
           "outcome": "surface",

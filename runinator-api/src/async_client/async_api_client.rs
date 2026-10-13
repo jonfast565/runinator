@@ -238,7 +238,7 @@ where
     }
 
     /// Invoke a packaged function through its generated workflow adapter.
-    pub async fn invoke_function(
+    pub async fn invoke_package(
         &self,
         package: &str,
         export: &str,
@@ -246,7 +246,7 @@ where
         version: Option<i64>,
         input: &Value,
     ) -> Result<Value> {
-        let mut path = format!("/functions/{package}/{export}/invocations");
+        let mut path = format!("/packages/{package}/{export}/invocations");
         if let Some(alias) = alias {
             path.push_str(&format!("?alias={alias}"));
         } else if let Some(version) = version {
@@ -1639,32 +1639,32 @@ where
         .await
     }
 
-    /// Import a pack that also carries packaged functions.
+    /// Import a pack that also carries code packages.
     ///
     /// The artifacts are uploaded by digest *first*, and only the ones the server reports missing
     /// ride in the zip. A pack that carried every artifact every time would push megabytes through
     /// the 10 MB request limit to re-send bytes the server already holds — and the digest is
     /// computed client-side, so asking is cheap.
-    pub async fn import_pack_with_functions(
+    pub async fn import_pack_with_packages(
         &self,
         workflows: &WorkflowBundle,
         settings: Option<&SettingsBundle>,
         pipelines: Option<&PipelineBundle>,
-        functions: Vec<NewFunctionVersion>,
+        packages: Vec<NewPackageVersion>,
         artifacts: Vec<(String, Vec<u8>)>,
         overwrite: bool,
     ) -> Result<PackImportResult> {
         let mut builder = runinator_pack_wire::pack::PackBuilder::new(workflows)
             .settings(settings)
             .pipelines(pipelines)
-            .functions(functions);
+            .packages(packages);
 
         for (digest, bytes) in artifacts {
-            if self.fetch_function_artifact(&digest).await?.is_some() {
+            if self.fetch_package_artifact(&digest).await?.is_some() {
                 continue;
             }
 
-            builder = builder.function_artifact(digest, bytes);
+            builder = builder.package_artifact(digest, bytes);
         }
 
         self.import_pack_zip(
@@ -2073,31 +2073,29 @@ where
     // ---- packaged functions ----
 
     /// List published function packages.
-    pub async fn fetch_function_packages(&self) -> Result<Vec<FunctionPackage>> {
-        let url = self.build_url(API_FUNCTIONS).await?;
+    pub async fn fetch_packages(&self) -> Result<Vec<CodePackage>> {
+        let url = self.build_url(API_PACKAGES).await?;
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
-        Ok(response.json::<Vec<FunctionPackage>>().await?)
+        Ok(response.json::<Vec<CodePackage>>().await?)
     }
 
     /// Fetch one package with its versions, aliases, and current exports.
-    pub async fn fetch_function_package(&self, package: &str) -> Result<FunctionPackageDetail> {
-        let url = self
-            .build_url(&format!("{API_FUNCTIONS}/{package}"))
-            .await?;
+    pub async fn fetch_package(&self, package: &str) -> Result<PackageDetail> {
+        let url = self.build_url(&format!("{API_PACKAGES}/{package}")).await?;
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
-        Ok(response.json::<FunctionPackageDetail>().await?)
+        Ok(response.json::<PackageDetail>().await?)
     }
 
-    pub async fn move_function_package(
+    pub async fn move_package(
         &self,
         package_id: Uuid,
         namespace: Option<&str>,
         name: &str,
-    ) -> Result<FunctionPackage> {
+    ) -> Result<CodePackage> {
         let url = self
-            .build_url(&format!("/function_packages/{package_id}"))
+            .build_url(&format!("/code_packages/{package_id}"))
             .await?;
         let response = self
             .send(
@@ -2106,41 +2104,39 @@ where
             )
             .await?;
         let response = Self::handle_response(url, response).await?;
-        Ok(response.json::<FunctionPackage>().await?)
+        Ok(response.json::<CodePackage>().await?)
     }
 
     /// The flattened catalog of every published export.
-    pub async fn fetch_function_catalog(&self) -> Result<Vec<FunctionCatalogEntry>> {
-        let url = self.build_url(API_FUNCTIONS_CATALOG).await?;
+    pub async fn fetch_package_catalog(&self) -> Result<Vec<PackageCatalogEntry>> {
+        let url = self.build_url(API_PACKAGES_CATALOG).await?;
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
-        Ok(response.json::<Vec<FunctionCatalogEntry>>().await?)
+        Ok(response.json::<Vec<PackageCatalogEntry>>().await?)
     }
 
     /// Publish one version. The artifact must already be uploaded.
-    pub async fn publish_function_version(
+    pub async fn publish_package_version(
         &self,
-        request: &NewFunctionVersion,
-    ) -> Result<FunctionVersion> {
-        let url = self.build_url(API_FUNCTIONS).await?;
+        request: &NewPackageVersion,
+    ) -> Result<PackageVersion> {
+        let url = self.build_url(API_PACKAGES).await?;
         let response = self.send(self.http_post(url.clone()).json(request)).await?;
         let response = Self::handle_response(url, response).await?;
-        Ok(response.json::<FunctionVersion>().await?)
+        Ok(response.json::<PackageVersion>().await?)
     }
 
     /// Delete a package and everything under it.
-    pub async fn delete_function_package(&self, package: &str) -> Result<Value> {
-        let url = self
-            .build_url(&format!("{API_FUNCTIONS}/{package}"))
-            .await?;
+    pub async fn delete_package(&self, package: &str) -> Result<Value> {
+        let url = self.build_url(&format!("{API_PACKAGES}/{package}")).await?;
         let response = self.send(self.http_delete(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
         Ok(response.json::<Value>().await?)
     }
 
-    pub async fn restore_function_package(&self, package: &str) -> Result<Value> {
+    pub async fn restore_package(&self, package: &str) -> Result<Value> {
         let url = self
-            .build_url(&format!("{API_FUNCTIONS}/{package}/restore"))
+            .build_url(&format!("{API_PACKAGES}/{package}/restore"))
             .await?;
         let response = self.send(self.http_post(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
@@ -2148,26 +2144,26 @@ where
     }
 
     /// Point an alias at a version.
-    pub async fn set_function_alias(
+    pub async fn set_package_alias(
         &self,
         package: &str,
         alias: &str,
         version: Option<i64>,
         from_alias: Option<&str>,
-    ) -> Result<FunctionAlias> {
+    ) -> Result<PackageAlias> {
         let url = self
-            .build_url(&format!("{API_FUNCTIONS}/{package}/aliases"))
+            .build_url(&format!("{API_PACKAGES}/{package}/aliases"))
             .await?;
         let body = json!({ "alias": alias, "version": version, "from_alias": from_alias });
         let response = self.send(self.http_post(url.clone()).json(&body)).await?;
         let response = Self::handle_response(url, response).await?;
-        Ok(response.json::<FunctionAlias>().await?)
+        Ok(response.json::<PackageAlias>().await?)
     }
 
     /// Delete an alias, leaving the version it named untouched.
-    pub async fn delete_function_alias(&self, package: &str, alias: &str) -> Result<Value> {
+    pub async fn delete_package_alias(&self, package: &str, alias: &str) -> Result<Value> {
         let url = self
-            .build_url(&format!("{API_FUNCTIONS}/{package}/aliases/{alias}"))
+            .build_url(&format!("{API_PACKAGES}/{package}/aliases/{alias}"))
             .await?;
         let response = self.send(self.http_delete(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
@@ -2175,42 +2171,39 @@ where
     }
 
     /// Resolve one export to the handler, runtime, limits, and digest needed to run it.
-    pub async fn resolve_function_export(
-        &self,
-        export_id: Uuid,
-    ) -> Result<FunctionInvocationTarget> {
+    pub async fn resolve_package_export(&self, export_id: Uuid) -> Result<PackageInvocationTarget> {
         let url = self
-            .build_url(&format!("{API_FUNCTION_EXPORTS}/{export_id}"))
+            .build_url(&format!("{API_PACKAGE_EXPORTS}/{export_id}"))
             .await?;
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;
-        Ok(response.json::<FunctionInvocationTarget>().await?)
+        Ok(response.json::<PackageInvocationTarget>().await?)
     }
 
     /// Whether the server already holds these bytes.
     ///
     /// This is what makes republishing unchanged code cheap: the digest is computed client-side, so
     /// the upload can be skipped entirely when the answer is yes.
-    pub async fn fetch_function_artifact(&self, digest: &str) -> Result<Option<FunctionArtifact>> {
+    pub async fn fetch_package_artifact(&self, digest: &str) -> Result<Option<PackageArtifact>> {
         let url = self
-            .build_url(&format!("{API_FUNCTION_ARTIFACTS}/{digest}"))
+            .build_url(&format!("{API_PACKAGE_ARTIFACTS}/{digest}"))
             .await?;
         let response = self.send(self.http_get(url.clone())).await?;
         if response.status() == reqwest::StatusCode::NOT_FOUND {
             return Ok(None);
         }
         let response = Self::handle_response(url, response).await?;
-        Ok(Some(response.json::<FunctionArtifact>().await?))
+        Ok(Some(response.json::<PackageArtifact>().await?))
     }
 
     /// Upload package archive bytes under their digest.
-    pub async fn upload_function_artifact(
+    pub async fn upload_package_artifact(
         &self,
         digest: &str,
         bytes: Vec<u8>,
-    ) -> Result<FunctionArtifact> {
+    ) -> Result<PackageArtifact> {
         let url = self
-            .build_url(&format!("{API_FUNCTION_ARTIFACTS}/{digest}"))
+            .build_url(&format!("{API_PACKAGE_ARTIFACTS}/{digest}"))
             .await?;
         let response = self
             .send(
@@ -2220,13 +2213,13 @@ where
             )
             .await?;
         let response = Self::handle_response(url, response).await?;
-        Ok(response.json::<FunctionArtifact>().await?)
+        Ok(response.json::<PackageArtifact>().await?)
     }
 
     /// Download a package archive's bytes. This is the worker's fetch path.
-    pub async fn download_function_artifact(&self, digest: &str) -> Result<Vec<u8>> {
+    pub async fn download_package_artifact(&self, digest: &str) -> Result<Vec<u8>> {
         let url = self
-            .build_url(&format!("{API_FUNCTION_ARTIFACTS}/{digest}/content"))
+            .build_url(&format!("{API_PACKAGE_ARTIFACTS}/{digest}/content"))
             .await?;
         let response = self.send(self.http_get(url.clone())).await?;
         let response = Self::handle_response(url, response).await?;

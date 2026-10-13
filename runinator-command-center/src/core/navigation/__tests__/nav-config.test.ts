@@ -96,7 +96,7 @@ describe("visibleNavSections", () => {
     expect(section("Build").map((item) => item.tab)).toEqual([
       "Workflows",
       "Pipelines",
-      "Functions",
+      "Packages",
       "Workspaces",
       "Files",
     ]);
@@ -117,7 +117,7 @@ describe("visibleNavSections", () => {
       "Secrets",
       "Dev",
     ]);
-    expect(navSectionForTab("Functions")).toBe("Build");
+    expect(navSectionForTab("Packages")).toBe("Build");
     expect(navSectionForTab("Notifications")).toBe("Integrations");
     expect(navSectionForTab("Profile")).toBe("Account");
   });

@@ -473,7 +473,7 @@ where
         let table = match resource_type {
             runinator_models::auth::ResourceType::Workflow => "workflows",
             runinator_models::auth::ResourceType::Pipeline => "pipelines",
-            runinator_models::auth::ResourceType::FunctionPackage => "function_packages",
+            runinator_models::auth::ResourceType::CodePackage => "code_packages",
             runinator_models::auth::ResourceType::ConsoleSession => "console_sessions",
             runinator_models::auth::ResourceType::Workspace => "durable_workspaces",
             runinator_models::auth::ResourceType::Setting => "settings",

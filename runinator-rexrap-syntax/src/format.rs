@@ -553,11 +553,15 @@ impl Formatter {
                 }
                 self.indent -= 1;
                 let suffix = if comma { "," } else { "" };
-                self.line(&format!("}}{suffix}"));
+                let default = field
+                    .default
+                    .as_ref()
+                    .map(|value| format!(" = {}", format_expr(value)))
+                    .unwrap_or_default();
+                self.line(&format!("}}{default}{suffix}"));
             }
             ty => {
                 let suffix = if comma { "," } else { "" };
-                // a default implies optionality, so it replaces the `?` marker rather than adding to it.
                 if let Some(default) = &field.default {
                     self.line(&format!(
                         "{name}: {} = {}{suffix}",

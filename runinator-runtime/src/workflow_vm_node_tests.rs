@@ -69,7 +69,7 @@ fn action(id: &str, next: Option<&str>, input: Value) -> WorkflowNode {
         idempotency_key: Some(runinator_models::json!({
             "$ref": { "input": ["request_id"] }
         })),
-        function_binding: None,
+        package_binding: None,
     });
     node
 }
@@ -130,6 +130,113 @@ fn output(id: &str, data: Value) -> WorkflowNode {
     let mut node = node(id, WorkflowNodeKind::Output, Some("end"));
     node.parameters = params(runinator_models::json!({ "data": data }));
     node
+}
+
+#[test]
+fn compiled_compute_calls_inherit_the_frozen_workspace_across_resume() {
+    let package_binding = runinator_models::packages::PackageBinding {
+        package_id: Uuid::from_u128(1),
+        package_name: "demo".into(),
+        namespace: Some("runinator.builtin".into()),
+        version_id: Uuid::from_u128(2),
+        version: 1,
+        export_id: Uuid::from_u128(3),
+        export_name: "run".into(),
+        artifact_digest: format!("sha256:{}", "a".repeat(64)),
+        authoring_provider: Some("demo".into()),
+    };
+    let mut checkpoint = package_binding.clone();
+    checkpoint.package_name = "workspace".into();
+    checkpoint.export_name = "checkpoint".into();
+    checkpoint.authoring_provider = Some("workspace".into());
+    let literal = runinator_models::json!({"$ref":{"input":["literal"]}});
+    let call = InvocationInstruction::Call {
+        target: runinator_models::invocation::CallableTarget::Packaged {
+            binding: package_binding.clone(),
+        },
+        argc: 1,
+        names: vec!["value".into()],
+        policy: None,
+    };
+    let invocation = InvocationModule::new(InvocationProgram::new(vec![
+        InvocationInstruction::Const {
+            value: literal.clone(),
+        },
+        call.clone(),
+        call,
+        InvocationInstruction::Return,
+    ]));
+    let mut compute = node("compute", WorkflowNodeKind::Invocation, Some("end"));
+    compute.parameters = params(runinator_models::json!({"module":invocation}));
+    let module = compile_with_metadata(
+        "compute-workspace",
+        vec![
+            node("start", WorkflowNodeKind::Start, Some("compute")),
+            compute,
+            node("end", WorkflowNodeKind::End, None),
+        ],
+        runinator_models::json!({
+            "workspace":{"$ref":{"input":["workspace"]}},
+            "execution_packages":{"workspace.checkpoint":checkpoint}
+        }),
+    );
+    let module: runinator_models::workflow_vm::WorkflowModule =
+        Value::encode(&module).unwrap().decode().unwrap();
+    let mut initial = continuation(&module);
+    initial.locals.insert(
+        "input".into(),
+        runinator_models::json!({"workspace":{"key":"report","create":true},"literal":"unrelated"}),
+    );
+    let WorkflowVmStep::Yield {
+        continuation: waiting,
+        request,
+        ..
+    } = step_workflow_vm(&module, initial)
+    else {
+        panic!("first compute effect must yield")
+    };
+    let WorkflowEffectRequest::Action {
+        input,
+        workspace_affinity,
+        package_binding: pin,
+        ..
+    } = &*request
+    else {
+        panic!("package action required")
+    };
+    assert_eq!(pin.as_deref(), Some(&package_binding));
+    assert_eq!(input, &runinator_models::json!({"input":{"value":literal}}));
+    let affinity: runinator_models::workspaces::WorkspaceAttachment =
+        workspace_affinity.as_ref().unwrap().decode().unwrap();
+    assert!(affinity.follow_run);
+    let expected = workspace_affinity.clone();
+    let waiting = Value::encode(&waiting).unwrap().decode().unwrap();
+    let WorkflowVmStep::Yield {
+        continuation: waiting,
+        request,
+        ..
+    } = resume_workflow_vm(&module, waiting, Some(&request), Ok(Value::from(42)))
+    else {
+        panic!("second compute effect must yield")
+    };
+    assert!(
+        matches!(&*request, WorkflowEffectRequest::Action {workspace_affinity,..} if workspace_affinity == &expected)
+    );
+    let WorkflowVmStep::Yield {
+        continuation: waiting,
+        request,
+        ..
+    } = resume_workflow_vm(&module, waiting, Some(&request), Ok(Value::from(84)))
+    else {
+        panic!("completion checkpoint must yield")
+    };
+    assert!(
+        matches!(&*request, WorkflowEffectRequest::Action {workspace_affinity,package_binding:Some(binding),..} if workspace_affinity == &expected && binding.export_name == "checkpoint")
+    );
+    assert!(matches!(
+        resume_workflow_vm(&module, waiting, Some(&request), Ok(Value::Null)),
+        WorkflowVmStep::Complete { .. }
+    ));
 }
 
 #[test]

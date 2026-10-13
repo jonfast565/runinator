@@ -7,9 +7,9 @@ use runinator_broker_core::{UiEventPublisher, emit_workflows_changed};
 use runinator_models::auth::ResourceType;
 use runinator_models::bundles::PackImportResult;
 use runinator_models::bundles::SettingsBundle;
-use runinator_models::functions::FunctionArtifact;
-use runinator_models::functions::FunctionVersion;
-use runinator_models::functions::NewFunctionVersion;
+use runinator_models::packages::NewPackageVersion;
+use runinator_models::packages::PackageArtifact;
+use runinator_models::packages::PackageVersion;
 use runinator_models::pipelines::Pipeline;
 use runinator_models::pipelines::PipelineBundle;
 use runinator_models::rbac::ResourceOwnership;
@@ -19,7 +19,7 @@ use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore, PackTransactionStore,
     roles::{
-        AuthStore, DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore,
+        AuthStore, DefinitionStore, ExecutionProfileStore, NotificationStore, PackageStore,
         RbacStore, ScheduleStore, SettingStore,
     },
 };

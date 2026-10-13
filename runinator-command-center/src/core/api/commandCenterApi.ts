@@ -32,12 +32,12 @@ import type {
   ConsoleSessionDetail,
   CredentialSummary,
   CredentialDetail,
-  FunctionArtifact,
-  FunctionCatalogEntry,
-  FunctionPackage,
-  FunctionPackageDetail,
-  FunctionVersion,
-  NewFunctionVersion,
+  PackageArtifact,
+  PackageCatalogEntry,
+  CodePackage,
+  PackageDetail,
+  PackageVersion,
+  NewPackageVersion,
   DevPackApplyResult,
   BackfillRequest,
   BackfillResponse,
@@ -116,7 +116,7 @@ export interface WorkflowRexRapSaveRequest {
 
 export interface ForeignLanguageRuntimeConfig {
   image: string;
-  setup_script: string;
+  prepare: string[][];
   environment?: Record<string, string>;
   toolchain?: {
     executable: string;
@@ -787,7 +787,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     resourceType:
       | "workflow"
       | "pipeline"
-      | "function_package"
+      | "code_package"
       | "console_session"
       | "setting"
       | "execution_profile"
@@ -1891,7 +1891,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
 
   async function fetchForeignLanguageRuntime(language: string) {
     return fetchCredential(FOREIGN_LANGUAGE_SCOPE, language, "config") as Promise<
-      CredentialDetail & { value?: ForeignLanguageRuntimeConfig }
+      CredentialDetail & { value?: Partial<ForeignLanguageRuntimeConfig> }
     >;
   }
 
@@ -2093,39 +2093,39 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     );
   }
 
-  // ---- packaged functions ----
+  // ---- code packages ----
 
-  async function fetchFunctionPackages() {
-    return command<FunctionPackage[]>("list_function_packages", {});
+  async function fetchPackages() {
+    return command<CodePackage[]>("fetch_packages", {});
   }
 
-  async function fetchFunctionPackage(packageName: string) {
-    return command<FunctionPackageDetail>("fetch_function_package", { packageName });
+  async function fetchPackage(packageName: string) {
+    return command<PackageDetail>("fetch_package", { packageName });
   }
 
   // every published export, including older versions: a workflow pinned to version 2 still needs to be
   // explicable after version 3 ships.
-  async function fetchFunctionCatalog() {
-    return command<FunctionCatalogEntry[]>("fetch_function_catalog", {});
+  async function fetchPackageCatalog() {
+    return command<PackageCatalogEntry[]>("fetch_package_catalog", {});
   }
 
-  async function deleteFunctionPackage(packageName: string) {
-    return command<JsonRecord>("delete_function_package", { packageName });
+  async function deletePackage(packageName: string) {
+    return command<JsonRecord>("delete_package", { packageName });
   }
 
-  async function restoreFunctionPackage(packageName: string) {
-    return command<JsonRecord>("restore_function_package", { packageName });
+  async function restorePackage(packageName: string) {
+    return command<JsonRecord>("restore_package", { packageName });
   }
 
   /// store a package archive under the digest of its bytes.
   ///
   /// the server keeps it only if it does not already hold that digest, so re-publishing unchanged
   /// code moves the bytes once and never again.
-  async function uploadFunctionArtifact(digest: string, bytes: ArrayBuffer) {
+  async function uploadPackageArtifact(digest: string, bytes: ArrayBuffer) {
     // tauri's ipc is json, so the desktop build hands the archive over base64-encoded and the rust
     // side decodes it; the web build posts the bytes themselves.
-    return command<FunctionArtifact>(
-      "upload_function_artifact",
+    return command<PackageArtifact>(
+      "upload_package_artifact",
       isTauriRuntime() ? { digest, base64: base64Encode(bytes) } : { digest, bytes },
     );
   }
@@ -2143,18 +2143,18 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
   }
 
   /// publish one version of a package against an artifact already stored.
-  async function publishFunctionVersion(request: NewFunctionVersion) {
-    return command<FunctionVersion>("publish_function_version", { request });
+  async function publishPackageVersion(request: NewPackageVersion) {
+    return command<PackageVersion>("publish_package_version", { request });
   }
 
   // point an alias at a version, by number or at whatever another alias currently names.
-  async function setFunctionAlias(
+  async function setPackageAlias(
     packageName: string,
     alias: string,
     version?: number,
     fromAlias?: string,
   ) {
-    return command<JsonRecord>("set_function_alias", {
+    return command<JsonRecord>("set_package_alias", {
       packageName,
       alias,
       version: version ?? null,
@@ -2162,11 +2162,11 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     });
   }
 
-  async function deleteFunctionAlias(packageName: string, alias: string) {
-    return command<JsonRecord>("delete_function_alias", { packageName, alias });
+  async function deletePackageAlias(packageName: string, alias: string) {
+    return command<JsonRecord>("delete_package_alias", { packageName, alias });
   }
 
-  async function invokeFunction(
+  async function invokePackage(
     packageName: string,
     exportName: string,
     input: JsonRecord,
@@ -2174,7 +2174,11 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     // default alias currently names.
     selector: { alias?: string | null; version?: number | null } = {},
   ) {
-    return command<JsonRecord>("invoke_function", {
+    if (selector.alias != null && selector.version != null) {
+      throw new Error("Select a package alias or version, never both");
+    }
+
+    return command<JsonRecord>("invoke_package", {
       packageName,
       exportName,
       input,
@@ -2759,16 +2763,16 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     archiveWorkflowFile,
     downloadWorkflowFileContent,
     downloadWorkflowEffectArtifact,
-    fetchFunctionPackages,
-    fetchFunctionPackage,
-    fetchFunctionCatalog,
-    deleteFunctionPackage,
-    restoreFunctionPackage,
-    uploadFunctionArtifact,
-    publishFunctionVersion,
-    setFunctionAlias,
-    deleteFunctionAlias,
-    invokeFunction,
+    fetchPackages,
+    fetchPackage,
+    fetchPackageCatalog,
+    deletePackage,
+    restorePackage,
+    uploadPackageArtifact,
+    publishPackageVersion,
+    setPackageAlias,
+    deletePackageAlias,
+    invokePackage,
     fetchConsoleSessions,
     createConsoleSession,
     fetchConsoleSession,
@@ -3073,16 +3077,16 @@ export const {
   archiveWorkflowFile,
   downloadWorkflowFileContent,
   downloadWorkflowEffectArtifact,
-  fetchFunctionPackages,
-  fetchFunctionPackage,
-  fetchFunctionCatalog,
-  deleteFunctionPackage,
-  restoreFunctionPackage,
-  uploadFunctionArtifact,
-  publishFunctionVersion,
-  setFunctionAlias,
-  deleteFunctionAlias,
-  invokeFunction,
+  fetchPackages,
+  fetchPackage,
+  fetchPackageCatalog,
+  deletePackage,
+  restorePackage,
+  uploadPackageArtifact,
+  publishPackageVersion,
+  setPackageAlias,
+  deletePackageAlias,
+  invokePackage,
   fetchConsoleSessions,
   createConsoleSession,
   fetchConsoleSession,

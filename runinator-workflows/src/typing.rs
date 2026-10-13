@@ -523,7 +523,8 @@ impl TypeContext {
                     ))),
                 }
             }
-            WorkflowExpression::Call { name, args } => {
+            WorkflowExpression::Call { name, args }
+            | WorkflowExpression::NamedCall { name, args, .. } => {
                 if crate::is_higher_order(name) {
                     return self.infer_higher_order_type(name, args);
                 }

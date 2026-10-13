@@ -16,7 +16,7 @@ Use these task-oriented guides in place of the former monolithic repository READ
 - [Console and MCP](console-and-mcp.md) — the terminal and browser consoles, command completion, session behavior, and MCP integration.
 - [CLI control-plane operations](cli-control-plane.md) — scriptable workflow recovery, reusable files,
   schedules, artifacts, workspaces, and notebook management.
-- [Packaged functions](packaged-functions.md) — immutable function packages, workflow and HTTP invocation, pack integration, execution, and retention.
+- [Code packages](code-packages.md) — immutable provider and function packages, workflow and HTTP invocation, pack integration, execution, and retention.
 - [Observability](observability.md) — logs, metrics, traces, the local telemetry stack, Kubernetes observability, dead letters, and audit logs.
 
 ## Deploy and use clients

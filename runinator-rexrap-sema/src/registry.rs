@@ -8,14 +8,6 @@ use std::collections::HashMap;
 use runinator_rexrap_syntax::ast::{Expr, FunctionDef};
 use runinator_rexrap_syntax::errors::RexRapError;
 
-/// a callable's signature plus whether it is a user-defined function (vs a native intrinsic) and
-/// whether it is effectful. for an intrinsic, effectfulness comes from its metadata `pure` bit; for
-/// a user function it is inferred from the body (calls an effectful intrinsic, reads a secret, or
-/// transitively calls another effectful function).
-
-/// the function registry merges the generated intrinsic catalog with the document's user functions
-/// so it can be stored by value on the lowering and scope structures without lifetime friction.
-
 /// report duplicate function names and user functions that shadow an intrinsic. returns one error
 /// per offending definition, anchored to its span.
 pub(crate) fn duplicate_errors(functions: &[FunctionDef]) -> Vec<RexRapError> {

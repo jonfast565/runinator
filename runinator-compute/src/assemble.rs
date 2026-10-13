@@ -27,7 +27,7 @@ use runinator_models::workflow_ast::{
 use crate::catalog::CallableCatalog;
 use crate::errors::WorkflowValidationError;
 
-/// assemble one compute program into a module with no functions.
+/// assemble one compute program into a module with no user functions.
 pub fn assemble_program(
     program: &ComputeProgram,
     catalog: &CallableCatalog,
@@ -271,7 +271,18 @@ impl<'a> Assembler<'a> {
                 self.emit(InvocationInstruction::Call {
                     target: self.target_for(name),
                     argc: args.len(),
-                    names: Vec::new(),
+                    names: self.call_argument_names(name, args.len(), &[])?,
+                    policy: None,
+                });
+            }
+            WorkflowExpression::NamedCall { name, args, names } => {
+                for argument in args {
+                    self.expression(argument)?;
+                }
+                self.emit(InvocationInstruction::Call {
+                    target: self.target_for(name),
+                    argc: args.len(),
+                    names: self.call_argument_names(name, args.len(), names)?,
                     policy: None,
                 });
             }
@@ -326,6 +337,68 @@ impl<'a> Assembler<'a> {
             }
         }
         Ok(())
+    }
+
+    fn call_argument_names(
+        &self,
+        name: &str,
+        argc: usize,
+        names: &[String],
+    ) -> Result<Vec<String>, WorkflowValidationError> {
+        let Some(entry) = self
+            .catalog
+            .resolve(name)
+            .filter(|entry| matches!(&entry.kind, crate::catalog::CallableKind::Packaged { .. }))
+        else {
+            return Ok(names.to_vec());
+        };
+        let invalid = |message: String| {
+            WorkflowValidationError::InvalidComputeProgram(format!(
+                "package call '{name}' {message}"
+            ))
+        };
+        let positional = argc
+            .checked_sub(names.len())
+            .ok_or_else(|| invalid("has more argument labels than arguments".into()))?;
+        let Some(signature) = &entry.signature else {
+            if positional == 0 {
+                return Ok(names.to_vec());
+            }
+            return Err(invalid(
+                "requires a declared parameter contract for positional arguments".into(),
+            ));
+        };
+        if positional > signature.parameters.len() {
+            return Err(invalid("has too many positional arguments".into()));
+        }
+        let mut labels = signature
+            .parameters
+            .iter()
+            .take(positional)
+            .map(|parameter| parameter.name.clone())
+            .collect::<Vec<_>>();
+        for label in names {
+            if !signature
+                .parameters
+                .iter()
+                .any(|parameter| &parameter.name == label)
+            {
+                return Err(invalid(format!("has no parameter '{label}'")));
+            }
+            if labels.contains(label) {
+                return Err(invalid(format!("supplies parameter '{label}' twice")));
+            }
+            labels.push(label.clone());
+        }
+        for parameter in &signature.parameters {
+            if parameter.required && !labels.contains(&parameter.name) {
+                return Err(invalid(format!(
+                    "is missing required parameter '{}'",
+                    parameter.name
+                )));
+            }
+        }
+        Ok(labels)
     }
 
     /// Literal containers are declarative expression containers, not opaque JSON. Their children

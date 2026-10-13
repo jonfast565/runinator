@@ -11,8 +11,8 @@
 
 use std::collections::BTreeMap;
 
-use runinator_models::functions::FunctionBinding;
 use runinator_models::invocation::{CallableTarget, EffectClass};
+use runinator_models::packages::PackageBinding;
 use runinator_models::providers::{ActionMetadata, ProviderMetadata};
 
 use crate::compute::{

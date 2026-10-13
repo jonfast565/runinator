@@ -12,7 +12,7 @@ use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{
-        ConsoleStore, DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore,
+        ConsoleStore, DefinitionStore, ExecutionProfileStore, NotificationStore, PackageStore,
         ScheduleStore, WorkflowVmStore,
     },
 };
@@ -67,7 +67,7 @@ impl<
     T: ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -137,7 +137,7 @@ impl<
             repository::fetch_catalog_items(self.store.as_ref(), Some("provider_metadata".into()))
                 .await
                 .and_then(|items| Ok(repository::provider_metadata_from_items(items)?))?;
-        let functions = repository::functions::fetch_catalog(self.store.as_ref())
+        let functions = repository::packages::fetch_catalog(self.store.as_ref())
             .await
             .unwrap_or_default();
         let outcome = repository::console::run_cell_with_cipher(

@@ -6,6 +6,7 @@ import type {
 } from "../api/commandCenterApi";
 import { createStore } from "./event-bus";
 import type { AppService } from "./app";
+import { errorMessage } from "../utils/format";
 
 const LANGUAGE_SCOPE = "foreign_languages";
 
@@ -14,10 +15,10 @@ export interface ForeignLanguageSetting {
   label: string;
   aliases: string[];
   defaultImage: string;
-  defaultSetupScript?: string;
+  defaultPrepare?: string[][];
   defaultExecutable: string;
   image: string;
-  setup_script: string;
+  prepare: string[][];
   environment_text: string;
   executable: string;
   build_args_text: string;
@@ -78,14 +79,14 @@ const LANGUAGE_DEFINITIONS: readonly {
   label: string;
   aliases: readonly string[];
   defaultImage: string;
-  defaultSetupScript?: string;
+  defaultPrepare?: string[][];
   defaultExecutable: string;
 }[] = [
   {
     language: "python",
     label: "Python",
     aliases: ["py"],
-    defaultImage: "python:3.12",
+    defaultImage: "python:3.14.7",
     defaultExecutable: "python",
   },
   {
@@ -107,7 +108,7 @@ const LANGUAGE_DEFINITIONS: readonly {
     label: "Common Lisp",
     aliases: ["common-lisp", "common_lisp", "lisp", "cl", "sbcl"],
     defaultImage: "clfoundation/sbcl:2.6.1-bookworm",
-    defaultSetupScript: COMMON_LISP_SETUP,
+    defaultPrepare: [["sh", "-eu", "-c", COMMON_LISP_SETUP]],
     defaultExecutable: "sbcl",
   },
   {
@@ -115,7 +116,7 @@ const LANGUAGE_DEFINITIONS: readonly {
     label: "COBOL",
     aliases: ["cob", "gnucobol"],
     defaultImage: "debian:bookworm-slim",
-    defaultSetupScript: COBOL_SETUP,
+    defaultPrepare: [["sh", "-eu", "-c", COBOL_SETUP]],
     defaultExecutable: "cobc",
   },
   {
@@ -123,7 +124,7 @@ const LANGUAGE_DEFINITIONS: readonly {
     label: "C (GCC)",
     aliases: ["gcc", "c17"],
     defaultImage: "debian:bookworm-slim",
-    defaultSetupScript: C_SETUP,
+    defaultPrepare: [["sh", "-eu", "-c", C_SETUP]],
     defaultExecutable: "gcc",
   },
   {
@@ -131,7 +132,7 @@ const LANGUAGE_DEFINITIONS: readonly {
     label: "C++ (G++)",
     aliases: ["c++", "cxx", "cplusplus", "g++"],
     defaultImage: "debian:bookworm-slim",
-    defaultSetupScript: CPP_SETUP,
+    defaultPrepare: [["sh", "-eu", "-c", CPP_SETUP]],
     defaultExecutable: "g++",
   },
   {
@@ -139,7 +140,7 @@ const LANGUAGE_DEFINITIONS: readonly {
     label: "Fortran (GFortran)",
     aliases: ["f90", "f95", "gfortran"],
     defaultImage: "debian:bookworm-slim",
-    defaultSetupScript: FORTRAN_SETUP,
+    defaultPrepare: [["sh", "-eu", "-c", FORTRAN_SETUP]],
     defaultExecutable: "gfortran",
   },
   {
@@ -147,7 +148,7 @@ const LANGUAGE_DEFINITIONS: readonly {
     label: "Ada (GNAT)",
     aliases: ["adb", "gnat"],
     defaultImage: "debian:bookworm-slim",
-    defaultSetupScript: ADA_SETUP,
+    defaultPrepare: [["sh", "-eu", "-c", ADA_SETUP]],
     defaultExecutable: "gnatmake",
   },
   {
@@ -155,7 +156,7 @@ const LANGUAGE_DEFINITIONS: readonly {
     label: "Haskell (GHC)",
     aliases: ["hs", "ghc"],
     defaultImage: "debian:bookworm-slim",
-    defaultSetupScript: HASKELL_SETUP,
+    defaultPrepare: [["sh", "-eu", "-c", HASKELL_SETUP]],
     defaultExecutable: "ghc",
   },
   {
@@ -163,7 +164,7 @@ const LANGUAGE_DEFINITIONS: readonly {
     label: "OCaml",
     aliases: ["ml", "ocamlopt"],
     defaultImage: "debian:bookworm-slim",
-    defaultSetupScript: OCAML_SETUP,
+    defaultPrepare: [["sh", "-eu", "-c", OCAML_SETUP]],
     defaultExecutable: "ocamlfind",
   },
   {
@@ -171,8 +172,15 @@ const LANGUAGE_DEFINITIONS: readonly {
     label: "Erlang (escript)",
     aliases: ["erl", "escript"],
     defaultImage: "debian:bookworm-slim",
-    defaultSetupScript: ERLANG_SETUP,
+    defaultPrepare: [["sh", "-eu", "-c", ERLANG_SETUP]],
     defaultExecutable: "escript",
+  },
+  {
+    language: "rust",
+    label: "Rust",
+    aliases: ["rs"],
+    defaultImage: "rust:1.98.1-slim",
+    defaultExecutable: "rustc",
   },
   {
     language: "ruby",
@@ -244,7 +252,7 @@ export function createLanguageSettings(): ForeignLanguageSetting[] {
     ...definition,
     aliases: [...definition.aliases],
     image: definition.defaultImage,
-    setup_script: definition.defaultSetupScript ?? "",
+    prepare: definition.defaultPrepare?.map((command) => [...command]) ?? [],
     environment_text: "",
     executable: definition.defaultExecutable,
     build_args_text: "",
@@ -276,19 +284,23 @@ export function createAdminSettingsService(app: AppService, api: AdminSettingsAp
     ...store,
     updateLanguageField(
       language: string,
-      field:
-        | "image"
-        | "setup_script"
-        | "environment_text"
-        | "executable"
-        | "build_args_text"
-        | "run_args_text",
+      field: "image" | "environment_text" | "executable" | "build_args_text" | "run_args_text",
       value: string,
     ) {
       store.setState((state) => ({
         ...state,
         languages: state.languages.map((runtime) =>
           runtime.language === language ? { ...runtime, [field]: value } : runtime,
+        ),
+      }));
+    },
+    updateLanguagePreparation(language: string, prepare: string[][]) {
+      store.setState((state) => ({
+        ...state,
+        languages: state.languages.map((runtime) =>
+          runtime.language === language
+            ? { ...runtime, prepare: prepare.map((command) => [...command]) }
+            : runtime,
         ),
       }));
     },
@@ -333,10 +345,21 @@ export function createAdminSettingsService(app: AppService, api: AdminSettingsAp
           typeof value.image === "string" && value.image.trim()
             ? value.image
             : runtime.defaultImage;
-        runtime.setup_script =
-          typeof value.setup_script === "string"
-            ? value.setup_script
-            : (runtime.defaultSetupScript ?? "");
+
+        if ("setup_script" in value) {
+          app.setError(
+            `${runtime.label} runtime requires an explicit upgrade from setup_script to prepare`,
+          );
+          return;
+        }
+
+        try {
+          runtime.prepare =
+            value.prepare === undefined ? runtime.prepare : preparationCommands(value.prepare);
+        } catch (error) {
+          app.setError(`${runtime.label} ${errorMessage(error)}`);
+          return;
+        }
 
         const environment = value.environment;
         runtime.environment_text =
@@ -516,10 +539,19 @@ export function createAdminSettingsService(app: AppService, api: AdminSettingsAp
         }
       }
 
+      let prepare: string[][];
+
+      try {
+        prepare = preparationCommands(runtime.prepare);
+      } catch (error) {
+        app.setError(`${runtime.label} ${errorMessage(error)}`);
+        return;
+      }
+
       await app.runOperation(`Saving ${runtime.label} runtime`, () =>
         api.saveForeignLanguageRuntime(runtime.language, {
           image,
-          setup_script: runtime.setup_script,
+          prepare,
           environment,
           toolchain: {
             executable,
@@ -560,3 +592,23 @@ export function createAdminSettingsService(app: AppService, api: AdminSettingsAp
 }
 
 export type AdminSettingsService = ReturnType<typeof createAdminSettingsService>;
+
+function preparationCommands(value: unknown): string[][] {
+  if (
+    !Array.isArray(value) ||
+    value.some(
+      (command: unknown) =>
+        !Array.isArray(command) ||
+        !command.length ||
+        typeof command[0] !== "string" ||
+        !command[0].trim() ||
+        command.some(
+          (argument: unknown) => typeof argument !== "string" || argument.includes("\0"),
+        ),
+    )
+  ) {
+    throw new Error("preparation commands need an executable and string arguments");
+  }
+
+  return (value as string[][]).map((command) => [...command]);
+}

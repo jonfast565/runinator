@@ -21,3 +21,7 @@ mod conditions;
 pub use conditions::*;
 mod conversions;
 pub use conversions::*;
+
+#[cfg(test)]
+#[path = "workflow_ast_tests.rs"]
+mod tests;

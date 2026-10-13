@@ -81,8 +81,8 @@ const ROUTER_SOURCES: &[(&str, &str)] = &[
         include_str!("../../../runinator-ws-authoring/src/handlers/execution_profiles.rs"),
     ),
     (
-        "runinator-ws-authoring/handlers/functions",
-        include_str!("../../../runinator-ws-authoring/src/handlers/functions.rs"),
+        "runinator-ws-authoring/handlers/packages",
+        include_str!("../../../runinator-ws-authoring/src/handlers/packages.rs"),
     ),
     (
         "runinator-ws-authoring/handlers/packs",
@@ -133,8 +133,8 @@ const ROUTER_SOURCES: &[(&str, &str)] = &[
         include_str!("../../../runinator-ws-runtime/src/handlers/files.rs"),
     ),
     (
-        "runinator-ws-runtime/handlers/function_invocations",
-        include_str!("../../../runinator-ws-runtime/src/handlers/function_invocations.rs"),
+        "runinator-ws-runtime/handlers/package_invocations",
+        include_str!("../../../runinator-ws-runtime/src/handlers/package_invocations.rs"),
     ),
     (
         "runinator-ws-runtime/handlers/health",

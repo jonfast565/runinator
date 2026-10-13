@@ -101,8 +101,3 @@ fn execute_intrinsic(
         artifacts: Vec::new(),
     })
 }
-
-#[allow(unused_imports)]
-pub(crate) use runinator_provider_metadata::std::{
-    code_runtime_type, foreign_language_type, positive_integer,
-};

@@ -148,11 +148,9 @@ Note that ws readiness deliberately does *not* depend on the sidecar: an adapter
 outage must not take the whole API out of rotation.
 
 Image binaries are **statically linked** (`+crt-static` is the musl default).
-A static binary has no dynamic loader, so containerized workers cannot `dlopen`
-a `.so` and ship no plugin directory — they run only the providers compiled into
-them. Dynamic plugins are a host capability and are unaffected: `cargo run -p
-xtask -- local up` still stages the console plugin into `~/.runinator/plugins/`,
-and `runinator-desktop-agent` still loads plugins normally.
+Workers and desktop agents stage immutable code packages and prepare their Python or Rust
+environment on first use. Provider DLL discovery and console plugin installation are retired.
+Dynamic inbound adapters remain a separate host capability with their own ABI.
 
 Schema is applied by the `runinator-bootstrap` image, which runs the embedded
 SQL bootstrap from `runinator-database/migrations/` and can also seed the first

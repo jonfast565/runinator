@@ -506,6 +506,13 @@ where
         managed_by: String,
         policies: Vec<NewNotificationPolicy>,
     ) -> Result<(), SendableError> {
+        if policies.iter().any(|policy| {
+            policy.workflow_id != Some(workflow_id)
+                || policy.managed_by.as_deref() != Some(managed_by.as_str())
+        }) {
+            return Err(crate::errors::NOTIFICATION_POLICY_SCOPE_MISMATCH
+                .error("replacement policies must belong to the selected workflow and manager"));
+        }
         // drop only this manager's rows so hand-authored policies on the same workflow survive an
         // import, matching how managed triggers reconcile.
         retry_delete(|| async {

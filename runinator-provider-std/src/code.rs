@@ -1,11 +1,5 @@
 use runinator_platform::cancellation_token::CancellationToken;
-use std::{
-    collections::BTreeMap,
-    fs,
-    path::{Path, PathBuf},
-    sync::Arc,
-    time::Duration,
-};
+use std::{collections::BTreeMap, sync::Arc};
 
 use runinator_models::runs::ProviderExecutionEvent;
 use runinator_models::runs::ProviderExecutionRequest;
@@ -14,20 +8,10 @@ use runinator_models::types::RuninatorType;
 use runinator_models::value::Value;
 use runinator_platform::errors::SendableError;
 use runinator_plugin::provider::ProviderEventSink;
-use runinator_sandbox::{
-    ContainerRunner, ContainerSpec, DockerRunner, LineSink, Mount, SandboxError, SandboxLimits,
-    Stream,
-};
-use uuid::Uuid;
+use runinator_sandbox::{LineSink, Stream};
 
-use crate::errors::{CODE_FAILED, INVALID_CODE};
-use crate::foreign_languages::{ForeignLanguageAdapter, ToolchainConfig, adapter_for};
-
-const SETUP_FILE: &str = "setup.sh";
-const CONTEXT_FILE: &str = "context.json";
-const OUTPUT_FILE: &str = "output.json";
-const RUNTIME_DIR: &str = "/runinator";
-const WORK_DIR: &str = "/work";
+use crate::errors::INVALID_CODE;
+use crate::foreign_languages::{ToolchainConfig, adapter_for};
 
 pub(crate) fn execute_code(
     request: &ProviderExecutionRequest,
@@ -36,40 +20,47 @@ pub(crate) fn execute_code(
 ) -> Result<TaskExecutionResult, SendableError> {
     let code = parse_request(request)?;
     let language = adapter_for(&code.language)?;
-    let toolchain = ToolchainConfig {
-        executable: code
-            .runtime
-            .executable
-            .clone()
-            .unwrap_or_else(|| language.default_executable().to_string()),
-        build_args: code.runtime.build_args.clone(),
-        run_args: code.runtime.run_args.clone(),
-    };
-    let work_dir = prepare_work_dir(request, language, &code.source, &code.runtime, &toolchain)?;
-    let command = run_command(&language.rendered_execute(&toolchain));
-    let output = run_docker(
-        DockerRun {
-            image: &code.runtime.image,
-            language: language.canonical(),
-            command: &command,
-            work_dir: &work_dir,
-            context: &code.context,
-            timeout_secs: request.timeout_secs,
-            environment: &code.runtime.environment,
-            limits: &code.runtime.limits,
+    let package = InlinePackage::stage(language, &code.source, request.timeout_secs, &token)?;
+    let mut runtime = runinator_models::packages::PackageRuntimeSpec::new(&code.language);
+    runtime.image = Some(code.runtime.image.clone());
+    runtime.prepare = code.runtime.prepare;
+    let settings = runinator_package_runtime::ForeignInvocation {
+        protocol: 1,
+        toolchain: ToolchainConfig {
+            executable: code
+                .runtime
+                .executable
+                .unwrap_or_else(|| language.default_executable().to_string()),
+            build_args: code.runtime.build_args,
+            run_args: code.runtime.run_args,
         },
-        sink,
+        environment: code.runtime.environment,
+        max_output_bytes: code.runtime.limits.max_output_bytes,
+    };
+    let invoke = runinator_package_runtime::InvocationRequest {
+        package_path: package.directory.clone(),
+        handler: language.source_filename().into(),
+        runtime,
+        limits: runinator_models::packages::PackageResourceLimits {
+            timeout_seconds: request.timeout_secs.max(1),
+            memory_mb: code.runtime.limits.memory_mb,
+            cpu_millis: code.runtime.limits.cpu_millis,
+            pids: code.runtime.limits.pids,
+            tmp_mb: code.runtime.limits.tmpfs_mb,
+            network: code.runtime.network,
+        },
+        input: code.context,
+        context: runinator_models::json!({"foreign_code":settings,"request":request}),
+        timeout_secs: request.timeout_secs,
+    };
+    let logs = sink.map(|sink| Arc::new(EventLineSink(sink)) as Arc<dyn LineSink>);
+    let output = runinator_package_runtime::InvocationRuntime::invoke(
+        &runinator_package_runtime::PackageInvocationRuntime,
+        &invoke,
+        logs,
         token,
     )?;
-
-    if !output.result.succeeded() {
-        return Err(CODE_FAILED.error(format!(
-            "docker exited with code {}: {}",
-            output.result.exit_code, output.result.stderr
-        )));
-    }
-
-    let output_json = parse_code_output(&output.output_path, code.runtime.limits.max_output_bytes)?;
+    let output_json = output.output;
     validate_code_output(&output_json, code.expected_output_type.as_ref())?;
 
     Ok(TaskExecutionResult {
@@ -84,18 +75,8 @@ pub(crate) fn execute_code(
     })
 }
 
-pub(crate) fn parse_code_output(
-    output_path: &Path,
-    max_bytes: usize,
-) -> Result<Value, SendableError> {
-    let bytes = runinator_platform::filesystem::read_file_limited(output_path, max_bytes)
-        .map_err(|err| INVALID_CODE.error(format!("foreign code did not return JSON: {err}")))?;
-    let output = String::from_utf8(bytes)
-        .map_err(|err| INVALID_CODE.error(format!("foreign code did not return JSON: {err}")))?;
-    serde_json::from_str::<serde_json::Value>(&output)
-        .map(Value::from)
-        .map_err(|err| INVALID_CODE.error(format!("foreign code returned invalid JSON: {err}")))
-}
+#[cfg(test)]
+pub(crate) use runinator_package_runtime::read_output_value as parse_code_output;
 
 pub(crate) fn validate_code_output(
     output: &Value,
@@ -149,11 +130,21 @@ fn runtime_param(request: &ProviderExecutionRequest) -> Result<CodeRuntime, Send
         .and_then(Value::as_object)
         .ok_or_else(|| INVALID_CODE.error("missing runtime config"))?;
     let image = non_empty_string(runtime.get("image"), "runtime.image")?;
-    let setup_script = runtime
-        .get("setup_script")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_string();
+    let prepare = runtime
+        .get("prepare")
+        .map(|value| value.decode::<Vec<Vec<String>>>())
+        .transpose()
+        .map_err(|error| INVALID_CODE.error(format!("invalid runtime.prepare: {error}")))?
+        .unwrap_or_default();
+    let network = runtime
+        .get("network")
+        .map(|value| {
+            value
+                .as_bool()
+                .ok_or_else(|| INVALID_CODE.error("runtime.network must be a boolean"))
+        })
+        .transpose()?
+        .unwrap_or(true);
     let environment = parse_environment(runtime.get("environment"))?;
     let toolchain = optional_object(runtime.get("toolchain"), "runtime.toolchain")?;
     let executable = optional_executable(toolchain)?;
@@ -168,7 +159,8 @@ fn runtime_param(request: &ProviderExecutionRequest) -> Result<CodeRuntime, Send
     let limits = RuntimeLimits::parse(runtime.get("limits"))?;
     Ok(CodeRuntime {
         image,
-        setup_script,
+        prepare,
+        network,
         environment,
         executable,
         build_args,
@@ -219,10 +211,7 @@ fn parse_environment(value: Option<&Value>) -> Result<BTreeMap<String, String>, 
                 "runtime.environment contains invalid variable name '{name}'"
             )));
         }
-        if matches!(
-            name.as_str(),
-            "RUNINATOR_CONTEXT" | "RUNINATOR_OUTPUT" | "RUNINATOR_LANGUAGE"
-        ) {
+        if name.starts_with("RUNINATOR_") {
             return Err(INVALID_CODE.error(format!(
                 "runtime.environment cannot override reserved variable '{name}'"
             )));
@@ -253,114 +242,8 @@ fn parse_string_array(value: Option<&Value>, field: &str) -> Result<Vec<String>,
         .collect()
 }
 
-fn run_command(execute: &str) -> Vec<String> {
-    vec![
-        "bash".into(),
-        "-lc".into(),
-        format!(
-            "set -euo pipefail; if [ -s {WORK_DIR}/{SETUP_FILE} ]; then bash {WORK_DIR}/{SETUP_FILE}; fi; exec {execute}"
-        ),
-    ]
-}
-
-fn prepare_work_dir(
-    request: &ProviderExecutionRequest,
-    language: &dyn ForeignLanguageAdapter,
-    source: &str,
-    runtime: &CodeRuntime,
-    toolchain: &ToolchainConfig,
-) -> Result<PathBuf, SendableError> {
-    let base = if request.artifact_dir.is_empty() {
-        std::env::temp_dir().join("runinator-std-code")
-    } else {
-        PathBuf::from(&request.artifact_dir)
-    };
-    let work_dir = base.join("code").join(Uuid::new_v4().to_string());
-    fs::create_dir_all(&work_dir)
-        .map_err(|err| INVALID_CODE.error(format!("failed to create code work dir: {err}")))?;
-    fs::write(work_dir.join(language.source_filename()), source)
-        .map_err(|err| INVALID_CODE.error(format!("failed to write code source: {err}")))?;
-    fs::write(
-        work_dir.join(language.runner_filename()),
-        language.rendered_runner_source(toolchain),
-    )
-    .map_err(|err| INVALID_CODE.error(format!("failed to write code runner: {err}")))?;
-    for (filename, contents) in language.additional_files() {
-        fs::write(work_dir.join(filename), contents).map_err(|err| {
-            INVALID_CODE.error(format!(
-                "failed to write code support file '{filename}': {err}"
-            ))
-        })?;
-    }
-    fs::write(work_dir.join(SETUP_FILE), &runtime.setup_script)
-        .map_err(|err| INVALID_CODE.error(format!("failed to write code setup script: {err}")))?;
-    Ok(work_dir)
-}
-
-// container execution itself lives in `runinator-sandbox`, shared with packaged functions. what
-// stays here is the `std.code` contract: the context/output file pair and the mount layout the
-// language runners expect.
-//
-// the limits are deliberately `compatible` rather than the hardened default. an author's
-// `setup_script` exists to install dependencies, so it needs both the network and a writable root;
-// taking those away as a side effect of sharing a runner would break working snippets. what the
-// port does change is that output is now bounded and drained concurrently — previously a snippet
-// writing more than a pipe buffer deadlocked and died on its timeout.
-fn run_docker(
-    run: DockerRun<'_>,
-    sink: Option<Arc<dyn ProviderEventSink>>,
-    token: CancellationToken,
-) -> Result<DockerOutput, SendableError> {
-    let runtime_dir = run.work_dir.join("runtime");
-    fs::create_dir_all(&runtime_dir)
-        .map_err(|err| INVALID_CODE.error(format!("failed to create code runtime dir: {err}")))?;
-    let context_path = runtime_dir.join(CONTEXT_FILE);
-    let output_path = runtime_dir.join(OUTPUT_FILE);
-    let input = serde_json::to_string(run.context)
-        .map_err(|err| INVALID_CODE.error(format!("failed to encode code context: {err}")))?;
-    fs::write(&context_path, &input)
-        .map_err(|err| INVALID_CODE.error(format!("failed to write code context: {err}")))?;
-
-    let limits = SandboxLimits {
-        memory_mb: Some(run.limits.memory_mb),
-        cpu_millis: Some(run.limits.cpu_millis),
-        pids: Some(run.limits.pids),
-        tmpfs_mb: Some(run.limits.tmpfs_mb),
-        max_output_bytes: run.limits.max_output_bytes,
-        ..SandboxLimits::compatible(Duration::from_secs(run.timeout_secs.max(1) as u64))
-    };
-    let mut spec = ContainerSpec::new(run.image, "runinator-code")
-        .with_command(run.command.to_vec())
-        .with_working_dir(WORK_DIR)
-        .with_mount(Mount::read_only(run.work_dir, WORK_DIR))
-        .with_mount(Mount::writable(&runtime_dir, RUNTIME_DIR))
-        .with_stdin(input.into_bytes())
-        .with_limits(limits);
-    for (key, value) in run.environment {
-        spec = spec.with_env(key, value);
-    }
-    spec = spec
-        .with_env("RUNINATOR_CONTEXT", format!("{RUNTIME_DIR}/{CONTEXT_FILE}"))
-        .with_env("RUNINATOR_OUTPUT", format!("{RUNTIME_DIR}/{OUTPUT_FILE}"))
-        .with_env("RUNINATOR_LANGUAGE", run.language);
-
-    let cancel = move || token.is_cancelled();
-    let logs = sink.map(|sink| Arc::new(EventLineSink(sink)) as Arc<dyn LineSink>);
-    let result = DockerRunner::new()
-        .run(&spec, logs, &cancel)
-        .map_err(|err| match err {
-            SandboxError::Cancelled => CODE_FAILED.error("code execution canceled"),
-            SandboxError::TimedOut(seconds) => {
-                CODE_FAILED.error(format!("code execution timed out after {seconds} seconds"))
-            }
-            other => CODE_FAILED.error(other.to_string()),
-        })?;
-
-    Ok(DockerOutput {
-        result,
-        output_path,
-    })
-}
+mod inline_package;
+use inline_package::InlinePackage;
 
 mod code_request;
 use code_request::CodeRequest;
@@ -370,12 +253,6 @@ use code_runtime::CodeRuntime;
 
 mod runtime_limits;
 use runtime_limits::RuntimeLimits;
-
-mod docker_run;
-use docker_run::DockerRun;
-
-mod docker_output;
-use docker_output::DockerOutput;
 
 mod event_line_sink;
 use event_line_sink::EventLineSink;

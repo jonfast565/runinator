@@ -85,8 +85,8 @@ fn pack_zip_round_trips() {
 
 #[test]
 fn a_pack_carries_functions_and_their_artifacts() {
-    use runinator_models::functions::{
-        FunctionRuntimeSpec, NewFunctionExport, NewFunctionPackage, NewFunctionVersion,
+    use runinator_models::packages::{
+        NewPackage, NewPackageExport, NewPackageVersion, PackageRuntimeSpec,
     };
 
     let workflows = WorkflowBundle {
@@ -94,8 +94,8 @@ fn a_pack_carries_functions_and_their_artifacts() {
         triggers: vec![],
     };
     let digest = format!("sha256:{}", "a".repeat(64));
-    let publish = NewFunctionVersion {
-        package: NewFunctionPackage {
+    let publish = NewPackageVersion {
+        package: NewPackage {
             name: "image-tools".into(),
             namespace: Some("runinator.test".into()),
             description: None,
@@ -103,8 +103,8 @@ fn a_pack_carries_functions_and_their_artifacts() {
         },
         artifact_digest: digest.clone(),
         manifest: Default::default(),
-        runtime: FunctionRuntimeSpec::new("python3.13"),
-        exports: vec![NewFunctionExport {
+        runtime: PackageRuntimeSpec::new("python3.13"),
+        exports: vec![NewPackageExport {
             name: "resize".into(),
             handler: "src.images.resize".into(),
             description: None,
@@ -116,17 +116,17 @@ fn a_pack_carries_functions_and_their_artifacts() {
     };
 
     let zipped = PackBuilder::new(&workflows)
-        .functions(vec![publish.clone()])
-        .function_artifact(digest.clone(), b"archive bytes".to_vec())
+        .packages(vec![publish.clone()])
+        .package_artifact(digest.clone(), b"archive bytes".to_vec())
         .build()
         .expect("zip");
     let contents = read_pack_zip(&zipped).expect("unzip");
 
-    assert_eq!(contents.functions, vec![publish]);
+    assert_eq!(contents.packages, vec![publish]);
     // the digest is recovered from the entry name, so the reader never has to trust a manifest to
     // tell it what bytes it is holding.
     assert_eq!(
-        contents.function_artifacts.get(&digest).map(Vec::as_slice),
+        contents.package_artifacts.get(&digest).map(Vec::as_slice),
         Some(b"archive bytes".as_slice())
     );
 }
@@ -137,25 +137,23 @@ fn a_pack_without_functions_reads_back_empty_rather_than_failing() {
         workflows: vec![],
         triggers: vec![],
     };
-    // every existing pack in the wild has no `functions.json`, so absence has to be ordinary.
+    // every existing pack in the wild has no `packages.json`, so absence has to be ordinary.
     let contents =
         read_pack_zip(&build_pack_zip(&workflows, None, None).expect("zip")).expect("unzip");
-    assert!(contents.functions.is_empty());
-    assert!(contents.function_artifacts.is_empty());
+    assert!(contents.packages.is_empty());
+    assert!(contents.package_artifacts.is_empty());
 }
 
 #[test]
 fn a_pack_may_carry_a_publish_without_its_artifact() {
-    use runinator_models::functions::{
-        FunctionRuntimeSpec, NewFunctionPackage, NewFunctionVersion,
-    };
+    use runinator_models::packages::{NewPackage, NewPackageVersion, PackageRuntimeSpec};
 
     let workflows = WorkflowBundle {
         workflows: vec![],
         triggers: vec![],
     };
-    let publish = NewFunctionVersion {
-        package: NewFunctionPackage {
+    let publish = NewPackageVersion {
+        package: NewPackage {
             name: "image-tools".into(),
             namespace: Some("runinator.test".into()),
             description: None,
@@ -163,7 +161,7 @@ fn a_pack_may_carry_a_publish_without_its_artifact() {
         },
         artifact_digest: format!("sha256:{}", "b".repeat(64)),
         manifest: Default::default(),
-        runtime: FunctionRuntimeSpec::new("python3.13"),
+        runtime: PackageRuntimeSpec::new("python3.13"),
         exports: vec![],
         alias: None,
     };
@@ -172,12 +170,12 @@ fn a_pack_may_carry_a_publish_without_its_artifact() {
     // bytes, so only the publish rides along. carrying every artifact every time would push
     // megabytes through the request limit to re-send what the server has.
     let zipped = PackBuilder::new(&workflows)
-        .functions(vec![publish])
+        .packages(vec![publish])
         .build()
         .expect("zip");
     let contents = read_pack_zip(&zipped).expect("unzip");
-    assert_eq!(contents.functions.len(), 1);
-    assert!(contents.function_artifacts.is_empty());
+    assert_eq!(contents.packages.len(), 1);
+    assert!(contents.package_artifacts.is_empty());
 }
 
 #[test]
@@ -269,14 +267,14 @@ fn artifact_digest_validation_preserves_case_and_rejects_invalid_hex() {
     let hex = "Ab".repeat(32);
     let digest = format!("sha256:{hex}");
     let zipped = PackBuilder::new(&workflows)
-        .function_artifact(&digest, b"artifact".to_vec())
+        .package_artifact(&digest, b"artifact".to_vec())
         .build()
         .unwrap();
     let contents = read_pack_zip(&zipped).unwrap();
-    assert_eq!(contents.function_artifacts[&digest], b"artifact");
+    assert_eq!(contents.package_artifacts[&digest], b"artifact");
 
     for hex in ["a".repeat(63), "g".repeat(64), "é".repeat(32)] {
-        let name = format!("{FUNCTION_ARTIFACT_PREFIX}{hex}.zip");
+        let name = format!("{PACKAGE_ARTIFACT_PREFIX}{hex}.zip");
         let zipped = raw_zip(vec![(name.clone(), Vec::new())]);
         let error = read_pack_zip(&zipped).err().unwrap();
         assert_eq!(
@@ -296,11 +294,18 @@ fn writer_preserves_entry_order_json_bytes_and_empty_pipeline_omission() {
     let zipped = PackBuilder::new(&workflows)
         .settings(Some(&settings))
         .pipelines(Some(&pipelines))
-        .function_artifact(last_digest.clone(), b"last".to_vec())
-        .function_artifact(first_digest.clone(), b"first".to_vec())
+        .package_artifact(last_digest.clone(), b"last".to_vec())
+        .package_artifact(first_digest.clone(), b"first".to_vec())
         .build()
         .unwrap();
     let expected = raw_zip(vec![
+        (
+            FORMAT_ENTRY.into(),
+            serde_json::to_vec(
+                &serde_json::json!({"format":"runinator-pack", "version":FORMAT_VERSION}),
+            )
+            .unwrap(),
+        ),
         (
             WORKFLOWS_ENTRY.into(),
             serde_json::to_vec(&workflows).unwrap(),
@@ -311,18 +316,46 @@ fn writer_preserves_entry_order_json_bytes_and_empty_pipeline_omission() {
         ),
         (
             format!(
-                "{FUNCTION_ARTIFACT_PREFIX}{}.zip",
+                "{PACKAGE_ARTIFACT_PREFIX}{}.zip",
                 runinator_hash::hex_part(&first_digest)
             ),
             b"first".to_vec(),
         ),
         (
             format!(
-                "{FUNCTION_ARTIFACT_PREFIX}{}.zip",
+                "{PACKAGE_ARTIFACT_PREFIX}{}.zip",
                 runinator_hash::hex_part(&last_digest)
             ),
             b"last".to_vec(),
         ),
     ]);
     assert_eq!(zipped, expected);
+}
+
+#[test]
+fn unversioned_or_wrong_version_packs_require_source_recompilation() {
+    let workflows = WorkflowBundle::default();
+    let entries = vec![(
+        WORKFLOWS_ENTRY.into(),
+        serde_json::to_vec(&workflows).unwrap(),
+    )];
+    assert!(
+        read_pack_zip(&raw_zip(entries.clone()))
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("no format version")
+    );
+    let mut entries = entries;
+    entries.push((
+        FORMAT_ENTRY.into(),
+        br#"{"format":"runinator-pack","version":1}"#.to_vec(),
+    ));
+    assert!(
+        read_pack_zip(&raw_zip(entries))
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("unsupported compiled pack version")
+    );
 }

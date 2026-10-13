@@ -1,5 +1,5 @@
 use super::*;
-use crate::functions::FunctionBinding;
+use crate::packages::PackageBinding;
 
 mod workflow_wait_seconds;
 pub use self::workflow_wait_seconds::WorkflowWaitSeconds;

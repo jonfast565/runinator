@@ -223,8 +223,8 @@ pub use self::orchestration_debug_commands::OrchestrationDebugCommands;
 mod cli_inquiry_decision;
 pub use self::cli_inquiry_decision::CliInquiryDecision;
 
-mod function_commands;
-pub use self::function_commands::FunctionCommands;
+mod package_commands;
+pub use self::package_commands::PackageCommands;
 
 mod provider_commands;
 pub use self::provider_commands::ProviderCommands;

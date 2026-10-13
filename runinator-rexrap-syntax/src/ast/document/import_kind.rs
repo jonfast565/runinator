@@ -2,7 +2,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImportKind {
     Workflow,
-    Functions,
+    Packages,
     Settings,
     Module,
 }
@@ -11,7 +11,7 @@ impl ImportKind {
     pub const fn keyword(self) -> &'static str {
         match self {
             Self::Workflow => "workflow",
-            Self::Functions => "functions",
+            Self::Packages => "packages",
             Self::Settings => "settings",
             Self::Module => "module",
         }

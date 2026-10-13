@@ -5,7 +5,6 @@
 
 use runinator_platform::cancellation_token::CancellationToken;
 use std::{
-    collections::HashMap,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -20,7 +19,6 @@ use runinator_comm::{ConsumerProfile, ControlAction, ControlKind};
 use runinator_models::runs::ProviderTerminalControl;
 use runinator_platform::errors::SendableError;
 use runinator_platform::errors::error_code_or_unknown;
-use runinator_plugin::{load_libraries_from_path, plugin::Plugin, print_libs};
 use tokio::sync::Notify;
 use tracing::{error, info, warn};
 
@@ -38,30 +36,11 @@ use crate::{
 
 const RECEIVE_RETRY_BACKOFF: Duration = Duration::from_secs(1);
 
-/// Everything the VM provider-effect loop needs. The standalone worker and desktop agent share
-/// this runtime so provider behavior cannot drift between them.
-
-/// Load plugin libraries from the supplied search paths, skipping paths which do not exist.
-pub fn load_libraries(paths: &[String]) -> Result<HashMap<String, Plugin>, SendableError> {
-    let mut libraries = HashMap::new();
-    for path in paths {
-        if !std::path::Path::new(path).exists() {
-            info!(path = %path, "skipping missing plugin path");
-            continue;
-        }
-        info!(path = %path, "loading plugins");
-        libraries.extend(load_libraries_from_path(path)?);
-    }
-    print_libs(&libraries);
-    Ok(libraries)
-}
-
 /// Run VM provider effects and supporting control/directive loops until shutdown.
 pub async fn start_worker_loop(runtime: WorkerRuntime) -> Result<(), SendableError> {
     let WorkerRuntime {
         broker,
         profile,
-        libraries,
         api_client,
         providers,
         max_concurrent_actions,
@@ -128,7 +107,6 @@ pub async fn start_worker_loop(runtime: WorkerRuntime) -> Result<(), SendableErr
         crate::effect_worker::ProviderEffectRuntime {
             broker,
             profile,
-            libraries,
             api_client,
             providers,
             max_concurrent_effects: max_concurrent_actions,

@@ -20,9 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
-    # the dialect-parity suites in runinator-database and the live connector tests in
-    # runinator-provider-db skip themselves unless these are reachable, so CI brings them up
-    # rather than running a sqlite-only subset of the suite.
+    # The persistence dialect-parity suites run against reachable server-backed engines.
     services:
       postgres:
         image: postgres:16
@@ -190,8 +188,30 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2.9.2
 
-      - name: Run live connector tests
-        run: cargo test -p runinator-provider-db --test live -- --ignored
+      - name: Install managed Python version
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14.7'
+          cache: pip
+          cache-dependency-path: packages/builtin/*/requirements.lock
+
+      - name: Install hash-locked provider libraries
+        run: |
+          python -m pip install --require-hashes \
+            -r packages/builtin/http/requirements.lock \
+            -r packages/builtin/github/requirements.lock \
+            -r packages/builtin/jira/requirements.lock \
+            -r packages/builtin/slack/requirements.lock \
+            -r packages/builtin/email/requirements.lock \
+            -r packages/builtin/aws/requirements.lock \
+            -r packages/builtin/db/requirements.lock
+
+      - name: Test Python SDK and provider packages with live databases
+        env:
+          PYTHONPATH: sdk/python
+        run: |
+          python -m unittest discover -s sdk/python/tests -v
+          python -m unittest discover -s packages/builtin/tests -v
 
       - name: Run store migrations against PostgreSQL and MariaDB
         run: |
@@ -367,7 +387,7 @@ jobs:
             -p runinator-broker \
             -p runinator-blob \
             -p runinator-adapter-host \
-            --features runinator-ws/postgres,runinator-ws/rabbitmq,runinator-ws/kubernetes,runinator-engine-worker/postgres,runinator-engine-worker/rabbitmq,runinator-worker/rabbitmq,runinator-worker/db-postgres,runinator-waker/rabbitmq,runinator-archiver/postgres,runinator-bootstrap/postgres,runinator-ctl/db-postgres,runinator-broker/tcp,runinator-blob/server
+            --features runinator-ws/postgres,runinator-ws/rabbitmq,runinator-ws/kubernetes,runinator-engine-worker/postgres,runinator-engine-worker/rabbitmq,runinator-worker/rabbitmq,runinator-waker/rabbitmq,runinator-archiver/postgres,runinator-bootstrap/postgres,runinator-broker/tcp,runinator-blob/server
 
       - name: Check kafka backend
         run: |
@@ -394,8 +414,6 @@ jobs:
       - name: Test ws relay backend
         run: cargo test --locked -p runinator-broker --features ws
 
-      - name: Check provider-db with no database drivers
-        run: cargo check --locked --all-targets -p runinator-provider-db --no-default-features
 
   # the release workflow only runs on dispatch/publish, so a macos- or windows-only compile break
   # would otherwise stay hidden until release day. this is a compile check: nearly every assertion

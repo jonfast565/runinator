@@ -32,11 +32,18 @@ plain exchange types belong to `runinator-store`; HTTP and orchestration behavio
   `orchestration_adapters` all use this shape; copy it rather than inventing a third.
 - Add lifecycle coverage to shared `src/dialect_parity.rs`, not one backend's private suite.
   SQLite runs it unconditionally; live Postgres/MariaDB runs prove parity.
+- Code-package startup first upgrades raw runtime/manifest JSON before any typed package reads.
+  Native cutover runs once after baseline packages are installed and before dispatch starts.
+  Upgrade executable JSON structurally, preserve artifact bytes and existing immutable bindings,
+  and recompute changed revision digests and dependent pins in the same transaction. Never add
+  legacy JSON aliases, duplicate tables, or runtime native-provider fallbacks.
+- During cutover, old VM modules freeze the workflow workspace default from their run snapshot as
+  `workspace_affinity`; retain an existing frozen field and never infer it from an action override.
 
 MariaDB uses SQLx's MySQL-protocol types and `mysql://` URLs. This crate's three backend
 implementations must nevertheless expose the same persistence behavior. Database action-provider
 decoding, including MariaDB JSON/boolean and exact decimals, is owned by
-`runinator-provider-db/AGENTS.md`, not this persistence crate.
+`packages/builtin/db/AGENTS.md`, not this persistence crate.
 
 ## Where to Start
 

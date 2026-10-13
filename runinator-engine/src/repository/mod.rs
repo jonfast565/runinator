@@ -26,8 +26,8 @@ use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{
-        AutomationStore, DefinitionStore, DeliveryStore, ExecutionProfileStore, FunctionStore,
-        NotificationStore, RunStore, ScheduleStore, WorkflowVmStore,
+        AutomationStore, DefinitionStore, DeliveryStore, ExecutionProfileStore, NotificationStore,
+        PackageStore, RunStore, ScheduleStore, WorkflowVmStore,
     },
 };
 
@@ -66,8 +66,8 @@ mod org_scope;
 // named rather than glob-exported: its artifact operations are `fetch_artifact`/`delete_artifact`
 // about a *function* artifact, and run artifacts already own those names at this level.
 pub mod console;
-pub mod function_adapters;
-pub mod functions;
+pub mod package_adapters;
+pub mod packages;
 mod pipeline_orchestration;
 mod pipelines;
 mod provider_meta;

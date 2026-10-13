@@ -14,7 +14,6 @@
 //! the counter is *consecutive*: an attempt that stays up past [`HEALTHY_AFTER`] clears it, so a
 //! long-lived agent is never stopped by failures spread across days.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -22,7 +21,6 @@ use runinator_api::{AsyncApiClient, StaticLocator};
 use runinator_broker_core::ConnectionState as BrokerConnectionState;
 use runinator_comm::ConsumerProfile;
 use runinator_platform::errors::SendableError;
-use runinator_plugin::plugin::Plugin;
 use uuid::Uuid;
 
 use crate::agent::config::AgentRuntimeConfig;
@@ -54,7 +52,6 @@ pub struct SupervisedLoop {
     pub api_client: AsyncApiClient<StaticLocator>,
     pub replica_id: Uuid,
     pub providers: ProviderFactory,
-    pub libraries: Arc<HashMap<String, Plugin>>,
     pub max_concurrent_actions: usize,
     pub shutdown_grace: Duration,
     pub result_outbox: Arc<dyn ResultOutbox>,
@@ -69,7 +66,6 @@ impl SupervisedLoop {
         config: &AgentRuntimeConfig,
         api_client: AsyncApiClient<StaticLocator>,
         replica_id: Uuid,
-        libraries: Arc<HashMap<String, Plugin>>,
         result_outbox: Arc<dyn ResultOutbox>,
     ) -> Self {
         // carry the replica id (without exclusivity unless asked) so replica-targeted actions —
@@ -93,7 +89,6 @@ impl SupervisedLoop {
             api_client,
             replica_id,
             providers: Arc::clone(&config.providers),
-            libraries,
             max_concurrent_actions: config.max_concurrent_actions.max(1),
             shutdown_grace: config.shutdown_grace,
             result_outbox,
@@ -159,7 +154,6 @@ pub async fn run_supervised(
         let runtime = WorkerRuntime {
             broker,
             profile: inputs.profile.clone(),
-            libraries: Arc::clone(&inputs.libraries),
             api_client: Arc::new(inputs.api_client.clone()),
             providers: Arc::clone(&inputs.providers),
             max_concurrent_actions: inputs.max_concurrent_actions,

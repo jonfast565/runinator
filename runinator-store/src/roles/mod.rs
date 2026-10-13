@@ -26,11 +26,11 @@ pub mod delivery;
 pub mod engine;
 pub mod execution_profiles;
 pub mod files;
-pub mod functions;
 pub mod ingress;
 pub mod notifications;
 pub mod orchestrations;
 pub mod orgs;
+pub mod packages;
 pub mod rbac;
 pub mod replicas;
 pub mod runs;
@@ -49,7 +49,6 @@ pub use delivery::DeliveryStore;
 pub use engine::EngineStore;
 pub use execution_profiles::ExecutionProfileStore;
 pub use files::FileStore;
-pub use functions::FunctionStore;
 pub use ingress::IngressStore;
 pub use notifications::{NewNotificationDelivery, NewNotificationInteraction, NotificationStore};
 pub use orchestrations::{
@@ -58,6 +57,7 @@ pub use orchestrations::{
     OrchestrationBindingFilter, OrchestrationBindingUpdate, OrchestrationStore,
 };
 pub use orgs::OrgStore;
+pub use packages::PackageStore;
 pub use rbac::RbacStore;
 pub use replicas::ReplicaStore;
 pub use runs::RunStore;

@@ -68,6 +68,7 @@ fn mounts_env_and_command_land_in_order() {
         .iter()
         .position(|arg| arg == "python:3.13-slim")
         .unwrap();
+    assert_eq!(args[image_at - 1], "--");
     assert_eq!(
         &args[image_at + 1..],
         &["python".to_string(), "run.py".to_string()]
@@ -75,18 +76,64 @@ fn mounts_env_and_command_land_in_order() {
 }
 
 #[test]
-fn the_compatible_envelope_emits_no_limits_but_still_bounds_output() {
-    let limits = SandboxLimits::compatible(Duration::from_secs(120));
-    let args = args::run_args(&spec().with_limits(limits.clone()), "c1");
+fn preparation_capabilities_are_explicit_and_not_part_of_invocations() {
+    let normal = args::run_args(&spec(), "normal");
+    assert!(!normal.iter().any(|argument| argument == "--cap-add"));
+    let limits = SandboxLimits {
+        add_capabilities: vec!["CHOWN".into(), "SETUID".into()],
+        ..Default::default()
+    };
+    let build = args::run_args_with_preparation(
+        &spec().with_limits(limits),
+        "build",
+        Some("owned-cache-tag"),
+    );
+    assert!(!build.iter().any(|argument| argument == "--rm"));
+    assert_eq!(flag_value(&build, "--cap-drop"), Some("ALL"));
+    assert_eq!(flag_value(&build, "--cap-add"), Some("CHOWN"));
+    assert_eq!(
+        flag_value(&build, "--label"),
+        Some("runinator.prepared-tag=owned-cache-tag")
+    );
+}
 
-    // std.code's setup_script exists to install dependencies, so it needs the network and a
-    // writable root; porting it onto this runner must not silently take those away.
-    assert!(!args.iter().any(|arg| arg == "--network"));
-    assert!(!args.iter().any(|arg| arg == "--read-only"));
-    assert!(!args.iter().any(|arg| arg == "--memory"));
-    assert!(!args.iter().any(|arg| arg == "--user"));
-    // output is bounded regardless, because that one is a bug fix rather than a policy.
-    assert!(limits.max_output_bytes > 0);
+#[test]
+fn oversized_lines_are_drained_without_sending_partial_protocol_frames() {
+    let sink = Arc::new(pump::RecordingSink::default());
+    let input = format!("{}\ncomplete\n", "x".repeat(5 * 1024 * 1024));
+    let output = pump::spawn(
+        std::io::Cursor::new(input.into_bytes()),
+        Stream::Stdout,
+        64,
+        Some(sink.clone()),
+    )
+    .join()
+    .unwrap();
+    assert!(output.truncated);
+    assert!(output.text.len() <= 64);
+    assert_eq!(sink.lines(), vec![(Stream::Stdout, "complete".into())]);
+}
+
+#[cfg(unix)]
+#[test]
+fn image_absence_and_an_unavailable_daemon_are_distinguishable() {
+    let absent = command_stand_in(
+        "image-absent",
+        "if [ \"$1\" = image ]; then exit 1; fi; exit 0",
+    );
+    assert!(
+        !DockerRunner::with_binary(absent.to_string_lossy())
+            .image_exists("example", Duration::from_secs(1), &crate::never_cancelled())
+            .unwrap()
+    );
+    std::fs::remove_file(absent).unwrap();
+    let unavailable = command_stand_in("image-unavailable", "exit 1");
+    assert!(
+        DockerRunner::with_binary(unavailable.to_string_lossy())
+            .image_exists("example", Duration::from_secs(1), &crate::never_cancelled())
+            .is_err()
+    );
+    std::fs::remove_file(unavailable).unwrap();
 }
 
 #[test]
@@ -110,7 +157,7 @@ fn writable_roots_can_still_have_a_bounded_tmp_directory() {
     let limits = SandboxLimits {
         read_only_root: false,
         tmpfs_mb: Some(512),
-        ..SandboxLimits::compatible(Duration::from_secs(30))
+        ..SandboxLimits::default()
     };
     let args = args::run_args(&spec().with_limits(limits), "c1");
 
@@ -212,6 +259,23 @@ fn a_run_past_its_deadline_times_out() {
         .unwrap_err();
     assert!(matches!(error, SandboxError::TimedOut(_)));
     let _ = std::fs::remove_file(binary);
+}
+
+#[cfg(unix)]
+#[test]
+fn an_ignored_stdin_pipe_cannot_block_the_deadline() {
+    let binary = command_stand_in("blocked-stdin", "exec sleep 30");
+    let runner = DockerRunner::with_binary(binary.to_string_lossy());
+    let mut request = spec();
+    request.stdin = Some(vec![b'x'; 5 * 1024 * 1024]);
+    request.limits.timeout = Duration::from_secs(1);
+    let started = Instant::now();
+    assert!(matches!(
+        runner.run(&request, None, &crate::never_cancelled()),
+        Err(SandboxError::TimedOut(_))
+    ));
+    assert!(started.elapsed() < Duration::from_secs(3));
+    std::fs::remove_file(binary).unwrap();
 }
 
 #[cfg(unix)]

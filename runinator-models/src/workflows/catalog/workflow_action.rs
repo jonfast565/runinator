@@ -38,7 +38,7 @@ pub struct WorkflowAction {
     /// `configuration` by the deserializer below, so a binding that were not declared would silently
     /// become a config parameter and then fail validation as an unknown one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub function_binding: Option<FunctionBinding>,
+    pub package_binding: Option<PackageBinding>,
 }
 
 impl<'de> Deserialize<'de> for WorkflowAction {
@@ -67,7 +67,7 @@ impl<'de> Deserialize<'de> for WorkflowAction {
             #[serde(default)]
             pub idempotency_key: Option<Value>,
             #[serde(default)]
-            pub function_binding: Option<FunctionBinding>,
+            pub package_binding: Option<PackageBinding>,
             #[serde(flatten)]
             pub extra: Map,
         }
@@ -91,7 +91,7 @@ impl<'de> Deserialize<'de> for WorkflowAction {
             workspace_affinity: raw.workspace_affinity,
             execution_profile: raw.execution_profile,
             idempotency_key: raw.idempotency_key,
-            function_binding: raw.function_binding,
+            package_binding: raw.package_binding,
         })
     }
 }

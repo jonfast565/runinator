@@ -96,7 +96,11 @@ fn expand_compute_block(body: &mut [ComputeLine], aliases: &AliasTable) -> Resul
 // expand spreads in a statement's expressions and recurse into control-flow bodies.
 fn expand_stmt(stmt: &mut Stmt, aliases: &AliasTable) -> Result<(), RexRapError> {
     match &mut stmt.kind {
-        StmtKind::Action(action) => expand_entries(&mut action.args, aliases)?,
+        StmtKind::Action(action) => {
+            if !action.spreads_input() || aliases.contains_key("params") {
+                expand_entries(&mut action.args, aliases)?;
+            }
+        }
         StmtKind::TaskCall(call) => expand_entries(&mut call.args, aliases)?,
         StmtKind::Return(Some(value)) => expand_expr(value, aliases)?,
         StmtKind::Return(None) | StmtKind::Detach(_) => {}

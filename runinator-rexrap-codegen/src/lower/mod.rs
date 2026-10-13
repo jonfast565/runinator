@@ -81,10 +81,15 @@ fn lower_workflow(
     let functions = functions_for_workflow(document, workflow);
     lowerer.source_dir = options.source_dir.clone();
     // the callable registry resolves keyword args in both the workflow body and function bodies.
-    lowerer.registry = runinator_rexrap_sema::registry::FunctionRegistry::build(&functions);
-    lowerer.provider_metadata = options.all_providers();
+    lowerer.provider_metadata = options
+        .all_providers()
+        .map_err(|error| RexRapError::lower(error.to_string()))?;
+    lowerer.registry = runinator_rexrap_sema::registry::FunctionRegistry::build_with_providers(
+        &functions,
+        &lowerer.provider_metadata,
+    );
     lowerer.provider_actions = provider_actions(&lowerer.provider_metadata);
-    lowerer.functions = options.functions.clone();
+    lowerer.packages = options.packages.clone();
     // collect the header aliases so spreads can be expanded (graph) and recorded (sidecar) while
     // lowering, where node ids are available to key the recipes.
     lowerer.aliases = runinator_rexrap_sema::desugar::collect_aliases(&workflow.aliases)?;
@@ -216,7 +221,21 @@ fn lower_workflow(
             entry.insert("kind".into(), Value::String(kind.keyword().into()));
             entry.insert("path".into(), Value::String(import.path.clone()));
             entry.insert("alias".into(), Value::String(alias.clone()));
-            if let Some(revision) = import.revision {
+            let revision = import.revision.or_else(|| {
+                (kind == ImportKind::Packages)
+                    .then(|| {
+                        options
+                            .packages
+                            .iter()
+                            .filter(|entry| {
+                                entry.package_path() == import.path && entry.is_promoted()
+                            })
+                            .max_by_key(|entry| entry.version)
+                            .map(|entry| entry.version)
+                    })
+                    .flatten()
+            });
+            if let Some(revision) = revision {
                 entry.insert("revision".into(), Value::from(revision));
             }
             Some(Value::Object(entry))
@@ -477,7 +496,45 @@ fn lower_workflow(
         }
         definition.insert("ui".into(), ui);
     }
-    let graph = WorkflowGraph::from_value(Value::Object(definition)).map_err(RexRapError::lower)?;
+    let mut graph =
+        WorkflowGraph::from_value(Value::Object(definition)).map_err(RexRapError::lower)?;
+    if graph.metadata.get("workspace").is_some()
+        && graph
+            .metadata
+            .get("execution_packages")
+            .and_then(|pins| pins.get("workspace.checkpoint"))
+            .is_none()
+    {
+        let provider = workflow
+            .imports
+            .iter()
+            .find(|import| {
+                import.alias.as_deref() == Some(crate::package_imports::WORKSPACE_CHECKPOINT_ALIAS)
+            })
+            .map(|import| {
+                import
+                    .revision
+                    .map(|revision| format!("packages.{}@{revision}", import.path))
+                    .unwrap_or_else(|| format!("packages.{}", import.path))
+            })
+            .unwrap_or_else(|| "workspace".into());
+        if let Some(entry) = options.resolve_package(&provider, "checkpoint") {
+            graph
+                .metadata
+                .as_object_mut()
+                .ok_or_else(|| RexRapError::lower("workflow metadata must be an object"))?
+                .entry("execution_packages")
+                .or_insert_with(|| runinator_models::json!({}))
+                .as_object_mut()
+                .ok_or_else(|| RexRapError::lower("execution_packages must be an object"))?
+                .insert(
+                    "workspace.checkpoint".into(),
+                    Value::encode(&entry.binding())
+                        .map_err(|error| RexRapError::lower(error.to_string()))?,
+                );
+        }
+    }
+    crate::normalize_package_imports(&mut graph)?;
 
     let input_type = match &workflow.input {
         Some(type_expr) => lowerer.lower_input_type(type_expr)?,

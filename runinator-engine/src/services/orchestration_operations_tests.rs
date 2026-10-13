@@ -77,7 +77,7 @@ fn mission_steering_targets_only_an_active_harnessed_ai_effect() {
             workspace_affinity: None,
             execution_profile: None,
             idempotency_key: None,
-            function_binding: None,
+            package_binding: None,
         },
         status: WorkflowEffectStatus::Running,
         current_executor_replica_id: Some(Uuid::now_v7()),

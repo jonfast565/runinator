@@ -1,0 +1,21 @@
+# Code package source guidance
+
+`packages/builtin` owns the editable source releases and canonical manifests for built-in providers.
+The worker family guide covers execution/delivery; `runinator-package-runtime` owns preparation and
+host/container execution, and `sdk/python` owns typed Python exports and invocation services.
+
+- Author metadata once in `runinator-package.json`; built-in Python decorators and Rust catalog
+  projections read it. Export schemas and provider action schemas must agree.
+- Keep provider identities, action names, authentication alternatives/scopes, delivery semantics,
+  result shapes, domain error numbers, idempotency markers, and artifact metadata stable.
+- Prefer maintained third-party libraries. Lock transitive dependencies with hashes in
+  `requirements.lock`; account for supported operating systems and pinned CPython3.14.7.
+- Write build/environment output outside immutable source. Rust preparation uses pinned
+  Rust1.98.1 through `{cargo}`, `Cargo.lock`, and `{environment}`.
+- All built-in effects execute as bound package exports. Do not add native worker fallbacks,
+  legacy manifests, alias serializers, or duplicate metadata builders.
+- Host services own workspace fences, credentials, process trees, PTY/ConPTY controls, and
+  cancellation. Providers do not schedule, persist control-plane state, or implement inbound adapters.
+- Python provider tests live in `builtin/tests`; SDK tests live in `../sdk/python/tests`. Use the
+  focused fixtures plus reachable PostgreSQL and MariaDB for SQL decode changes. A skipped live
+  suite does not prove dialect behavior.

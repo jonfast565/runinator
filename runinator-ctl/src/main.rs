@@ -7,7 +7,7 @@ mod service;
 
 use clap::Parser;
 
-use runinator_ctl_core::cli::{Cli, Commands, FunctionCommands, WorkflowCommands};
+use runinator_ctl_core::cli::{Cli, Commands, PackageCommands, WorkflowCommands};
 use service::CtlService;
 
 #[tokio::main]
@@ -48,10 +48,18 @@ async fn run_process() -> commands::Result<()> {
                     filter,
                 },
         } => commands::workflows_test(file, tests, filter.as_deref(), cli.json),
-        // `functions validate` archives and checks a package directory locally; no server needed.
-        Commands::Functions {
-            command: FunctionCommands::Validate { path },
-        } => commands::functions_validate(path, cli.json),
+        // package source operations run locally without server authentication.
+        Commands::Packages { command }
+            if matches!(
+                command,
+                PackageCommands::Validate { .. }
+                    | PackageCommands::Describe { .. }
+                    | PackageCommands::Prepare { .. }
+                    | PackageCommands::Test { .. }
+            ) =>
+        {
+            commands::packages_local(command, cli.json)
+        }
         // every `rexrap` verb is a local text transform over a file on disk; `workflows::rexrap`
         // takes no client at all. authenticating first meant a new operator could not syntax-check
         // a pack until a web service was running, and the failure named `auth/config` rather than

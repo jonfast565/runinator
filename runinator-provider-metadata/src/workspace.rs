@@ -6,18 +6,7 @@ use runinator_models::types::RuninatorField;
 use runinator_models::value::Value;
 
 pub fn metadata() -> ProviderMetadata {
-    ProviderMetadata {
-        name: "workspace".into(),
-        metadata: Default::default(),
-        actions: vec![
-            ActionMetadata::new(
-                "checkpoint",
-                "save the attached workspace and structured result",
-            )
-            .with_parameters(vec![ParameterMetadata::optional(
-                "value",
-                RuninatorType::Any,
-            )]),
-        ],
-    }
+    crate::builtin_metadata(include_str!(
+        "../../packages/builtin/workspace/runinator-package.json"
+    ))
 }

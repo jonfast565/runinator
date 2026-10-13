@@ -13,7 +13,7 @@ use runinator_rexrap::{
 
 use crate::completion::{
     CompletionContext, action_signature, completion_context, find_provider, navigate_type,
-    root_type, type_fields, workflow_context_type,
+    package_provider, root_type, type_fields, workflow_context_type,
 };
 use crate::cursor::{Cursor, identifier_start_before};
 use crate::documentation::{keyword_documentation, type_documentation, type_syntax};
@@ -27,8 +27,8 @@ pub fn hover_source(request: RexRapHoverRequest) -> Option<RexRapHoverResponse> 
     let context = completion_context(&source, pos, &request.providers);
     let word = cursor.word_at()?;
 
-    action_argument_hover(cursor, word, &request.providers)
-        .or_else(|| action_hover(cursor, word, &request.providers))
+    action_argument_hover(cursor, word, &request.providers, &context)
+        .or_else(|| action_hover(cursor, word, &request.providers, &context))
         .or_else(|| path_hover(cursor, word, &context, &request.settings))
         .or_else(|| {
             document
@@ -48,6 +48,7 @@ fn action_argument_hover(
     cursor: Cursor<'_>,
     word: WordAt<'_>,
     providers: &[ProviderMetadata],
+    context: &CompletionContext,
 ) -> Option<RexRapHoverResponse> {
     let colon = cursor.at(word.end).next_non_space()?;
     if cursor.source.as_bytes().get(colon) != Some(&b':') {
@@ -58,7 +59,7 @@ fn action_argument_hover(
         return None;
     }
     let (provider_name, action_name) = call_name_before(cursor.source, open)?;
-    let action = find_provider(providers, provider_name)?
+    let action = find_provider(providers, package_provider(context, provider_name))?
         .actions
         .iter()
         .find(|action| action.function_name == action_name)?;
@@ -88,14 +89,16 @@ fn action_hover(
     cursor: Cursor<'_>,
     word: WordAt<'_>,
     providers: &[ProviderMetadata],
+    context: &CompletionContext,
 ) -> Option<RexRapHoverResponse> {
     let token = cursor.action_token_at()?;
     // the *last* dot, not the first: the grammar reads every segment but the last as the provider,
-    // so `functions.image_tools.resize` is provider `functions.image_tools` and action `resize`.
-    // splitting on the first dot would report the provider as `functions` and the action as
+    // so `packages.image_tools.resize` is provider `packages.image_tools` and action `resize`.
+    // splitting on the first dot would report the provider as `packages` and the action as
     // `image_tools.resize`, and find neither.
     let dot = token.text.rfind('.')?;
     let provider_name = &token.text[..dot];
+    let provider_name = package_provider(context, provider_name);
     let action_name = &token.text[dot + 1..];
     if word.start < token.start + dot {
         let provider = find_provider(providers, provider_name)?;

@@ -4,7 +4,6 @@ use super::*;
 #[derive(Debug, Clone)]
 pub struct Config {
     pub tui: bool,
-    pub dll_paths: Vec<String>,
     /// Plain transport configuration shared with the desktop agent.
     pub broker: runinator_broker::BrokerClientConfig,
     pub broker_relay_path: String,
@@ -77,7 +76,6 @@ impl Config {
             broker_description,
             providers: default_provider_factory(),
             publish_providers: false,
-            dll_paths: self.dll_paths.clone(),
             max_concurrent_actions: self.max_concurrent_actions,
             shutdown_grace: Duration::from_secs(self.shutdown_grace_seconds),
             use_server_worker_settings: true,

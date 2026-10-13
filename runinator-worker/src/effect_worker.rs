@@ -1,7 +1,6 @@
 //! Provider execution for the workflow VM's generic effect protocol.
 
 use std::{
-    collections::HashMap,
     sync::{Arc, Mutex as StdMutex, mpsc::Receiver},
     time::Duration,
 };
@@ -23,7 +22,7 @@ use runinator_models::workspaces::WorkspaceAffinity;
 use runinator_platform::env;
 use runinator_platform::errors::SendableError;
 use runinator_platform::errors::error_code_or_unknown;
-use runinator_plugin::{plugin::Plugin, provider::ProviderEventSink};
+use runinator_plugin::provider::ProviderEventSink;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::{sync::Notify, task::JoinSet};
 use tracing::{error, info, warn};
@@ -31,7 +30,7 @@ use uuid::Uuid;
 
 use crate::{
     executor,
-    function_cache::{FunctionCache, INPUT_KEY, prepare_invocation},
+    package_cache::{INPUT_KEY, PackageCache, prepare_invocation},
     provider_repository::ProviderFactory,
     secrets::{is_transient_secret_error, resolve_secret_refs},
 };
@@ -45,7 +44,6 @@ pub(crate) async fn run_provider_effect_loop(
     let ProviderEffectRuntime {
         broker,
         profile,
-        libraries,
         api_client,
         providers,
         max_concurrent_effects,
@@ -59,7 +57,7 @@ pub(crate) async fn run_provider_effect_loop(
     let consumer = profile.id.clone();
     let executor_replica_id = profile.replica_id;
     let permits = Arc::new(tokio::sync::Semaphore::new(max_concurrent_effects.max(1)));
-    let cache = Arc::new(FunctionCache::new(api_client.clone()));
+    let cache = Arc::new(PackageCache::new(api_client.clone()));
     let mut tasks = JoinSet::new();
     info!("worker VM provider-effect loop started");
 
@@ -103,7 +101,6 @@ pub(crate) async fn run_provider_effect_loop(
         };
         let broker = broker.clone();
         let consumer = consumer.clone();
-        let libraries = libraries.clone();
         let api_client = api_client.clone();
         let providers = providers.clone();
         let cache = cache.clone();
@@ -117,7 +114,6 @@ pub(crate) async fn run_provider_effect_loop(
                     broker,
                     consumer,
                     executor_replica_id,
-                    libraries,
                     api_client,
                     providers,
                     cache,
@@ -164,7 +160,6 @@ async fn process_provider_effect(
         broker,
         consumer,
         executor_replica_id,
-        libraries,
         api_client,
         providers,
         cache,
@@ -203,7 +198,7 @@ async fn process_provider_effect(
         workspace_affinity,
         execution_profile,
         idempotency_key,
-        function_binding,
+        package_binding,
         ..
     } = command.request.clone()
     else {
@@ -252,25 +247,73 @@ async fn process_provider_effect(
             return Ok(());
         }
     };
-    let input = if let Some(binding) = function_binding.as_ref() {
-        let authored = input.get(INPUT_KEY).cloned().unwrap_or(input);
-        prepare_invocation(
-            &cache,
-            &api_client,
-            binding,
-            authored,
-            runinator_models::json!({
-                "package": binding.package_name,
-                "export": binding.export_name,
-                "version": binding.version,
-                "workflow_run_id": command.workflow_run_id,
-                "effect_id": command.effect_id,
-                "attempt": command.attempt,
-            }),
+    if provider == runinator_models::packages::PACKAGES_PROVIDER && package_binding.is_none() {
+        publish_terminal(
+            broker.as_ref(),
+            result_outbox.as_ref(),
+            &command,
+            WorkflowEffectStatus::Failed,
+            None,
+            Some("package invocation requires an immutable binding".into()),
         )
-        .await?
+        .await?;
+        broker
+            .ack_effect(&consumer, delivery.delivery_id)
+            .await
+            .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
+        return Ok(());
+    }
+    let (input, _package_lease) = if let Some(binding) = package_binding.as_ref() {
+        let prepared = async {
+            if provider != runinator_models::packages::PACKAGES_PROVIDER
+                || function != runinator_models::packages::PACKAGES_INVOKE
+            {
+                return Err(crate::errors::FUNCTION_BINDING_UNRESOLVED
+                    .error("bound effects must invoke the packages provider"));
+            }
+            let authored = input.get(INPUT_KEY).cloned().ok_or_else(|| {
+                crate::errors::FUNCTION_BINDING_UNRESOLVED.error("package input wrapper is missing")
+            })?;
+            prepare_invocation(
+                &cache,
+                &api_client,
+                binding,
+                authored,
+                runinator_models::json!({
+                    "package": binding.package_name,
+                    "export": binding.export_name,
+                    "version": binding.version,
+                    "artifact_digest": binding.artifact_digest,
+                    "workflow_run_id": command.workflow_run_id,
+                    "effect_id": command.effect_id,
+                    "attempt": command.attempt,
+                }),
+            )
+            .await
+        }
+        .await;
+        let prepared = match prepared {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                publish_terminal(
+                    broker.as_ref(),
+                    result_outbox.as_ref(),
+                    &command,
+                    WorkflowEffectStatus::Failed,
+                    None,
+                    Some(error.to_string()),
+                )
+                .await?;
+                broker
+                    .ack_effect(&consumer, delivery.delivery_id)
+                    .await
+                    .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
+                return Ok(());
+            }
+        };
+        (prepared.parameters, Some(prepared.package))
     } else {
-        input
+        (input, None)
     };
     let input = crate::file_inputs::materialize(
         &api_client,
@@ -571,12 +614,11 @@ async fn process_provider_effect(
         workspace_affinity,
         execution_profile,
         idempotency_key: idempotency_key.clone(),
-        function_binding: function_binding.map(|binding| *binding),
+        package_binding: package_binding.map(|binding| *binding),
     };
     if let Some(lease) = profile_lease.as_ref() {
-        let metadata =
-            crate::executor::execution_profile_metadata(&providers, libraries.as_ref(), &action)
-                .map_err(std::io::Error::other)?;
+        let metadata = crate::executor::execution_profile_metadata(&providers, &action, &input)
+            .map_err(std::io::Error::other)?;
         if metadata.support == runinator_models::providers::ExecutionProfileSupport::Unsupported {
             publish_terminal(
                 broker.as_ref(),
@@ -780,7 +822,6 @@ async fn process_provider_effect(
     let outcome = executor::execute_task(
         &providers,
         executor::TaskExecution {
-            libraries,
             action,
             execution_id: command.effect_id,
             parameters: input,

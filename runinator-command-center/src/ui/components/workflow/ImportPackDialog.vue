@@ -2,7 +2,7 @@
   <Modal title="Import workflow pack" width="min(560px, calc(100vw - 32px))" @close="emit('close')">
     <template #help>
       Choose a compiled pack ZIP. It may contain a <code>.rexrapm</code> manifest plus workflows,
-      settings, pipelines, and packaged functions. Source directories and standalone manifests are
+      settings, pipelines, and packaged packages. Source directories and standalone manifests are
       compiled and imported by <code>runinatorctl workflows apply</code> or the desktop Dev Pack
       panel.
     </template>

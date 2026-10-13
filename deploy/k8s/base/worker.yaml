@@ -4,10 +4,8 @@
 # replica identity for its lifetime; the ws replica reaper marks gone pods offline and purges
 # long-stale rows.
 #
-# There is no plugin staging here. deploy/Dockerfile links the worker statically, so it has no
-# dynamic loader and cannot dlopen a .so; container workers run only the providers compiled into
-# them. Dynamic plugins remain a host/desktop-agent capability (see runinator-desktop-agent and
-# `cargo run -p xtask -- local up`).
+# Workers stage immutable code packages and prepare their Python or Rust environment on first use.
+# Container and desktop hosts share this execution path; provider DLL staging is unsupported.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

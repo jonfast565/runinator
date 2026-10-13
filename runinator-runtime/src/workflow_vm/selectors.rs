@@ -98,26 +98,6 @@ pub(super) fn branch(
     Continue(continuation)
 }
 
-pub(super) fn evaluate(
-    mut continuation: WorkflowContinuation,
-    module: &WorkflowModule,
-    invocation_module: &runinator_models::invocation::InvocationModule,
-) -> InstructionOutcome {
-    let context = local_context(&continuation);
-    match runinator_compute::evaluate_module_pure(
-        invocation_module,
-        &context,
-        &runinator_compute::CallableCatalog::builtin(),
-    ) {
-        Ok(value) => {
-            continuation.stack.push(value);
-            continuation.instruction_pointer += 1;
-        }
-        Err(error) => return Break(handle_failure(module, continuation, error.to_string())),
-    }
-    Continue(continuation)
-}
-
 pub(super) fn select(
     mut continuation: WorkflowContinuation,
     module: &WorkflowModule,

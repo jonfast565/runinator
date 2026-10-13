@@ -66,6 +66,20 @@ async fn mariadb_full_lifecycle() {
 }
 
 #[tokio::test]
+async fn mariadb_package_schema_upgrade() {
+    let Some((db, server, dbname)) = fresh_unbootstrapped_db("RUNINATOR_TEST_MARIADB_URL").await
+    else {
+        return;
+    };
+    MARIADB_MIGRATOR
+        .run_to(20260922000001, db.pool())
+        .await
+        .unwrap();
+    crate::dialect_parity::package_schema_upgrade_tests::upgrade(&db).await;
+    drop_db(db, &server, &dbname).await;
+}
+
+#[tokio::test]
 async fn mariadb_skipped_firing_ranges() {
     let Some((db, server, dbname)) = fresh_db("RUNINATOR_TEST_MARIADB_URL").await else {
         return;

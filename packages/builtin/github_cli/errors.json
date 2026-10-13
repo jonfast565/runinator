@@ -1,0 +1,52 @@
+{
+  "INVALID_PARAMS": [
+    "GITHUBCLI001",
+    "github_cli.invalid_params",
+    "Invalid GitHub CLI parameters"
+  ],
+  "PROFILE_REQUIRED": [
+    "GITHUBCLI002",
+    "github_cli.profile_required",
+    "A GitHub execution profile is required"
+  ],
+  "COMMAND_REJECTED": [
+    "GITHUBCLI003",
+    "github_cli.command_rejected",
+    "GitHub CLI command is not allowed"
+  ],
+  "COMMAND_START": [
+    "GITHUBCLI004",
+    "github_cli.command_start",
+    "GitHub CLI could not start"
+  ],
+  "COMMAND_FAILED": [
+    "GITHUBCLI005",
+    "github_cli.command_failed",
+    "GitHub CLI command failed"
+  ],
+  "COMMAND_TIMEOUT": [
+    "GITHUBCLI006",
+    "github_cli.command_timeout",
+    "GitHub CLI command timed out"
+  ],
+  "COMMAND_CANCELED": [
+    "GITHUBCLI007",
+    "github_cli.command_canceled",
+    "GitHub CLI command was canceled"
+  ],
+  "OUTPUT_TOO_LARGE": [
+    "GITHUBCLI008",
+    "github_cli.output_too_large",
+    "GitHub CLI output exceeded the limit"
+  ],
+  "INVALID_JSON": [
+    "GITHUBCLI009",
+    "github_cli.invalid_json",
+    "GitHub CLI output was not valid JSON"
+  ],
+  "UNSUPPORTED_ACTION": [
+    "GITHUBCLI010",
+    "github_cli.unsupported_action",
+    "Unsupported GitHub CLI action"
+  ]
+}

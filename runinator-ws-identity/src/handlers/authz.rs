@@ -169,7 +169,7 @@ pub async fn catalog(Extension(_ctx): Extension<AuthContext>) -> Reply {
         resource_types: [
             ResourceType::Workflow,
             ResourceType::Pipeline,
-            ResourceType::FunctionPackage,
+            ResourceType::CodePackage,
             ResourceType::ConsoleSession,
             ResourceType::Setting,
             ResourceType::ExecutionProfile,
@@ -541,7 +541,7 @@ pub async fn transfer_resource<T: AuthorizationStore>(
             resource_type,
             ResourceType::Workflow
                 | ResourceType::Pipeline
-                | ResourceType::FunctionPackage
+                | ResourceType::CodePackage
                 | ResourceType::ConsoleSession
                 | ResourceType::Setting
                 | ResourceType::ExecutionProfile

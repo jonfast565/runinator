@@ -1,0 +1,189 @@
+{
+  "name": "console",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "rust1.98.1",
+    "execution": "host",
+    "prepare": [
+      [
+        "{cargo}",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "{package}/source/Cargo.toml",
+        "--package",
+        "runinator-builtin-package",
+        "--target-dir",
+        "{environment}/target"
+      ]
+    ],
+    "command": [
+      "{environment}/target/release/runinator-builtin-package{exe_suffix}"
+    ]
+  },
+  "exports": [
+    {
+      "name": "run",
+      "handler": "console.run",
+      "description": "Run a shell command",
+      "input": [
+        {
+          "name": "command",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "interactive",
+          "type": {
+            "type": "boolean"
+          },
+          "description": "run attached to the worker's desktop session so the command can prompt (browser login, Keychain dialog); output is not streamed",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "success",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "exit_code",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "duration_ms",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "command",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "handler": "console.input",
+      "description": "Prompt for one line of terminal input",
+      "input": [
+        {
+          "name": "prompt",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "value",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "console",
+    "actions": [
+      {
+        "function_name": "run",
+        "description": "Run a shell command",
+        "parameters": [
+          {
+            "name": "command",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "interactive",
+            "type": {
+              "type": "boolean"
+            },
+            "description": "run attached to the worker's desktop session so the command can prompt (browser login, Keychain dialog); output is not streamed",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "success",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "exit_code",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "duration_ms",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "command",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "input",
+        "description": "Prompt for one line of terminal input",
+        "parameters": [
+          {
+            "name": "prompt",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "value",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [],
+      "execution_profile": "unsupported"
+    }
+  },
+  "alias": "latest"
+}

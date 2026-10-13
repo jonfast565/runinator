@@ -32,8 +32,8 @@ pub enum Action {
     SchedulesManage,
     #[serde(rename = "notifications:manage")]
     NotificationsManage,
-    #[serde(rename = "functions:manage")]
-    FunctionsManage,
+    #[serde(rename = "packages:manage")]
+    PackagesManage,
     #[serde(rename = "console:use")]
     ConsoleUse,
     #[serde(rename = "catalog:manage")]
@@ -69,7 +69,7 @@ impl Action {
         Self::NodesOperate,
         Self::SchedulesManage,
         Self::NotificationsManage,
-        Self::FunctionsManage,
+        Self::PackagesManage,
         Self::ConsoleUse,
         Self::CatalogManage,
         Self::AgentsEnroll,
@@ -97,7 +97,7 @@ impl Action {
             Self::NodesOperate => "nodes:operate",
             Self::SchedulesManage => "schedules:manage",
             Self::NotificationsManage => "notifications:manage",
-            Self::FunctionsManage => "functions:manage",
+            Self::PackagesManage => "packages:manage",
             Self::ConsoleUse => "console:use",
             Self::CatalogManage => "catalog:manage",
             Self::AgentsEnroll => "agents:enroll",

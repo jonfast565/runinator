@@ -12,7 +12,7 @@ impl ProcessOutputPump {
         child: &mut Child,
         sink: Option<Arc<dyn ProcessEventSink>>,
     ) -> std::io::Result<Self> {
-        Self::start_with_retention(child, sink, true)
+        Self::start_with_retention(child, sink, true, usize::MAX)
     }
 
     /// Begin draining and streaming without retaining a second in-memory copy.
@@ -20,13 +20,22 @@ impl ProcessOutputPump {
         child: &mut Child,
         sink: Option<Arc<dyn ProcessEventSink>>,
     ) -> std::io::Result<Self> {
-        Self::start_with_retention(child, sink, false)
+        Self::start_with_retention(child, sink, false, usize::MAX)
+    }
+
+    pub fn start_bounded(
+        child: &mut Child,
+        sink: Option<Arc<dyn ProcessEventSink>>,
+        max_line_bytes: usize,
+    ) -> std::io::Result<Self> {
+        Self::start_with_retention(child, sink, false, max_line_bytes)
     }
 
     pub(super) fn start_with_retention(
         child: &mut Child,
         sink: Option<Arc<dyn ProcessEventSink>>,
         retain: bool,
+        max_line_bytes: usize,
     ) -> std::io::Result<Self> {
         let stdout = child.stdout.take().ok_or_else(|| {
             std::io::Error::other("child stdout is unavailable; configure it as piped")
@@ -35,8 +44,14 @@ impl ProcessOutputPump {
             std::io::Error::other("child stderr is unavailable; configure it as piped")
         })?;
         Ok(Self {
-            stdout: Some(spawn_stream(stdout, "stdout", sink.clone(), retain)),
-            stderr: Some(spawn_stream(stderr, "stderr", sink, retain)),
+            stdout: Some(spawn_stream(
+                stdout,
+                "stdout",
+                sink.clone(),
+                retain,
+                max_line_bytes,
+            )),
+            stderr: Some(spawn_stream(stderr, "stderr", sink, retain, max_line_bytes)),
         })
     }
 

@@ -364,6 +364,7 @@ export async function saveMissionRecipe(draft: MissionRecipeDraft): Promise<Pipe
 
   const bundle = pipelineBundle(draft);
   const archive = createZip([
+    { name: "pack.json", content: JSON.stringify({ format: "runinator-pack", version: 2 }) },
     { name: "workflows.json", content: JSON.stringify({ workflows, triggers: [] }) },
     { name: "pipelines.json", content: JSON.stringify(bundle) },
   ]);

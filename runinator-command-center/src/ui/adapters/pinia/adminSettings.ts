@@ -32,16 +32,13 @@ export const useAdminSettingsStore = defineStore("adminSettings", () => {
     },
     updateLanguageField: (
       language: string,
-      field:
-        | "image"
-        | "setup_script"
-        | "environment_text"
-        | "executable"
-        | "build_args_text"
-        | "run_args_text",
+      field: "image" | "environment_text" | "executable" | "build_args_text" | "run_args_text",
       value: string,
     ) => {
       adminSettingsService.updateLanguageField(language, field, value);
+    },
+    updateLanguagePreparation: (language: string, prepare: string[][]) => {
+      adminSettingsService.updateLanguagePreparation(language, prepare);
     },
     updateLanguageLimit: (
       language: string,

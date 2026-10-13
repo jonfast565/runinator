@@ -38,8 +38,8 @@ fn previous_word(source: &str) -> Option<&str> {
 
 /// walk back over a dotted provider path, `ident(.ident)*`, and return where it starts.
 ///
-/// a provider name is every segment but the last of a call, so `functions.image_tools.resize` has
-/// the two-segment provider `functions.image_tools`. reading only one identifier back would report
+/// a provider name is every segment but the last of a call, so `packages.image_tools.resize` has
+/// the two-segment provider `packages.image_tools`. reading only one identifier back would report
 /// the provider as `image_tools`, which matches nothing.
 ///
 /// this deliberately does not decide *whether* the prefix is a provider — `config.database.host` is

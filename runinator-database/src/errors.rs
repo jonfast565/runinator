@@ -35,7 +35,7 @@ pub const TRIGGER_NOT_CRON: ErrorDescriptor = ErrorDescriptor::new(
     "Workflow trigger has no cron schedule to replay",
 );
 
-// packaged functions.
+// code packages.
 pub const FUNCTION_ARTIFACT_MISSING: ErrorDescriptor = ErrorDescriptor::new(
     "RUNI507",
     "database.function.artifact_missing",
@@ -98,6 +98,9 @@ pub const DICTIONARY: &[ErrorDescriptor] = &[
     FUNCTION_ADAPTER_MISSING,
     WORKFLOW_VM_CORRUPT_STATE,
     WORKFLOW_IDENTITY_REQUIRED,
+    NOTIFICATION_POLICY_SCOPE_MISMATCH,
+    PACKAGE_CUTOVER_INVALID_STATE,
+    PACKAGE_CORRUPT_STATE,
 ];
 
 pub const WORKFLOW_PUBLICATION_CONFLICT: ErrorDescriptor = ErrorDescriptor::new(
@@ -131,4 +134,22 @@ pub const WORKFLOW_IDENTITY_REQUIRED: ErrorDescriptor = ErrorDescriptor::new(
     "RUNI519",
     "database.workflow.identity_required",
     "Workflow stable key and namespace are required",
+);
+
+pub const NOTIFICATION_POLICY_SCOPE_MISMATCH: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI520",
+    "database.notification_policy.scope_mismatch",
+    "Managed notification replacement contains a policy outside its scope",
+);
+
+pub const PACKAGE_CUTOVER_INVALID_STATE: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI521",
+    "database.package.cutover_invalid_state",
+    "Stored executable state cannot be upgraded to code packages",
+);
+
+pub const PACKAGE_CORRUPT_STATE: ErrorDescriptor = ErrorDescriptor::new(
+    "RUNI522",
+    "database.package.corrupt_state",
+    "Stored code-package metadata is invalid",
 );

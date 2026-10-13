@@ -43,26 +43,19 @@ members = [
     "runinator-adapter-sdk",
     "runinator-adapter-host",
     "runinator-provider-ai",
-    "runinator-provider-approval",
-    "runinator-provider-aws",
     "runinator-provider-console",
-    "runinator-provider-email",
-    "runinator-provider-git",
     "runinator-github",
-    "runinator-provider-github",
-    "runinator-provider-github-cli",
-    "runinator-provider-http",
     "runinator-jira",
-    "runinator-provider-jira",
     "runinator-provider-local-files",
     "runinator-provider-catalog",
     "runinator-provider-metadata",
-    "runinator-provider-functions",
-    "runinator-provider-slack",
-    "runinator-provider-db",
+    "runinator-provider-packages",
+    "runinator-package-runtime",
+    "runinator-package-sdk",
+    "runinator-builtin-package",
+    "runinator-builtin-packages",
     "runinator-provider-std",
     "runinator-sandbox",
-    "runinator-plugin-console",
     "runinator-observability",
     "runinator-tui",
     "runinator-secrets",
@@ -90,7 +83,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.54.1081"
+version = "0.55.1083"
 
 [profile.release]
 strip = "symbols"

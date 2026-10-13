@@ -29,7 +29,7 @@ use super::*;
         (name = "Debug", description = "Workflow-run debugger commands."),
         (name = "Notifications", description = "User notification records."),
         (name = "Providers", description = "Registered task providers."),
-        (name = "Functions", description = "Packaged functions: publishing, promotion, and artifacts."),
+        (name = "Packages", description = "Code packages: publishing, promotion, and artifacts."),
         (name = "Orchestrations", description = "Durable correlated execution state, history, and intent controls."),
         (name = "Orchestration Adapters", description = "Verified external-event adapters and their plugin catalog."),
         (name = "Console", description = "The REXRAP console: notebook sessions and their cells."),

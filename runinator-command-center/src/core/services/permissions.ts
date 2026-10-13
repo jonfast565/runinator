@@ -24,7 +24,7 @@ export const permissionLevels: PermissionLevel[] = ["view", "run", "edit", "own"
 export type AccessResourceType =
   | "workflow"
   | "pipeline"
-  | "function_package"
+  | "code_package"
   | "console_session"
   | "setting"
   | "execution_profile"
@@ -613,8 +613,8 @@ export function createPermissionsService(app: AppService, api: PermissionsApi = 
             return (await api.fetchPipelines()).flatMap((item) =>
               item.id ? [{ id: item.id, label: item.name }] : [],
             );
-          case "function_package":
-            return (await api.fetchFunctionPackages()).map((item) => ({
+          case "code_package":
+            return (await api.fetchPackages()).map((item) => ({
               id: item.id,
               label: [item.namespace, item.name].filter(Boolean).join("."),
             }));

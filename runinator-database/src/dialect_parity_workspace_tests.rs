@@ -535,7 +535,7 @@ async fn waiting_effect<T: DatabaseImpl + WorkflowVmStore>(
                 workspace_affinity: Some(json!({"key": "parity/workspace"})),
                 execution_profile: None,
                 idempotency_key: None,
-                function_binding: None,
+                package_binding: None,
             },
         },
         WorkflowInstruction::Return,

@@ -8,6 +8,7 @@ pub trait BackgroundEngineStore:
     + runinator_store::roles::AiUsageStore
     + runinator_store::roles::FileStore
     + NotificationStore
+    + runinator_store::roles::PackageStore
     + ReplicaStore
     + OrgStore
     + ScheduleStore
@@ -30,6 +31,7 @@ impl<T> BackgroundEngineStore for T where
         + runinator_store::roles::AiUsageStore
         + runinator_store::roles::FileStore
         + NotificationStore
+        + runinator_store::roles::PackageStore
         + ReplicaStore
         + OrgStore
         + ScheduleStore

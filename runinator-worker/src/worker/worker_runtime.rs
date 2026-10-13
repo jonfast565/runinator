@@ -4,7 +4,6 @@ use super::*;
 pub struct WorkerRuntime {
     pub broker: Arc<dyn Broker>,
     pub profile: ConsumerProfile,
-    pub libraries: Arc<HashMap<String, Plugin>>,
     pub api_client: Arc<dyn WorkerControlPlane>,
     pub providers: ProviderFactory,
     pub max_concurrent_actions: usize,

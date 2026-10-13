@@ -60,6 +60,9 @@ pub async fn run_webserver<T: DatabaseImpl>(
     .await?;
     info!("artifact storage backend: {}", blobs.backend());
     seed_builtin_catalog(pool.as_ref()).await?;
+    runinator_engine::services::CodePackages::new(pool.clone(), blobs.clone())
+        .bootstrap()
+        .await?;
     let jwt_secret = load_jwt_secret(pool.as_ref()).await?;
     let jwt_secret_previous = load_jwt_secret_previous(pool.as_ref()).await?;
     let authentication_required = profile.authentication_required();

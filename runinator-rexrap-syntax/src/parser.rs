@@ -1624,7 +1624,7 @@ fn parse_import_decl(pair: Pair<Rule>) -> Result<Import, RexRapError> {
             Rule::import_kind => {
                 kind = Some(match inner.as_str() {
                     "workflow" => ImportKind::Workflow,
-                    "functions" => ImportKind::Functions,
+                    "packages" => ImportKind::Packages,
                     "settings" => ImportKind::Settings,
                     "module" => ImportKind::Module,
                     _ => return Err(RexRapError::lower("unknown import kind")),

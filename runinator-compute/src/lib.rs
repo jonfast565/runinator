@@ -20,6 +20,7 @@ mod expressions;
 mod functions;
 mod intrinsic_typing;
 mod operators;
+mod source_pins;
 mod vm;
 
 /// the declarative-condition wire keys, shared with the graph layer's parameter parsers and type
@@ -54,6 +55,7 @@ pub use expressions::{
 pub use functions::{FunctionTable, RuntimeFunction, intrinsic_catalog};
 pub use intrinsic_typing::intrinsic_result_type;
 pub use operators::{call_operator, is_operator_intrinsic};
+pub use source_pins::canonicalize_package_call_source;
 pub use vm::{
     MAX_FRAME_DEPTH, MAX_INSTRUCTIONS_PER_STEP, VmEnv, evaluate_module_pure, evaluate_pure, resume,
     start, step,

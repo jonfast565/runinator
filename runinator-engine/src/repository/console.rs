@@ -22,7 +22,7 @@ use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{
-        ConsoleStore, DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore,
+        ConsoleStore, DefinitionStore, ExecutionProfileStore, NotificationStore, PackageStore,
         ScheduleStore, WorkflowVmStore,
     },
 };
@@ -133,7 +133,7 @@ pub async fn run_cell<
     T: ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + ExecutionProfileStore
         + NotificationStore
         + ScheduleStore
@@ -142,7 +142,7 @@ pub async fn run_cell<
     db: &T,
     cell_id: Uuid,
     providers: Vec<runinator_models::providers::ProviderMetadata>,
-    functions: Vec<runinator_models::functions::FunctionCatalogEntry>,
+    functions: Vec<runinator_models::packages::PackageCatalogEntry>,
 ) -> Result<CellOutcome, SendableError> {
     run_cell_with_cipher(
         &runinator_secrets::secret_cipher::SecretCipher::process_default(),
@@ -158,7 +158,7 @@ pub async fn run_cell_with_cipher<
     T: ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + ExecutionProfileStore
         + NotificationStore
         + ScheduleStore
@@ -168,7 +168,7 @@ pub async fn run_cell_with_cipher<
     db: &T,
     cell_id: Uuid,
     providers: Vec<runinator_models::providers::ProviderMetadata>,
-    functions: Vec<runinator_models::functions::FunctionCatalogEntry>,
+    functions: Vec<runinator_models::packages::PackageCatalogEntry>,
 ) -> Result<CellOutcome, SendableError> {
     let Some(cell) = db.fetch_console_cell(cell_id).await? else {
         return Err(CONSOLE_CELL_NOT_FOUND.error(format!("cell {cell_id} not found")));
@@ -176,7 +176,7 @@ pub async fn run_cell_with_cipher<
     let options = runinator_rexrap::CompileOptions {
         enabled: true,
         providers,
-        functions,
+        packages: functions,
         ..runinator_rexrap::CompileOptions::default()
     };
 
@@ -300,7 +300,7 @@ async fn run_scratch_workflow<
     T: ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + ExecutionProfileStore
         + NotificationStore
         + ScheduleStore

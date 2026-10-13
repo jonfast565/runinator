@@ -3,7 +3,7 @@ import { defaultApi, type ConsoleApi } from "../api/ports/console";
 
 import { done, table, text } from "./format";
 import { createWorkspacesCommands } from "./commands/workspaces";
-import { createFunctionsCommands } from "./commands/functions";
+import { createPackageCommands } from "./commands/packages";
 import { createInfrastructureCommands } from "./commands/infrastructure";
 import { createOperationsCommands } from "./commands/operations";
 import { createRunsCommands } from "./commands/runs";
@@ -61,7 +61,7 @@ const clearCommand: ConsoleCommand = {
 
 /// every console command, in the order `:help` lists them.
 export function createCommands(api: ConsoleApi = defaultApi): ConsoleCommand[] {
-  const { functionCommands } = createFunctionsCommands(api);
+  const { packageCommands } = createPackageCommands(api);
   const { nodeCommands, replicaCommands, orgCommands, agentCommands } =
     createInfrastructureCommands(api);
   const { operationCommands } = createOperationsCommands(api);
@@ -81,7 +81,7 @@ export function createCommands(api: ConsoleApi = defaultApi): ConsoleCommand[] {
     ...runCommands,
     ...triggerCommands,
     ...freezeCommands,
-    ...functionCommands,
+    ...packageCommands,
     ...workspaceCommands,
     ...settingsCommands,
     ...rexrapCommands,

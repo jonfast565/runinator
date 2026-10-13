@@ -8,9 +8,6 @@ pub(super) struct CliArgs {
     #[arg(long, env = "RUNINATOR_TUI", default_value_t = false)]
     pub(super) tui: bool,
 
-    #[arg(long = "dll-path")]
-    pub(super) dll_paths: Vec<String>,
-
     #[command(flatten)]
     pub(super) broker: runinator_broker::BrokerArgs,
 

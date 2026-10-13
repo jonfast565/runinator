@@ -1,6 +1,6 @@
 //! draining a child's stdout and stderr without letting either block or grow without bound.
 
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufReader, Read};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 
@@ -24,11 +24,16 @@ where
     thread::spawn(move || {
         let mut collected = String::new();
         let mut truncated = false;
-        let mut lines = BufReader::new(reader).split(b'\n');
-        while let Some(Ok(raw)) = lines.next() {
-            let line = String::from_utf8_lossy(&raw);
+        let mut reader = BufReader::new(reader);
+        while let Ok(Some(raw)) =
+            runinator_platform::bounded_line::BoundedLine::read(&mut reader, max_bytes.max(1))
+        {
+            truncated |= raw.truncated;
+            let line = String::from_utf8_lossy(&raw.bytes);
             let line = line.trim_end_matches('\r');
-            if let Some(sink) = &sink {
+            if !raw.truncated
+                && let Some(sink) = &sink
+            {
                 // the sink sees every line even once the buffer is full: streaming a log and
                 // retaining one are different budgets, and dropping live output would hide the tail
                 // of exactly the run someone is watching.

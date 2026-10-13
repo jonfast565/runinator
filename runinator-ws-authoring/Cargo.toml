@@ -43,6 +43,3 @@ runinator-pack = { path = "../runinator-pack", default-features = false }
 runinator-pack-wire = { path = "../runinator-pack-wire" }
 
 [features]
-db-sqlite = ["runinator-provider-catalog/db-sqlite"]
-db-postgres = ["runinator-provider-catalog/db-postgres"]
-db-mariadb = ["runinator-provider-catalog/db-mariadb"]

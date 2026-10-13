@@ -64,7 +64,7 @@ const SERVICE_BACKED_HANDLERS: &[(&str, &str)] = &[
         "runinator-ws-authoring/orchestrations.rs",
         "OrchestrationOperations",
     ),
-    ("runinator-ws-authoring/functions.rs", "FunctionPackages"),
+    ("runinator-ws-authoring/packages.rs", "CodePackages"),
     ("runinator-ws-authoring/catalog.rs", "CatalogOperations"),
     ("runinator-ws-authoring/console.rs", "ConsoleOperations"),
     (
@@ -79,8 +79,8 @@ const SERVICE_BACKED_HANDLERS: &[(&str, &str)] = &[
     ("runinator-ws-runtime/automation.rs", "AutomationOperations"),
     ("runinator-ws-runtime/debug.rs", "DebugOperations"),
     (
-        "runinator-ws-runtime/function_invocations.rs",
-        "FunctionInvocations",
+        "runinator-ws-runtime/package_invocations.rs",
+        "PackageInvocations",
     ),
     ("runinator-ws-runtime/agents.rs", "ReplicaRegistry"),
     ("runinator-ws-runtime/artifacts.rs", "WorkflowFiles"),

@@ -177,7 +177,7 @@ where
         });
         let status = query.status.unwrap_or_default();
         let sql = self.render(&format!(
-            "SELECT {WORKFLOW_RUN_COLUMNS} FROM workflow_runs WHERE (? = '' OR status = ?) AND created_at >= ? AND created_at <= ? AND (created_at {op} ? OR (created_at = ? AND id {op} ?)) ORDER BY created_at {order}, id {order} LIMIT ?"
+            "SELECT {WORKFLOW_RUN_COLUMNS} FROM workflow_runs WHERE (LENGTH(?) = 0 OR status = ?) AND created_at >= ? AND created_at <= ? AND (created_at {op} ? OR (created_at = ? AND id {op} ?)) ORDER BY created_at {order}, id {order} LIMIT ?"
         ));
         let rows = sqlx::query(&sql)
             .bind(&status)

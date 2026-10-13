@@ -1,0 +1,42 @@
+{
+  "INVALID_PARAMS": [
+    "GIT001",
+    "git.invalid_params",
+    "Invalid parameters"
+  ],
+  "UNSUPPORTED_ACTION": [
+    "GIT002",
+    "git.unsupported_action",
+    "Unsupported action"
+  ],
+  "CANCELED": [
+    "GIT003",
+    "command.canceled",
+    "Command canceled"
+  ],
+  "TIMEOUT": [
+    "GIT004",
+    "command.timeout",
+    "Command timed out"
+  ],
+  "NONZERO_EXIT": [
+    "GIT005",
+    "command.nonzero_exit",
+    "Command exited with a non-zero status"
+  ],
+  "WORKSPACE_SAFETY": [
+    "GIT006",
+    "git.workspace_safety",
+    "Workspace failed a safety check"
+  ],
+  "REVISION_MISMATCH": [
+    "GIT007",
+    "git.revision_mismatch",
+    "Git revision guard did not match"
+  ],
+  "IO_ERROR": [
+    "GIT008",
+    "git.io",
+    "Git artifact I/O failed"
+  ]
+}

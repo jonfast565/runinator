@@ -1,0 +1,72 @@
+{
+  "name": "workspace",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "rust1.98.1",
+    "execution": "host",
+    "prepare": [
+      [
+        "{cargo}",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "{package}/source/Cargo.toml",
+        "--package",
+        "runinator-builtin-package",
+        "--target-dir",
+        "{environment}/target"
+      ]
+    ],
+    "command": [
+      "{environment}/target/release/runinator-builtin-package{exe_suffix}"
+    ]
+  },
+  "exports": [
+    {
+      "name": "checkpoint",
+      "handler": "workspace.checkpoint",
+      "description": "save the attached workspace and structured result",
+      "input": [
+        {
+          "name": "value",
+          "type": {
+            "type": "any"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": []
+    }
+  ],
+  "provider": {
+    "name": "workspace",
+    "actions": [
+      {
+        "function_name": "checkpoint",
+        "description": "save the attached workspace and structured result",
+        "parameters": [
+          {
+            "name": "value",
+            "type": {
+              "type": "any"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [],
+      "execution_profile": "unsupported"
+    }
+  },
+  "alias": "latest"
+}

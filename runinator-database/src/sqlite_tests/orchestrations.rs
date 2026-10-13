@@ -664,7 +664,7 @@ async fn polling_adapter_claim_checkpoint_and_transport_switch_are_durable() {
             workspace_affinity: None,
             execution_profile: None,
             idempotency_key: None,
-            function_binding: None,
+            package_binding: None,
         },
         executor: EffectExecutor::Provider,
         target: ActionTarget::Any,

@@ -1,0 +1,233 @@
+# Code packages
+
+Providers and functions are exports of the same immutable code package. REXRAP remains the workflow
+language; package code supplies the actions it calls. A provider name such as `http` is an authoring
+identity attached to a package's exports, rather than a Rust implementation linked into every worker.
+
+## Source and metadata
+
+A package directory contains `runinator-package.json`, source files, and optional locked dependencies.
+This is the only supported manifest name. The manifest defines package identity, runtime, exported
+handlers, parameter/result schemas, resource limits, and the optional provider contract.
+
+```json
+{
+  "name": "image_tools",
+  "namespace": "demo",
+  "runtime": { "runtime": "python3.14.7", "execution": "host" },
+  "exports": [
+    {
+      "name": "resize",
+      "handler": "actions.resize",
+      "input": [{ "name": "source", "type": { "type": "string" }, "required": true }],
+      "output": [{ "name": "uri", "type": { "type": "string" } }]
+    }
+  ],
+  "alias": "latest"
+}
+```
+
+The `provider` object uses the shared `ProviderMetadata` contract. Its action names and schemas must
+match the exports. It also carries authentication alternatives, credential scopes, execution-profile
+support, delivery semantics, and open-result declarations. Publishing validates those contracts.
+Without an explicit provider identity, the authoring name is `packages.<namespace>.<name>`.
+
+Workers and desktop agents execute providers through this package runtime. They do not discover
+provider DLLs, accept `--dll-path`, or install a console plugin beside release binaries. Inbound
+adapter plugins retain their separate ABI and loader.
+
+Python packages can generate their manifest from decorators, signatures, type hints, and docstrings:
+
+```python
+from typing import TypedDict
+from runinator_sdk import Context, action
+
+class Resized(TypedDict):
+    uri: str
+
+@action
+def resize(context: Context, source: str) -> Resized:
+    """Resize an image and return its artifact URI."""
+    # Use a maintained image library here; Context supplies invocation services.
+    return {"uri": source}
+```
+
+Generate the manifest from a prepared Python environment with the SDK on its import path:
+
+```bash
+python -m runinator_sdk describe actions --name image_tools --namespace demo \
+  --directory ./image_tools > ./image_tools/runinator-package.json
+```
+
+The SDK injects typed `Context` parameters, awaits asynchronous actions, converts dataclass/enum
+values, and wraps a scalar return in `result`. Explicit schemas support callables whose native
+signatures cannot fully describe their API. Built-in packages read their action schemas from their
+canonical manifest, so their execution and catalog descriptions share one source.
+
+`describe(module, *, name, namespace, runtime=None, provider_name=None, provider_runtime=None)`
+infers provider credential scopes from the union declared by its actions. It infers `in_process`
+execution-profile support only when an action explicitly declares an authentication alternative
+`{"kind": "execution_profile"}`; credential scopes alone leave profile support `unsupported`.
+Supply `provider_runtime` to set the complete runtime metadata explicitly. Existing canonical
+provider metadata is retained when `runinatorctl packages describe` refreshes export schemas.
+
+## Publishing and promotion
+
+```bash
+runinatorctl packages validate ./image_tools
+runinatorctl packages describe ./image_tools
+runinatorctl packages prepare ./image_tools
+runinatorctl packages test ./image_tools resize --input '{"source":"image.png"}'
+runinatorctl packages publish ./image_tools
+runinatorctl packages list
+runinatorctl packages show demo.image_tools
+runinatorctl packages alias demo.image_tools production --version 3
+runinatorctl packages versions demo.image_tools
+```
+
+Archives are deterministic and content-addressed: file order, timestamps, permissions, and compression
+are fixed. Build output, environments, Python caches, VCS state, and editor files are excluded. The
+manifest's `exclude` list can add patterns. Publishing uploads missing artifact bytes before creating
+an immutable version; unchanged content reuses the stored artifact.
+
+Versions never change. Aliases such as `latest` and `production` are mutable pointers. Moving an alias
+changes future resolution while retaining every existing version and digest. Package resource grants
+control publication, promotion, inspection, and invocation.
+
+## Workflow and HTTP calls
+
+A package can be imported by its qualified name:
+
+```text
+import packages demo.image_tools as images
+
+images.resize(source: params.url)
+```
+
+Provider exports retain their familiar calls, for example `http.request(...)` and
+`github.ensure_comment(...)`. Compilation resolves the selected catalog release and lowers either
+form to the same `packages.invoke` effect. `PackageBinding` stores package/version/export IDs,
+names, artifact digest, and the authoring provider identity. Both ordinary actions and compensation
+objects carry these immutable bindings. Decompilation can render the original call without a live
+catalog.
+
+An alias promotion does not change an already compiled workflow, a queued effect, or a revision
+selected by a run. Recompile or save a new revision to adopt a promoted release. Pure expression
+intrinsics still execute inside the durable Rust VM; they are not outbound package actions.
+
+```bash
+runinatorctl packages invoke demo.image_tools.resize --alias production \
+  --input '{"source":"image.png"}'
+```
+
+The HTTP equivalent starts an ordinary managed adapter-workflow run:
+
+```text
+POST /packages/demo.image_tools/resize/invocations?alias=production
+GET /package_invocations/{run_id}
+POST /package_invocations/{run_id}/cancel
+```
+
+Use `version` for an exact release or `alias` for a mutable pointer, never both. The HTTP path resolves
+that choice when the call starts. Retry, timeout, cancellation, idempotency, logs, artifacts, and debug
+state use the same durable run machinery as authored workflows. `Prefer: respond-async` returns the
+run immediately; the normal request waits briefly and returns a run ID if execution is still pending.
+The package catalog and content-addressed artifacts use `/packages/catalog` and
+`/package_artifacts/{digest}`.
+
+Package subdirectories beside `.rrx` files are discovered by `runinatorctl workflows apply`.
+Artifacts and versions are installed before dependent workflows, and provisional bindings are
+replaced with real immutable IDs during import. Discovery is one level deep; vendored dependencies
+are package contents, not separate packages. Kubernetes deployment does not apply workflow packs.
+
+## Runtime preparation
+
+`runtime.execution` selects `host` or `container`. Empty `command` uses the language adapter.
+`prepare` is an ordered list of argument arrays for dependency installation or compilation;
+`command` is the invocation argument array. These are executable arguments, not an implicit shell
+script. To run a shell, name it explicitly.
+
+```json
+{
+  "runtime": "rust1.98.1",
+  "execution": "host",
+  "prepare": [["{cargo}", "build", "--locked", "--release", "--target-dir", "{environment}/target"]],
+  "command": ["{environment}/target/release/my_package{exe_suffix}"]
+}
+```
+
+Preparation runs on first use under a cache lock. The source digest, runtime/preparation spec,
+handler where needed, toolchain identity, operating system, architecture, and runtime implementation
+identify the prepared environment. A completed environment is published atomically and held under a
+lease while invoked. Failures and cancellation remove partial preparation; container image cleanup
+retains ownership metadata for retry when its daemon is unavailable. Subsequent calls reuse
+completed builds. Build output belongs in `{environment}` because package source remains immutable.
+Preparation has no invocation credentials.
+
+Command placeholders are `{package}`, `{environment}`, `{handler}`, `{python}`, `{python_env}`,
+`{cargo}`, and `{exe_suffix}`. They resolve to the source directory, prepared environment, selected
+handler, managed interpreter/environment interpreter, pinned compiler driver, and native executable
+suffix as applicable.
+
+Release bundles ship CPython **3.14.7**. Python packages create a cached virtual environment and
+install `requirements.lock` with hash verification. Lock all transitive dependencies and include
+platform-specific requirements when a package supports multiple operating systems. For a source
+checkout, explicitly set `RUNINATOR_PYTHON` to the development interpreter; its reported version must
+match the requested runtime. An absent managed interpreter is an error, with no ambient-Python fallback.
+
+Host Rust prepares the pinned **1.98.1** toolchain on first need and builds while Runinator remains
+running. Use `Cargo.lock` and `{cargo}` to keep the compiler and dependency graph reproducible.
+Native host compilation also requires the platform linker: MSVC Build Tools on Windows, Command
+Line Tools on macOS, or C build tools on Linux. Missing linkers produce a preparation error.
+Container packages may declare an explicit image, preserving existing language image defaults.
+Generic preparation and invocation commands let other languages use the same package protocol;
+unknown language families require an explicit command, and container mode also requires an image.
+
+The default adapters support all **22** languages: Python, JavaScript, Bash, Common Lisp, COBOL, C,
+C++, Fortran, Ada, Haskell, OCaml, Erlang, Ruby, Perl, PHP, Go, Swift, PowerShell, C#, F#, VB.NET,
+and Rust.
+
+Explicit local preparation has a 15-minute build budget so a cold native build can finish. An invocation includes first-use preparation in its own node/export deadline; pre-prepare a package or choose an appropriate first-use timeout for larger builds.
+
+## Invocation services and limits
+
+The shared runtime reads bounded JSON input and output and streams versioned event frames. Python
+`Context` exposes the workspace, idempotency key, remaining deadline, messages, progress, artifacts,
+and host-process requests for host execution. Container code cannot use host-process RPC to bypass its declared limits. Explicit domain errors retain their numbered code and key. Host services
+own credentials, workspace fencing, process trees, PTY/ConPTY controls, and cancellation; package
+code does not acquire control-plane persistence access.
+
+The worker verifies downloaded bytes against the immutable digest and rejects archive path escapes.
+Host and container calls enforce the invocation deadline, bounded output, cancellation, and staging
+cleanup. Containers additionally use the sandbox's memory/CPU/process limits, an unprivileged UID,
+read-only root, bounded writable scratch space, dropped capabilities, and no-new-privileges. Runtime
+network access is disabled by default and requires an explicit limit setting; outbound providers
+must use a configuration that permits their declared external calls.
+
+## Built-in packages and upgrade
+
+Source baselines are bundled with the release and installed before workflow dispatch starts. Bootstrap
+reuses an identical release and preserves user-promoted aliases. The Python providers are HTTP,
+GitHub, Jira, Slack, email, AWS, database, Git, GitHub CLI, and approval. AI commands, console, local
+files, workspace, and effectful `std` actions retain Rust source and compile through the same package
+runtime. Workers and desktop hosts link the package executor, not a second set of provider executors.
+
+Compiled workflow ZIPs carry `pack.json` with format `runinator-pack`, version `2`, `packages.json`, and `package-artifacts/` entries. Recompile older compiled packs from source.
+
+This feature is a single cutover. Back up the database and stop every old writer and execution host
+before starting the upgraded control plane: web-service replicas, independent engine replicas,
+workers, wakers, and desktop agents. Start one upgraded control plane first. It installs baseline
+packages and performs the explicit schema/executable-data upgrade before starting dispatch, retaining
+IDs, history, grants, artifact bytes, and existing immutable releases. Resume only upgraded hosts
+once that startup completes. Do not run mixed old/new writers or rely on runtime fallback parsing.
+The old manifest, API namespace, serialized binding fields, and native provider executors are not
+accepted as alternative runtime formats.
+
+In Command Center, the package catalog exposes exports, versions, aliases, and provider metadata.
+Source edits and publication use files and the CLI. The planned follow-up is to merge the existing
+Functions and Providers screens into one code-package surface, as recorded in `ENHANCEMENTS.md`;
+there is no separate in-app source editor in this feature.
+
+Archiving a package retains releases pinned by existing workflows. Its artifacts remain until no
+version references them and the normal grace period expires; publishing identical bytes can reuse
+an artifact during that window.

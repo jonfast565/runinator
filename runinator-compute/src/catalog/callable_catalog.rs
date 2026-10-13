@@ -123,13 +123,68 @@ impl CallableCatalog {
         self
     }
 
-    /// add one published packaged export, under its `functions.<package>.<export>` surface name.
+    /// add one published packaged export, under its `packages.<package>.<export>` surface name.
     pub fn add_packaged(
         &mut self,
-        binding: FunctionBinding,
+        binding: PackageBinding,
         signature: Option<ActionMetadata>,
     ) -> &mut Self {
-        let name = format!("{}.{}", binding.provider_name(), binding.export_name);
+        let name = binding.call_path();
+        self.add_packaged_named(name, binding, signature)
+    }
+
+    /// Register immutable releases by their exact canonical selector, and promoted releases by
+    /// their ordinary canonical and provider authoring names. Lookup names never alter a binding.
+    pub fn add_packages(
+        &mut self,
+        packages: &[runinator_models::packages::PackageCatalogEntry],
+    ) -> Result<&mut Self, runinator_platform::validation::ValidationError> {
+        let mut selected =
+            BTreeMap::<String, &runinator_models::packages::PackageCatalogEntry>::new();
+        for entry in packages {
+            let canonical = entry.canonical_provider_name();
+            selected.insert(
+                format!("{canonical}@{}.{}", entry.version, entry.export_name),
+                entry,
+            );
+            if entry.is_promoted() {
+                let mut names = vec![
+                    format!("{canonical}.{}", entry.export_name),
+                    entry.binding().call_path(),
+                ];
+                if entry.provider_name() == "std"
+                    && intrinsic_effect(&entry.export_name) == EffectClass::Durable
+                {
+                    names.push(entry.export_name.clone());
+                }
+                for name in names {
+                    selected
+                        .entry(name)
+                        .and_modify(|current| {
+                            if entry.version > current.version {
+                                *current = entry;
+                            }
+                        })
+                        .or_insert(entry);
+                }
+            }
+        }
+        let selected = selected
+            .into_iter()
+            .map(|(name, entry)| Ok((name, entry.binding(), entry.action_metadata()?)))
+            .collect::<Result<Vec<_>, runinator_platform::validation::ValidationError>>()?;
+        for (name, binding, metadata) in selected {
+            self.add_packaged_named(name, binding, Some(metadata));
+        }
+        Ok(self)
+    }
+
+    fn add_packaged_named(
+        &mut self,
+        name: String,
+        binding: PackageBinding,
+        signature: Option<ActionMetadata>,
+    ) -> &mut Self {
         let arity = signature.as_ref().and_then(action_arity);
         self.entries.insert(
             name.clone(),

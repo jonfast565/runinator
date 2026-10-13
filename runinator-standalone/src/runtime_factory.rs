@@ -9,8 +9,7 @@ use runinator_models::provisioning::NodeSpec;
 use runinator_models::replicas::ReplicaKind;
 use runinator_models::replicas::ReplicaRegistrationRequest;
 use runinator_platform::errors::SendableError;
-use runinator_provider_catalog::{StaticProvider, built_in_providers};
-use runinator_provider_local_files::LocalProvider;
+use runinator_provider_catalog::built_in_providers;
 use runinator_worker::{AgentRuntime, BrokerMode, Config as WorkerConfig, NoopObserver};
 use tokio::{sync::Notify, task::JoinHandle};
 use uuid::Uuid;
@@ -95,7 +94,6 @@ where
         };
         WorkerConfig {
             tui: false,
-            dll_paths: Vec::new(),
             broker_mode: BrokerMode::Direct,
             broker,
             broker_relay_path: runinator_broker::DEFAULT_BROKER_RELAY_PATH.into(),
@@ -234,11 +232,7 @@ where
         runtime.publish_providers = true;
         runtime.use_server_worker_settings = false;
         runtime.stale_after = Duration::from_secs(90);
-        runtime.providers = Arc::new(|| {
-            let mut providers: Vec<StaticProvider> = built_in_providers();
-            providers.push(Box::new(LocalProvider));
-            providers
-        });
+        runtime.providers = Arc::new(built_in_providers);
         Ok(runtime)
     }
 }

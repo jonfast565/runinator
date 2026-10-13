@@ -1,0 +1,27 @@
+{
+  "INVALID_PARAMS": [
+    "HTTP001",
+    "http.invalid_params",
+    "Invalid HTTP request parameters"
+  ],
+  "FORBIDDEN_TARGET": [
+    "HTTP002",
+    "http.forbidden_target",
+    "HTTP target is not permitted"
+  ],
+  "REQUEST_FAILED": [
+    "HTTP003",
+    "http.request_failed",
+    "HTTP request failed"
+  ],
+  "UNEXPECTED_STATUS": [
+    "HTTP004",
+    "http.unexpected_status",
+    "HTTP response status was not expected"
+  ],
+  "INVALID_RESPONSE": [
+    "HTTP005",
+    "http.invalid_response",
+    "HTTP response was invalid"
+  ]
+}

@@ -67,7 +67,7 @@ sequence, so a repeated drive or broker delivery cannot create a second logical 
 Effects are routed by executor class:
 
 - **Provider effects** contain an action's provider, function, resolved input, timeout, retry,
-  labels, idempotency expression, and immutable packaged-function binding. A worker executes them
+  labels, idempotency expression, and immutable package binding. A worker executes them
   and publishes effect results.
 - **Infrastructure effects** cover timers, approvals, gates, signals, input, event waits, child or
   existing-run waits, mutex acquisition, and other engine-owned coordination. The engine's

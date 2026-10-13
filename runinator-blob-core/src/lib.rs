@@ -32,7 +32,7 @@ pub use sigv4::{BlobCredential, CredentialStore};
 pub use store::{BlobStore, ObjectReader, Result};
 
 /// the bucket runinator stores immutable function-package artifacts in, keyed by content digest.
-pub const FUNCTION_ARTIFACT_BUCKET: &str = "runinator-function-artifacts";
+pub const PACKAGE_ARTIFACT_BUCKET: &str = "runinator-function-artifacts";
 
 /// the bucket runinator stores workflow run artifacts in.
 pub const RUN_ARTIFACT_BUCKET: &str = "runinator-run-artifacts";
@@ -47,7 +47,7 @@ pub const EXECUTION_PROFILE_BUCKET: &str = "runinator-execution-profiles";
 pub const WORKSPACE_BUCKET: &str = "runinator-workspaces";
 
 pub const REQUIRED_BUCKETS: [&str; 5] = [
-    FUNCTION_ARTIFACT_BUCKET,
+    PACKAGE_ARTIFACT_BUCKET,
     RUN_ARTIFACT_BUCKET,
     WORKFLOW_FILE_BUCKET,
     EXECUTION_PROFILE_BUCKET,

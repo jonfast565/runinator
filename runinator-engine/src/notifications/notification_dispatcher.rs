@@ -3,14 +3,14 @@ use super::*;
 
 pub(super) struct NotificationDispatcher<
     'a,
-    T: EngineStore + NotificationStore + RunStore + WorkflowVmStore,
+    T: EngineStore + NotificationStore + PackageStore + RunStore + WorkflowVmStore,
 > {
     pub(super) db: &'a T,
     pub(super) events: &'a EventSender,
     pub(super) delivery_timeout_seconds: i64,
 }
 
-impl<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>
+impl<T: EngineStore + NotificationStore + PackageStore + RunStore + WorkflowVmStore>
     NotificationDispatcher<'_, T>
 {
     /// load the policies for one transition-based event and fire each.
@@ -163,6 +163,30 @@ impl<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>
             .fetch_notification_interaction(*notification_id)
             .await?;
         let configuration = delivery_configuration(policy, &target, context, interaction.as_ref());
+        let packages = self.db.fetch_packages().await?;
+        let entry = self
+            .db
+            .fetch_package_catalog()
+            .await?
+            .into_iter()
+            .filter(|entry| {
+                entry.matches_call(provider, function)
+                    && packages.iter().any(|package| {
+                        package.id == entry.package_id
+                            && (package.org_id.is_none() || package.org_id == policy.org_id)
+                    })
+            })
+            .max_by_key(|entry| entry.version)
+            .ok_or_else(|| {
+                crate::errors::NOTIFY_UNROUTABLE_CHANNEL.error(format!(
+                    "package export {provider}.{function} is unavailable"
+                ))
+            })?;
+        let mut required_labels = std::collections::BTreeMap::new();
+        required_labels.insert(
+            "runner".into(),
+            runinator_models::packages::PACKAGES_RUNNER_LABEL.into(),
+        );
         let command = EffectCommand {
             version: WORKFLOW_EFFECT_PROTOCOL_VERSION,
             command_id: Uuid::now_v7(),
@@ -173,17 +197,17 @@ impl<T: EngineStore + NotificationStore + RunStore + WorkflowVmStore>
             continuation_id: Uuid::nil(),
             attempt: 0,
             request: WorkflowEffectRequest::Action {
-                provider: provider.to_string(),
-                function: function.to_string(),
-                input: configuration.into(),
+                provider: runinator_models::packages::PACKAGES_PROVIDER.into(),
+                function: runinator_models::packages::PACKAGES_INVOKE.into(),
+                input: runinator_models::json!({"input": configuration}),
                 timeout_seconds: Some(self.delivery_timeout_seconds),
                 retry: Default::default(),
                 tags: Vec::new(),
-                required_labels: Default::default(),
+                required_labels,
                 workspace_affinity: None,
                 execution_profile: None,
                 idempotency_key: None,
-                function_binding: None,
+                package_binding: Some(Box::new(entry.binding())),
             },
             executor: EffectExecutor::Provider,
             target: Default::default(),

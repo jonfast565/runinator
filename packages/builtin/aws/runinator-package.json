@@ -1,0 +1,475 @@
+{
+  "name": "aws",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "python3.14.7",
+    "execution": "host"
+  },
+  "exports": [
+    {
+      "name": "dynamo_dump",
+      "handler": "actions.dynamo_dump",
+      "description": "Export DynamoDB rows to an artifact",
+      "input": [
+        {
+          "name": "table_name",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "dump_folder",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "region",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "query_type",
+          "type": {
+            "type": "enum",
+            "values": [
+              "query",
+              "partiql"
+            ]
+          },
+          "required": false,
+          "default_value": "query",
+          "secret": false
+        },
+        {
+          "name": "key_condition_expression",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "partiql_statement",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "format",
+          "type": {
+            "type": "enum",
+            "values": [
+              "excel",
+              "csv"
+            ]
+          },
+          "required": false,
+          "default_value": "excel",
+          "secret": false
+        },
+        {
+          "name": "index_name",
+          "type": {
+            "type": "string"
+          },
+          "required": false
+        },
+        {
+          "name": "filter_expression",
+          "type": {
+            "type": "string"
+          },
+          "required": false
+        },
+        {
+          "name": "projection_expression",
+          "type": {
+            "type": "string"
+          },
+          "required": false
+        },
+        {
+          "name": "file_name",
+          "type": {
+            "type": "string"
+          },
+          "required": false
+        },
+        {
+          "name": "sheet_name",
+          "type": {
+            "type": "string"
+          },
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": {
+            "type": "integer"
+          },
+          "required": false
+        },
+        {
+          "name": "consistent_read",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false
+        },
+        {
+          "name": "scan_index_forward",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false
+        },
+        {
+          "name": "expression_attribute_values",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          },
+          "required": false
+        },
+        {
+          "name": "expression_attribute_names",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "string"
+            }
+          },
+          "required": false
+        },
+        {
+          "name": "partiql_parameters",
+          "type": {
+            "type": "array",
+            "items": {
+              "type": "any"
+            }
+          },
+          "required": false
+        }
+      ],
+      "output": [
+        {
+          "name": "provider",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "service",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "rows",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "artifact",
+          "type": {
+            "fields": {
+              "metadata": {
+                "required": true,
+                "ty": {
+                  "type": "map",
+                  "values": {
+                    "type": "any"
+                  }
+                }
+              },
+              "mime_type": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "name": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "size_bytes": {
+                "required": true,
+                "ty": {
+                  "type": "integer"
+                }
+              },
+              "uri": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "struct"
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "aws",
+    "actions": [
+      {
+        "function_name": "dynamo_dump",
+        "description": "Export DynamoDB rows to an artifact",
+        "parameters": [
+          {
+            "name": "table_name",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "dump_folder",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "region",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "query_type",
+            "type": {
+              "type": "enum",
+              "values": [
+                "query",
+                "partiql"
+              ]
+            },
+            "required": false,
+            "default_value": "query",
+            "secret": false
+          },
+          {
+            "name": "key_condition_expression",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "partiql_statement",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "format",
+            "type": {
+              "type": "enum",
+              "values": [
+                "excel",
+                "csv"
+              ]
+            },
+            "required": false,
+            "default_value": "excel",
+            "secret": false
+          },
+          {
+            "name": "index_name",
+            "type": {
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "name": "filter_expression",
+            "type": {
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "name": "projection_expression",
+            "type": {
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "name": "file_name",
+            "type": {
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "name": "sheet_name",
+            "type": {
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "name": "limit",
+            "type": {
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "name": "consistent_read",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false
+          },
+          {
+            "name": "scan_index_forward",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false
+          },
+          {
+            "name": "expression_attribute_values",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            },
+            "required": false
+          },
+          {
+            "name": "expression_attribute_names",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "string"
+              }
+            },
+            "required": false
+          },
+          {
+            "name": "partiql_parameters",
+            "type": {
+              "type": "array",
+              "items": {
+                "type": "any"
+              }
+            },
+            "required": false
+          }
+        ],
+        "results": [
+          {
+            "name": "provider",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rows",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "artifact",
+            "type": {
+              "fields": {
+                "metadata": {
+                  "required": true,
+                  "ty": {
+                    "type": "map",
+                    "values": {
+                      "type": "any"
+                    }
+                  }
+                },
+                "mime_type": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "name": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "size_bytes": {
+                  "required": true,
+                  "ty": {
+                    "type": "integer"
+                  }
+                },
+                "uri": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": false,
+          "alternatives": [
+            {
+              "kind": "execution_profile"
+            }
+          ]
+        },
+        "credential_scopes": [
+          "aws"
+        ],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [
+        "aws"
+      ],
+      "execution_profile": "in_process"
+    }
+  },
+  "alias": "latest"
+}

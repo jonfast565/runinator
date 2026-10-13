@@ -17,7 +17,7 @@ use runinator_platform::errors::SendableError;
 use runinator_store::{
     EngineStore,
     roles::{
-        DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore, ScheduleStore,
+        DefinitionStore, ExecutionProfileStore, NotificationStore, PackageStore, ScheduleStore,
         WorkflowVmStore,
     },
 };
@@ -59,7 +59,7 @@ impl<T> WorkflowAuthoring<T> {
     }
 }
 
-impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + ScheduleStore>
+impl<T: DefinitionStore + EngineStore + PackageStore + NotificationStore + ScheduleStore>
     WorkflowAuthoring<T>
 {
     /// Validate and persist an authored workflow, recording its revision through the repository
@@ -255,7 +255,7 @@ impl<T: DefinitionStore + EngineStore + FunctionStore + NotificationStore + Sche
 impl<
     T: DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,

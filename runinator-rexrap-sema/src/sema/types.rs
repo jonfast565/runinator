@@ -73,15 +73,15 @@ pub(super) fn analyze(
             .iter()
             .map(|(key, value)| (key.clone(), (*value).clone()))
             .collect(),
-        // synthetic `functions.<pkg>` providers do not constitute a provider catalog. they are
-        // derived from whatever function entries the caller passed, so counting them would flip an
-        // offline compile from permissive to strict the moment a pack gained one packaged function
+        // synthetic `packages.<pkg>` providers do not constitute a provider catalog. they are
+        // derived from whatever package entries the caller passed, so counting them would flip an
+        // offline compile from permissive to strict the moment a pack gained one package export
         // — and then reject every ordinary `github.issue(...)` in it for want of metadata nobody
         // supplied.
         provider_catalog_present: providers.iter().any(|provider| {
             !provider
                 .name
-                .starts_with(runinator_models::functions::FUNCTIONS_NAMESPACE_PREFIX)
+                .starts_with(runinator_models::packages::PACKAGES_NAMESPACE_PREFIX)
         }),
         type_policy,
         workflow_signatures,
@@ -495,6 +495,18 @@ impl Env {
             .iter()
             .map(|param| (param.name.as_str(), param))
             .collect::<HashMap<_, _>>();
+        if action.spreads_input() {
+            if let Err(violation) = self
+                .input
+                .validate_assignable_to(&metadata.parameters_type())
+            {
+                diagnostics.push(Diagnostic::error(
+                    span,
+                    violation.message_with_label("whole action input"),
+                ));
+            }
+            return;
+        }
         for param in &metadata.parameters {
             if param.required && action.args.iter().all(|(name, _)| name != &param.name) {
                 diagnostics.push(Diagnostic::error(
@@ -693,15 +705,56 @@ impl Env {
                 self.check_expr(els, diagnostics);
             }
             ExprKind::Call {
-                name, args, named, ..
+                name,
+                args,
+                named,
+                method,
+                ..
             } => {
+                if let Some(metadata) = self.call_action_metadata(name, *method) {
+                    for argument in args
+                        .iter()
+                        .chain(named.iter().map(|(_, argument)| argument))
+                    {
+                        self.check_expr(argument, diagnostics);
+                    }
+                    for (parameter, argument) in metadata.parameters.iter().zip(args) {
+                        let actual = self.infer_expr(argument, diagnostics);
+                        check_assignable(
+                            &actual,
+                            &parameter.ty,
+                            &format!("call parameter '{}'", parameter.name),
+                            argument.span,
+                            diagnostics,
+                        );
+                    }
+                    for (label, argument) in named {
+                        if let Some(parameter) = metadata
+                            .parameters
+                            .iter()
+                            .find(|parameter| &parameter.name == label)
+                        {
+                            let actual = self.infer_expr(argument, diagnostics);
+                            check_assignable(
+                                &actual,
+                                &parameter.ty,
+                                &format!("call parameter '{label}'"),
+                                argument.span,
+                                diagnostics,
+                            );
+                        }
+                    }
+                    return;
+                }
                 if runinator_compute::is_higher_order(name) {
                     let _ = self.infer_higher_order_call_type(name, args, expr.span, diagnostics);
                     return;
                 }
                 // a call to a local bound to a first-class lambda: check argument count (its
                 // parameter types are unconstrained `any`, so only arity is enforced).
-                if let Some(RuninatorType::Function { params, .. }) = self.function_local(name) {
+                if !method
+                    && let Some(RuninatorType::Function { params, .. }) = self.function_local(name)
+                {
                     if args.len() != params.len() {
                         diagnostics.push(Diagnostic::error(
                             expr.span,
@@ -1011,10 +1064,16 @@ impl Env {
             }
             // a call's result type comes from the intrinsic signature or, for higher-order
             // intrinsics, from the collection and lambda argument types.
-            ExprKind::Call { name, args, .. } => {
+            ExprKind::Call {
+                name, args, method, ..
+            } => {
+                if let Some(metadata) = self.call_action_metadata(name, *method) {
+                    return metadata.results_type();
+                }
                 if runinator_compute::is_higher_order(name) {
                     self.infer_higher_order_call_type(name, args, expr.span, diagnostics)
-                } else if let Some(RuninatorType::Function { ret, .. }) = self.function_local(name)
+                } else if !method
+                    && let Some(RuninatorType::Function { ret, .. }) = self.function_local(name)
                 {
                     // a call to a local bound to a first-class lambda yields the function's result
                     // type.
@@ -1214,6 +1273,23 @@ impl Env {
     }
 
     /// find a scope-local bound to a first-class function type (a lambda value), if any.
+    fn call_action_metadata(&self, name: &str, method: bool) -> Option<&ActionMetadata> {
+        if !method && self.function_local(name).is_some() {
+            return None;
+        }
+        let (provider, function) = if let Some(pair) = name.rsplit_once('.') {
+            pair
+        } else if runinator_compute::intrinsic_effect(name)
+            == runinator_models::invocation::EffectClass::Durable
+        {
+            ("std", name)
+        } else {
+            return None;
+        };
+        self.provider_actions
+            .get(&(provider.to_owned(), function.to_owned()))
+    }
+
     fn function_local(&self, name: &str) -> Option<&RuninatorType> {
         self.scope
             .iter()

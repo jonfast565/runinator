@@ -23,7 +23,7 @@ async fn plan(client: &Client, output_path: Option<&PathBuf>, json_output: bool)
     let (workflows, pipelines, functions, settings, profiles) = tokio::try_join!(
         client.fetch_workflows(),
         client.fetch_pipelines(),
-        client.fetch_function_packages(),
+        client.fetch_packages(),
         client.list_settings(),
         client.list_execution_profiles(),
     )?;
@@ -63,7 +63,7 @@ async fn plan(client: &Client, output_path: Option<&PathBuf>, json_output: bool)
     }
     for package in functions {
         artifacts.push(NamespaceMigrationEntry {
-            kind: ArtifactKind::FunctionPackage,
+            kind: ArtifactKind::CodePackage,
             setting_kind: None,
             id: package.id,
             namespace: package.namespace.clone(),
@@ -136,7 +136,7 @@ async fn apply(client: &Client, file: &Path, json_output: bool) -> Result<()> {
     let mut workflows_updated = 0usize;
     let mut pipelines_updated = 0usize;
     let mut settings_moved = 0usize;
-    let mut function_packages_moved = 0usize;
+    let mut packages_moved = 0usize;
     let mut execution_profiles_renamed = 0usize;
     for entry in &plan.artifacts {
         if entry.key.trim().is_empty() {
@@ -178,13 +178,13 @@ async fn apply(client: &Client, file: &Path, json_output: bool) -> Result<()> {
                     settings_moved += 1;
                 }
             }
-            ArtifactKind::FunctionPackage => {
+            ArtifactKind::CodePackage => {
                 let requested = qualified(Some(&namespace), &entry.key);
                 if requested != entry.current_path {
                     client
-                        .move_function_package(entry.id, Some(&namespace), &entry.key)
+                        .move_package(entry.id, Some(&namespace), &entry.key)
                         .await?;
-                    function_packages_moved += 1;
+                    packages_moved += 1;
                 }
             }
             ArtifactKind::ExecutionProfile => {
@@ -212,7 +212,7 @@ async fn apply(client: &Client, file: &Path, json_output: bool) -> Result<()> {
         "workflows_updated": workflows_updated,
         "pipelines_updated": pipelines_updated,
         "settings_moved": settings_moved,
-        "function_packages_moved": function_packages_moved,
+        "packages_moved": packages_moved,
         "execution_profiles_renamed": execution_profiles_renamed,
         "strict_namespace_mode": true,
     });
@@ -220,7 +220,7 @@ async fn apply(client: &Client, file: &Path, json_output: bool) -> Result<()> {
         return output::json(&result);
     }
     println!(
-        "updated {workflows_updated} workflow(s) and {pipelines_updated} pipeline(s); moved {settings_moved} setting(s) and {function_packages_moved} function package(s); renamed {execution_profiles_renamed} execution profile(s); UUID references were revalidated"
+        "updated {workflows_updated} workflow(s) and {pipelines_updated} pipeline(s); moved {settings_moved} setting(s) and {packages_moved} code package(s); renamed {execution_profiles_renamed} execution profile(s); UUID references were revalidated"
     );
     println!("strict namespace enforcement is active");
     Ok(())

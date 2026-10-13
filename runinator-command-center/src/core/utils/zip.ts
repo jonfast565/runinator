@@ -3,7 +3,7 @@
 // the writer stores (no compression) and is enough to bundle a few small text files — an exported
 // `.rexrapm` pack and its `.rexrap` sources — into one downloadable archive.
 //
-// the reader exists for one thing: pulling `runinator-function.json` out of a package archive the
+// the reader exists for one thing: pulling `runinator-package.json` out of a package archive the
 // operator picked, so publishing does not also ask them to hand over the manifest separately. it
 // walks the central directory and inflates a single entry through the platform's own
 // `DecompressionStream`; anything it does not understand — zip64, an encrypted entry, a compression

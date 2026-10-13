@@ -1,0 +1,472 @@
+{
+  "name": "local",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "rust1.98.1",
+    "execution": "host",
+    "prepare": [
+      [
+        "{cargo}",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "{package}/source/Cargo.toml",
+        "--package",
+        "runinator-builtin-package",
+        "--target-dir",
+        "{environment}/target"
+      ]
+    ],
+    "command": [
+      "{environment}/target/release/runinator-builtin-package{exe_suffix}"
+    ]
+  },
+  "exports": [
+    {
+      "name": "read_file",
+      "handler": "local.read_file",
+      "description": "Read a file from the local sandbox",
+      "input": [
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "size_bytes",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "mime_type",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "location",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "content",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "write_file",
+      "handler": "local.write_file",
+      "description": "Write a file into the local sandbox",
+      "input": [
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "content",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "size_bytes",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "location",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "list_dir",
+      "handler": "local.list_dir",
+      "description": "List a directory in the local sandbox",
+      "input": [
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "entries",
+          "type": {
+            "items": {
+              "type": "any"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "location",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "stat",
+      "handler": "local.stat",
+      "description": "Stat a path in the local sandbox",
+      "input": [
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "exists",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "is_dir",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "size_bytes",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "location",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "delete",
+      "handler": "local.delete",
+      "description": "Delete a file in the local sandbox",
+      "input": [
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "path",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "deleted",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "location",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "local",
+    "actions": [
+      {
+        "function_name": "read_file",
+        "description": "Read a file from the local sandbox",
+        "parameters": [
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size_bytes",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "mime_type",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "location",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "content",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "write_file",
+        "description": "Write a file into the local sandbox",
+        "parameters": [
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "content",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size_bytes",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "location",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "list_dir",
+        "description": "List a directory in the local sandbox",
+        "parameters": [
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entries",
+            "type": {
+              "items": {
+                "type": "any"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "name": "location",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "stat",
+        "description": "Stat a path in the local sandbox",
+        "parameters": [
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exists",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "is_dir",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "size_bytes",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "location",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "delete",
+        "description": "Delete a file in the local sandbox",
+        "parameters": [
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "path",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deleted",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "location",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [],
+      "execution_profile": "unsupported"
+    }
+  },
+  "alias": "latest"
+}

@@ -352,6 +352,7 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
       path: () => "packs/import?overwrite=true",
       rawBody: (args) => ({
         body: createZip([
+          { name: "pack.json", content: JSON.stringify({ format: "runinator-pack", version: 2 }) },
           { name: "workflows.json", content: JSON.stringify(arg(args, "request")) },
         ]),
         contentType: "application/zip",
@@ -942,44 +943,46 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
         return args?.version == null ? base : `${base}/versions/${String(Number(args.version))}`;
       },
     },
-    // packaged functions.
-    list_function_packages: { method: "GET", path: () => "functions" },
-    fetch_function_package: {
+    // packaged packages.
+    fetch_packages: { method: "GET", path: () => "packages" },
+    fetch_package: {
       method: "GET",
-      path: (args) => `functions/${escape(arg(args, "packageName"))}`,
+      path: (args) => `packages/${escape(arg(args, "packageName"))}`,
     },
-    fetch_function_catalog: { method: "GET", path: () => "functions/catalog" },
-    delete_function_package: {
+    fetch_package_catalog: { method: "GET", path: () => "packages/catalog" },
+    delete_package: {
       method: "DELETE",
-      path: (args) => `functions/${escape(arg(args, "packageName"))}`,
+      path: (args) => `packages/${escape(arg(args, "packageName"))}`,
     },
-    set_function_alias: {
+    set_package_alias: {
       method: "POST",
-      path: (args) => `functions/${escape(arg(args, "packageName"))}/aliases`,
+      path: (args) => `packages/${escape(arg(args, "packageName"))}/aliases`,
       body: (args) => ({
         alias: arg(args, "alias"),
         version: args?.version ?? null,
         from_alias: args?.fromAlias ?? null,
       }),
     },
-    delete_function_alias: {
+    delete_package_alias: {
       method: "DELETE",
       path: (args) =>
-        `functions/${escape(arg(args, "packageName"))}/aliases/${escape(arg(args, "alias"))}`,
+        `packages/${escape(arg(args, "packageName"))}/aliases/${escape(arg(args, "alias"))}`,
     },
-    invoke_function: {
+    invoke_package: {
       method: "POST",
       path: (args) => {
-        const base = `functions/${escape(arg(args, "packageName"))}/${escape(arg(args, "exportName"))}/invocations`;
+        const base = `packages/${escape(arg(args, "packageName"))}/${escape(arg(args, "exportName"))}/invocations`;
         const alias = argOpt(args, "alias");
+        const version = argOpt(args, "version");
+
+        if (alias != null && version != null) {
+          throw new Error("Select a package alias or version, never both");
+        }
 
         if (typeof alias === "string" && alias) {
           return `${base}?alias=${escape(alias)}`;
         }
 
-        const version = argOpt(args, "version");
-        // An alias wins over a version. Both identify the same package, and
-        // sending both would leave the server to break the tie.
         return version == null ? base : `${base}?version=${escape(version)}`;
       },
       body: (args) => arg(args, "input"),
@@ -1357,23 +1360,23 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
       method: "DELETE",
       path: (args) => `workflow_files/${escape(arg(args, "fileId"))}`,
     },
-    // packaged function archives: bytes under their own digest, stored only if absent.
-    upload_function_artifact: {
+    // package export archives: bytes under their own digest, stored only if absent.
+    upload_package_artifact: {
       method: "POST",
-      path: (args) => `function_artifacts/${escape(arg(args, "digest"))}`,
+      path: (args) => `package_artifacts/${escape(arg(args, "digest"))}`,
       rawBody: (args) => ({
         body: arg(args, "bytes") as ArrayBuffer,
         contentType: "application/zip",
       }),
     },
-    publish_function_version: {
+    publish_package_version: {
       method: "POST",
-      path: () => "functions",
+      path: () => "packages",
       body: (args) => arg(args, "request"),
     },
-    restore_function_package: {
+    restore_package: {
       method: "POST",
-      path: (args) => `functions/${escape(arg(args, "packageName"))}/restore`,
+      path: (args) => `packages/${escape(arg(args, "packageName"))}/restore`,
     },
     fetch_replica_providers: {
       method: "GET",

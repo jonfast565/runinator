@@ -1111,12 +1111,12 @@ fn parameter_defaults_use_typed_placeholders() {
     );
 }
 
-// a packaged-function provider is an ordinary dotted-name provider as far as the editor is
-// concerned, which is the point: the catalog carries `functions.<pkg>` and nothing here needs to
+// a package provider is an ordinary dotted-name provider as far as the editor is
+// concerned, which is the point: the catalog carries `packages.<pkg>` and nothing here needs to
 // know it came from a published package rather than a running worker.
-fn function_providers() -> Vec<ProviderMetadata> {
+fn package_providers() -> Vec<ProviderMetadata> {
     vec![ProviderMetadata {
-        name: "functions.image_tools".into(),
+        name: "packages.image_tools".into(),
         actions: vec![
             ActionMetadata::new("resize", "Resize an image")
                 .with_parameters(vec![
@@ -1151,19 +1151,19 @@ fn hovers_a_three_segment_packaged_function_call() {
         workflow "Hover" v1 {
 
             do {
-                functions.image_tools.re<>size(source: "a.png")
+                packages.image_tools.re<>size(source: "a.png")
             }
         }
     "#,
         "<>",
-        function_providers(),
+        package_providers(),
     )
     .expect("hover");
 
     // the split is on the *last* dot, matching the grammar: everything before it is the provider.
     // splitting on the first would look for an action named `image_tools.resize` on a provider
-    // named `functions`, and find neither.
-    assert_eq!(hover.title, "functions.image_tools.resize");
+    // named `packages`, and find neither.
+    assert_eq!(hover.title, "packages.image_tools.resize");
     assert_eq!(hover.kind, "action");
     assert_eq!(hover.documentation.as_deref(), Some("Resize an image"));
 }
@@ -1175,16 +1175,16 @@ fn hovering_the_package_half_reports_the_provider() {
         workflow "Hover" v1 {
 
             do {
-                functions.image<>_tools.resize(source: "a.png")
+                packages.image<>_tools.resize(source: "a.png")
             }
         }
     "#,
         "<>",
-        function_providers(),
+        package_providers(),
     )
     .expect("hover");
 
-    assert_eq!(hover.title, "functions.image_tools");
+    assert_eq!(hover.title, "packages.image_tools");
     assert_eq!(hover.kind, "provider");
 }
 
@@ -1195,12 +1195,12 @@ fn completes_packaged_function_exports() {
         workflow "Complete" v1 {
 
             do {
-                functions.image_tools.<>
+                packages.image_tools.<>
             }
         }
     "#,
         "<>",
-        function_providers(),
+        package_providers(),
     );
     assert!(
         labels.iter().any(|label| label == "resize"),
@@ -1215,12 +1215,12 @@ fn completes_arguments_inside_a_three_segment_call() {
         workflow "Complete" v1 {
 
             do {
-                functions.image_tools.resize(<>)
+                packages.image_tools.resize(<>)
             }
         }
     "#,
         "<>",
-        function_providers(),
+        package_providers(),
     );
     // the call context walks the provider back over every dotted segment too; reading only one
     // would look up a provider named `image_tools` and offer nothing.
@@ -1240,15 +1240,103 @@ fn a_dotted_value_path_is_still_not_mistaken_for_a_provider() {
         workflow "Complete" v1 {
 
             do {
-                let a = functions.image_tools.resize(source: config.database.<>)
+                let a = packages.image_tools.resize(source: config.database.<>)
             }
         }
     "#,
         "<>",
-        function_providers(),
+        package_providers(),
     );
     assert!(
         !labels.iter().any(|label| label == "resize"),
         "a config path must not offer function exports: {labels:?}"
+    );
+}
+
+fn versioned_package_providers() -> Vec<ProviderMetadata> {
+    [
+        ("packages.tests.images@1", "old_source"),
+        ("packages.tests.images@2", "new_source"),
+        ("packages.tests.images", "new_source"),
+    ]
+    .into_iter()
+    .map(|(name, parameter)| ProviderMetadata {
+        name: name.into(),
+        actions: vec![
+            ActionMetadata::new("resize", format!("Resize using {parameter}")).with_parameters(
+                vec![ParameterMetadata::required(
+                    parameter,
+                    RuninatorType::String,
+                )],
+            ),
+        ],
+        metadata: Default::default(),
+    })
+    .collect()
+}
+
+#[test]
+fn exact_package_imports_use_the_pinned_contract_in_completion_and_hover() {
+    let source = r#"workflow "First" {
+        import packages tests.images @revision(1) as images
+        do { images.resize(<>) }
+    }
+    workflow "Second" {
+        import packages tests.images @revision(2) as images
+        do { images.resize(new_source: "b.png") }
+    }"#;
+    let labels = completion_labels_with_providers(source, "<>", versioned_package_providers());
+    assert!(
+        labels.iter().any(|label| label == "old_source"),
+        "{labels:?}"
+    );
+    assert!(
+        !labels.iter().any(|label| label == "new_source"),
+        "{labels:?}"
+    );
+    let hover = hover_with(
+        &source.replace(
+            "images.resize(<>)",
+            "images.re<>size(old_source: \"a.png\")",
+        ),
+        "<>",
+        versioned_package_providers(),
+    )
+    .unwrap();
+    assert_eq!(hover.title, "packages.tests.images@1.resize");
+    assert_eq!(
+        hover.documentation.as_deref(),
+        Some("Resize using old_source")
+    );
+    let hover = hover_with(
+        &source.replace(
+            "images.resize(<>)",
+            "images.resize(old_<>source: \"a.png\")",
+        ),
+        "<>",
+        versioned_package_providers(),
+    )
+    .unwrap();
+    assert_eq!(hover.title, "old_source");
+    assert_eq!(hover.detail.as_deref(), Some("required string"));
+}
+
+#[test]
+fn package_export_completion_resolves_typed_aliases_without_using_the_promoted_contract() {
+    let mut providers = versioned_package_providers();
+    providers[1].actions[0].function_name = "modern_resize".into();
+    providers[2].actions[0].function_name = "modern_resize".into();
+    let labels = completion_labels_with_providers(
+        r#"workflow "Exports" {
+        import packages tests.images @revision(1) as images
+        do { images.<> }
+    }"#,
+        "<>",
+        providers,
+    );
+    assert!(labels.iter().any(|label| label == "resize"), "{labels:?}");
+    assert!(
+        !labels.iter().any(|label| label == "modern_resize"),
+        "{labels:?}"
     );
 }

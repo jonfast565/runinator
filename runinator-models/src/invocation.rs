@@ -12,7 +12,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::functions::FunctionBinding;
+use crate::packages::PackageBinding;
 use crate::value::Value;
 
 mod effect;

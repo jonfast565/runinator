@@ -1,0 +1,276 @@
+{
+  "name": "http",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "python3.14.7",
+    "execution": "host"
+  },
+  "exports": [
+    {
+      "name": "request",
+      "handler": "actions.request",
+      "description": "Issue a bounded authenticated HTTP request",
+      "input": [
+        {
+          "name": "method",
+          "type": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "enum",
+                "values": [
+                  "GET",
+                  "POST",
+                  "PUT",
+                  "PATCH",
+                  "DELETE",
+                  "HEAD"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "headers",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "string"
+            }
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "query",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "string"
+            }
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "any"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "body_format",
+          "type": {
+            "type": "enum",
+            "values": [
+              "json",
+              "form",
+              "text",
+              "bytes"
+            ]
+          },
+          "required": false,
+          "default_value": "json",
+          "secret": false
+        },
+        {
+          "name": "timeout_seconds",
+          "type": {
+            "type": "integer"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "follow_redirects",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": false,
+          "secret": false
+        },
+        {
+          "name": "expect_status",
+          "type": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "http",
+    "actions": [
+      {
+        "function_name": "request",
+        "description": "Issue a bounded authenticated HTTP request",
+        "parameters": [
+          {
+            "name": "method",
+            "type": {
+              "type": "union",
+              "variants": [
+                {
+                  "type": "enum",
+                  "values": [
+                    "GET",
+                    "POST",
+                    "PUT",
+                    "PATCH",
+                    "DELETE",
+                    "HEAD"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "headers",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "string"
+              }
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "query",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "string"
+              }
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "any"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "body_format",
+            "type": {
+              "type": "enum",
+              "values": [
+                "json",
+                "form",
+                "text",
+                "bytes"
+              ]
+            },
+            "required": false,
+            "default_value": "json",
+            "secret": false
+          },
+          {
+            "name": "timeout_seconds",
+            "type": {
+              "type": "integer"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "follow_redirects",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": false,
+            "secret": false
+          },
+          {
+            "name": "expect_status",
+            "type": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": false,
+          "alternatives": [
+            {
+              "kind": "execution_profile"
+            }
+          ]
+        },
+        "credential_scopes": [
+          "http"
+        ],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [
+        "http"
+      ],
+      "contract": "bounded HTTP request/response",
+      "execution_profile": "in_process"
+    }
+  },
+  "alias": "latest"
+}

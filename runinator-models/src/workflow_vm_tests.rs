@@ -54,6 +54,7 @@ fn vm_records_have_pinned_json_shapes() {
         instructions: vec![WorkflowInstruction::Return],
         source_map: vec![WorkflowSourceMapEntry::new(0, 1, "done".into())],
         interrupt_handlers: Vec::new(),
+        workspace_affinity: None,
     };
     let continuation = WorkflowContinuation {
         id: Uuid::nil(),
@@ -211,6 +212,7 @@ fn incompatible_record_versions_are_explicit_errors() {
         instructions: vec![],
         source_map: vec![],
         interrupt_handlers: vec![],
+        workspace_affinity: None,
     };
     let source_map = WorkflowSourceMapEntry {
         version: WORKFLOW_SOURCE_MAP_VERSION + 1,

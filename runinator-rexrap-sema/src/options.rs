@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use runinator_models::functions::FunctionCatalogEntry;
+use runinator_models::packages::PackageCatalogEntry;
 use runinator_models::providers::ProviderMetadata;
 use runinator_models::semver::SemVer;
 use runinator_models::types::RuninatorType;

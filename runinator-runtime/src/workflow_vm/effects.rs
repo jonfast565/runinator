@@ -11,13 +11,21 @@ use runinator_models::workflow_vm::{
 use std::ops::ControlFlow::Break;
 
 pub(super) fn yield_effect(
-    mut continuation: WorkflowContinuation,
+    continuation: WorkflowContinuation,
     request: WorkflowEffectRequest,
 ) -> WorkflowVmStep {
     let request = match resolve_effect_request(request, &continuation) {
         Ok(request) => request,
         Err(message) => return fail(continuation, message),
     };
+    yield_resolved_effect(continuation, request)
+}
+
+/// Invocation arguments are already evaluated data; emit them without interpreting them again.
+pub(super) fn yield_resolved_effect(
+    mut continuation: WorkflowContinuation,
+    request: WorkflowEffectRequest,
+) -> WorkflowVmStep {
     let sequence = continuation.next_effect_sequence;
     continuation.next_effect_sequence += 1;
     let effect_id = stable_id(continuation.id, &format!("effect:{sequence}"));
@@ -55,11 +63,22 @@ pub(super) fn resolve_effect_request(
             workspace_affinity,
             execution_profile,
             idempotency_key,
-            function_binding,
+            package_binding,
         } => {
             let input = resolve(input)?;
-            let input = if provider == "std" && function == "code" {
-                enrich_foreign_code_input(input, &context)?
+            let packaged_code = package_binding.as_ref().is_some_and(|binding| {
+                binding.authoring_provider.as_deref() == Some("std")
+                    && binding.export_name == "code"
+            });
+            let input = if packaged_code {
+                let mut input = input;
+                let authored = input
+                    .as_object_mut()
+                    .ok_or("package configuration must be an object")?
+                    .get_mut("input")
+                    .ok_or("code package configuration requires input")?;
+                *authored = enrich_foreign_code_input(authored.clone(), &context)?;
+                input
             } else {
                 input
             };
@@ -71,21 +90,10 @@ pub(super) fn resolve_effect_request(
                 retry,
                 tags,
                 required_labels,
-                workspace_affinity: workspace_affinity
-                    .map(|value| {
-                        let Some(default) = value.get("$workspace_default") else {
-                            return resolve(value);
-                        };
-                        let resolved = resolve(default.clone())?;
-                        let mut attachment: runinator_models::workspaces::WorkspaceAttachment =
-                            resolved.decode().map_err(|error| error.to_string())?;
-                        attachment.follow_run = true;
-                        Value::encode(&attachment).map_err(|error| error.to_string())
-                    })
-                    .transpose()?,
+                workspace_affinity: resolve_workspace_affinity(workspace_affinity, &context)?,
                 execution_profile,
                 idempotency_key: idempotency_key.map(resolve).transpose()?,
-                function_binding,
+                package_binding,
             }
         }
         WorkflowEffectRequest::Approval { prompt, expires_at } => WorkflowEffectRequest::Approval {
@@ -166,6 +174,28 @@ pub(super) fn resolve_effect_request(
         | WorkflowEffectRequest::TimerDelay { .. }
         | WorkflowEffectRequest::MutexAcquire { .. }) => request,
     })
+}
+
+pub(super) fn resolve_workspace_affinity(
+    affinity: Option<Value>,
+    context: &Value,
+) -> Result<Option<Value>, String> {
+    affinity
+        .map(|value| {
+            let resolve = |value: Value| {
+                runinator_workflows::resolve_value_refs(&value, context)
+                    .map_err(|error| error.to_string())
+            };
+            let Some(default) = value.get("$workspace_default") else {
+                return resolve(value);
+            };
+            let resolved = resolve(default.clone())?;
+            let mut attachment: runinator_models::workspaces::WorkspaceAttachment =
+                resolved.decode().map_err(|error| error.to_string())?;
+            attachment.follow_run = true;
+            Value::encode(&attachment).map_err(|error| error.to_string())
+        })
+        .transpose()
 }
 
 pub(super) fn effect(

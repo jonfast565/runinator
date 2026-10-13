@@ -37,7 +37,7 @@ is reserved.
 Platform is never represented by a synthetic organization in persistence or API responses. The
 reserved `platform` slug cannot be created as an organization.
 
-Top-level shareable resources—workflows, pipelines, function packages, and console sessions—have an
+Top-level shareable resources—workflows, pipelines, code packages, and console sessions—have an
 authoritative ownership row and generic grants using `View < Run < Edit < Own` (`Edit` includes
 `Run`). Runs, workflow effects, continuations, triggers, artifacts, invocations, cells, gates, approvals, and automation
 records inherit through their stored parent. Organization and team roles do not expose user-owned

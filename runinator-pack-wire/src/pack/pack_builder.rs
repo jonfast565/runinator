@@ -2,14 +2,14 @@ use std::collections::BTreeMap;
 use std::io::{Cursor, Write};
 
 use runinator_models::bundles::SettingsBundle;
-use runinator_models::functions::NewFunctionVersion;
+use runinator_models::packages::NewPackageVersion;
 use runinator_models::pipelines::PipelineBundle;
 use runinator_models::workflows::WorkflowBundle;
 use zip::write::SimpleFileOptions;
 
 use super::{
-    FUNCTION_ARTIFACT_PREFIX, FUNCTIONS_ENTRY, PIPELINES_ENTRY, PackError, SETTINGS_ENTRY,
-    WORKFLOWS_ENTRY, validate_namespaced_pack,
+    FORMAT_ENTRY, FORMAT_VERSION, PACKAGE_ARTIFACT_PREFIX, PACKAGES_ENTRY, PIPELINES_ENTRY,
+    PackError, SETTINGS_ENTRY, WORKFLOWS_ENTRY, validate_namespaced_pack,
 };
 
 /// what goes into a pack zip.
@@ -22,8 +22,8 @@ pub struct PackBuilder<'a> {
     pub(super) workflows: Option<&'a WorkflowBundle>,
     pub(super) settings: Option<&'a SettingsBundle>,
     pub(super) pipelines: Option<&'a PipelineBundle>,
-    pub(super) functions: Vec<NewFunctionVersion>,
-    pub(super) function_artifacts: BTreeMap<String, Vec<u8>>,
+    pub(super) packages: Vec<NewPackageVersion>,
+    pub(super) package_artifacts: BTreeMap<String, Vec<u8>>,
 }
 
 impl<'a> PackBuilder<'a> {
@@ -44,14 +44,14 @@ impl<'a> PackBuilder<'a> {
         self
     }
 
-    pub fn functions(mut self, functions: Vec<NewFunctionVersion>) -> Self {
-        self.functions = functions;
+    pub fn packages(mut self, packages: Vec<NewPackageVersion>) -> Self {
+        self.packages = packages;
         self
     }
 
     /// carry one function archive, keyed by its digest.
-    pub fn function_artifact(mut self, digest: impl Into<String>, bytes: Vec<u8>) -> Self {
-        self.function_artifacts.insert(digest.into(), bytes);
+    pub fn package_artifact(mut self, digest: impl Into<String>, bytes: Vec<u8>) -> Self {
+        self.package_artifacts.insert(digest.into(), bytes);
         self
     }
 
@@ -59,7 +59,7 @@ impl<'a> PackBuilder<'a> {
         let workflows = self
             .workflows
             .ok_or_else(|| -> PackError { "pack must carry a workflow bundle".into() })?;
-        validate_namespaced_pack(workflows, self.pipelines, &self.functions)?;
+        validate_namespaced_pack(workflows, self.pipelines, &self.packages)?;
         let mut buffer = Vec::new();
         {
             let mut zip = zip::ZipWriter::new(Cursor::new(&mut buffer));
@@ -67,6 +67,12 @@ impl<'a> PackBuilder<'a> {
             // are already deflate-free zips of their own, so nesting them costs nothing here.
             let options =
                 SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+            write_json_entry(
+                &mut zip,
+                FORMAT_ENTRY,
+                &serde_json::json!({"format":"runinator-pack", "version":FORMAT_VERSION}),
+                options,
+            )?;
             write_json_entry(&mut zip, WORKFLOWS_ENTRY, workflows, options)?;
             if let Some(settings) = self.settings {
                 write_json_entry(&mut zip, SETTINGS_ENTRY, settings, options)?;
@@ -74,12 +80,12 @@ impl<'a> PackBuilder<'a> {
             if let Some(pipelines) = self.pipelines.filter(|p| !p.pipelines.is_empty()) {
                 write_json_entry(&mut zip, PIPELINES_ENTRY, pipelines, options)?;
             }
-            if !self.functions.is_empty() {
-                write_json_entry(&mut zip, FUNCTIONS_ENTRY, &self.functions, options)?;
+            if !self.packages.is_empty() {
+                write_json_entry(&mut zip, PACKAGES_ENTRY, &self.packages, options)?;
             }
-            for (digest, bytes) in &self.function_artifacts {
+            for (digest, bytes) in &self.package_artifacts {
                 let hex = runinator_hash::hex_part(digest);
-                zip.start_file(format!("{FUNCTION_ARTIFACT_PREFIX}{hex}.zip"), options)?;
+                zip.start_file(format!("{PACKAGE_ARTIFACT_PREFIX}{hex}.zip"), options)?;
                 zip.write_all(bytes)?;
             }
             zip.finish()?;

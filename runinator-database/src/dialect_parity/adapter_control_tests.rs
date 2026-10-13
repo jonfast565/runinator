@@ -289,7 +289,7 @@ pub(super) async fn poll_publication_recovers_and_retains_fenced_attempts<T: Dat
                 workspace_affinity: None,
                 execution_profile: None,
                 idempotency_key: None,
-                function_binding: None,
+                package_binding: None,
             },
             executor: runinator_comm::EffectExecutor::Provider,
             target: runinator_comm::ActionTarget::Any,

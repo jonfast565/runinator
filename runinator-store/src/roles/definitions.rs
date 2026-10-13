@@ -179,7 +179,7 @@ pub trait DefinitionStore: Send + Sync + 'static {
     /// Delete a catalog item by its URI. Returns false when there was nothing to delete.
     ///
     /// Needed because some catalog entries are *mirrors* of a row that can be deleted — a packaged
-    /// function's `functions.<pkg>` provider metadata outlives its package otherwise, advertising
+    /// function's `packages.<pkg>` provider metadata outlives its package otherwise, advertising
     /// exports nothing can run.
     fn delete_catalog_item(
         &self,

@@ -41,8 +41,10 @@ pub(super) struct Lowerer {
     // a `let` ref. interior-mutable because `lower_expr` (`&self`) scopes a lambda's params while
     // lowering its body, whether the lambda sits in a compute block or inline in any expression.
     pub(super) compute_locals: std::cell::RefCell<HashSet<String>>,
-    // published packaged-function exports a `functions.<pkg>.<export>(...)` call may bind to.
-    pub(super) functions: Vec<runinator_models::functions::FunctionCatalogEntry>,
+    // Lexically visible callables; unlike reference names, these are not pre-collected.
+    pub(super) call_locals: std::cell::RefCell<HashSet<String>>,
+    // published package exports a `packages.<pkg>.<export>(...)` call may bind to.
+    pub(super) packages: Vec<runinator_models::packages::PackageCatalogEntry>,
     // resolved `type <Name>` declarations, consulted when lowering named type references.
     pub(super) named_types:
         std::collections::BTreeMap<String, runinator_models::types::RuninatorType>,
@@ -88,17 +90,18 @@ impl Lowerer {
             control_vars: Map::new(),
             parallel_branches: Map::new(),
             compute_locals: std::cell::RefCell::new(HashSet::new()),
+            call_locals: std::cell::RefCell::new(HashSet::new()),
             named_types: std::collections::BTreeMap::new(),
             lowered_functions: Vec::new(),
             source_dir: None,
             registry: runinator_rexrap_sema::registry::FunctionRegistry::build(&[]),
             provider_actions: std::collections::HashMap::new(),
             provider_metadata: Vec::new(),
-            functions: Vec::new(),
+            packages: Vec::new(),
         }
     }
 
-    /// rewrite a `functions.<pkg>.<export>(...)` call into the action the runtime dispatches.
+    /// rewrite a `packages.<pkg>.<export>(...)` call into the action the runtime dispatches.
     ///
     /// the authored surface names a package and an export; the runtime has one provider,
     /// `functions`, with one action, `invoke`. the export is named by the binding this attaches,
@@ -106,31 +109,50 @@ impl Lowerer {
     /// a later alias movement unable to reach into a workflow that already compiled.
     ///
     /// returns false for an ordinary action, which must be left completely untouched.
-    pub(super) fn apply_function_binding(
+    pub(super) fn apply_package_binding(
         &self,
         action: &ActionStmt,
         action_obj: &mut Map,
     ) -> Result<bool, RexRapError> {
-        use runinator_models::functions::{
-            FUNCTIONS_INVOKE, FUNCTIONS_NAMESPACE_PREFIX, FUNCTIONS_PROVIDER,
-            FUNCTIONS_RUNNER_LABEL,
+        self.bind_package_call(
+            &action.provider,
+            &action.function,
+            action.modifiers.runner.is_some(),
+            action_obj,
+        )
+    }
+
+    pub(super) fn bind_package_call(
+        &self,
+        provider: &str,
+        function: &str,
+        explicit_runner: bool,
+        action_obj: &mut Map,
+    ) -> Result<bool, RexRapError> {
+        use runinator_models::packages::{
+            PACKAGES_INVOKE, PACKAGES_NAMESPACE_PREFIX, PACKAGES_PROVIDER, PACKAGES_RUNNER_LABEL,
         };
-        if !action.provider.starts_with(FUNCTIONS_NAMESPACE_PREFIX) {
+        if !provider.starts_with(PACKAGES_NAMESPACE_PREFIX)
+            && !self
+                .packages
+                .iter()
+                .any(|entry| entry.provider_name() == provider)
+        {
             return Ok(false);
         }
         let entry = self
-            .functions
+            .packages
             .iter()
             .filter(|entry| {
-                entry.provider_name() == action.provider && entry.export_name == action.function
+                entry.matches_call(provider, function)
             })
             // an unversioned call takes the newest published version, and records it. resolving
             // once at compile time is the whole mechanism: nothing later re-resolves it.
             .max_by_key(|entry| entry.version)
             .ok_or_else(|| {
                 RexRapError::Lower(format!(
-                    "unknown packaged function '{}.{}'; publish it, or pass its catalog entry to the compiler",
-                    action.provider, action.function
+                    "unknown package export '{}.{}'; publish it, or pass its catalog entry to the compiler",
+                    provider, function
                 ))
             })?;
 
@@ -143,11 +165,11 @@ impl Lowerer {
         let mut configuration = Map::new();
         configuration.insert("input".into(), authored);
 
-        action_obj.insert("provider".into(), Value::String(FUNCTIONS_PROVIDER.into()));
-        action_obj.insert("function".into(), Value::String(FUNCTIONS_INVOKE.into()));
+        action_obj.insert("provider".into(), Value::String(PACKAGES_PROVIDER.into()));
+        action_obj.insert("function".into(), Value::String(PACKAGES_INVOKE.into()));
         action_obj.insert("configuration".into(), Value::Object(configuration));
         action_obj.insert(
-            "function_binding".into(),
+            "package_binding".into(),
             serde_json::to_value(entry.binding())
                 .map(Value::from)
                 .map_err(|err| {
@@ -156,11 +178,11 @@ impl Lowerer {
         );
         // running packaged code needs a container runtime, which not every worker has. an explicit
         // `.runner(...)` wins: an operator who pinned a pool meant it.
-        if action.modifiers.runner.is_none() {
+        if !explicit_runner {
             let mut labels = Map::new();
             labels.insert(
                 "runner".into(),
-                Value::String(FUNCTIONS_RUNNER_LABEL.to_string()),
+                Value::String(PACKAGES_RUNNER_LABEL.to_string()),
             );
             action_obj.insert("required_labels".into(), Value::Object(labels));
         }
@@ -380,19 +402,26 @@ impl Lowerer {
     ) -> Result<Vec<Value>, RexRapError> {
         let mut out = Vec::with_capacity(functions.len());
         for def in functions {
-            // snapshot locals so per-function params and block locals never leak across functions.
+            // snapshot locals so per-function params and block locals never leak across packages.
             let saved = self.compute_locals.borrow().clone();
+            let saved_calls = self.call_locals.borrow().clone();
             for param in &def.params {
                 self.compute_locals.borrow_mut().insert(param.name.clone());
+                self.call_locals.borrow_mut().insert(param.name.clone());
             }
             let (body_key, body_value) = match &def.body {
                 FnBody::Expr(expr) => ("body", self.lower_expr(expr)),
                 FnBody::Block(lines) => ("program", self.lower_fn_block(lines).map(Value::Array)),
                 // a `task fn` is a graph region inlined at each call site; it is never a compute
                 // intrinsic, so it never appears in `metadata.functions`.
-                FnBody::Run(_) => continue,
+                FnBody::Run(_) => {
+                    self.compute_locals.replace(saved);
+                    self.call_locals.replace(saved_calls);
+                    continue;
+                }
             };
             self.compute_locals.replace(saved);
+            self.call_locals.replace(saved_calls);
             let body_value = body_value?;
             let params = def
                 .params
@@ -836,12 +865,10 @@ impl Lowerer {
             self.record_generated_type_hint(id, action)?;
         }
         // expand `...alias` spreads for the graph, and record the authored form for resugaring.
-        let flat = runinator_rexrap_sema::desugar::flatten_entries(&action.args, &self.aliases)?;
-        let mut config = Map::new();
-        for (name, value) in &flat {
-            config.insert(name.clone(), self.lower_expr(value)?);
+        let config = self.action_input(action)?;
+        if !action.spreads_input() || self.aliases.contains_key("params") {
+            self.record_spreads(id, &action.args)?;
         }
-        self.record_spreads(id, &action.args)?;
         let action_obj = self.action_object(action, config)?;
 
         let mut fields = vec![
@@ -875,16 +902,24 @@ impl Lowerer {
         &mut self,
         action: &ActionStmt,
     ) -> Result<Value, RexRapError> {
+        let config = self.action_input(action)?;
+        self.action_object(action, config).map(Value::Object)
+    }
+
+    fn action_input(&self, action: &ActionStmt) -> Result<Value, RexRapError> {
+        if action.spreads_input() && !self.aliases.contains_key("params") {
+            return Ok(runinator_models::json!({"$ref":{"params":[]}}));
+        }
         let flat = runinator_rexrap_sema::desugar::flatten_entries(&action.args, &self.aliases)?;
         let mut config = Map::new();
         for (name, value) in &flat {
             config.insert(name.clone(), self.lower_expr(value)?);
         }
-        self.action_object(action, config).map(Value::Object)
+        Ok(Value::Object(config))
     }
 
     // share action fields without moving argument lowering or spread recording past modifiers.
-    fn action_object(&self, action: &ActionStmt, config: Map) -> Result<Map, RexRapError> {
+    fn action_object(&self, action: &ActionStmt, config: Value) -> Result<Map, RexRapError> {
         let mut obj = Map::new();
         obj.insert("provider".into(), Value::String(action.provider.clone()));
         obj.insert("function".into(), Value::String(action.function.clone()));
@@ -892,7 +927,7 @@ impl Lowerer {
             "timeout_seconds".into(),
             Value::from(action.modifiers.timeout_seconds.unwrap_or(60)),
         );
-        obj.insert("configuration".into(), Value::Object(config));
+        obj.insert("configuration".into(), config);
         if action.modifiers.mcp {
             obj.insert("mcp_enabled".into(), Value::Bool(true));
         }
@@ -933,9 +968,14 @@ impl Lowerer {
             let lowered = self.lower_expr(key)?;
             obj.insert("idempotency_key".into(), lowered);
         }
-        // the compensate path goes through the same helper: a compensating packaged-function call
-        // is as much a packaged-function call as the forward one, and this is easy to miss.
-        self.apply_function_binding(action, &mut obj)?;
+        // the compensate path goes through the same helper: a compensating package call
+        // is as much a package call as the forward one, and this is easy to miss.
+        let bound = self.apply_package_binding(action, &mut obj)?;
+        if action.spreads_input() && !self.aliases.contains_key("params") && !bound {
+            return Err(RexRapError::lower(
+                "whole input spreads require a package export",
+            ));
+        }
         Ok(obj)
     }
 

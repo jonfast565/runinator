@@ -1,0 +1,15 @@
+[package]
+name = "runinator-builtin-package"
+version.workspace = true
+edition = "2024"
+
+[dependencies]
+runinator-models = { path = "../runinator-models" }
+runinator-platform = { path = "../runinator-platform", features = ["native"] }
+runinator-plugin = { path = "../runinator-plugin" }
+runinator-provider-ai = { path = "../runinator-provider-ai" }
+runinator-provider-console = { path = "../runinator-provider-console" }
+runinator-provider-local-files = { path = "../runinator-provider-local-files" }
+runinator-provider-workspace = { path = "../runinator-provider-workspace" }
+runinator-provider-std = { path = "../runinator-provider-std" }
+serde_json = "1"

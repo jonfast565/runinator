@@ -1,4 +1,4 @@
-import type { ConsoleFunctionsApi } from "./console-functions";
+import type { ConsolePackagesApi } from "./console-packages";
 import type { ConsoleInfrastructureApi } from "./console-infrastructure";
 import type { ConsoleOperationsApi } from "./console-operations";
 import type { ConsoleRexrapApi } from "./console-rexrap";
@@ -9,7 +9,7 @@ import type { ConsoleTriggersApi } from "./console-triggers";
 import type { ConsoleWorkflowsApi } from "./console-workflows";
 import type { ConsoleWorkspacesApi } from "./console-workspaces";
 export { defaultApi } from "./default";
-export type ConsoleApi = ConsoleFunctionsApi &
+export type ConsoleApi = ConsolePackagesApi &
   ConsoleInfrastructureApi &
   ConsoleOperationsApi &
   ConsoleRexrapApi &

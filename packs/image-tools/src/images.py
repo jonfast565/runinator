@@ -1,4 +1,4 @@
-"""the handlers `runinator-function.json` declares.
+"""the handlers `runinator-package.json` declares.
 
 each export is a plain function taking the declared input as keyword arguments and returning a dict
 matching its declared output. nothing here imports a runinator library: a packaged function is

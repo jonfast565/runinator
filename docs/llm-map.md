@@ -11,7 +11,9 @@ does not load it automatically. This file is a routing index, not a second rule 
 2. `runinator-engine` owns persistence orchestration: workflow VM/effect loops, effect-result handling, triggers, agent directives, and maintenance. `runinator-ws` hosts it by default; `runinator-engine-worker` is the optional out-of-process host for independently scaled engine replicas. It does not execute providers.
 3. `runinator-runtime` owns the host-free bytecode interpreter, durable host boundary, continuation transitions, and instruction behavior.
 4. `runinator-waker` consumes `wake`, waits until due, then relays its prebuilt `WsIngressCommand::SettleEffect` on `ingress`.
-5. `runinator-worker` consumes provider effects, executes providers/plugins, and publishes effect results; `runinator-desktop-agent` hosts that runtime as an exclusive desktop worker.
+5. `runinator-worker` consumes bound package effects, stages immutable artifacts, executes exports
+   through `runinator-package-runtime`, and publishes results; `runinator-desktop-agent` hosts it
+   as an exclusive desktop worker. Functions and providers share this execution/catalog model.
 6. `runinator-broker` provides backend-neutral channels and transports, and `runinator-database` owns concrete persistence.
 
 ## Task Routing
@@ -27,13 +29,17 @@ does not load it automatically. This file is a routing index, not a second rule 
 - Change durable orchestration/repository behavior: `runinator-engine/src/repository/`, the VM/effect loops, and their focused tests.
 - Change correlated pipeline orchestration, ingress intents, phase policies, or workspace leases:
   `runinator-models/src/orchestration.rs`, `runinator-engine/src/services/{orchestration_operations,pipeline_ingress,pipeline_operations}.rs`, and the matching store role/database operations.
-- Change inbound adapter behavior: the shared ABI in `runinator-adapter-contract`, adapter loading and built-ins in `runinator-adapter-host`, the HTTP client in `runinator-adapter-client`, and the authoring/engine callers. Keep inbound adapters separate from outbound `runinator-provider-*` crates.
+- Change inbound adapter behavior: the shared ABI in `runinator-adapter-contract`, adapter loading and built-ins in `runinator-adapter-host`, the HTTP client in `runinator-adapter-client`, and the authoring/engine callers. Keep inbound adapters separate from outbound code packages.
 - Change web API behavior: use the handler's file in `runinator-ws-{identity,authoring,runtime}/src/handlers/` (authoring = what can run, runtime = what is running, identity = who may do either); `runinator-ws/src/router.rs` only merges them. Shared wire types and the response envelope are in `runinator-ws-core`; auth/authz/rate-limit/overload are in `runinator-ws-middleware`. A handler reaches persistence through `runinator-engine/src/repository/`; only the allowlist in `runinator-ws/src/store_access_tests.rs` calls the store directly.
 - Change API client behavior: `runinator-api/src/`.
 - Change broker channel payloads: update `runinator-comm` contracts first, then every relevant broker transport/backend and service consumer.
-- Change worker execution/provider resolution: `runinator-worker/src/` and provider crates; do not put provider behavior in core runtime crates.
+- Change staging/provider resolution: `runinator-worker/src/` and `runinator-provider-packages/src/`.
+- Change package preparation/language adapters/process execution: `runinator-package-runtime/` and
+  the worker family guide. Canonical source/metadata: `packages/builtin/`; Python SDK: `sdk/python/`.
+  Never move package behavior into the durable workflow VM.
 - Change desktop-agent lifecycle, tray UI, sandbox, or desktop routing: `runinator-desktop-agent/src/`; keep reusable worker-loop behavior in `runinator-worker` and never add it to the command center.
-- Add a provider: create a new `runinator-provider-<name>` crate and expose metadata through `Provider::metadata()`.
+- Add a provider: publish a code package with `runinator-package.json`, complete action metadata,
+  and source/locked dependencies; see `packages/AGENTS.md` and `docs/help/code-packages.md`.
 - Change command-line import or pack behavior: `runinator-ctl/src/` and `runinator-pack/AGENTS.md`, plus REXRAP and docs if syntax changes.
 - Change terminal console, output capture, or supervisor dashboard behavior: `runinator-tui/AGENTS.md` and its relevant leaf guide.
 - Change desktop UI workflow editing: `runinator-command-center/src/core/services/workflows/`, `runinator-command-center/src/core/workflow/`, `runinator-command-center/src/ui/adapters/pinia/workflows/`, and `runinator-command-center/src/ui/components/workflow/`.

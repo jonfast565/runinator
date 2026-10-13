@@ -1,7 +1,7 @@
 use runinator_hash::{digest_from_hex, sha256_hex};
 use std::{path::PathBuf, sync::Arc};
 
-use runinator_blob_core::{BlobStore, FUNCTION_ARTIFACT_BUCKET, FsBlobStore};
+use runinator_blob_core::{BlobStore, FsBlobStore, PACKAGE_ARTIFACT_BUCKET};
 use runinator_broker_core::{UiEventPublisher, in_memory::InMemoryBroker};
 use runinator_database::sqlite::SqliteDb;
 use runinator_models::{
@@ -11,11 +11,11 @@ use runinator_models::{
         ExecutionProfileBinding, ExecutionProfileCollectionSpec, ExecutionProfileExposureSpec,
         ExecutionProfilePutRequest, ExecutionProfileSource,
     },
-    functions::{
-        FunctionBinding, FunctionRuntimeSpec, NewFunctionExport, NewFunctionPackage,
-        NewFunctionVersion, PROVISIONAL_FUNCTION_VERSION,
-    },
     json,
+    packages::{
+        NewPackage, NewPackageExport, NewPackageVersion, PROVISIONAL_PACKAGE_VERSION,
+        PackageBinding, PackageRuntimeSpec,
+    },
     pipelines::{PipelineBundle, PipelineSpec},
     providers::{
         ActionMetadata, ExecutionProfileSupport, ProviderMetadata, ProviderRuntimeMetadata,
@@ -28,7 +28,7 @@ use runinator_models::{
 };
 use runinator_store::{
     DatabaseImpl, EngineStore,
-    roles::{DefinitionStore, ExecutionProfileStore, FunctionStore, RbacStore},
+    roles::{DefinitionStore, ExecutionProfileStore, PackageStore, RbacStore},
 };
 use uuid::Uuid;
 
@@ -47,7 +47,7 @@ async fn late_pipeline_failure_rolls_back_settings_and_workflows() {
     let (db, db_path) = test_db().await;
     let blob_root = std::env::temp_dir().join(format!("runinator-pack-blobs-{}", Uuid::now_v7()));
     let blobs = Arc::new(FsBlobStore::open(&blob_root).await.unwrap());
-    blobs.create_bucket(FUNCTION_ARTIFACT_BUCKET).await.unwrap();
+    blobs.create_bucket(PACKAGE_ARTIFACT_BUCKET).await.unwrap();
     let service = PackOperations::new(
         db.clone(),
         blobs,
@@ -56,20 +56,20 @@ async fn late_pipeline_failure_rolls_back_settings_and_workflows() {
     let function_bytes = b"rollback package".to_vec();
     let function_digest = digest_from_hex(&sha256_hex(&function_bytes));
     let artifact = service
-        .stage_function_artifact(&function_digest, function_bytes)
+        .stage_package_artifact(&function_digest, function_bytes)
         .await
         .unwrap();
-    let functions = vec![NewFunctionVersion {
-        package: NewFunctionPackage {
+    let packages = vec![NewPackageVersion {
+        package: NewPackage {
             name: "pdf".into(),
             namespace: Some("acme.shared".into()),
             description: None,
             org_id: None,
         },
         artifact_digest: function_digest.clone(),
-        manifest: Value::Null,
-        runtime: FunctionRuntimeSpec::new("python3.13"),
-        exports: vec![NewFunctionExport {
+        manifest: runinator_models::json!({"name":"pdf","namespace":"acme.shared","runtime":{"runtime":"python3.13"},"exports":[{"name":"render","handler":"render"}]}),
+        runtime: PackageRuntimeSpec::new("python3.13"),
+        exports: vec![NewPackageExport {
             name: "render".into(),
             handler: "render".into(),
             description: None,
@@ -154,7 +154,7 @@ async fn late_pipeline_failure_rolls_back_settings_and_workflows() {
             workflows,
             settings: Some(&settings),
             pipelines: Some(&pipelines),
-            functions: &functions,
+            packages: &packages,
             artifacts: &[artifact],
             import_org: None,
             owner: runinator_models::rbac::ScopeRef::PLATFORM,
@@ -166,14 +166,14 @@ async fn late_pipeline_failure_rolls_back_settings_and_workflows() {
     assert!(result.is_err(), "the unresolved pipeline member must fail");
     assert!(db.fetch_workflows().await.unwrap().is_empty());
     assert!(
-        db.fetch_function_package(None, Some("acme.shared"), "pdf")
+        db.fetch_package(None, Some("acme.shared"), "pdf")
             .await
             .unwrap()
             .is_none(),
         "a function published before the pipeline failure must roll back"
     );
     assert!(
-        db.fetch_function_artifact(&function_digest)
+        db.fetch_package_artifact(&function_digest)
             .await
             .unwrap()
             .is_none(),
@@ -243,7 +243,7 @@ async fn portable_pack_preserves_an_unresolved_environment_secret() {
             },
             settings: None,
             pipelines: None,
-            functions: &[],
+            packages: &[],
             artifacts: &[],
             import_org: Some(org_id),
             owner: runinator_models::rbac::ScopeRef::new(
@@ -269,7 +269,7 @@ async fn portable_pack_preserves_an_unresolved_environment_secret() {
     let _ = std::fs::remove_dir_all(blob_root);
 }
 
-fn workflow_with_binding(binding: FunctionBinding) -> WorkflowDefinition {
+fn workflow_with_binding(binding: PackageBinding) -> WorkflowDefinition {
     WorkflowDefinition {
         output_type: Default::default(),
         id: None,
@@ -288,9 +288,9 @@ fn workflow_with_binding(binding: FunctionBinding) -> WorkflowDefinition {
                     "id": "call",
                     "kind": "action",
                     "action": {
-                        "provider": "functions",
+                        "provider": "packages",
                         "function": "invoke",
-                        "function_binding": binding
+                        "package_binding": binding
                     },
                     "transitions": { "next": { "$node": "end" } }
                 },
@@ -304,32 +304,32 @@ fn workflow_with_binding(binding: FunctionBinding) -> WorkflowDefinition {
 }
 
 #[tokio::test]
-async fn resolves_a_same_pack_function_binding_to_the_published_uuid_tuple() {
+async fn resolves_a_same_pack_package_binding_to_the_published_uuid_tuple() {
     let (db, db_path) = test_db().await;
     let blob_root = std::env::temp_dir().join(format!("runinator-pack-blobs-{}", Uuid::now_v7()));
     let blobs = FsBlobStore::open(&blob_root).await.unwrap();
-    blobs.create_bucket(FUNCTION_ARTIFACT_BUCKET).await.unwrap();
+    blobs.create_bucket(PACKAGE_ARTIFACT_BUCKET).await.unwrap();
     let broker = Arc::new(InMemoryBroker::new());
     let service = PackOperations::new(db.clone(), Arc::new(blobs), UiEventPublisher::new(broker));
 
     let bytes = b"same-pack function archive".to_vec();
     let digest = digest_from_hex(&sha256_hex(&bytes));
     service
-        .put_function_artifact_if_absent(&digest, bytes)
+        .put_package_artifact_if_absent(&digest, bytes)
         .await
         .unwrap();
     let published = service
-        .publish_function(&NewFunctionVersion {
-            package: NewFunctionPackage {
+        .publish_package(&NewPackageVersion {
+            package: NewPackage {
                 name: "pdf".into(),
                 namespace: Some("acme.shared".into()),
                 description: None,
                 org_id: None,
             },
             artifact_digest: digest.clone(),
-            manifest: Value::Null,
-            runtime: FunctionRuntimeSpec::new("python3.13"),
-            exports: vec![NewFunctionExport {
+            manifest: runinator_models::json!({"name":"pdf","namespace":"acme.shared","runtime":{"runtime":"python3.13"},"exports":[{"name":"render","handler":"render"}]}),
+            runtime: PackageRuntimeSpec::new("python3.13"),
+            exports: vec![NewPackageExport {
                 name: "render".into(),
                 handler: "render".into(),
                 description: None,
@@ -342,22 +342,23 @@ async fn resolves_a_same_pack_function_binding_to_the_published_uuid_tuple() {
         .await
         .unwrap();
     let actual = db
-        .fetch_function_catalog()
+        .fetch_package_catalog()
         .await
         .unwrap()
         .into_iter()
         .find(|entry| entry.version_id == published.id && entry.export_name == "render")
         .expect("published export in catalog")
         .binding();
-    let provisional = FunctionBinding {
+    let provisional = PackageBinding {
         package_id: Uuid::now_v7(),
         package_name: "pdf".into(),
         namespace: Some("acme.shared".into()),
         version_id: Uuid::now_v7(),
-        version: PROVISIONAL_FUNCTION_VERSION,
+        version: PROVISIONAL_PACKAGE_VERSION,
         export_id: Uuid::now_v7(),
         export_name: "render".into(),
         artifact_digest: digest,
+        authoring_provider: None,
     };
     let mut bundle = WorkflowBundle {
         workflows: vec![workflow_with_binding(provisional)],
@@ -365,20 +366,20 @@ async fn resolves_a_same_pack_function_binding_to_the_published_uuid_tuple() {
     };
 
     service
-        .resolve_provisional_function_bindings(&mut bundle, &[published])
+        .resolve_provisional_package_bindings(&mut bundle, &[published])
         .await
         .unwrap();
 
     let binding = bundle.workflows[0].definition.nodes[1]
         .action
         .as_ref()
-        .and_then(|action| action.function_binding.as_ref())
+        .and_then(|action| action.package_binding.as_ref())
         .expect("resolved function binding");
     assert_eq!(binding, &actual);
     assert!(!binding.is_provisional());
 
     let package_id = actual.package_id;
-    let moved = crate::repository::functions::move_package(
+    let moved = crate::repository::packages::move_package(
         db.as_ref(),
         package_id,
         Some("acme.documents".into()),
@@ -391,7 +392,7 @@ async fn resolves_a_same_pack_function_binding_to_the_published_uuid_tuple() {
     assert_eq!(moved.qualified_name(), "acme.documents.pdf-tools");
     assert!(
         db.fetch_catalog_item(crate::repository::provider_catalog_uri(
-            "functions.acme.shared.pdf"
+            "packages.acme.shared.pdf"
         ))
         .await
         .unwrap()
@@ -399,7 +400,7 @@ async fn resolves_a_same_pack_function_binding_to_the_published_uuid_tuple() {
     );
     assert!(
         db.fetch_catalog_item(crate::repository::provider_catalog_uri(
-            "functions.acme.documents.pdf-tools"
+            "packages.acme.documents.pdf-tools"
         ))
         .await
         .unwrap()
@@ -509,7 +510,7 @@ async fn profile_declared_and_consumed_in_one_pack_binds_to_server_uuid() {
             },
             settings: Some(&settings),
             pipelines: None,
-            functions: &[],
+            packages: &[],
             artifacts: &[],
             import_org: Some(org_id),
             owner: runinator_models::rbac::ScopeRef::new(

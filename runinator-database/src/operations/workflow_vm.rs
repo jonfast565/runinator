@@ -1143,12 +1143,12 @@ where
         continuation.revision += 1;
         let mut tx = self.pool().begin().await?;
         let updated = sqlx::query(&self.render(
-            "UPDATE workflow_continuations SET continuation_json = ?, status = ?, version = ?, ready_at = CASE WHEN ? = 'runnable' THEN ? ELSE NULL END, claimed_by = NULL, claimed_until = NULL, updated_at = ? WHERE id = ? AND version = ?",
+            "UPDATE workflow_continuations SET continuation_json = ?, status = ?, version = ?, ready_at = CASE WHEN ? THEN ? ELSE NULL END, claimed_by = NULL, claimed_until = NULL, updated_at = ? WHERE id = ? AND version = ?",
         ))
         .bind(serde_json::to_string(&continuation)?)
         .bind(wire_name(&continuation.status)?)
         .bind(continuation.revision as i64)
-        .bind(wire_name(&continuation.status)?)
+        .bind(continuation.status == runinator_models::workflow_vm::WorkflowContinuationStatus::Runnable)
         .bind(now)
         .bind(now)
         .bind(continuation.id)

@@ -6,18 +6,18 @@
 mod adapter_operations;
 mod automation_operations;
 mod catalog_operations;
+mod code_packages;
 mod console_operations;
 mod debug_operations;
 mod diagnostics_operations;
 mod execution_profile_operations;
-mod function_invocations;
-mod function_packages;
 mod ingress_operations;
 pub(crate) mod interaction_operations;
 mod notification_operations;
 mod operating_profile_operations;
 mod orchestration_operations;
 mod pack_operations;
+mod package_invocations;
 mod pipeline_ingress;
 mod pipeline_operations;
 mod replica_registry;
@@ -34,12 +34,11 @@ pub use catalog_operations::{
     CatalogOperations, provider_catalog_item, provider_metadata_from_item,
     provider_metadata_from_items,
 };
+pub use code_packages::CodePackages;
 pub use console_operations::ConsoleOperations;
 pub use debug_operations::DebugOperations;
 pub use diagnostics_operations::DiagnosticsOperations;
 pub use execution_profile_operations::ExecutionProfileOperations;
-pub use function_invocations::FunctionInvocations;
-pub use function_packages::FunctionPackages;
 pub use ingress_operations::IngressOperations;
 pub use interaction_operations::InteractionOperations;
 pub use notification_operations::NotificationOperations;
@@ -48,6 +47,7 @@ pub use orchestration_operations::{
     IntentDecision, OrchestrationOperations, OutOfBandOverrideRequest, choose_intent,
 };
 pub use pack_operations::{PackImportRequest, PackOperations, PackReadinessRequest};
+pub use package_invocations::PackageInvocations;
 pub use pipeline_ingress::{PipelineIngressError, PipelineIngressRequest, PipelineIngressResult};
 pub use pipeline_operations::PipelineOperations;
 pub use replica_registry::{

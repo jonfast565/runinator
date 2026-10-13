@@ -1,0 +1,5 @@
+apsw
+psycopg[binary]
+PyMySQL[rsa,ed25519]
+openpyxl
+tzdata

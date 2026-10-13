@@ -12,15 +12,25 @@ pub const TMPFS_TARGET: &str = "/tmp";
 
 /// the full argument list for `docker`, starting at `run`.
 pub fn run_args(spec: &ContainerSpec, container_name: &str) -> Vec<String> {
-    let mut args: Vec<String> = vec![
+    run_args_with_preparation(spec, container_name, None)
+}
+
+pub(super) fn run_args_with_preparation(
+    spec: &ContainerSpec,
+    container_name: &str,
+    preparation_tag: Option<&str>,
+) -> Vec<String> {
+    let mut args = vec![
         "run".into(),
-        // --rm covers the ordinary exit; a kill path still force-removes, because a container the
-        // daemon is still tearing down is one the next run can collide with by name.
-        "--rm".into(),
         "-i".into(),
         "--name".into(),
         container_name.into(),
     ];
+    if let Some(tag) = preparation_tag {
+        args.extend(["--label".into(), format!("runinator.prepared-tag={tag}")]);
+    } else {
+        args.push("--rm".into());
+    }
     args.extend(limit_args(&spec.limits));
 
     for mount in &spec.mounts {
@@ -41,6 +51,7 @@ pub fn run_args(spec: &ContainerSpec, container_name: &str) -> Vec<String> {
         args.push(format!("{key}={value}"));
     }
 
+    args.push("--".into());
     args.push(spec.image.clone());
     args.extend(spec.command.iter().cloned());
     args
@@ -77,6 +88,10 @@ fn limit_args(limits: &SandboxLimits) -> Vec<String> {
         args.push("--cap-drop".into());
         args.push("ALL".into());
     }
+    for capability in &limits.add_capabilities {
+        args.push("--cap-add".into());
+        args.push(capability.clone());
+    }
     if limits.no_new_privileges {
         args.push("--security-opt".into());
         args.push("no-new-privileges".into());
@@ -103,5 +118,5 @@ fn limit_args(limits: &SandboxLimits) -> Vec<String> {
 
 /// the arguments that force-remove a container by name.
 pub fn remove_args(container_name: &str) -> Vec<String> {
-    vec!["rm".into(), "-f".into(), container_name.into()]
+    vec!["rm".into(), "-f".into(), "--".into(), container_name.into()]
 }

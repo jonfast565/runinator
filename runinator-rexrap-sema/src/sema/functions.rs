@@ -14,7 +14,11 @@ use runinator_rexrap_syntax::errors::RexRapError;
 
 use super::Diagnostic;
 
-pub(super) fn analyze(functions: &[FunctionDef], diagnostics: &mut Vec<Diagnostic>) {
+pub(super) fn analyze(
+    functions: &[FunctionDef],
+    providers: &[runinator_models::providers::ProviderMetadata],
+    diagnostics: &mut Vec<Diagnostic>,
+) {
     for err in duplicate_errors(functions) {
         if let RexRapError::Semantic { span, message } = err {
             diagnostics.push(Diagnostic::error(span, message));
@@ -22,7 +26,7 @@ pub(super) fn analyze(functions: &[FunctionDef], diagnostics: &mut Vec<Diagnosti
     }
     let registry = FunctionRegistry::build(functions);
     // resolve body references against each function's parameters (also enforces the goto rule).
-    super::scope::resolve_function_bodies(functions, diagnostics);
+    super::scope::resolve_function_bodies(functions, providers, diagnostics);
     check_recursion(functions, &registry, diagnostics);
 }
 

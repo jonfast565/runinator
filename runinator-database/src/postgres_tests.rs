@@ -75,6 +75,19 @@ async fn postgres_full_lifecycle() {
 }
 
 #[tokio::test]
+async fn postgres_package_schema_upgrade() {
+    let Some((db, maintenance_url, dbname)) = fresh_unbootstrapped_db().await else {
+        return;
+    };
+    POSTGRES_MIGRATOR
+        .run_to(20260922000001, db.pool())
+        .await
+        .unwrap();
+    crate::dialect_parity::package_schema_upgrade_tests::upgrade(&db).await;
+    drop_db(db, &maintenance_url, &dbname).await;
+}
+
+#[tokio::test]
 async fn postgres_skipped_firing_ranges() {
     let Some((db, maintenance_url, dbname)) = fresh_db().await else {
         return;

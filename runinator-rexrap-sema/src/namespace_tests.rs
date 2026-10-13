@@ -40,7 +40,7 @@ fn aliases_are_unique_across_all_import_kinds() {
     let kinds = [
         None,
         Some(ImportKind::Workflow),
-        Some(ImportKind::Functions),
+        Some(ImportKind::Packages),
         Some(ImportKind::Settings),
         Some(ImportKind::Module),
     ];
@@ -66,7 +66,7 @@ fn typed_imports_require_aliases_before_resolving_their_targets() {
     let span = Span::new(10, 20);
     for kind in [
         ImportKind::Workflow,
-        ImportKind::Functions,
+        ImportKind::Packages,
         ImportKind::Settings,
         ImportKind::Module,
     ] {
@@ -95,7 +95,7 @@ fn std_path_validation_precedes_alias_validation() {
     for (path, message) in [
         (
             "acme.shared",
-            "durable import 'acme.shared' must declare one of: workflow, functions, settings, module",
+            "durable import 'acme.shared' must declare one of: workflow, packages, settings, module",
         ),
         (
             "std",
@@ -122,11 +122,7 @@ fn valid_imports_populate_their_owned_tables() {
     let mut workflow = workflow();
     workflow.imports = vec![
         import(Some(ImportKind::Workflow), Some("child"), Span::default()),
-        import(
-            Some(ImportKind::Functions),
-            Some("package"),
-            Span::default(),
-        ),
+        import(Some(ImportKind::Packages), Some("package"), Span::default()),
         import(
             Some(ImportKind::Settings),
             Some("settings"),
@@ -141,7 +137,7 @@ fn valid_imports_populate_their_owned_tables() {
     let scope = build_scope(&workflow, HashSet::new(), &modules).unwrap();
     assert_eq!(scope.workflow_aliases["child"].path, "acme.shared");
     assert_eq!(scope.workflow_aliases["child"].revision, Some(7));
-    assert_eq!(scope.function_aliases["package"], "acme.shared");
+    assert_eq!(scope.package_aliases["package"], "acme.shared@7");
     assert_eq!(scope.settings_aliases["settings"], "acme.shared");
     assert_eq!(scope.module_aliases["source"], exports);
     assert_eq!(scope.aliases["strings"], "std.strings");

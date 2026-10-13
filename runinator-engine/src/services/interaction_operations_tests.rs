@@ -94,7 +94,7 @@ fn terminal_steering_requires_the_effect_to_opt_in() {
             workspace_affinity: None,
             execution_profile: None,
             idempotency_key: None,
-            function_binding: None,
+            package_binding: None,
         })
     };
     assert!(interaction_operations::interaction_contract(&terminal(false)).is_none());

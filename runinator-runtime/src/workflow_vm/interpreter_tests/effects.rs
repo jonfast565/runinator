@@ -20,7 +20,7 @@ fn freezes_action_references_before_yielding() {
             idempotency_key: Some(runinator_models::json!({
                 "$ref": { "input": ["request_id"] }
             })),
-            function_binding: None,
+            package_binding: None,
         },
     }]);
     let mut continuation = continuation();
@@ -51,12 +51,12 @@ fn freezes_action_references_before_yielding() {
 #[test]
 fn foreign_code_effect_freezes_default_runtime_object_and_context() {
     let request = WorkflowEffectRequest::Action {
-        provider: "std".into(),
-        function: "code".into(),
-        input: runinator_models::json!({
+        provider: "packages".into(),
+        function: "invoke".into(),
+        input: runinator_models::json!({"input": {
             "language": "gnucobol",
             "source": "identification division."
-        }),
+        }}),
         timeout_seconds: Some(30),
         retry: Default::default(),
         tags: Vec::new(),
@@ -64,7 +64,7 @@ fn foreign_code_effect_freezes_default_runtime_object_and_context() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: Some(Box::new(code_binding())),
     };
     let mut continuation = continuation();
     continuation
@@ -79,10 +79,11 @@ fn foreign_code_effect_freezes_default_runtime_object_and_context() {
     else {
         panic!("expected action request");
     };
+    let input = &input["input"];
     assert_eq!(input["language"], "cobol");
     assert_eq!(input["runtime"]["image"], "debian:bookworm-slim");
     assert!(
-        input["runtime"]["setup_script"]
+        input["runtime"]["prepare"][0][3]
             .as_str()
             .unwrap()
             .contains("gnucobol")
@@ -99,12 +100,12 @@ fn foreign_code_effect_freezes_default_runtime_object_and_context() {
 #[test]
 fn foreign_code_effect_uses_snapshotted_runtime_override() {
     let request = WorkflowEffectRequest::Action {
-        provider: "std".into(),
-        function: "code".into(),
-        input: runinator_models::json!({
+        provider: "packages".into(),
+        function: "invoke".into(),
+        input: runinator_models::json!({"input": {
             "language": "cl",
             "source": "(defun main (context) context)"
-        }),
+        }}),
         timeout_seconds: Some(30),
         retry: Default::default(),
         tags: Vec::new(),
@@ -112,7 +113,7 @@ fn foreign_code_effect_uses_snapshotted_runtime_override() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: Some(Box::new(code_binding())),
     };
     let mut continuation = continuation();
     continuation.locals.insert(
@@ -121,7 +122,7 @@ fn foreign_code_effect_uses_snapshotted_runtime_override() {
             "foreign_languages": {
                 "commonlisp": {
                     "image": "registry.example/runinator-sbcl:stable",
-                    "setup_script": "",
+                    "prepare": [],
                     "environment": { "LANG": "C.UTF-8" },
                     "toolchain": { "run_args": ["--dynamic-space-size", "2048"] },
                     "limits": { "memory_mb": 4096 }
@@ -135,12 +136,13 @@ fn foreign_code_effect_uses_snapshotted_runtime_override() {
     else {
         panic!("expected action request");
     };
+    let input = &input["input"];
     assert_eq!(input["language"], "commonlisp");
     assert_eq!(
         input["runtime"]["image"],
         "registry.example/runinator-sbcl:stable"
     );
-    assert_eq!(input["runtime"]["setup_script"], "");
+    assert_eq!(input["runtime"]["prepare"], runinator_models::json!([]));
     assert_eq!(input["runtime"]["toolchain"]["executable"], "sbcl");
     assert_eq!(
         input["runtime"]["toolchain"]["run_args"][0],
@@ -168,7 +170,7 @@ fn freezes_loop_and_map_locals_in_action_inputs() {
             workspace_affinity: None,
             execution_profile: None,
             idempotency_key: None,
-            function_binding: None,
+            package_binding: None,
         },
     }]);
     let mut continuation = continuation();
@@ -361,5 +363,19 @@ fn parking_effects_yield_resume_and_restart_stably() {
             panic!("settled parking request must resume");
         };
         assert_eq!(completed, value);
+    }
+}
+
+fn code_binding() -> runinator_models::packages::PackageBinding {
+    runinator_models::packages::PackageBinding {
+        package_id: Uuid::from_u128(1),
+        package_name: "std".into(),
+        namespace: Some("runinator.builtin".into()),
+        version_id: Uuid::from_u128(2),
+        version: 1,
+        export_id: Uuid::from_u128(3),
+        export_name: "code".into(),
+        artifact_digest: format!("sha256:{}", "a".repeat(64)),
+        authoring_provider: Some("std".into()),
     }
 }

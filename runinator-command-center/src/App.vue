@@ -22,7 +22,7 @@
     <NotificationsView v-if="app.activeTab === 'Notifications'" />
     <EventsView v-if="app.activeTab === 'Events'" />
     <ExternalItemsView v-if="app.activeTab === 'ExternalItems'" />
-    <FunctionsView v-if="app.activeTab === 'Functions'" />
+    <PackagesView v-if="app.activeTab === 'Packages'" />
     <WorkspacesView v-if="app.activeTab === 'Workspaces'" />
     <FilesView v-if="app.activeTab === 'Files'" />
     <ConsoleView v-if="app.activeTab === 'Console'" />
@@ -67,7 +67,7 @@ import { useAdminSettingsStore } from "./ui/adapters/pinia/adminSettings";
 import { useDisplayPreferencesStore } from "./ui/adapters/pinia/displayPreferences";
 import { useConsoleStore } from "./ui/adapters/pinia/console";
 import { useWorkspacesStore } from "./ui/adapters/pinia/workspaces";
-import { useFunctionsStore } from "./ui/adapters/pinia/functions";
+import { usePackagesStore } from "./ui/adapters/pinia/packages";
 import { useGatesStore } from "./ui/adapters/pinia/gates";
 import { useExecutionProfilesStore } from "./ui/adapters/pinia/executionProfiles";
 import { useResizableTables } from "./ui/composables/useResizableTables";
@@ -113,7 +113,7 @@ const SchedulesView = defineAsyncComponent(() => import("./ui/views/SchedulesVie
 const EventsView = defineAsyncComponent(() => import("./ui/views/EventsView.vue"));
 const ExternalItemsView = defineAsyncComponent(() => import("./ui/views/ExternalItemsView.vue"));
 const WorkspacesView = defineAsyncComponent(() => import("./ui/views/WorkspacesView.vue"));
-const FunctionsView = defineAsyncComponent(() => import("./ui/views/FunctionsView.vue"));
+const PackagesView = defineAsyncComponent(() => import("./ui/views/PackagesView.vue"));
 const FilesView = defineAsyncComponent(() => import("./ui/views/FilesView.vue"));
 const ConsoleView = defineAsyncComponent(() => import("./ui/views/ConsoleView.vue"));
 const GatesView = defineAsyncComponent(() => import("./ui/views/GatesView.vue"));
@@ -143,7 +143,7 @@ const catalogMetadata = useCatalogMetadataStore();
 const permissions = usePermissionsStore();
 const adminSettings = useAdminSettingsStore();
 const consoleStore = useConsoleStore();
-const functions = useFunctionsStore();
+const packages = usePackagesStore();
 const workspaces = useWorkspacesStore();
 const gates = useGatesStore();
 const executionProfiles = useExecutionProfilesStore();
@@ -367,7 +367,7 @@ function clearBackendState() {
   notifications.clearNotifications();
   secrets.clearSecrets();
   gates.clearGates();
-  functions.clearFunctions();
+  packages.clearPackages();
   workspaces.clear();
   executionProfiles.clear();
   consoleStore.clearConsole();
@@ -385,7 +385,7 @@ function clearTenantScopedState() {
   secrets.clearSecrets();
   permissions.clearPermissions();
   gates.clearGates();
-  functions.clearFunctions();
+  packages.clearPackages();
   workspaces.clear();
   executionProfiles.clear();
   consoleStore.clearConsole();

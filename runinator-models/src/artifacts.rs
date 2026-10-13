@@ -17,7 +17,7 @@ use uuid::Uuid;
 pub enum ArtifactKind {
     Workflow,
     Pipeline,
-    FunctionPackage,
+    CodePackage,
     Setting,
     ExecutionProfile,
 }

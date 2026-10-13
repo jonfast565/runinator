@@ -4,6 +4,7 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+runinator-builtin-packages = { path = "../runinator-builtin-packages" }
 runinator-auth = { path = "../runinator-auth" }
 runinator-license = { path = "../runinator-license" }
 runinator-settings = { path = "../runinator-settings" }

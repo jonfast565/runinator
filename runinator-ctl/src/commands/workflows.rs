@@ -317,15 +317,15 @@ async fn apply_workflow_source(
         // Discover local function packages before compiling. A workflow in this pack may call an
         // export it publishes, whose permanent UUIDs do not exist until the server accepts this
         // import; temporary catalog entries make that call type-check and bind deterministically.
-        let function_sources = runinator_pack::functions::discover_function_sources(file)?;
+        let function_sources = runinator_pack::packages::discover_package_sources(file)?;
         // both halves of the catalog: provider metadata types ordinary actions, and the published
-        // function entries are what a `functions.<pkg>.<export>(...)` call binds against. fetched
+        // function entries are what a `packages.<pkg>.<export>(...)` call binds against. fetched
         // together because a compile given only one silently loses the ability to resolve the other.
         let mut catalog = pack::PackCatalog {
             providers: client.fetch_providers().await.unwrap_or_default(),
-            functions: client.fetch_function_catalog().await.unwrap_or_default(),
+            packages: client.fetch_package_catalog().await?,
         };
-        catalog.functions.extend(
+        catalog.packages.extend(
             function_sources
                 .iter()
                 .flat_map(|source| source.provisional_catalog_entries()),
@@ -344,7 +344,7 @@ async fn apply_workflow_source(
             let mut builder = runinator_pack_wire::pack::PackBuilder::new(&bundle)
                 .settings(settings.as_ref())
                 .pipelines(pipelines.as_ref())
-                .functions(
+                .packages(
                     function_sources
                         .iter()
                         .map(|source| source.publish_request())
@@ -352,7 +352,7 @@ async fn apply_workflow_source(
                 );
             for source in &function_sources {
                 if !client
-                    .fetch_function_artifact(&source.archive.digest)
+                    .fetch_package_artifact(&source.archive.digest)
                     .await?
                     .is_none()
                 {
@@ -360,7 +360,7 @@ async fn apply_workflow_source(
                 }
 
                 builder = builder
-                    .function_artifact(source.archive.digest.clone(), source.archive.bytes.clone());
+                    .package_artifact(source.archive.digest.clone(), source.archive.bytes.clone());
             }
             client
                 .import_reviewed_pack_zip(builder.build()?, true, contract_override_reason)
@@ -379,7 +379,7 @@ async fn apply_workflow_source(
                 .map(|source| (source.archive.digest.clone(), source.archive.bytes.clone()))
                 .collect();
             client
-                .import_pack_with_functions(
+                .import_pack_with_packages(
                     &bundle,
                     settings.as_ref(),
                     pipelines.as_ref(),

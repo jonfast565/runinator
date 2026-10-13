@@ -1,0 +1,57 @@
+{
+  "CONFIG": [
+    "JIRA001",
+    "jira.config",
+    "Could not parse URL"
+  ],
+  "REQUEST_BUILD": [
+    "JIRA002",
+    "jira.request_build",
+    "Failed to build request"
+  ],
+  "TIMEOUT": [
+    "JIRA003",
+    "jira.timeout",
+    "Request timed out"
+  ],
+  "CONNECT": [
+    "JIRA004",
+    "jira.connect",
+    "Could not connect to Jira"
+  ],
+  "REQUEST": [
+    "JIRA005",
+    "jira.request",
+    "Request failed"
+  ],
+  "HTTP_ERROR": [
+    "JIRA006",
+    "jira.http_error",
+    "Jira returned an error status"
+  ],
+  "INVALID_PARAMS": [
+    "JIRA007",
+    "jira.invalid_params",
+    "Invalid parameters"
+  ],
+  "UNSUPPORTED_ACTION": [
+    "JIRA008",
+    "jira.unsupported_action",
+    "Unsupported action"
+  ],
+  "IO_ERROR": [
+    "JIRA009",
+    "jira.io",
+    "Failed to write a downloaded attachment"
+  ],
+  "MISSING_OPERATION_KEY": [
+    "JIRA010",
+    "jira.missing_operation_key",
+    "Reconcilable action needs an operation key"
+  ],
+  "POLL_INCOMPLETE": [
+    "JIRA011",
+    "jira.poll_incomplete",
+    "Jira polling did not reach its end"
+  ]
+}

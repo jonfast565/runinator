@@ -1,0 +1,52 @@
+{
+  "INVALID_PARAMS": [
+    "EMAIL001",
+    "email.invalid_params",
+    "Invalid email parameters"
+  ],
+  "INVALID": [
+    "EMAIL002",
+    "email.invalid",
+    "Invalid email request"
+  ],
+  "SMTP_CONFIG": [
+    "EMAIL003",
+    "email.smtp_config",
+    "Invalid SMTP configuration"
+  ],
+  "SMTP_SEND": [
+    "EMAIL004",
+    "email.smtp_send",
+    "Failed to send email"
+  ],
+  "RUNTIME": [
+    "EMAIL005",
+    "email.runtime",
+    "Failed to start async runtime"
+  ],
+  "UNKNOWN_ACTION": [
+    "EMAIL006",
+    "email.unknown_action",
+    "Unknown action"
+  ],
+  "NOTIFICATION_INVALID_PARAMS": [
+    "EMAIL007",
+    "notification.invalid_params",
+    "Invalid notification parameters"
+  ],
+  "NOTIFICATION_SERVICE_URL": [
+    "EMAIL008",
+    "notification.service_url",
+    "Missing notification service URL"
+  ],
+  "NOTIFICATION_POST": [
+    "EMAIL009",
+    "notification.post",
+    "Failed to post notification"
+  ],
+  "NOTIFICATION_RESPONSE": [
+    "EMAIL010",
+    "notification.response",
+    "Invalid notification response"
+  ]
+}

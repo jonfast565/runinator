@@ -4,6 +4,9 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+fs2 = "0.4"
+runinator-hash = { path = "../runinator-hash" }
+runinator-package-runtime = { path = "../runinator-package-runtime" }
 runinator-provider-metadata = { path = "../runinator-provider-metadata" }
 runinator-platform = { path = "../runinator-platform" }
 serde_json = "1.0"

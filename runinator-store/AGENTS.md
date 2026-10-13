@@ -21,6 +21,11 @@ Concrete SQL, mapping, migrations, and dialect behavior belong to `runinator-dat
   several role traits would add noise; do not broaden a caller to `DatabaseImpl` for convenience.
 - Shared domain/wire structs remain in `runinator-models`. Store-only exchange types may live here,
   but never duplicate public models just to fit a backend.
+- `PackageStore::prepare_package_cutover` upgrades and validates stored runtime/manifest JSON before
+  builtin installation performs typed package reads; it leaves the native cutover marker pending.
+  `PackageStore::complete_package_cutover` is a stopped-writer startup upgrade after builtin
+  package installation. Existing immutable bindings and artifact bytes survive; native calls pin
+  the installed baseline rather than the current promoted alias. Call it before dispatch begins.
 
 Contract changes must be implemented by `SqlStore<B>`, the runtime test fake when applicable, and
 every other implementation. Check API/CLI/UI serialization consumers when a field is shared.

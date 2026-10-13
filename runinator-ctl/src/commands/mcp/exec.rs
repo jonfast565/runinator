@@ -12,7 +12,7 @@ use runinator_models::value::Value;
 use super::capture::OutputCapture;
 use super::protocol;
 use crate::commands::{Client, repl, run_command};
-use runinator_ctl_core::cli::{Commands, FunctionCommands, WorkflowCommands};
+use runinator_ctl_core::cli::{Commands, PackageCommands, WorkflowCommands};
 
 /// a verb the server refuses to run, and what to do instead.
 ///
@@ -177,9 +177,9 @@ async fn dispatch(
                     filter,
                 },
         } => crate::commands::workflows_test(file, tests, filter.as_deref(), json_output),
-        Commands::Functions {
-            command: FunctionCommands::Validate { path },
-        } => crate::commands::functions_validate(path, json_output),
+        Commands::Packages {
+            command: PackageCommands::Validate { path },
+        } => crate::commands::packages::packages_validate(path, json_output),
         // The cycle is real: `run_command` can reach `mcp serve`, which reaches back here.
         // Box the future so its type does not contain itself. `mcp` is refused above, so the
         // recursion cannot actually happen, but the compiler has to be told.

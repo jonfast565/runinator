@@ -1,3 +1,6 @@
+> Outbound providers now use the unified code-package implementation. See
+> [code packages](help/code-packages.md) for the current publishing/runtime contract.
+
 # Runinator Enhancements — Claude Harness
 
 > Companion to `../ENHANCEMENTS.md`, scoped to one question: what does Runinator still need in
@@ -53,7 +56,7 @@ Already tracked elsewhere, cross-referenced rather than refiled:
 
 ## 12.1 Generic HTTP provider
 
-- **Owning crates:** `runinator-provider-http` (new), `runinator-provider-catalog`,
+- **Owning crates:** `packages/builtin/http`, `runinator-provider-catalog`,
   `runinator-secrets`.
 - **Band:** P1.
 

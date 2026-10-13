@@ -27,6 +27,9 @@ mod tests;
 impl MariaDbBackend {
     pub async fn new(connection_str: &str) -> Result<Self, SendableError> {
         let options = MySqlConnectOptions::from_str(connection_str)?
+            // Match the shipped MariaDB schema so prepared string parameters and SQL literals
+            // agree even in expressions that do not reference a table column.
+            .collation("utf8mb4_uca1400_ai_ci")
             .log_statements(log::LevelFilter::Debug)
             .log_slow_statements(log::LevelFilter::Warn, std::time::Duration::from_secs(1));
 

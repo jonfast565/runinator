@@ -167,7 +167,7 @@ fn provider_actions_without_an_explicit_expiry_do_not_invent_one() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     };
     delivery.expires_at = None;
 

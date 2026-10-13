@@ -16,6 +16,13 @@ The guiding constraint from `AGENTS.md`: keep dependency direction services→sh
 
 **Last reprioritized:** 2026-09-04, after the systems-inspired product review (11.1–11.4).
 
+**Unified code packages — Command Center follow-up:** Merge the existing Functions and Providers
+screens into one Packages catalog. Each package should expose its callable exports, input/output
+schemas, authentication requirements, source language, dependency/environment setup, immutable
+versions, promoted aliases, and preparation/build status in the same UI. Preserve provider names
+as authoring identities while making the underlying package visible. Source editing remains a
+file/CLI workflow for the initial release.
+
 ---
 
 ## Priority at a glance
@@ -227,7 +234,7 @@ semantics. Measure query counts as unrelated tenants grow and verify equivalent 
 #### 10.12 — P2 — Make the function cache safe for concurrent invocations
 
 - [ ] Add coordinated publication and usage leases to
-  [FunctionCache::stage/evict_to_fit/unpack_with_limits](runinator-worker/src/function_cache.rs).
+  [PackageCache::stage/evict_to_fit/unpack_with_limits](runinator-worker/src/function_cache.rs).
 
 The shared cache has no per-digest staging lock: concurrent misses both download/unpack, and each
 publisher removes the existing target before renaming its staging directory. Eviction recursively
@@ -241,7 +248,7 @@ while an invocation is starting/running.
 #### 10.13 — P2 — Move function-cache disk and decompression work off async threads
 
 - [ ] Isolate blocking work in
-  [FunctionCache::stage](runinator-worker/src/function_cache.rs).
+  [PackageCache::stage](runinator-worker/src/function_cache.rs).
 
 After its async download, `stage` synchronously hashes the archive, scans directory trees, deletes
 cache entries, decompresses ZIP files, and writes the ready marker. Supported limits reach 256 MiB
@@ -517,7 +524,7 @@ and ingress variants without adding another timer-settlement path.
 - **Boundary note:** Keep the carrier to standard trace propagation fields and treat it as observability metadata, never a place for credentials, arbitrary baggage, or tenant data. Every broker backend must round-trip it unchanged.
 
 ### 11.3 Single-resource atomic action batches
-- **Owning crates:** `runinator-provider-db`, `runinator-provider-catalog`, `runinator-worker`, `runinator-models`, `runinator-rexrap-*`.
+- **Owning crates:** `packages/builtin/db`, `runinator-provider-catalog`, `runinator-worker`, `runinator-models`, `runinator-rexrap-*`.
 - **Problem:** Saga compensation is the correct default across remote systems, but several calls against one transactional resource sometimes need all-or-nothing behavior. Expressing those calls as separate workflow effects creates externally visible intermediate states and cannot be repaired by making the surrounding continuation commit transactionally.
 - **Approach:** Introduce an opt-in provider capability for an atomic batch executed as one worker effect. Start with the database provider: a batch contains parameterized operations and local data dependencies, and the provider owns begin, commit, rollback, isolation selection from an administrator-approved set, timeout, and result assembly. REXRAP may add `atomic using <binding> { ... }` sugar only after the provider contract exists; lowering must produce one effect rather than several parked continuations.
 - **Boundary note:** This is deliberately not a distributed transaction manager. A batch may name one provider instance and cannot contain waits, approvals, subflows, parallel branches, arbitrary provider calls, or code whose effects escape that resource. Providers advertise support and exact limits through catalog metadata; the compiler rejects unsupported blocks instead of degrading them into a saga.
@@ -701,9 +708,10 @@ These are unbounded-effort quality work rather than discrete features. None bloc
   `runinator_waker_drive_failures_total`, `runinator_waker_broker_heartbeats_total`,
   `runinator_waker_broker_heartbeat_failures_total`, `runinator_waker_wake_lead_ms`).
   `runinator-supervisor` has one test file. Still at zero: `runinator-bootstrap` and
-  `runinator-provider-aws`.
-- **Residual:** `runinator-bootstrap` and `runinator-provider-aws` still have no dedicated test
-  files. The timer path now has both a process-boundary regression test and a late-wake alert.
+  `packages/builtin/aws`.
+- **Residual:** `runinator-bootstrap` still has no dedicated test files. AWS actions now live in
+  `packages/builtin/aws` with Python pagination/export contract tests. The timer path has both
+  a process-boundary regression test and a late-wake alert.
 
 ---
 
@@ -784,7 +792,7 @@ Kept as a record of what the roadmap no longer covers. Item IDs stay stable, so 
 - **Residual:** History is unbounded: there is no per-workflow cap and `workflow_revisions` is deliberately **not** registered with the archiver, since aging out the rollback target would defeat the feature. `RevisionSource::Ui` vs `Api` is inferred from principal kind (user token vs service key), which is a proxy — a human with a user token and curl records as `ui`; the distinction that matters, pack versus hand edit, is stamped by the import path itself. `workflow_runs` still has no `workflow_revision_id`, so "which revision did this run execute" is answerable only by comparing against `workflow_snapshot`. The command center diffs the JSON definition; diffing the decompiled REXRAP through the existing `POST /rexrap/decompile` would read closer to how workflows are actually authored.
 
 ### 3.4 DB migration parity tests — shipped 2026-08-05
-- **Shipped:** one shared lifecycle body (`runinator-database/src/dialect_parity.rs`) that all three backends run — workflow upsert by insert/id/name, revision sequencing and dedupe, trigger upsert, the scheduler claim and its lease, result-event replay, idempotency keys, the action-dispatch outbox, notifications, settings, catalog, and automation records. `sqlite_lifecycle` runs it unconditionally; `postgres_full_lifecycle` and `mariadb_full_lifecycle` run the identical body against a live engine when `RUNINATOR_TEST_POSTGRES_URL` / `RUNINATOR_TEST_MYSQL_URL` are set, each provisioning and dropping its own throwaway database. `runinator-database/tests/docker-compose.yml` brings both engines up on ports that collide with neither a local install nor `runinator-provider-db`'s compose. Separately, `migration_parity_tests.rs` asserts the three migration directories carry the same version set with no database at all, so a migration written for one dialect and forgotten for another fails in a plain `cargo test` rather than on someone's first deploy.
+- **Shipped:** one shared lifecycle body (`runinator-database/src/dialect_parity.rs`) that all three backends run — workflow upsert by insert/id/name, revision sequencing and dedupe, trigger upsert, the scheduler claim and its lease, result-event replay, idempotency keys, the action-dispatch outbox, notifications, settings, catalog, and automation records. `sqlite_lifecycle` runs it unconditionally; `postgres_full_lifecycle` and `mariadb_full_lifecycle` run the identical body against a live engine when `RUNINATOR_TEST_POSTGRES_URL` / `RUNINATOR_TEST_MYSQL_URL` are set, each provisioning and dropping its own throwaway database. `runinator-database/tests/docker-compose.yml` brings both engines up on ports that collide with neither a local install nor `packages/builtin/db`'s compose. Separately, `migration_parity_tests.rs` asserts the three migration directories carry the same version set with no database at all, so a migration written for one dialect and forgotten for another fails in a plain `cargo test` rather than on someone's first deploy.
 - **Found two real bugs, both invisible to the previous suite:** the mysql `archive_marks` migration indexed a `TEXT` column with no prefix length, which MariaDB rejects — so **every mysql migration from 2026-06-21 onward had never applied**, and any mysql deployment was pinned to a schema eleven migrations behind. And `runinator-database` had no postgres coverage whatsoever. The mysql suite existed but was written before the archive work and had evidently not been run against a live engine since.
 - **Was:** `mysql_tests.rs` held its own copy of a lifecycle test with no postgres counterpart, so the two server-backed dialects were covered by one unrun file and nothing respectively. Adding a store operation meant a sqlite test and, at best, remembering to hand-copy assertions into the mysql file.
 - **Residual:** neither suite runs in CI — `.github/workflows/` has only `release-builds.yml`, so the live-engine runs still depend on a developer bringing docker up. The parity body covers the operations the dialects actually branch on, not all ~200 `DatabaseImpl` methods; a dialect-specific bug in an uncovered method still escapes. And `migration_parity_tests.rs` compares version *sets*, not the schemas the migrations produce — three files sharing a version number but declaring different columns would pass.

@@ -1,9 +1,9 @@
 //! Narrow API capabilities preserve authorization scope and API error classification.
 
-mod function_artifacts;
-pub use function_artifacts::FunctionArtifactSource;
-mod function_exports;
-pub use function_exports::FunctionExportResolver;
+mod package_artifacts;
+pub use package_artifacts::PackageArtifactSource;
+mod package_exports;
+pub use package_exports::PackageExportResolver;
 mod run_secrets;
 pub use run_secrets::RunSecretReader;
 mod run_files;

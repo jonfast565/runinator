@@ -4,6 +4,7 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+runinator-package-sdk = { path = "../runinator-package-sdk" }
 runinator-platform = { path = "../runinator-platform" }
 chrono = { version = "0.4", features = ["serde"] }
 runinator-models = { path = "../runinator-models" }
@@ -16,11 +17,6 @@ thiserror = "2.0.20"
 uuid = { version = "1", features = ["v5"] }
 zip = { version = "8.6", default-features = false }
 
-[features]
-default = ["db-sqlite", "db-postgres", "db-mariadb"]
-db-sqlite = ["runinator-provider-catalog/db-sqlite"]
-db-postgres = ["runinator-provider-catalog/db-postgres"]
-db-mariadb = ["runinator-provider-catalog/db-mariadb"]
 
 [dev-dependencies]
 tempfile = "3"

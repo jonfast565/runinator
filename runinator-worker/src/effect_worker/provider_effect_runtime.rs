@@ -4,7 +4,6 @@ use super::*;
 pub(crate) struct ProviderEffectRuntime {
     pub broker: Arc<dyn Broker>,
     pub profile: ConsumerProfile,
-    pub libraries: Arc<HashMap<String, Plugin>>,
     pub api_client: Arc<dyn WorkerControlPlane>,
     pub providers: ProviderFactory,
     pub max_concurrent_effects: usize,

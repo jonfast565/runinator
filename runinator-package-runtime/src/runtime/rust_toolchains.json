@@ -1,0 +1,103 @@
+{
+  "version": "1.98.1",
+  "targets": {
+    "aarch64-apple-darwin": {
+      "rustc": {
+        "url": "https://static.rust-lang.org/dist/rustc-1.98.1-aarch64-apple-darwin.tar.gz",
+        "sha256": "a23663300d59b6c46d0b6d8fe95931fecebebd6b0462cf19e72ee60e049e181a"
+      },
+      "cargo": {
+        "url": "https://static.rust-lang.org/dist/cargo-1.98.1-aarch64-apple-darwin.tar.gz",
+        "sha256": "ea0fb08d419cd2049fc6397a3ddb820d90b52ea1b5aea378c321138f36d9894c"
+      },
+      "rust-std": {
+        "url": "https://static.rust-lang.org/dist/rust-std-1.98.1-aarch64-apple-darwin.tar.gz",
+        "sha256": "840484e8f9c2a8ed024b706262a1257bb07d9617670a1fc90020536282950690"
+      }
+    },
+    "x86_64-apple-darwin": {
+      "rustc": {
+        "url": "https://static.rust-lang.org/dist/rustc-1.98.1-x86_64-apple-darwin.tar.gz",
+        "sha256": "0d79ceeee99ff619b76330f7115b730dfdcc34cf5fbea80d3d099630bfb78c68"
+      },
+      "cargo": {
+        "url": "https://static.rust-lang.org/dist/cargo-1.98.1-x86_64-apple-darwin.tar.gz",
+        "sha256": "29adc1c530fcd4abae1b5b71414032a5712091e61a3a29adcb8a5faf9379c64b"
+      },
+      "rust-std": {
+        "url": "https://static.rust-lang.org/dist/rust-std-1.98.1-x86_64-apple-darwin.tar.gz",
+        "sha256": "af7ffb3b408aa2f6a6940fc83ea6dc9c3e919d18f1b04f1a581b7896441e8b78"
+      }
+    },
+    "aarch64-unknown-linux-gnu": {
+      "rustc": {
+        "url": "https://static.rust-lang.org/dist/rustc-1.98.1-aarch64-unknown-linux-gnu.tar.gz",
+        "sha256": "c6998e0d7faa373ba9d571715dcd04626a7735619bc1c37cfcaadf6efffc1f74"
+      },
+      "cargo": {
+        "url": "https://static.rust-lang.org/dist/cargo-1.98.1-aarch64-unknown-linux-gnu.tar.gz",
+        "sha256": "a464c555c6f3146ee6854d0c1f4da85f514519e70813de6df277ced0e188c471"
+      },
+      "rust-std": {
+        "url": "https://static.rust-lang.org/dist/rust-std-1.98.1-aarch64-unknown-linux-gnu.tar.gz",
+        "sha256": "779407b14507542581216d89eb9f3fbb232abbf3abcc15c365cb32fa0614e409"
+      }
+    },
+    "x86_64-unknown-linux-gnu": {
+      "rustc": {
+        "url": "https://static.rust-lang.org/dist/rustc-1.98.1-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "a6e35741daaac7978e7f485b564a783d13b6740a1ecf3e80c2e71696ca5cabb2"
+      },
+      "cargo": {
+        "url": "https://static.rust-lang.org/dist/cargo-1.98.1-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "3f1215b2a3b88c7aaa008b561bd4f39d6c6672fa7821e562ab6ba1a6d6f37f61"
+      },
+      "rust-std": {
+        "url": "https://static.rust-lang.org/dist/rust-std-1.98.1-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "eddab0358cbd12aeb897716aab00d1db7b59696e85b9ac4982e72259a9a976b1"
+      }
+    },
+    "aarch64-unknown-linux-musl": {
+      "rustc": {
+        "url": "https://static.rust-lang.org/dist/rustc-1.98.1-aarch64-unknown-linux-musl.tar.gz",
+        "sha256": "4dba0e2a7e0998b0fa9ba0000947e158ca53260b9f807da32945171857dcca80"
+      },
+      "cargo": {
+        "url": "https://static.rust-lang.org/dist/cargo-1.98.1-aarch64-unknown-linux-musl.tar.gz",
+        "sha256": "542ebd0bb3dd1366122d7267f9b3f5fa17e473c10beeb294b0d274cef77d59b1"
+      },
+      "rust-std": {
+        "url": "https://static.rust-lang.org/dist/rust-std-1.98.1-aarch64-unknown-linux-musl.tar.gz",
+        "sha256": "630ed4ccdc9877864aa3bd8689161dffd8987c7a923bf01e50c7d8affef7ae47"
+      }
+    },
+    "x86_64-unknown-linux-musl": {
+      "rustc": {
+        "url": "https://static.rust-lang.org/dist/rustc-1.98.1-x86_64-unknown-linux-musl.tar.gz",
+        "sha256": "2250584e1d76316602275b05a95c43dacfaf6e86e1e13b924442d8f756dfe003"
+      },
+      "cargo": {
+        "url": "https://static.rust-lang.org/dist/cargo-1.98.1-x86_64-unknown-linux-musl.tar.gz",
+        "sha256": "0fd75080523da39ddc6b1fd0d73ead85584f8db25e466e61bf5d0035cc295282"
+      },
+      "rust-std": {
+        "url": "https://static.rust-lang.org/dist/rust-std-1.98.1-x86_64-unknown-linux-musl.tar.gz",
+        "sha256": "ac111ad77967e98d0362e49a2c19121f3f54e4e68c247b90995e665687ebede8"
+      }
+    },
+    "x86_64-pc-windows-msvc": {
+      "rustc": {
+        "url": "https://static.rust-lang.org/dist/rustc-1.98.1-x86_64-pc-windows-msvc.tar.gz",
+        "sha256": "526753d3501852ece15a7d06f8ab399b1b86ca81eb7be153802dfd9342f92986"
+      },
+      "cargo": {
+        "url": "https://static.rust-lang.org/dist/cargo-1.98.1-x86_64-pc-windows-msvc.tar.gz",
+        "sha256": "fb5117689ea7d96578cff842f62397737571d11276ee78f58546ace3fbd07a13"
+      },
+      "rust-std": {
+        "url": "https://static.rust-lang.org/dist/rust-std-1.98.1-x86_64-pc-windows-msvc.tar.gz",
+        "sha256": "76a8e6b6e59d54a50d7b431de4ea965fb572a6e53e89a3f7e5ee9231bdb9e0c7"
+      }
+    }
+  }
+}

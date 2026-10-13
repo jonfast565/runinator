@@ -85,10 +85,10 @@ pub fn analyze_with_options(
     let mut diagnostics = Vec::new();
 
     // pass 0: validate top-level `fn` definitions (duplicates, pure bodies, recursion annotations).
-    functions::analyze(&document.functions, &mut diagnostics);
+    functions::analyze(&document.functions, providers, &mut diagnostics);
     // pass 1+2: build the label table, then resolve references and scopes against it.
     for workflow in &document.workflows {
-        scope::analyze(workflow, &document.functions, &mut diagnostics);
+        scope::analyze(workflow, &document.functions, providers, &mut diagnostics);
         // pass 3: type-check expressions, conditions, and `let` annotations.
         types::analyze(
             workflow,

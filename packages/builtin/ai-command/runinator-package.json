@@ -1,0 +1,1217 @@
+{
+  "name": "ai-command",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "rust1.98.1",
+    "execution": "host",
+    "prepare": [
+      [
+        "{cargo}",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "{package}/source/Cargo.toml",
+        "--package",
+        "runinator-builtin-package",
+        "--target-dir",
+        "{environment}/target"
+      ]
+    ],
+    "command": [
+      "{environment}/target/release/runinator-builtin-package{exe_suffix}"
+    ]
+  },
+  "exports": [
+    {
+      "name": "execute",
+      "handler": "ai-command.execute",
+      "description": "Run an AI command via shell",
+      "input": [
+        {
+          "name": "command",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "input",
+          "type": {
+            "type": "any"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "claude_code",
+      "handler": "ai-command.claude_code",
+      "description": "Invoke Claude Code as a one-shot command, interactive terminal, or steerable JSONL harness session",
+      "input": [
+        {
+          "name": "prompt",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "prompt_asset",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "prompt_override",
+          "type": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "prompt_context",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "interactive",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": false,
+          "secret": false
+        },
+        {
+          "name": "model",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "claude-opus-5-5",
+          "secret": false
+        },
+        {
+          "name": "effort",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "medium",
+          "secret": false
+        },
+        {
+          "name": "binary",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "claude",
+          "secret": false
+        },
+        {
+          "name": "working_dir",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "allowed_tools",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "output_format",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "json",
+          "secret": false
+        },
+        {
+          "name": "permission_mode",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "harnessed",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": false,
+          "secret": false
+        },
+        {
+          "name": "role",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "resume_session",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "mcp_config",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "mission_mcp",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": false,
+          "secret": false
+        },
+        {
+          "name": "mission_id",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "max_turns",
+          "type": {
+            "type": "integer"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "output_schema",
+          "type": {
+            "type": "any"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "extra_args",
+          "type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "env",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "string"
+            }
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          }
+        },
+        {
+          "name": "prompt",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "handler": "ai-command.codex",
+      "description": "Invoke Codex CLI as a one-shot command or steerable app-server session",
+      "input": [
+        {
+          "name": "prompt",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "api_key",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "environment",
+              "name": "CODEX_API_KEY",
+              "template": "${secret}"
+            }
+          ]
+        },
+        {
+          "name": "binary",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "codex",
+          "secret": false
+        },
+        {
+          "name": "model",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "reasoning_effort",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "working_dir",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "harnessed",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": false,
+          "secret": false
+        },
+        {
+          "name": "role",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "resume_thread",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "session_slot",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "mission_mcp",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": false,
+          "secret": false
+        },
+        {
+          "name": "mission_id",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "sandbox",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "read_only",
+          "secret": false
+        },
+        {
+          "name": "output_schema",
+          "type": {
+            "type": "any"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "extra_args",
+          "type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "copilot",
+      "handler": "ai-command.copilot",
+      "description": "Invoke GitHub Copilot CLI as a one-shot command or steerable ACP session",
+      "input": [
+        {
+          "name": "prompt",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "environment",
+              "name": "COPILOT_GITHUB_TOKEN",
+              "template": "${secret}"
+            }
+          ]
+        },
+        {
+          "name": "binary",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "copilot",
+          "secret": false
+        },
+        {
+          "name": "model",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "reasoning_effort",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "working_dir",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "harnessed",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": false,
+          "secret": false
+        },
+        {
+          "name": "role",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "resume_session",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "session_slot",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "mission_mcp",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": false,
+          "secret": false
+        },
+        {
+          "name": "mission_id",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "allow_tools",
+          "type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "allow_urls",
+          "type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "available_tools",
+          "type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "ai-command",
+    "actions": [
+      {
+        "function_name": "execute",
+        "description": "Run an AI command via shell",
+        "parameters": [
+          {
+            "name": "command",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "input",
+            "type": {
+              "type": "any"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "claude_code",
+        "description": "Invoke Claude Code as a one-shot command, interactive terminal, or steerable JSONL harness session",
+        "parameters": [
+          {
+            "name": "prompt",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "prompt_asset",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "prompt_override",
+            "type": {
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "prompt_context",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "interactive",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": false,
+            "secret": false
+          },
+          {
+            "name": "model",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "claude-opus-5-5",
+            "secret": false
+          },
+          {
+            "name": "effort",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "medium",
+            "secret": false
+          },
+          {
+            "name": "binary",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "claude",
+            "secret": false
+          },
+          {
+            "name": "working_dir",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "allowed_tools",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "output_format",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "json",
+            "secret": false
+          },
+          {
+            "name": "permission_mode",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "harnessed",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": false,
+            "secret": false
+          },
+          {
+            "name": "role",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "resume_session",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "mcp_config",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "mission_mcp",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": false,
+            "secret": false
+          },
+          {
+            "name": "mission_id",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "max_turns",
+            "type": {
+              "type": "integer"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "output_schema",
+            "type": {
+              "type": "any"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "extra_args",
+            "type": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "env",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "string"
+              }
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            }
+          },
+          {
+            "name": "prompt",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "agent": {
+          "prompt_parameter": "prompt",
+          "response_text_pointer": "/response/result"
+        },
+        "authentication": {
+          "required": false,
+          "alternatives": [
+            {
+              "kind": "execution_profile"
+            }
+          ]
+        },
+        "credential_scopes": [
+          "claude"
+        ],
+        "open_results": false
+      },
+      {
+        "function_name": "codex",
+        "description": "Invoke Codex CLI as a one-shot command or steerable app-server session",
+        "parameters": [
+          {
+            "name": "prompt",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "api_key",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "environment",
+                "name": "CODEX_API_KEY",
+                "template": "${secret}"
+              }
+            ]
+          },
+          {
+            "name": "binary",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "codex",
+            "secret": false
+          },
+          {
+            "name": "model",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "reasoning_effort",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "working_dir",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "harnessed",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": false,
+            "secret": false
+          },
+          {
+            "name": "role",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "resume_thread",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "session_slot",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "mission_mcp",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": false,
+            "secret": false
+          },
+          {
+            "name": "mission_id",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "sandbox",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "read_only",
+            "secret": false
+          },
+          {
+            "name": "output_schema",
+            "type": {
+              "type": "any"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "extra_args",
+            "type": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "agent": {
+          "prompt_parameter": "prompt",
+          "response_text_pointer": "/response/result"
+        },
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "api_key"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            }
+          ],
+          "allow_multiple": true
+        },
+        "credential_scopes": [
+          "codex"
+        ],
+        "open_results": false
+      },
+      {
+        "function_name": "copilot",
+        "description": "Invoke GitHub Copilot CLI as a one-shot command or steerable ACP session",
+        "parameters": [
+          {
+            "name": "prompt",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "environment",
+                "name": "COPILOT_GITHUB_TOKEN",
+                "template": "${secret}"
+              }
+            ]
+          },
+          {
+            "name": "binary",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "copilot",
+            "secret": false
+          },
+          {
+            "name": "model",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "reasoning_effort",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "working_dir",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "harnessed",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": false,
+            "secret": false
+          },
+          {
+            "name": "role",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "resume_session",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "session_slot",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "mission_mcp",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": false,
+            "secret": false
+          },
+          {
+            "name": "mission_id",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "allow_tools",
+            "type": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "allow_urls",
+            "type": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "available_tools",
+            "type": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "agent": {
+          "prompt_parameter": "prompt",
+          "response_text_pointer": "/response/result"
+        },
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ],
+          "allow_multiple": true
+        },
+        "credential_scopes": [
+          "copilot"
+        ],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [
+        "claude",
+        "codex",
+        "copilot"
+      ],
+      "contract": "stdin/stdout JSON",
+      "execution_profile": "subprocess"
+    }
+  },
+  "alias": "latest"
+}

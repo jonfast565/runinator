@@ -225,7 +225,7 @@ pub const ARTIFACT_UNREADABLE: ErrorDescriptor = ErrorDescriptor::new(
     "Could not read artifact bytes",
 );
 
-// packaged functions.
+// code packages.
 /// an artifact digest was not a well-formed `sha256:<hex>`. checked before the digest is used to
 /// build an object key, which is what keeps it from being a path.
 pub const FUNCTION_INVALID_DIGEST: ErrorDescriptor = ErrorDescriptor::new(

@@ -122,13 +122,39 @@ impl Decompiler<'_> {
             {
                 return Ok(Some(text));
             }
+            let names = map
+                .get("names")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            if names.len() > args.len() {
+                return Err(RexRapError::lower("call has more labels than arguments"));
+            }
+            let positional = args.len() - names.len();
             let rendered = args
                 .iter()
-                .map(|arg| self.expr(arg))
+                .enumerate()
+                .map(|(index, arg)| {
+                    let value = self.expr(arg)?;
+                    match index
+                        .checked_sub(positional)
+                        .and_then(|index| names.get(index))
+                    {
+                        Some(name) => Ok(format!(
+                            "{}: {value}",
+                            name.as_str()
+                                .ok_or_else(|| RexRapError::lower("call label must be text"))?
+                        )),
+                        None => Ok(value),
+                    }
+                })
                 .collect::<Result<Vec<_>, _>>()?;
             // qualify builtin intrinsics to their canonical `std.<module>.<leaf>` form; user
             // functions (never intrinsic-named, by the no-shadow rule) stay bare.
-            let callee = runinator_compute::qualified_intrinsic_name(name)
+            let callee = self
+                .package_imports
+                .render_call(name)?
+                .or_else(|| runinator_compute::qualified_intrinsic_name(name))
                 .unwrap_or_else(|| name.to_string());
             return Ok(Some(format!("{callee}({})", rendered.join(", "))));
         }
@@ -538,7 +564,7 @@ const CMP_OPS: [(&str, &str); 10] = [
 ];
 
 /// render a RuninatorType as a rexrap type expression.
-pub(super) fn render_type(ty: &RuninatorType) -> String {
+pub fn render_type(ty: &RuninatorType) -> String {
     match ty {
         RuninatorType::Null => "null".into(),
         RuninatorType::Boolean => "boolean".into(),
@@ -574,7 +600,11 @@ pub(super) fn render_type(ty: &RuninatorType) -> String {
                 .iter()
                 .map(|(name, field)| {
                     let mark = if field.required { "" } else { "?" };
-                    format!("{name}{mark}: {}", render_type(&field.ty))
+                    format!(
+                        "{}{mark}: {}",
+                        render_field_name(name),
+                        render_type(&field.ty)
+                    )
                 })
                 .collect::<Vec<_>>();
             if let Some(additional) = additional {
@@ -592,6 +622,20 @@ pub(super) fn render_type(ty: &RuninatorType) -> String {
             render_type(ret)
         ),
     }
+}
+
+pub(super) fn render_field_name(name: &str) -> String {
+    if name
+        .chars()
+        .next()
+        .is_some_and(|character| character.is_ascii_alphabetic() || character == '_')
+        && name
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || character == '_')
+    {
+        return name.to_owned();
+    }
+    super::quote(name)
 }
 
 fn render_type_value(value: &runinator_models::value::Value) -> String {

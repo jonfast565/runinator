@@ -55,16 +55,16 @@ describe("readZipTextEntry", () => {
   const archive = () =>
     createZip([
       { name: "pkg/src/main.py", content: "print('hi')\n" },
-      { name: "pkg/runinator-function.json", content: '{"name":"images"}' },
+      { name: "pkg/runinator-package.json", content: '{"name":"images"}' },
     ]).arrayBuffer();
 
   it("finds an entry by name, wherever it sits in the tree", async () => {
     const entry = await readZipTextEntry(
       await archive(),
-      (name) => name.split("/").pop() === "runinator-function.json",
+      (name) => name.split("/").pop() === "runinator-package.json",
     );
 
-    expect(entry).toEqual({ name: "pkg/runinator-function.json", text: '{"name":"images"}' });
+    expect(entry).toEqual({ name: "pkg/runinator-package.json", text: '{"name":"images"}' });
   });
 
   it("reports nothing when no entry matches", async () => {

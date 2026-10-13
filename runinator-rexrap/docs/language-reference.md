@@ -223,7 +223,7 @@ The returned value becomes the compute node output and is
 available to later REXRAP nodes as `score.field`. A typed binding such as
 `let score: { score: integer } = compute ...` also validates the returned JSON at runtime. Bash's
 `main` receives the context as a JSON string and must print its JSON result to stdout; Bash logging
-must use stderr. The Docker image and optional bash setup script are configured by an
+must use stderr. The Docker image and preparation command arrays are configured by an
 administrator under Admin -> Settings -> Foreign Languages, with built-in defaults for
 `python`/`py`, `javascript`/`js`/`node`, `bash`/`sh`,
 `commonlisp`/`common-lisp`/`common_lisp`/`lisp`/`cl`/`sbcl`,
@@ -232,21 +232,21 @@ administrator under Admin -> Settings -> Foreign Languages, with built-in defaul
 `ada`/`adb`/`gnat`, `haskell`/`hs`/`ghc`, `ocaml`/`ml`/`ocamlopt`,
 `erlang`/`erl`/`escript`, `ruby`/`rb`, `perl`/`pl`, `php`,
 `go`/`golang`, `swift`, `powershell`/`pwsh`/`ps1`, `csharp`/`c#`/`cs`,
-`fsharp`/`f#`/`fs`, and `vbnet`/`vb.net`/`visualbasic`/`vb`. Setup
-scripts are bash, so configured images must include `bash`. Local and Kubernetes workers need a
+`fsharp`/`f#`/`fs`, and `vbnet`/`vb.net`/`visualbasic`/`vb`, plus `rust`/`rs`. Preparation
+commands execute directly as argument arrays; images must contain their configured executables. Local and Kubernetes workers need a
 Docker-compatible CLI/runtime available to the worker process.
 
 The VM adds an explicit `runtime` object to every durable `std.code` request before it reaches a
 worker. It uses the run's frozen `config.foreign_languages.<canonical-language>` value when one is
-configured, otherwise the built-in `{ image, setup_script }` default. The same request also carries
-the continuation context. Retries therefore use the same source, context, image, and setup script
+configured, otherwise the built-in `{ image, prepare, network }` default. The same request also carries
+the continuation context. Retries therefore use the same source, context, image, preparation commands, and network policy
 even if an administrator edits the language setting while the run is in flight.
 
 The Common Lisp, COBOL, C, C++, Fortran, Ada, Haskell, OCaml, and Erlang defaults bootstrap their
-system dependencies through the setup script so they work without a Runinator-specific image.
+system dependencies through cached preparation commands so they work without a Runinator-specific image.
 For frequent execution, configure an image that already contains the needed frontend (SBCL +
 YASON, GnuCOBOL, GCC, G++, GFortran, GNAT, GHC + Aeson, OCaml + Yojson, or Erlang + Jiffy) and
-clear the setup script; setup scripts run for every invocation because containers are disposable.
+clear unnecessary preparation commands; prepared environments are reused by immutable runtime and source identity.
 
 Entry points use each language's native function syntax. JavaScript must export
 `main(context)` from its module (`export function main(context) { ... }`); Python may use

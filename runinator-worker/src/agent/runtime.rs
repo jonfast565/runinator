@@ -24,7 +24,6 @@ use crate::agent::reporter::StatusReporter;
 use crate::agent::shutdown::Shutdown;
 use crate::agent::status::{AgentConnection, AgentReportContext, AgentStatus};
 use crate::agent::supervisor::{SupervisedLoop, run_supervised};
-use crate::worker::load_libraries;
 
 /// entry point for hosting an agent.
 
@@ -35,7 +34,6 @@ async fn run_lifecycle(lifecycle: AgentLifecycle) -> Result<(), SendableError> {
     let AgentLifecycle {
         mut config,
         api_client,
-        libraries,
         telemetry,
         report_context,
         result_outbox,
@@ -128,7 +126,6 @@ async fn run_lifecycle(lifecycle: AgentLifecycle) -> Result<(), SendableError> {
             &config,
             api_client.clone(),
             replica_id,
-            Arc::clone(&libraries),
             Arc::clone(&result_outbox),
         );
         if !config.use_server_worker_settings {

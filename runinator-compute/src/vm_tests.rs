@@ -65,6 +65,69 @@ fn a_constant_returns_itself() {
 }
 
 #[test]
+fn assembled_package_calls_name_positional_arguments_and_keep_optional_gaps() {
+    use runinator_models::providers::{ActionMetadata, ParameterMetadata, RuninatorType};
+    let binding = runinator_models::packages::PackageBinding {
+        package_id: uuid::Uuid::from_u128(1),
+        package_name: "images".into(),
+        namespace: Some("tests".into()),
+        version_id: uuid::Uuid::from_u128(2),
+        version: 3,
+        export_id: uuid::Uuid::from_u128(3),
+        export_name: "resize".into(),
+        artifact_digest: "sha256:fixed".into(),
+        authoring_provider: None,
+    };
+    let mut catalog = catalog();
+    catalog.add_packaged(
+        binding.clone(),
+        Some(
+            ActionMetadata::new("resize", "resize").with_parameters(vec![
+                ParameterMetadata::required("source", RuninatorType::String),
+                ParameterMetadata::optional("width", RuninatorType::Integer),
+                ParameterMetadata::required("format", RuninatorType::String),
+            ]),
+        ),
+    );
+    for (args, names, expected) in [
+        (
+            runinator_models::json!(["a.png", 320, "webp"]),
+            runinator_models::json!([]),
+            runinator_models::json!({"source":"a.png","width":320,"format":"webp"}),
+        ),
+        (
+            runinator_models::json!(["a.png", "webp"]),
+            runinator_models::json!(["format"]),
+            runinator_models::json!({"source":"a.png","format":"webp"}),
+        ),
+    ] {
+        let source = runinator_models::json!([{"$return":{"$call":binding.call_path(),"args":args,"names":names}}]);
+        let program = crate::parse_program(&source).unwrap();
+        let module = InvocationModule::new(crate::assemble_program(&program, &catalog).unwrap());
+        let InvocationStep::Yield { effect, .. } =
+            start(&module, &VmEnv::pure(&Value::Null, &catalog))
+        else {
+            panic!("package call must yield")
+        };
+        assert_eq!(
+            effect.target,
+            CallableTarget::Packaged {
+                binding: binding.clone()
+            }
+        );
+        assert_eq!(effect.to_parameters(), expected);
+    }
+    let source = runinator_models::json!([{"$return":{"$call":binding.call_path(),"args":["a.png",320,"webp"]}}]);
+    let program = crate::parse_program(&source).unwrap();
+    let module = InvocationModule::new(crate::assemble_program(&program, &catalog).unwrap());
+    let InvocationStep::Yield { effect, .. } = start(&module, &VmEnv::pure(&Value::Null, &catalog))
+    else {
+        panic!("package call must yield")
+    };
+    assert_eq!(effect.names, ["source", "width", "format"]);
+}
+
+#[test]
 fn falling_off_the_end_returns_null() {
     // an author writing a block with no `return` means null, not an error.
     let value = expect_value(run_entry(vec![konst(1), InvocationInstruction::Pop]));

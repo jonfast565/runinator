@@ -5,6 +5,7 @@ pub(crate) struct CallSig {
     pub params: Vec<ParamSig>,
     pub is_user: bool,
     pub effectful: bool,
+    pub provider: bool,
 }
 
 impl CallSig {

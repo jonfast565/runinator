@@ -35,8 +35,9 @@
   `runinator-engine/AGENTS.md`; HTTP handler/middleware family: `runinator-ws/AGENTS.md`.
 - Store and SQL: both `runinator-store/AGENTS.md` and `runinator-database/AGENTS.md`;
   broker/core: `runinator-broker/AGENTS.md`; blob/core: `runinator-blob/AGENTS.md`.
-- Worker, desktop agent, plugins, and providers: `runinator-worker/AGENTS.md`; database provider:
-  `runinator-provider-db/AGENTS.md`; functions provider: `runinator-provider-functions/AGENTS.md`.
+- Code packages: `packages/AGENTS.md`; Python SDK: the worker family guide.
+- Worker, desktop agent, plugins, and providers: `runinator-worker/AGENTS.md`; database package:
+  `packages/builtin/db/AGENTS.md`; package executor: `runinator-provider-packages/AGENTS.md`.
 - Timer relay: `runinator-waker/AGENTS.md`; inbound adapters: `runinator-adapter-host/AGENTS.md`;
   sandbox: `runinator-sandbox/AGENTS.md`.
 - CLI/core/WASM: `runinator-ctl/AGENTS.md`; terminal UI: `runinator-tui/AGENTS.md`;

@@ -139,12 +139,12 @@ where
         self.pool()
             .execute(
                 sqlx::query(&self.render(
-                    "UPDATE pipeline_runs SET status = ?, state = COALESCE(?, state), message = COALESCE(?, message), started_at = CASE WHEN ? = 'running' AND started_at IS NULL THEN ? ELSE started_at END, finished_at = CASE WHEN ? THEN ? ELSE finished_at END WHERE id = ?",
+                    "UPDATE pipeline_runs SET status = ?, state = COALESCE(?, state), message = COALESCE(?, message), started_at = CASE WHEN ? AND started_at IS NULL THEN ? ELSE started_at END, finished_at = CASE WHEN ? THEN ? ELSE finished_at END WHERE id = ?",
                 ))
                 .bind(status.as_str())
                 .bind(state.map(|value| value.to_string()))
                 .bind(message)
-                .bind(status.as_str())
+                .bind(status == WorkflowStatus::Running)
                 .bind(now)
                 .bind(terminal)
                 .bind(now)
@@ -253,11 +253,11 @@ where
         let now = Utc::now().timestamp();
         let terminal = status.is_terminal();
         sqlx::query(&self.render(
-            "UPDATE workflow_runs SET status = ?, message = COALESCE(?, message), started_at = CASE WHEN ? = 'running' AND started_at IS NULL THEN ? ELSE started_at END, finished_at = CASE WHEN ? THEN ? ELSE finished_at END WHERE id = ? AND status NOT IN ('succeeded', 'failed', 'timed_out', 'canceled')",
+            "UPDATE workflow_runs SET status = ?, message = COALESCE(?, message), started_at = CASE WHEN ? AND started_at IS NULL THEN ? ELSE started_at END, finished_at = CASE WHEN ? THEN ? ELSE finished_at END WHERE id = ? AND status NOT IN ('succeeded', 'failed', 'timed_out', 'canceled')",
         ))
         .bind(status.as_str())
         .bind(message)
-        .bind(status.as_str())
+        .bind(status == WorkflowStatus::Running)
         .bind(now)
         .bind(terminal)
         .bind(now)

@@ -36,9 +36,19 @@ pub(super) fn enrich_foreign_code_input(
             runtime.canonical
         ));
     }
+    if configured
+        .as_ref()
+        .is_some_and(|value| value.get("setup_script").is_some())
+    {
+        return Err(format!(
+            "config.foreign_languages.{} uses retired setup_script; use prepare command arrays",
+            runtime.canonical
+        ));
+    }
     let mut runtime_object = runinator_models::json!({
         "image": runtime.image,
-        "setup_script": runtime.setup_script,
+        "prepare": runtime.prepare,
+        "network": true,
         "environment": {},
         "toolchain": {
             "executable": runtime.executable,

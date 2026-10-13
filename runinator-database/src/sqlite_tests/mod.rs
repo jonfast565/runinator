@@ -13,6 +13,7 @@ mod ingress_control;
 mod notifications;
 mod orchestrations;
 mod pack_transaction;
+mod package_upgrade;
 mod parity;
 mod preflight;
 mod revisions;

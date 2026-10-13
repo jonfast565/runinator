@@ -29,6 +29,8 @@ pub struct SandboxLimits {
     pub user: Option<String>,
     /// drop every linux capability.
     pub drop_capabilities: bool,
+    /// Curated capabilities for isolated image preparation; invocations leave this empty.
+    pub add_capabilities: Vec<String>,
     /// refuse the container any new privileges (setuid binaries cannot elevate).
     pub no_new_privileges: bool,
     /// how much of each stream is kept. output past this is dropped and the truncation reported.
@@ -49,6 +51,7 @@ impl Default for SandboxLimits {
             tmpfs_mb: Some(64),
             user: Some("65534:65534".to_string()),
             drop_capabilities: true,
+            add_capabilities: Vec::new(),
             no_new_privileges: true,
             max_output_bytes: DEFAULT_MAX_OUTPUT_BYTES,
         }
@@ -56,28 +59,6 @@ impl Default for SandboxLimits {
 }
 
 impl SandboxLimits {
-    /// the envelope `std.code` has always run under: a deadline and nothing else.
-    ///
-    /// this exists so porting `std.code` onto this crate is a refactor rather than a silent change
-    /// to what author-written snippets may do. its `setup_script` is *for* installing dependencies,
-    /// so it needs both the network and a writable root; tightening that is a deliberate decision
-    /// with its own migration, not a side effect of sharing a runner.
-    pub fn compatible(timeout: Duration) -> Self {
-        Self {
-            timeout,
-            memory_mb: None,
-            cpu_millis: None,
-            pids: None,
-            network: true,
-            read_only_root: false,
-            tmpfs_mb: None,
-            user: None,
-            drop_capabilities: false,
-            no_new_privileges: false,
-            max_output_bytes: DEFAULT_MAX_OUTPUT_BYTES,
-        }
-    }
-
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
         self.timeout = timeout;
         self

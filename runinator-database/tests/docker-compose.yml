@@ -1,7 +1,7 @@
 # engines for the dialect-parity tests in src/postgres_tests.rs and src/mariadb_tests.rs. the sqlite
 # suite needs nothing; these two do, which is why they skip themselves when the urls are unset.
 #
-# ports are offset from both the defaults and runinator-provider-db's compose, so this can run
+# ports are offset from both the defaults and the outbound database package compose, so this can run
 # alongside a local install and alongside that crate's suite.
 #
 #   docker compose -f runinator-database/tests/docker-compose.yml up -d --wait

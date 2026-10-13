@@ -6,7 +6,7 @@
         None
       </label>
       <label
-        v-for="(alternative, index) in authentication.alternatives"
+        v-for="{ alternative, index } in authenticationChoices"
         :key="modeValue(alternative, index)"
         class="checkbox"
       >
@@ -80,7 +80,13 @@
       </label>
     </div>
 
-    <p v-if="authentication.required && selectedMode === 'none'" class="error">
+    <p v-if="hasHostAuthentication && selectedMode === 'none'" class="hint">
+      Authentication uses the login available on the executing host.
+    </p>
+    <p
+      v-if="authentication.required && selectedMode === 'none' && !hasHostAuthentication"
+      class="error"
+    >
       Choose an authentication method.
     </p>
     <p
@@ -116,6 +122,14 @@ const props = defineProps<{
 const emit = defineEmits<{ "update:modelValue": [value: JsonRecord] }>();
 const secrets = useSecretsStore();
 const profiles = useExecutionProfilesStore();
+const hasHostAuthentication = computed(() =>
+  props.authentication.alternatives.some((alternative) => alternative.kind === "local_machine"),
+);
+const authenticationChoices = computed(() =>
+  props.authentication.alternatives
+    .map((alternative, index) => ({ alternative, index }))
+    .filter(({ alternative }) => alternative.kind !== "local_machine"),
+);
 
 const allSecretParameters = computed(() =>
   props.authentication.alternatives.flatMap((alternative) =>
@@ -191,7 +205,7 @@ function modeValue(alternative: ActionAuthenticationAlternative, index: number):
 function alternativeLabel(alternative: ActionAuthenticationAlternative): string {
   return alternative.kind === "execution_profile"
     ? "Execution profile"
-    : alternative.parameters.length === 1
+    : alternative.kind === "secrets" && alternative.parameters.length === 1
       ? "Stored secret"
       : "Stored secrets";
 }

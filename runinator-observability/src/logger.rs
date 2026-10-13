@@ -8,8 +8,8 @@ use tracing_subscriber::{EnvFilter, fmt, prelude::*};
 use crate::telemetry::{self, TelemetryGuard};
 use crate::tui_log;
 
-// ensures the global subscriber is installed at most once per process. plugins loaded into a
-// service process (e.g. console plugin) call back in via a ctor; the second call becomes a no-op
+// ensures the global subscriber is installed at most once per process. embedded service runtimes
+// can initialize telemetry again; the second call becomes a no-op
 // instead of failing to install a duplicate subscriber or standing up duplicate otel exporters.
 static INITIALIZED: OnceLock<()> = OnceLock::new();
 

@@ -1,0 +1,2572 @@
+{
+  "name": "github",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "python3.14.7",
+    "execution": "host"
+  },
+  "exports": [
+    {
+      "name": "create_pr",
+      "handler": "actions.create_pr",
+      "description": "Create or update a pull request by head",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "title",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "head",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "base_branch",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "main",
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "operation_key",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "number",
+          "type": {
+            "type": "integer"
+          },
+          "description": "Pull request number."
+        },
+        {
+          "name": "html_url",
+          "type": {
+            "type": "string"
+          },
+          "description": "Pull request web URL."
+        },
+        {
+          "name": "head",
+          "type": {
+            "additional": {
+              "type": "any"
+            },
+            "fields": {
+              "ref": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "sha": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "struct"
+          },
+          "description": "Pull request head reference."
+        },
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "ensure_pr",
+      "handler": "actions.ensure_pr",
+      "description": "Ensure one open pull request exists for a head",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "title",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "head",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "base_branch",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "main",
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "number",
+          "type": {
+            "type": "integer"
+          },
+          "description": "Pull request number."
+        },
+        {
+          "name": "html_url",
+          "type": {
+            "type": "string"
+          },
+          "description": "Pull request web URL."
+        },
+        {
+          "name": "head",
+          "type": {
+            "additional": {
+              "type": "any"
+            },
+            "fields": {
+              "ref": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              },
+              "sha": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "struct"
+          },
+          "description": "Pull request head reference."
+        },
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "reviews",
+      "handler": "actions.reviews",
+      "description": "Read pull request reviews",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "pull_number",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "merge_pr",
+      "handler": "actions.merge_pr",
+      "description": "Merge a pull request",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "pull_number",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "merge_method",
+          "type": {
+            "type": "enum",
+            "values": [
+              "merge",
+              "squash",
+              "rebase"
+            ]
+          },
+          "required": false,
+          "default_value": "squash",
+          "secret": false
+        },
+        {
+          "name": "commit_title",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "commit_message",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "sha",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "comments",
+      "handler": "actions.comments",
+      "description": "Read issue or PR comments",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "issue_number",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "add_comment",
+      "handler": "actions.add_comment",
+      "description": "Add a comment to an issue or pull request",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "issue_number",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "ensure_comment",
+      "handler": "actions.ensure_comment",
+      "description": "Ensure a provenance-marked comment exists on an issue or pull request",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "issue_number",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "operation_key",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "created",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "operation_key",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "comment",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "request_reviewers",
+      "handler": "actions.request_reviewers",
+      "description": "Request reviewers on a pull request",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "pull_number",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "reviewers",
+          "type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "team_reviewers",
+          "type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "add_assignees",
+      "handler": "actions.add_assignees",
+      "description": "Add assignees to an issue or pull request",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "issue_number",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "assignees",
+          "type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "checks",
+      "handler": "actions.checks",
+      "description": "Read check runs for a reference",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "ref",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "checks_summary",
+      "handler": "actions.checks_summary",
+      "description": "Summarize check runs for a reference",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "ref",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "status",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "passed",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "pending",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "failed",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "total",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "raw",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "exact_revision_check_summary",
+      "handler": "actions.exact_revision_check_summary",
+      "description": "Summarize check runs and reject results for any other revision",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "revision",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "revision",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "status",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "passed",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "pending",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "failed",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "total",
+          "type": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "raw",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dispatch",
+      "handler": "actions.dispatch",
+      "description": "Dispatch a workflow run",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "workflow_id",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "ref",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "inputs",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "string"
+            }
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "workflow_runs",
+      "handler": "actions.workflow_runs",
+      "description": "List actions workflow runs",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "branch",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "event",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "status",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "workflow_id",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "rerun_workflow",
+      "handler": "actions.rerun_workflow",
+      "description": "Rerun a GitHub Actions workflow run",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "run_id",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    },
+    {
+      "name": "rerequest_check",
+      "handler": "actions.rerequest_check",
+      "description": "Request that a GitHub check run execute again",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        },
+        {
+          "name": "owner",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "repo",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "check_run_id",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw GitHub API response body."
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "github",
+    "actions": [
+      {
+        "function_name": "create_pr",
+        "description": "Create or update a pull request by head",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "title",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "head",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "base_branch",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "main",
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "operation_key",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "number",
+            "type": {
+              "type": "integer"
+            },
+            "description": "Pull request number."
+          },
+          {
+            "name": "html_url",
+            "type": {
+              "type": "string"
+            },
+            "description": "Pull request web URL."
+          },
+          {
+            "name": "head",
+            "type": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "ref": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "sha": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "description": "Pull request head reference."
+          },
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "reconcilable",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "ensure_pr",
+        "description": "Ensure one open pull request exists for a head",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "title",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "head",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "base_branch",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "main",
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "number",
+            "type": {
+              "type": "integer"
+            },
+            "description": "Pull request number."
+          },
+          {
+            "name": "html_url",
+            "type": {
+              "type": "string"
+            },
+            "description": "Pull request web URL."
+          },
+          {
+            "name": "head",
+            "type": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "ref": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "sha": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "description": "Pull request head reference."
+          },
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "reconcilable",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "reviews",
+        "description": "Read pull request reviews",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "pull_number",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "merge_pr",
+        "description": "Merge a pull request",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "pull_number",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "merge_method",
+            "type": {
+              "type": "enum",
+              "values": [
+                "merge",
+                "squash",
+                "rebase"
+              ]
+            },
+            "required": false,
+            "default_value": "squash",
+            "secret": false
+          },
+          {
+            "name": "commit_title",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "commit_message",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "sha",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "comments",
+        "description": "Read issue or PR comments",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "issue_number",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "add_comment",
+        "description": "Add a comment to an issue or pull request",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "issue_number",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "ensure_comment",
+        "description": "Ensure a provenance-marked comment exists on an issue or pull request",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "issue_number",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "operation_key",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "created",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "operation_key",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "comment",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "reconcilable",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "request_reviewers",
+        "description": "Request reviewers on a pull request",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "pull_number",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "reviewers",
+            "type": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "team_reviewers",
+            "type": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "add_assignees",
+        "description": "Add assignees to an issue or pull request",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "issue_number",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "assignees",
+            "type": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "checks",
+        "description": "Read check runs for a reference",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "ref",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "checks_summary",
+        "description": "Summarize check runs for a reference",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "ref",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "status",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "passed",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pending",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "failed",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "total",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "raw",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "exact_revision_check_summary",
+        "description": "Summarize check runs and reject results for any other revision",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "revision",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "revision",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "passed",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pending",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "failed",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "total",
+            "type": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "raw",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "dispatch",
+        "description": "Dispatch a workflow run",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "workflow_id",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "ref",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "inputs",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "string"
+              }
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "workflow_runs",
+        "description": "List actions workflow runs",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "branch",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "event",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "status",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "workflow_id",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "rerun_workflow",
+        "description": "Rerun a GitHub Actions workflow run",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "run_id",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "rerequest_check",
+        "description": "Request that a GitHub check run execute again",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "repo",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "check_run_id",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw GitHub API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [
+        "github"
+      ],
+      "execution_profile": "subprocess"
+    }
+  },
+  "alias": "latest"
+}

@@ -53,8 +53,8 @@ const DOC_SETS: &[&[EndpointDoc]] = &[
     handlers::credentials::DOCS,
     handlers::execution_profiles::DOCS,
     handlers::providers::DOCS,
-    handlers::functions::DOCS,
-    handlers::function_invocations::DOCS,
+    handlers::packages::DOCS,
+    handlers::package_invocations::DOCS,
     handlers::console::DOCS,
     handlers::orchestrations::DOCS,
     handlers::adapters::DOCS,
@@ -238,9 +238,9 @@ pub(crate) const MINIMAL_ENDPOINTS: &[(&str, &str, docs::EndpointPolicy)] = &[
     ),
     (
         "patch",
-        "/function_packages/{package_id}",
+        "/code_packages/{package_id}",
         docs::EndpointPolicy::ResourceAction(
-            runinator_models::auth::ResourceType::FunctionPackage,
+            runinator_models::auth::ResourceType::CodePackage,
             runinator_models::rbac::Action::Edit,
         ),
     ),

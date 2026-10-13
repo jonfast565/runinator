@@ -107,14 +107,30 @@ pub fn resume(
     }
     // an arriving result is a safe point for the sources the VM can classify for itself. a handler
     // continuation is excluded: it may not be interrupted, and it may not fail the run.
+    if result.is_err() {
+        continuation
+            .frames
+            .retain(|frame| !matches!(frame, WorkflowFrame::Invocation(_)));
+    }
     if let Some(source) = arrival_interrupt_source(request, &result)
         && let Some(step) = try_raise_detected(module, &continuation, source)
     {
         return step;
     }
     match result {
-        Ok(value) => continuation.stack.push(value),
-        Err(failure) => return handle_classified_failure(module, continuation, failure),
+        Ok(value) => {
+            if let Some(position) = continuation
+                .frames
+                .iter()
+                .rposition(|frame| matches!(frame, WorkflowFrame::Invocation(_)))
+            {
+                return invocation::resume(continuation, module, position, value);
+            }
+            continuation.stack.push(value);
+        }
+        Err(failure) => {
+            return handle_classified_failure(module, continuation, failure);
+        }
     }
     step(module, continuation)
 }
@@ -195,7 +211,7 @@ fn step_until(
             }
             WorkflowInstruction::Evaluate {
                 module: invocation_module,
-            } => selectors::evaluate(continuation, module, invocation_module),
+            } => invocation::evaluate(continuation, module, invocation_module),
             WorkflowInstruction::Select {
                 kind,
                 configuration,
@@ -301,6 +317,7 @@ mod effects;
 mod failure;
 mod foreign_code;
 mod interrupts;
+mod invocation;
 mod loops;
 mod output;
 mod parallel;

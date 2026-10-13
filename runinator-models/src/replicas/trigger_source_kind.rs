@@ -16,7 +16,7 @@ pub enum TriggerSourceKind {
     /// a member workflow run started as part of a pipeline run.
     Pipeline,
     /// a run of a packaged function's adapter workflow, started by a direct http invocation.
-    Function,
+    Package,
     /// a run started from a console cell.
     Console,
 }
@@ -35,7 +35,7 @@ impl TriggerSourceKind {
             Self::Map => "map",
             Self::Chained => "chained",
             Self::Pipeline => "pipeline",
-            Self::Function => "function",
+            Self::Package => "package",
             Self::Console => "console",
         }
     }
@@ -57,7 +57,7 @@ impl TryFrom<&str> for TriggerSourceKind {
             "map" => Ok(Self::Map),
             "chained" => Ok(Self::Chained),
             "pipeline" => Ok(Self::Pipeline),
-            "function" => Ok(Self::Function),
+            "package" => Ok(Self::Package),
             "console" => Ok(Self::Console),
             other => Err(format!("Unknown trigger source kind '{other}'")),
         }

@@ -223,7 +223,7 @@ fn a_continuation_round_trips_with_its_recorded_locals() {
 
 #[test]
 fn a_packaged_target_reads_its_pinning_off_the_binding() {
-    let binding = crate::functions::FunctionBinding {
+    let binding = crate::packages::PackageBinding {
         package_id: uuid::Uuid::nil(),
         package_name: "image_tools".to_string(),
         namespace: None,
@@ -232,6 +232,7 @@ fn a_packaged_target_reads_its_pinning_off_the_binding() {
         export_id: uuid::Uuid::nil(),
         export_name: "resize".to_string(),
         artifact_digest: "sha256:abc".to_string(),
+        authoring_provider: None,
     };
     let target = CallableTarget::Packaged {
         binding: binding.clone(),

@@ -33,14 +33,14 @@ pub(crate) use runinator_engine::{repository, stability};
 // and record which crate owns each domain.
 pub(crate) mod handlers {
     pub(crate) use runinator_ws_authoring::handlers::{
-        adapters, catalog, console, credentials, execution_profiles, functions, orchestrations,
+        adapters, catalog, console, credentials, execution_profiles, orchestrations, packages,
         packs, pipelines, providers, rexrap, workflows,
     };
     pub(crate) use runinator_ws_identity::handlers::{auth, authz, billing, orgs};
     pub(crate) use runinator_ws_runtime::handlers::{
-        agents, artifacts, automation, catalog_metadata, debug, files, function_invocations,
-        health, ingress_control, notifications, observability, provisioning, replicas, runs,
-        schedules, supervisor, triggers, workflow_vm, workspaces,
+        agents, artifacts, automation, catalog_metadata, debug, files, health, ingress_control,
+        notifications, observability, package_invocations, provisioning, replicas, runs, schedules,
+        supervisor, triggers, workflow_vm, workspaces,
     };
 }
 

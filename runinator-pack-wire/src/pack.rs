@@ -6,23 +6,25 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Cursor;
 
 use runinator_models::bundles::SettingsBundle;
-use runinator_models::functions::NewFunctionVersion;
+use runinator_models::packages::NewPackageVersion;
 use runinator_models::pipelines::PipelineBundle;
 use runinator_models::workflows::WorkflowBundle;
 
 /// zip entry holding the compiled `WorkflowBundle` json (always present).
 pub const WORKFLOWS_ENTRY: &str = "workflows.json";
+pub const FORMAT_ENTRY: &str = "pack.json";
+pub const FORMAT_VERSION: u64 = 2;
 /// zip entry holding the compiled versioned `SettingsBundle` json (optional).
 pub const SETTINGS_ENTRY: &str = "settings.json";
 /// zip entry holding the compiled `PipelineBundle` json (optional).
 pub const PIPELINES_ENTRY: &str = "pipelines.json";
 /// zip entry holding the packaged-function publish requests (optional).
-pub const FUNCTIONS_ENTRY: &str = "functions.json";
+pub const PACKAGES_ENTRY: &str = "packages.json";
 /// prefix under which a pack carries function archives, one entry per digest.
 ///
-/// entries are named `function-artifacts/<sha256-hex>.zip`, so the digest is recoverable from the
+/// entries are named `package-artifacts/<sha256-hex>.zip`, so the digest is recoverable from the
 /// entry name alone and the reader never has to trust a manifest to tell it what bytes it has.
-pub const FUNCTION_ARTIFACT_PREFIX: &str = "function-artifacts/";
+pub const PACKAGE_ARTIFACT_PREFIX: &str = "package-artifacts/";
 
 /// Maximum number of central-directory entries accepted from one pack.
 pub const MAX_PACK_ENTRIES: usize = 1024;
@@ -53,6 +55,15 @@ pub fn read_pack_zip(bytes: &[u8]) -> Result<PackContents, PackError> {
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
     validate_archive_layout(&mut archive)?;
     let mut budget = ReadBudget::default();
+    let format: serde_json::Value = read_optional_entry(&mut archive, FORMAT_ENTRY, &mut budget)?
+        .ok_or(
+        "compiled pack has no format version; recompile it with runinatorctl workflows apply",
+    )?;
+    if format.get("format").and_then(serde_json::Value::as_str) != Some("runinator-pack")
+        || format.get("version").and_then(serde_json::Value::as_u64) != Some(FORMAT_VERSION)
+    {
+        return Err("unsupported compiled pack version; recompile its source".into());
+    }
     let workflows: WorkflowBundle = {
         let mut file = archive
             .by_name(WORKFLOWS_ENTRY)
@@ -62,41 +73,41 @@ pub fn read_pack_zip(bytes: &[u8]) -> Result<PackContents, PackError> {
     };
     let settings = read_optional_entry(&mut archive, SETTINGS_ENTRY, &mut budget)?;
     let pipelines = read_optional_entry(&mut archive, PIPELINES_ENTRY, &mut budget)?;
-    let functions =
-        read_optional_entry(&mut archive, FUNCTIONS_ENTRY, &mut budget)?.unwrap_or_default();
+    let packages =
+        read_optional_entry(&mut archive, PACKAGES_ENTRY, &mut budget)?.unwrap_or_default();
 
     // artifacts are enumerated by prefix rather than looked up by name: the reader does not know
     // which digests a pack carries until it looks, and the entry name is where the digest comes
     // from. the bytes are *not* verified here — the importer re-derives the digest before storing,
     // which is the only check that matters and the one place it belongs.
-    let mut function_artifacts = BTreeMap::new();
+    let mut package_artifacts = BTreeMap::new();
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index)?;
         let Some(name) = entry.enclosed_name() else {
             continue;
         };
         let name = name.to_string_lossy().to_string();
-        let Some(rest) = name.strip_prefix(FUNCTION_ARTIFACT_PREFIX) else {
+        let Some(rest) = name.strip_prefix(PACKAGE_ARTIFACT_PREFIX) else {
             continue;
         };
         let Some(hex) = rest.strip_suffix(".zip") else {
             continue;
         };
         let bytes = budget.read(&mut entry, &name)?;
-        function_artifacts.insert(format!("sha256:{hex}"), bytes);
+        package_artifacts.insert(format!("sha256:{hex}"), bytes);
     }
 
     let contents = PackContents {
         workflows,
         settings,
         pipelines,
-        functions,
-        function_artifacts,
+        packages,
+        package_artifacts,
     };
     validate_namespaced_pack(
         &contents.workflows,
         contents.pipelines.as_ref(),
-        &contents.functions,
+        &contents.packages,
     )?;
     Ok(contents)
 }
@@ -119,9 +130,9 @@ fn validate_archive_layout(archive: &mut zip::ZipArchive<Cursor<&[u8]>>) -> Resu
         let name = entry.name().to_string();
         let known = matches!(
             name.as_str(),
-            WORKFLOWS_ENTRY | SETTINGS_ENTRY | PIPELINES_ENTRY | FUNCTIONS_ENTRY
+            WORKFLOWS_ENTRY | SETTINGS_ENTRY | PIPELINES_ENTRY | PACKAGES_ENTRY | FORMAT_ENTRY
         ) || name
-            .strip_prefix(FUNCTION_ARTIFACT_PREFIX)
+            .strip_prefix(PACKAGE_ARTIFACT_PREFIX)
             .and_then(|value| value.strip_suffix(".zip"))
             .is_some_and(runinator_hash::is_valid_hex);
         if !known {
@@ -154,7 +165,7 @@ fn validate_archive_layout(archive: &mut zip::ZipArchive<Cursor<&[u8]>>) -> Resu
 pub fn validate_namespaced_pack(
     workflows: &WorkflowBundle,
     pipelines: Option<&PipelineBundle>,
-    functions: &[NewFunctionVersion],
+    packages: &[NewPackageVersion],
 ) -> Result<(), PackError> {
     let mut paths = BTreeSet::new();
     for workflow in &workflows.workflows {
@@ -181,14 +192,14 @@ pub fn validate_namespaced_pack(
             }
         }
     }
-    for function in functions {
+    for function in packages {
         let namespace = required_namespace(
             "function package",
             &function.package.name,
             function.package.namespace.as_deref(),
         )?;
         let path = format!("{namespace}.{}", function.package.name);
-        if !paths.insert(format!("function_package:{path}")) {
+        if !paths.insert(format!("code_package:{path}")) {
             return Err(
                 format!("pack declares function package path '{path}' more than once").into(),
             );

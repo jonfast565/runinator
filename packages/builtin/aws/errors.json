@@ -1,0 +1,37 @@
+{
+  "UNSUPPORTED_CALL": [
+    "AWS001",
+    "UNSUPPORTED_CALL",
+    "Unsupported provider call"
+  ],
+  "DYNAMO_TIMEOUT": [
+    "AWS002",
+    "DYNAMO_TIMEOUT",
+    "DynamoDB query timed out"
+  ],
+  "MISSING_KEY_CONDITION": [
+    "AWS003",
+    "MISSING_KEY_CONDITION",
+    "Missing key condition expression"
+  ],
+  "MISSING_PARTIQL_STATEMENT": [
+    "AWS004",
+    "MISSING_PARTIQL_STATEMENT",
+    "Missing PartiQL statement"
+  ],
+  "INVALID_ATTRIBUTE_VALUE": [
+    "AWS005",
+    "INVALID_ATTRIBUTE_VALUE",
+    "Invalid DynamoDB attribute value"
+  ],
+  "CANCELED": [
+    "AWS006",
+    "CANCELED",
+    "AWS operation canceled"
+  ],
+  "CREDENTIAL_EXPORT_TIMEOUT": [
+    "AWS007",
+    "CREDENTIAL_EXPORT_TIMEOUT",
+    "AWS credential export timed out"
+  ]
+}

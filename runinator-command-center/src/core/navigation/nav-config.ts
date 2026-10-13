@@ -22,11 +22,11 @@ export const navSections: NavSection[] = [
         searchPlaceholder: "Search pipelines",
       },
       {
-        tab: "Functions",
-        label: "Functions",
+        tab: "Packages",
+        label: "Packages",
         icon: "box",
         description: "Publish a built package, verify exports, then promote an alias deliberately.",
-        searchPlaceholder: "Search function packages",
+        searchPlaceholder: "Search code packages",
       },
       {
         tab: "Workspaces",

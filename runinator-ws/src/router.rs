@@ -13,10 +13,9 @@ use axum::{Extension, Router, extract::DefaultBodyLimit, middleware::from_fn_wit
 use runinator_blob_core::BlobStore;
 use runinator_broker_core::Broker;
 use runinator_engine::services::{
-    AutomationOperations, CatalogOperations, ConsoleOperations, DebugOperations,
-    ExecutionProfileOperations, FunctionInvocations, FunctionPackages, NotificationOperations,
-    PackOperations, PipelineOperations, RunOperations, SchedulingOperations, WorkflowAuthoring,
-    WorkflowFiles,
+    AutomationOperations, CatalogOperations, CodePackages, ConsoleOperations, DebugOperations,
+    ExecutionProfileOperations, NotificationOperations, PackOperations, PackageInvocations,
+    PipelineOperations, RunOperations, SchedulingOperations, WorkflowAuthoring, WorkflowFiles,
 };
 use runinator_provisioner::ProvisionerRegistry;
 use runinator_store::DatabaseImpl;
@@ -28,8 +27,8 @@ use crate::circuit_breaker::{CircuitBreakerConfig, CircuitBreakers, circuit_brea
 use crate::events::EventSender;
 use crate::handlers::{
     adapters, agents, artifacts, auth, authz, automation, billing, catalog, catalog_metadata,
-    console, credentials, debug, execution_profiles, files, function_invocations, functions,
-    health, ingress_control, notifications, observability, orchestrations, orgs, packs, pipelines,
+    console, credentials, debug, execution_profiles, files, health, ingress_control, notifications,
+    observability, orchestrations, orgs, package_invocations, packages, packs, pipelines,
     providers, provisioning, replicas, rexrap, runs, schedules, supervisor, triggers, workflow_vm,
     workflows,
 };
@@ -104,7 +103,7 @@ pub(crate) fn build_router_with_profile_transitions<T: DatabaseImpl>(
         events.publisher(),
         events.embedded_engine_signals(),
     ));
-    let function_packages = Arc::new(FunctionPackages::new(pool.clone(), blobs.clone()));
+    let code_packages = Arc::new(CodePackages::new(pool.clone(), blobs.clone()));
     let workspace_service = Arc::new(
         runinator_engine::services::WorkspaceService::new(pool.clone(), blobs.clone())
             .with_limits(workspace_limits),
@@ -120,7 +119,7 @@ pub(crate) fn build_router_with_profile_transitions<T: DatabaseImpl>(
         pool.clone(),
         events.publisher(),
     ));
-    let function_invocations = Arc::new(FunctionInvocations::new(
+    let package_invocations = Arc::new(PackageInvocations::new(
         pool.clone(),
         broker.clone(),
         events.publisher(),
@@ -182,8 +181,8 @@ pub(crate) fn build_router_with_profile_transitions<T: DatabaseImpl>(
         ))
         .merge(credentials::routes(pool.clone()))
         .merge(providers::routes(pool.clone()))
-        .merge(functions::routes(pool.clone()))
-        .merge(function_invocations::routes(pool.clone()))
+        .merge(packages::routes(pool.clone()))
+        .merge(package_invocations::routes(pool.clone()))
         .merge(console::routes(pool.clone()))
         .merge(catalog_metadata::routes())
         .merge(auth::core_routes(pool.clone()))
@@ -240,11 +239,11 @@ pub(crate) fn build_router_with_profile_transitions<T: DatabaseImpl>(
         .layer(Extension(console_operations))
         .layer(Extension(debug_operations))
         .layer(Extension(catalog_operations))
-        .layer(Extension(function_invocations))
+        .layer(Extension(package_invocations))
         .layer(Extension(notification_operations))
         .layer(Extension(scheduling_operations))
         .layer(Extension(automation_operations))
-        .layer(Extension(function_packages))
+        .layer(Extension(code_packages))
         .layer(Extension(workflow_files))
         .layer(Extension(workspace_service))
         .layer(Extension(pipeline_operations))

@@ -10,15 +10,15 @@ use runinator_models::{
         ExecutionProfileRevision,
     },
     files::StoredFile,
-    functions::{
-        FunctionAlias, FunctionArtifact, FunctionCatalogEntry, FunctionInvocationTarget,
-        FunctionPackage, FunctionPackageDetail, FunctionVersion,
-    },
     ingress_control::{
         BrokerIngressRecord, BrokerIngressSession, BrokerMessageRecord, ExternalIngressGate,
         ExternalIngressRecord,
     },
     notifications::{Notification, NotificationDelivery, NotificationPolicy},
+    packages::{
+        CodePackage, PackageAlias, PackageArtifact, PackageCatalogEntry, PackageDetail,
+        PackageInvocationTarget, PackageVersion,
+    },
     pipelines::{Pipeline, PipelineMemberAttempt, PipelineRun, PipelineRunDetail, PipelineTrigger},
     providers::ProviderMetadata,
     provisioning::{NodeBackendsResponse, ProvisionedGroup},

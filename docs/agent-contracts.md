@@ -20,29 +20,29 @@ referenced by the repository-wide `AGENTS.md`.
 - `runinator-ws` and its sibling handler crates own HTTP/WebSocket transport, authentication,
   authorization, validation, and response mapping; handlers delegate orchestrated work to the
   engine.
-- `runinator-worker` resolves and executes providers. Workers and providers do not schedule work or
-  write directly to the database.
+- `runinator-worker` stages immutable package bindings and executes their exports through
+  `runinator-provider-packages` and `runinator-package-runtime`. Provider code does not schedule
+  work or write control-plane persistence. Baseline source packages are installed before dispatch.
 - `runinator-waker` is a stateless timer relay. It does not execute providers, decide settlements,
   call the web service, or write to the database.
 - `runinator-command-center` is a Tauri/Vue control client. It never hosts a worker or executes
   provider actions; local execution belongs to `runinator-desktop-agent`.
 - Inbound adapter polling/webhooks belong to `runinator-adapter-*`; outbound actions belong to
-  `runinator-provider-*`. Do not combine the two directions.
+  code packages. Retained Rust provider crates are package source dependencies, not worker fallbacks.
 - `runinator-platform` is the portable foundation for generic utilities, errors, validation,
   and optional native/runtime/HTTP support. It must not depend on models, observability, providers,
   or services. Models and observability may depend on platform. Observability owns telemetry
   startup and `ProcessResources`; platform owns generic `Shutdown`. `runinator-hash` independently
   owns hashing and digest primitives. Provider-support owns adapters to provider contracts.
   Keep crypto/plaintext persistence auditable inside `runinator-secrets`.
-- `runinator-github` and `runinator-jira` own typed third-party API calls, endpoint construction,
-  response decoding, and client errors. Providers map those results into actions; adapters map them
-  into inbound events. Do not construct GitHub or Jira requests in provider or adapter crates.
-- When adding a new external service, first create a purpose-named internal client crate that owns
-  its typed operations, authentication, endpoint construction, transport, response decoding, and
-  error dictionary. Expose blocking and async clients over the same operation contract, then use
-  that crate from every provider, adapter, and other consumer. Implement pagination or polling with
-  the generic `runinator-platform::polling` helpers over a supplied fetch function; do not
-  duplicate service-specific calling or polling loops in consumers.
+- `runinator-github` and `runinator-jira` own typed calls used by Rust inbound adapters: endpoint
+  construction, response decoding, authentication, and client errors. Python outbound packages
+  use maintained service libraries and own action/result mapping. Neither direction duplicates
+  low-level request construction in consumers.
+- New outbound service integrations are code packages with a maintained client dependency and
+  complete immutable metadata. Shared Rust integrations needed by inbound adapters may use a
+  purpose-named client crate with blocking/async views of the same operation contract. Keep
+  pagination bounded, detect repeated cursors, and share the invocation deadline.
 - Prefer one purpose-named context or request object when an operation needs several related inputs.
   Do not retain a long positional parameter list merely to avoid introducing a small domain type.
 
@@ -173,22 +173,36 @@ Before adding code, confirm that the owning crate is correct, dependency directi
 toward shared contracts, serializers/mappers/clients/config are updated, and the local supervisor
 stack can still run.
 
-Provider subprocesses apply materialized profile home/environment through `runinator_provider_support::apply_execution_profile`. Profile environment overrides the home default, and hosts apply credential injections afterward. Codex app-server startup uses this same profile context as its exec path.
+Package invocation and host-process requests apply materialized profile home/environment and
+credential injections under the worker boundary. Profile environment overrides the home default,
+credential injections follow, and explicit host-request environment changes are scoped to that call.
+Preparation receives no invocation credentials. Retained Rust AI code uses the same profile context.
 
 Worker adapter polls use the same profile environment precedence and remaining delivery deadline as provider effects. The adapter's own default and maximum timeout still apply within that deadline; expired work is acknowledged without starting an external poll.
 
-AWS profile credential export uses the injected `ProcessRunner` contract with the action cancellation token and remaining deadline. Client setup and DynamoDB work await that same cancellation; credential export and SDK requests share one action timeout budget. Credential output stays outside diagnostics.
+The AWS Python package exports profile credentials through the shared host-process service and
+uses that same remaining deadline for client setup and DynamoDB work. Credential output stays
+outside diagnostics; cancellation settles through the ordinary package invocation boundary.
 
 Worker provider effects and adapter polls register through `InFlightEffects`. A dropped execution
 future cancels its blocking work and releases the effect id. Completed execution unregisters
 without changing its cancellation status; shutdown cancellation redelivers rather than settles.
 
-Container-produced JSON result files use the platform bounded file reader. Packaged functions use
-the sandbox's default output byte budget; `std.code` uses its configured `runtime.limits.max_output_bytes`.
-Oversized results fail through the provider's existing invalid-output descriptor before decoding.
+Package JSON input/output and protocol/error frames are byte-bounded before decoding. Retained
+`std.code` delegates to the same package runtime with its own authored output limit. Oversized
+results fail explicitly rather than silently truncating successful data.
 
-Packaged-function invocation staging is owned by a directory guard and removed on every return path,
-including preparation errors, cancellation, failed containers, and invalid output.
+Invocation staging is owned by a directory guard and removed on every return path. Prepared
+environments publish atomically and remain leased while used; partial preparation is removed after
+failure/cancellation. Immutable source digests, toolchain identity, runtime specification, OS/architecture,
+and runtime implementation identify preparation.
+
+The package upgrade is explicit and runs with old writers stopped. Upgrade persisted executable
+JSON structurally and preserve IDs/history/grants/artifact bytes. Do not accept old manifests,
+serialized field aliases, duplicate catalogs, or native executors as runtime fallbacks.
+Upgrade stored runtime and manifest JSON before builtin bootstrap performs typed package reads;
+complete native binding and revision migration only after the baseline packages are installed.
+The final cutover marker closes legacy remediation; later retired fields remain invalid data.
 
 Native process requests reject an exhausted (zero) remaining timeout before spawning; preexisting
 cancellation takes precedence over timeout.

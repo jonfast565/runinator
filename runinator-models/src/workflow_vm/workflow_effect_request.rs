@@ -33,7 +33,7 @@ pub enum WorkflowEffectRequest {
         /// Packaged functions are addressed by their immutable binding, not by a provider catalog
         /// lookup that may have changed between compile and delivery.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        function_binding: Option<Box<FunctionBinding>>,
+        package_binding: Option<Box<PackageBinding>>,
     },
     Timer {
         due_at: i64,

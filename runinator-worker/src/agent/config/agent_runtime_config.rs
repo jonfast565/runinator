@@ -40,9 +40,6 @@ pub struct AgentRuntimeConfig {
     /// does; the standalone worker binary does not, because in-cluster provider metadata is
     /// published by whichever worker registers first and the extra round trips buy nothing.
     pub publish_providers: bool,
-    /// filesystem search paths for dynamic plugins. host-only: a container image links statically
-    /// and has no dynamic loader, so this is empty there.
-    pub dll_paths: Vec<String>,
     pub max_concurrent_actions: usize,
     pub shutdown_grace: Duration,
     /// when true, replace these process defaults with the persisted platform worker policy and

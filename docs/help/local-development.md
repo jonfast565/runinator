@@ -510,8 +510,7 @@ PowerShell or Bash dependency:
 cargo run -p xtask -- local up
 ```
 
-This builds the workspace (unless `--skip-build`), makes sure the console plugin is
-copied into `~/.runinator/plugins/` where the worker looks for it by default, then runs
+This builds the workspace (unless `--skip-build`), then runs
 `runinator-standalone start --foreground` against the `target/debug` binaries in place. Stop it
 with `Ctrl+C`; pass `--topology supervisor` to select the old process topology.
 

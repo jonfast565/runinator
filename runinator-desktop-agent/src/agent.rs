@@ -26,8 +26,7 @@ use runinator_models::replicas::ReplicaKind;
 use runinator_models::telemetry::ResourceTelemetry;
 use runinator_observability::resource_telemetry::TelemetryCollector;
 use runinator_platform::errors::SendableError;
-use runinator_provider_catalog::{StaticProvider, built_in_providers};
-use runinator_provider_local_files::LocalProvider;
+use runinator_provider_catalog::built_in_providers;
 use runinator_worker::agent::{
     AgentHandle, AgentObserver, AgentRuntime, AgentRuntimeConfig, BrokerSelection,
     DEFAULT_HEARTBEAT_INTERVAL, LocatorMode,
@@ -295,13 +294,8 @@ pub fn runtime_config(config: &AgentConfig) -> Result<AgentRuntimeConfig, Sendab
     }
     .resolve()?;
 
-    // the full built-in catalog plus the desktop-only local-files provider. safe to always include:
-    // `exclusive` below means none of it runs unless a workflow explicitly labels or pins it here.
-    let providers: ProviderFactory = Arc::new(|| {
-        let mut providers: Vec<StaticProvider> = built_in_providers();
-        providers.push(Box::new(LocalProvider));
-        providers
-    });
+    // All provider effects use the shared package executor, including desktop local files.
+    let providers: ProviderFactory = Arc::new(built_in_providers);
 
     let instance_id = Uuid::new_v4().to_string();
     Ok(AgentRuntimeConfig {
@@ -339,7 +333,6 @@ pub fn runtime_config(config: &AgentConfig) -> Result<AgentRuntimeConfig, Sendab
         // unlike a cloud worker, this machine's provider set is not what the cluster already knows
         // about: it carries local-files, and its catalog is the operator's build. publish it.
         publish_providers: true,
-        dll_paths: Vec::new(),
         max_concurrent_actions: config.max_concurrent_actions.max(1),
         shutdown_grace: Duration::from_secs(config.shutdown_grace_seconds.max(1)),
         use_server_worker_settings: false,

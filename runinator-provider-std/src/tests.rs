@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use crate::StdProvider;
 use crate::code::{parse_code_output, validate_code_output};
-use crate::foreign_languages::{ToolchainConfig, adapter_for};
+use crate::foreign_languages::adapter_for;
 
 const PYTHON_RETURN_SOURCE: &str = r#"def main(context):
     return {"answer": context["input"]["value"] + 1}
@@ -193,7 +193,7 @@ fn code_rejects_unsupported_language_before_docker() {
     let parameters = json!({
         "language": "lua",
         "source": "print({})",
-        "runtime": { "image": "lua:latest", "setup_script": "" },
+        "runtime": { "image": "lua:latest", "prepare": [] },
         "context": {}
     });
     let err = provider
@@ -225,324 +225,18 @@ fn code_rejects_missing_runtime_before_docker() {
 }
 
 #[test]
-fn code_language_specs_support_restored_languages_and_aliases() {
-    let cases = [
-        (
-            "python",
-            "python",
-            "foreign.py",
-            "python /work/runinator_runner.py",
-        ),
-        (
-            "py",
-            "python",
-            "foreign.py",
-            "python /work/runinator_runner.py",
-        ),
-        (
-            "javascript",
-            "javascript",
-            "foreign.mjs",
-            "node /work/runinator_runner.mjs",
-        ),
-        (
-            "js",
-            "javascript",
-            "foreign.mjs",
-            "node /work/runinator_runner.mjs",
-        ),
-        (
-            "node",
-            "javascript",
-            "foreign.mjs",
-            "node /work/runinator_runner.mjs",
-        ),
-        (
-            "bash",
-            "bash",
-            "foreign.sh",
-            "bash /work/runinator_runner.sh",
-        ),
-        ("sh", "bash", "foreign.sh", "bash /work/runinator_runner.sh"),
-        (
-            "commonlisp",
-            "commonlisp",
-            "foreign.lisp",
-            "sbcl --noinform --disable-debugger --script /work/runinator_runner.lisp",
-        ),
-        (
-            "common-lisp",
-            "commonlisp",
-            "foreign.lisp",
-            "sbcl --noinform --disable-debugger --script /work/runinator_runner.lisp",
-        ),
-        (
-            "lisp",
-            "commonlisp",
-            "foreign.lisp",
-            "sbcl --noinform --disable-debugger --script /work/runinator_runner.lisp",
-        ),
-        (
-            "cobol",
-            "cobol",
-            "foreign.cob",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "gnucobol",
-            "cobol",
-            "foreign.cob",
-            "bash /work/runinator_runner.sh",
-        ),
-        ("c", "c", "foreign.c", "bash /work/runinator_runner.sh"),
-        ("gcc", "c", "foreign.c", "bash /work/runinator_runner.sh"),
-        (
-            "cpp",
-            "cpp",
-            "foreign.cpp",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "g++",
-            "cpp",
-            "foreign.cpp",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "fortran",
-            "fortran",
-            "foreign.f90",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "gfortran",
-            "fortran",
-            "foreign.f90",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "ada",
-            "ada",
-            "runinator_foreign.adb",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "gnat",
-            "ada",
-            "runinator_foreign.adb",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "haskell",
-            "haskell",
-            "Foreign.hs",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "ghc",
-            "haskell",
-            "Foreign.hs",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "hs",
-            "haskell",
-            "Foreign.hs",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "ocaml",
-            "ocaml",
-            "foreign.ml",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "ocamlopt",
-            "ocaml",
-            "foreign.ml",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "ml",
-            "ocaml",
-            "foreign.ml",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "erlang",
-            "erlang",
-            "foreign.erl",
-            "escript /work/runinator_runner.escript",
-        ),
-        (
-            "erl",
-            "erlang",
-            "foreign.erl",
-            "escript /work/runinator_runner.escript",
-        ),
-        (
-            "escript",
-            "erlang",
-            "foreign.erl",
-            "escript /work/runinator_runner.escript",
-        ),
-        (
-            "ruby",
-            "ruby",
-            "foreign.rb",
-            "ruby /work/runinator_runner.rb",
-        ),
-        ("rb", "ruby", "foreign.rb", "ruby /work/runinator_runner.rb"),
-        (
-            "perl",
-            "perl",
-            "foreign.pl",
-            "perl /work/runinator_runner.pl",
-        ),
-        ("pl", "perl", "foreign.pl", "perl /work/runinator_runner.pl"),
-        (
-            "php",
-            "php",
-            "foreign.php",
-            "php /work/runinator_runner.php",
-        ),
-        (
-            "go",
-            "go",
-            "foreign.go",
-            "go run /work/runinator_runner.go /work/foreign.go",
-        ),
-        (
-            "golang",
-            "go",
-            "foreign.go",
-            "go run /work/runinator_runner.go /work/foreign.go",
-        ),
-        (
-            "swift",
-            "swift",
-            "foreign.swift",
-            "bash /work/runinator_runner.sh",
-        ),
-        (
-            "powershell",
-            "powershell",
-            "foreign.ps1",
-            "pwsh -NoLogo -NoProfile -NonInteractive -File /work/runinator_runner.ps1",
-        ),
-        (
-            "pwsh",
-            "powershell",
-            "foreign.ps1",
-            "pwsh -NoLogo -NoProfile -NonInteractive -File /work/runinator_runner.ps1",
-        ),
-        (
-            "ps1",
-            "powershell",
-            "foreign.ps1",
-            "pwsh -NoLogo -NoProfile -NonInteractive -File /work/runinator_runner.ps1",
-        ),
-        (
-            "csharp",
-            "csharp",
-            "Foreign.cs",
-            "dotnet run --project /work/runinator.csproj --configuration Release --artifacts-path /tmp/runinator-csharp-artifacts",
-        ),
-        (
-            "c#",
-            "csharp",
-            "Foreign.cs",
-            "dotnet run --project /work/runinator.csproj --configuration Release --artifacts-path /tmp/runinator-csharp-artifacts",
-        ),
-        (
-            "fsharp",
-            "fsharp",
-            "Foreign.fs",
-            "dotnet run --project /work/runinator.fsproj --configuration Release --artifacts-path /tmp/runinator-fsharp-artifacts",
-        ),
-        (
-            "f#",
-            "fsharp",
-            "Foreign.fs",
-            "dotnet run --project /work/runinator.fsproj --configuration Release --artifacts-path /tmp/runinator-fsharp-artifacts",
-        ),
-        (
-            "vbnet",
-            "vbnet",
-            "Foreign.vb",
-            "dotnet run --project /work/runinator.vbproj --configuration Release --artifacts-path /tmp/runinator-vbnet-artifacts",
-        ),
-        (
-            "vb.net",
-            "vbnet",
-            "Foreign.vb",
-            "dotnet run --project /work/runinator.vbproj --configuration Release --artifacts-path /tmp/runinator-vbnet-artifacts",
-        ),
-    ];
-
-    for (input, canonical, filename, command) in cases {
-        let adapter = adapter_for(input).expect(input);
-        assert_eq!(adapter.canonical(), canonical, "{input}");
-        assert_eq!(adapter.source_filename(), filename, "{input}");
-        assert_eq!(adapter.execute(), command, "{input}");
-        assert!(!adapter.runner_source().trim().is_empty(), "{input}");
+fn code_language_specs_cover_every_supported_language() {
+    for language in runinator_models::foreign_languages::ForeignLanguage::ALL {
+        let adapter = adapter_for(language.canonical()).unwrap();
+        assert_eq!(adapter.canonical(), language.canonical());
+        assert!(!adapter.source_filename().is_empty());
     }
-}
-
-#[test]
-fn toolchain_overrides_are_quoted_and_keep_adapter_operands() {
-    let python = adapter_for("python").unwrap();
-    let command = python.rendered_execute(&ToolchainConfig {
-        executable: "/opt/custom python".into(),
-        build_args: vec!["-X".into(), "value with spaces".into()],
-        run_args: vec!["argument's value".into()],
-    });
-    assert_eq!(
-        command,
-        "'/opt/custom python' '-X' 'value with spaces' /work/runinator_runner.py 'argument'\"'\"'s value'"
-    );
-}
-
-#[test]
-fn swift_compiler_override_stays_in_runner_and_binary_is_final_command() {
-    let swift = adapter_for("swift").unwrap();
-    let toolchain = ToolchainConfig {
-        executable: "/opt/swift toolchain/swiftc".into(),
-        build_args: vec!["-Onone".into()],
-        run_args: vec!["hello world".into()],
-    };
-    let runner = swift.rendered_runner_source(&toolchain);
-    assert!(runner.contains("'/opt/swift toolchain/swiftc' '-Onone' -module-cache-path"));
-    assert!(runner.contains("/tmp/runinator_foreign \"$@\""));
-    assert_eq!(
-        swift.rendered_execute(&toolchain),
-        "bash /work/runinator_runner.sh 'hello world'"
-    );
-}
-
-#[test]
-fn build_arguments_follow_tool_subcommands() {
-    let toolchain = ToolchainConfig {
-        executable: "/opt/dotnet".into(),
-        build_args: vec!["--no-restore".into()],
-        run_args: vec!["application argument".into()],
-    };
-    assert_eq!(
-        adapter_for("csharp").unwrap().rendered_execute(&toolchain),
-        "'/opt/dotnet' run '--no-restore' --project /work/runinator.csproj --configuration Release --artifacts-path /tmp/runinator-csharp-artifacts 'application argument'"
-    );
-
-    let go = adapter_for("go")
-        .unwrap()
-        .rendered_execute(&ToolchainConfig {
-            executable: "go".into(),
-            build_args: vec!["-tags=integration".into()],
-            run_args: Vec::new(),
-        });
-    assert_eq!(
-        go,
-        "'go' run '-tags=integration' /work/runinator_runner.go /work/foreign.go"
-    );
+    for alias in [
+        "py", "node", "lisp", "gnucobol", "gcc", "g++", "gfortran", "gnat", "ghc", "hs", "ml",
+        "erl", "rs", "cs", "fs", "vb.net",
+    ] {
+        assert!(adapter_for(alias).is_ok(), "{alias}");
+    }
 }
 
 #[test]
@@ -557,7 +251,7 @@ fn code_rejects_reserved_environment_variables_before_docker() {
                     "source": "def main(context): return context",
                     "runtime": {
                         "image": "python:3.12",
-                        "setup_script": "",
+                        "prepare": [],
                         "environment": { "RUNINATOR_OUTPUT": "/tmp/stolen" }
                     },
                     "context": {}
@@ -576,7 +270,7 @@ fn code_rejects_reserved_environment_variables_before_docker() {
 #[test]
 fn haskell_adapter_supports_pure_and_io_results() {
     let adapter = adapter_for("haskell").unwrap();
-    assert_eq!(adapter.runner_filename(), "runinator_runner.sh");
+    assert_eq!(adapter.runner_filename(), "");
 
     let main_source = adapter
         .additional_files()
@@ -590,7 +284,7 @@ fn haskell_adapter_supports_pure_and_io_results() {
 #[test]
 fn ocaml_and_erlang_adapters_use_native_json_contracts() {
     let ocaml = adapter_for("ocaml").unwrap();
-    assert_eq!(ocaml.runner_filename(), "runinator_runner.sh");
+    assert_eq!(ocaml.runner_filename(), "");
     let ocaml_main = ocaml
         .additional_files()
         .iter()
@@ -622,7 +316,7 @@ fn code_output_reads_the_runner_file() {
 fn code_output_does_not_fall_back_to_stdout() {
     let output_path = std::env::temp_dir().join(format!("missing-{}.json", Uuid::new_v4()));
     let err = parse_code_output(&output_path, 1024 * 1024).unwrap_err();
-    assert!(err.to_string().contains("did not return JSON"));
+    assert!(err.to_string().contains("returned no output"));
 }
 
 #[test]
@@ -858,21 +552,34 @@ fn run_command_language_contract(language: &str, source: &str) -> runinator_mode
     let context_path = dir.join("context.json");
     let output_path = dir.join("output.json");
     fs::write(dir.join(adapter.source_filename()), source).unwrap();
-    fs::write(
-        dir.join(adapter.runner_filename()),
-        adapter
-            .runner_source()
-            .replace("/work", &dir.to_string_lossy()),
-    )
-    .unwrap();
-    for (filename, contents) in adapter.additional_files() {
-        fs::write(dir.join(filename), contents).unwrap();
+    let staged = dir.join("adapter");
+    fs::create_dir(&staged).unwrap();
+    let runtime = runinator_package_runtime::foreign_code_adapter(language).unwrap();
+    runtime
+        .stage(
+            &dir,
+            adapter.source_filename(),
+            &staged,
+            &staged.to_string_lossy(),
+        )
+        .unwrap();
+    for argv in runtime.preparation(&staged.to_string_lossy(), &dir.to_string_lossy()) {
+        let output = Command::new(&argv[0])
+            .args(&argv[1..])
+            .current_dir(&staged)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{language} compilation failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
     fs::write(&context_path, r#"{"input":{"value":41}}"#).unwrap();
 
-    let command = adapter.execute().replace("/work", &dir.to_string_lossy());
-    let process = Command::new("bash")
-        .args(["-c", &command])
+    let command = runtime.prepared_command(&staged.to_string_lossy(), &dir.to_string_lossy());
+    let process = Command::new(&command[0])
+        .args(&command[1..])
         .env("RUNINATOR_CONTEXT", &context_path)
         .env("RUNINATOR_OUTPUT", &output_path)
         .env("SWIFT_MODULECACHE_PATH", dir.join("swift-module-cache"))
@@ -970,7 +677,7 @@ fn python_foreign_compute_returns_output() {
     let parameters = json!({
         "language": "python",
         "source": PYTHON_RETURN_SOURCE,
-        "runtime": { "image": "python:3.12", "setup_script": "" },
+        "runtime": { "image": "python:3.12", "prepare": [] },
         "context": { "input": { "value": 41 } }
     });
 
@@ -998,7 +705,7 @@ func main(_ context: Any) throws -> Any {
     return ["answer": (input["value"] as! NSNumber).intValue + 1]
 }
 "#,
-        "runtime": { "image": "swift:6.3", "setup_script": "" },
+        "runtime": { "image": "swift:6.3", "prepare": [] },
         "context": { "input": { "value": 41 } }
     });
     let mut request = request_for("code", parameters);
@@ -1020,7 +727,7 @@ fn common_lisp_foreign_compute_returns_output() {
         "source": COMMON_LISP_RETURN_SOURCE,
         "runtime": {
             "image": "clfoundation/sbcl:2.6.1-bookworm",
-            "setup_script": "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cl-alexandria cl-trivial-gray-streams cl-yason"
+            "prepare": [["sh", "-c", "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cl-alexandria cl-trivial-gray-streams cl-yason"]]
         },
         "context": { "input": { "value": 41 } }
     });
@@ -1043,7 +750,7 @@ fn cobol_foreign_compute_returns_output() {
         "source": COBOL_RETURN_SOURCE,
         "runtime": {
             "image": "debian:bookworm-slim",
-            "setup_script": "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gnucobol"
+            "prepare": [["sh", "-c", "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gnucobol"]]
         },
         "context": { "input": { "value": 41 } }
     });
@@ -1077,7 +784,7 @@ fn gcc_frontend_foreign_compute_returns_output() {
             "source": source,
             "runtime": {
                 "image": "debian:bookworm-slim",
-                "setup_script": setup_script
+                "prepare": [["sh", "-c", setup_script]]
             },
             "context": { "input": { "value": 41 } }
         });
@@ -1105,7 +812,7 @@ fn haskell_foreign_compute_returns_output() {
         "source": HASKELL_IO_RETURN_SOURCE,
         "runtime": {
             "image": "debian:bookworm-slim",
-            "setup_script": "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ghc libghc-aeson-dev"
+            "prepare": [["sh", "-c", "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ghc libghc-aeson-dev"]]
         },
         "context": { "input": { "value": 41 } }
     });
@@ -1128,7 +835,7 @@ fn ocaml_foreign_compute_returns_output() {
         "source": OCAML_RETURN_SOURCE,
         "runtime": {
             "image": "debian:bookworm-slim",
-            "setup_script": "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ocaml ocaml-findlib libyojson-ocaml-dev"
+            "prepare": [["sh", "-c", "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ocaml ocaml-findlib libyojson-ocaml-dev"]]
         },
         "context": { "input": { "value": 41 } }
     });
@@ -1151,7 +858,7 @@ fn erlang_escript_foreign_compute_returns_output() {
         "source": ERLANG_RETURN_SOURCE,
         "runtime": {
             "image": "debian:bookworm-slim",
-            "setup_script": "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends erlang-nox erlang-jiffy"
+            "prepare": [["sh", "-c", "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends erlang-nox erlang-jiffy"]]
         },
         "context": { "input": { "value": 41 } }
     });

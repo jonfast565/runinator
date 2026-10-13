@@ -20,7 +20,9 @@ export type CredentialInjection =
   | { kind: "header"; name: string; template?: string };
 
 export type ActionAuthenticationAlternative =
-  { kind: "secrets"; parameters: string[] } | { kind: "execution_profile" };
+  | { kind: "secrets"; parameters: string[] }
+  | { kind: "execution_profile" }
+  | { kind: "local_machine" };
 
 export interface ActionAuthenticationMetadata {
   required: boolean;
@@ -45,6 +47,7 @@ export interface ActionMetadata {
   agent?: AgentActionMetadata | null;
   authentication?: ActionAuthenticationMetadata | null;
   credential_scopes: string[];
+  open_results?: boolean;
 }
 
 export interface AgentActionMetadata {

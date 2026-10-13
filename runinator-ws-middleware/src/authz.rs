@@ -128,7 +128,7 @@ fn role_allows(role: Role, action: Action) -> bool {
                 | Action::NodesOperate
                 | Action::SchedulesManage
                 | Action::NotificationsManage
-                | Action::FunctionsManage
+                | Action::PackagesManage
                 | Action::ConsoleUse
                 | Action::CatalogManage
         ),
@@ -142,7 +142,7 @@ fn role_allows(role: Role, action: Action) -> bool {
                 | Action::Edit
                 | Action::SchedulesManage
                 | Action::NotificationsManage
-                | Action::FunctionsManage
+                | Action::PackagesManage
                 | Action::ConsoleUse
         ),
         Role::Team(TeamRole::Member) => action == Action::View,

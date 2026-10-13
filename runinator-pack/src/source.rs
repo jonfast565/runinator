@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, Utc};
 use runinator_hash::sha256_digest;
 use runinator_models::bundles::SettingsBundle;
-use runinator_models::functions::FunctionCatalogEntry;
+use runinator_models::packages::PackageCatalogEntry;
 use runinator_models::pipelines::PipelineBundle;
 use runinator_models::providers::ProviderMetadata;
 use runinator_models::semver::SemVer;
@@ -267,14 +267,14 @@ fn pack_settings_path(path: &Path) -> Result<Option<PathBuf>> {
 #[derive(Debug, Clone)]
 pub struct PackCatalog {
     pub providers: Vec<ProviderMetadata>,
-    pub functions: Vec<FunctionCatalogEntry>,
+    pub packages: Vec<PackageCatalogEntry>,
 }
 
 impl Default for PackCatalog {
     fn default() -> Self {
         Self {
             providers: runinator_provider_catalog::metadata(),
-            functions: Vec::new(),
+            packages: Vec::new(),
         }
     }
 }
@@ -283,7 +283,7 @@ impl PackCatalog {
     pub fn with_providers(providers: &[ProviderMetadata]) -> Self {
         Self {
             providers: providers.to_vec(),
-            functions: Vec::new(),
+            packages: Vec::new(),
         }
     }
 }
@@ -383,7 +383,7 @@ fn compile_options(
         default_version,
         source_dir: path.parent().map(Path::to_path_buf),
         providers: catalog.providers.clone(),
-        functions: catalog.functions.clone(),
+        packages: catalog.packages.clone(),
         workflow_signatures: workflow_signatures.to_vec(),
         ..runinator_rexrap::CompileOptions::default()
     }

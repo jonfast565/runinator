@@ -1,0 +1,2252 @@
+{
+  "name": "jira",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "python3.14.7",
+    "execution": "host"
+  },
+  "exports": [
+    {
+      "name": "search",
+      "handler": "actions.search",
+      "description": "Search Jira issues using JQL",
+      "input": [
+        {
+          "name": "base_url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "email",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "jql",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "issues",
+          "type": {
+            "items": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "fields": {
+                  "required": true,
+                  "ty": {
+                    "additional": {
+                      "type": "any"
+                    },
+                    "fields": {
+                      "status": {
+                        "required": true,
+                        "ty": {
+                          "additional": {
+                            "type": "any"
+                          },
+                          "fields": {
+                            "name": {
+                              "required": true,
+                              "ty": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "struct"
+                        }
+                      },
+                      "summary": {
+                        "required": true,
+                        "ty": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "key": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          },
+          "description": "Jira issues returned by search."
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "description": "Jira issue key returned by issue-oriented APIs."
+        },
+        {
+          "name": "fields",
+          "type": {
+            "additional": {
+              "type": "any"
+            },
+            "fields": {
+              "status": {
+                "required": true,
+                "ty": {
+                  "additional": {
+                    "type": "any"
+                  },
+                  "fields": {
+                    "name": {
+                      "required": true,
+                      "ty": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "struct"
+                }
+              },
+              "summary": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "struct"
+          },
+          "description": "Selected Jira issue fields."
+        },
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw Jira API response body."
+        }
+      ]
+    },
+    {
+      "name": "fetch",
+      "handler": "actions.fetch",
+      "description": "Fetch a single Jira issue by key",
+      "input": [
+        {
+          "name": "base_url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "email",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "issues",
+          "type": {
+            "items": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "fields": {
+                  "required": true,
+                  "ty": {
+                    "additional": {
+                      "type": "any"
+                    },
+                    "fields": {
+                      "status": {
+                        "required": true,
+                        "ty": {
+                          "additional": {
+                            "type": "any"
+                          },
+                          "fields": {
+                            "name": {
+                              "required": true,
+                              "ty": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "struct"
+                        }
+                      },
+                      "summary": {
+                        "required": true,
+                        "ty": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "key": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          },
+          "description": "Jira issues returned by search."
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "description": "Jira issue key returned by issue-oriented APIs."
+        },
+        {
+          "name": "fields",
+          "type": {
+            "additional": {
+              "type": "any"
+            },
+            "fields": {
+              "status": {
+                "required": true,
+                "ty": {
+                  "additional": {
+                    "type": "any"
+                  },
+                  "fields": {
+                    "name": {
+                      "required": true,
+                      "ty": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "struct"
+                }
+              },
+              "summary": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "struct"
+          },
+          "description": "Selected Jira issue fields."
+        },
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw Jira API response body."
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "handler": "actions.comment",
+      "description": "Add a comment to a Jira issue",
+      "input": [
+        {
+          "name": "base_url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "email",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "issues",
+          "type": {
+            "items": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "fields": {
+                  "required": true,
+                  "ty": {
+                    "additional": {
+                      "type": "any"
+                    },
+                    "fields": {
+                      "status": {
+                        "required": true,
+                        "ty": {
+                          "additional": {
+                            "type": "any"
+                          },
+                          "fields": {
+                            "name": {
+                              "required": true,
+                              "ty": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "struct"
+                        }
+                      },
+                      "summary": {
+                        "required": true,
+                        "ty": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "key": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          },
+          "description": "Jira issues returned by search."
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "description": "Jira issue key returned by issue-oriented APIs."
+        },
+        {
+          "name": "fields",
+          "type": {
+            "additional": {
+              "type": "any"
+            },
+            "fields": {
+              "status": {
+                "required": true,
+                "ty": {
+                  "additional": {
+                    "type": "any"
+                  },
+                  "fields": {
+                    "name": {
+                      "required": true,
+                      "ty": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "struct"
+                }
+              },
+              "summary": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "struct"
+          },
+          "description": "Selected Jira issue fields."
+        },
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw Jira API response body."
+        }
+      ]
+    },
+    {
+      "name": "ensure_comment",
+      "handler": "actions.ensure_comment",
+      "description": "Ensure a provenance-marked comment exists on a Jira issue",
+      "input": [
+        {
+          "name": "base_url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "email",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "operation_key",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "created",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "operation_key",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "comment",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "comments",
+      "handler": "actions.comments",
+      "description": "Fetch and parse Jira issue comments (with images) for AI",
+      "input": [
+        {
+          "name": "base_url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "email",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "download_dir",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "text",
+          "type": {
+            "type": "string"
+          },
+          "description": "All comments rendered to plain text, ready to feed to an AI prompt."
+        },
+        {
+          "name": "comments",
+          "type": {
+            "items": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "author": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "created": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "id": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "text": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          },
+          "description": "Parsed comments with author, timestamp, and rendered text."
+        },
+        {
+          "name": "images",
+          "type": {
+            "items": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "filename": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "mime_type": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "path": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "source_url": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          },
+          "description": "Image attachments downloaded for AI consumption, with local file paths."
+        },
+        {
+          "name": "comment_count",
+          "type": {
+            "type": "integer"
+          },
+          "description": "Number of comments returned."
+        },
+        {
+          "name": "image_count",
+          "type": {
+            "type": "integer"
+          },
+          "description": "Number of image attachments downloaded."
+        }
+      ]
+    },
+    {
+      "name": "transition",
+      "handler": "actions.transition",
+      "description": "Transition a Jira issue to a new status",
+      "input": [
+        {
+          "name": "base_url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "email",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "transition_id",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "issues",
+          "type": {
+            "items": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "fields": {
+                  "required": true,
+                  "ty": {
+                    "additional": {
+                      "type": "any"
+                    },
+                    "fields": {
+                      "status": {
+                        "required": true,
+                        "ty": {
+                          "additional": {
+                            "type": "any"
+                          },
+                          "fields": {
+                            "name": {
+                              "required": true,
+                              "ty": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "struct"
+                        }
+                      },
+                      "summary": {
+                        "required": true,
+                        "ty": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "key": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          },
+          "description": "Jira issues returned by search."
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "description": "Jira issue key returned by issue-oriented APIs."
+        },
+        {
+          "name": "fields",
+          "type": {
+            "additional": {
+              "type": "any"
+            },
+            "fields": {
+              "status": {
+                "required": true,
+                "ty": {
+                  "additional": {
+                    "type": "any"
+                  },
+                  "fields": {
+                    "name": {
+                      "required": true,
+                      "ty": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "struct"
+                }
+              },
+              "summary": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "struct"
+          },
+          "description": "Selected Jira issue fields."
+        },
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw Jira API response body."
+        }
+      ]
+    },
+    {
+      "name": "ensure_transition",
+      "handler": "actions.ensure_transition",
+      "description": "Transition a Jira issue only when it has not reached the target status",
+      "input": [
+        {
+          "name": "base_url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "email",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "transition_id",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "target_status",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "operation_key",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "changed",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "operation_key",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "status",
+          "type": {
+            "type": "any"
+          }
+        },
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "poll",
+      "handler": "actions.poll",
+      "description": "Poll the status of a Jira issue",
+      "input": [
+        {
+          "name": "base_url",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "email",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "issues",
+          "type": {
+            "items": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "fields": {
+                  "required": true,
+                  "ty": {
+                    "additional": {
+                      "type": "any"
+                    },
+                    "fields": {
+                      "status": {
+                        "required": true,
+                        "ty": {
+                          "additional": {
+                            "type": "any"
+                          },
+                          "fields": {
+                            "name": {
+                              "required": true,
+                              "ty": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "struct"
+                        }
+                      },
+                      "summary": {
+                        "required": true,
+                        "ty": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "key": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          },
+          "description": "Jira issues returned by search."
+        },
+        {
+          "name": "key",
+          "type": {
+            "type": "string"
+          },
+          "description": "Jira issue key returned by issue-oriented APIs."
+        },
+        {
+          "name": "fields",
+          "type": {
+            "additional": {
+              "type": "any"
+            },
+            "fields": {
+              "status": {
+                "required": true,
+                "ty": {
+                  "additional": {
+                    "type": "any"
+                  },
+                  "fields": {
+                    "name": {
+                      "required": true,
+                      "ty": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "struct"
+                }
+              },
+              "summary": {
+                "required": true,
+                "ty": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "struct"
+          },
+          "description": "Selected Jira issue fields."
+        },
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          },
+          "description": "Raw Jira API response body."
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "jira",
+    "actions": [
+      {
+        "function_name": "search",
+        "description": "Search Jira issues using JQL",
+        "parameters": [
+          {
+            "name": "base_url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "email",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "jql",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "issues",
+            "type": {
+              "items": {
+                "additional": {
+                  "type": "any"
+                },
+                "fields": {
+                  "fields": {
+                    "required": true,
+                    "ty": {
+                      "additional": {
+                        "type": "any"
+                      },
+                      "fields": {
+                        "status": {
+                          "required": true,
+                          "ty": {
+                            "additional": {
+                              "type": "any"
+                            },
+                            "fields": {
+                              "name": {
+                                "required": true,
+                                "ty": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "struct"
+                          }
+                        },
+                        "summary": {
+                          "required": true,
+                          "ty": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "struct"
+                    }
+                  },
+                  "key": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            },
+            "description": "Jira issues returned by search."
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "description": "Jira issue key returned by issue-oriented APIs."
+          },
+          {
+            "name": "fields",
+            "type": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "status": {
+                  "required": true,
+                  "ty": {
+                    "additional": {
+                      "type": "any"
+                    },
+                    "fields": {
+                      "name": {
+                        "required": true,
+                        "ty": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "summary": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "description": "Selected Jira issue fields."
+          },
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw Jira API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      },
+      {
+        "function_name": "fetch",
+        "description": "Fetch a single Jira issue by key",
+        "parameters": [
+          {
+            "name": "base_url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "email",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "issues",
+            "type": {
+              "items": {
+                "additional": {
+                  "type": "any"
+                },
+                "fields": {
+                  "fields": {
+                    "required": true,
+                    "ty": {
+                      "additional": {
+                        "type": "any"
+                      },
+                      "fields": {
+                        "status": {
+                          "required": true,
+                          "ty": {
+                            "additional": {
+                              "type": "any"
+                            },
+                            "fields": {
+                              "name": {
+                                "required": true,
+                                "ty": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "struct"
+                          }
+                        },
+                        "summary": {
+                          "required": true,
+                          "ty": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "struct"
+                    }
+                  },
+                  "key": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            },
+            "description": "Jira issues returned by search."
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "description": "Jira issue key returned by issue-oriented APIs."
+          },
+          {
+            "name": "fields",
+            "type": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "status": {
+                  "required": true,
+                  "ty": {
+                    "additional": {
+                      "type": "any"
+                    },
+                    "fields": {
+                      "name": {
+                        "required": true,
+                        "ty": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "summary": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "description": "Selected Jira issue fields."
+          },
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw Jira API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      },
+      {
+        "function_name": "comment",
+        "description": "Add a comment to a Jira issue",
+        "parameters": [
+          {
+            "name": "base_url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "email",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "issues",
+            "type": {
+              "items": {
+                "additional": {
+                  "type": "any"
+                },
+                "fields": {
+                  "fields": {
+                    "required": true,
+                    "ty": {
+                      "additional": {
+                        "type": "any"
+                      },
+                      "fields": {
+                        "status": {
+                          "required": true,
+                          "ty": {
+                            "additional": {
+                              "type": "any"
+                            },
+                            "fields": {
+                              "name": {
+                                "required": true,
+                                "ty": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "struct"
+                          }
+                        },
+                        "summary": {
+                          "required": true,
+                          "ty": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "struct"
+                    }
+                  },
+                  "key": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            },
+            "description": "Jira issues returned by search."
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "description": "Jira issue key returned by issue-oriented APIs."
+          },
+          {
+            "name": "fields",
+            "type": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "status": {
+                  "required": true,
+                  "ty": {
+                    "additional": {
+                      "type": "any"
+                    },
+                    "fields": {
+                      "name": {
+                        "required": true,
+                        "ty": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "summary": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "description": "Selected Jira issue fields."
+          },
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw Jira API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      },
+      {
+        "function_name": "ensure_comment",
+        "description": "Ensure a provenance-marked comment exists on a Jira issue",
+        "parameters": [
+          {
+            "name": "base_url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "email",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "operation_key",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "created",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "operation_key",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "comment",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "reconcilable",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "comments",
+        "description": "Fetch and parse Jira issue comments (with images) for AI",
+        "parameters": [
+          {
+            "name": "base_url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "email",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "download_dir",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "text",
+            "type": {
+              "type": "string"
+            },
+            "description": "All comments rendered to plain text, ready to feed to an AI prompt."
+          },
+          {
+            "name": "comments",
+            "type": {
+              "items": {
+                "additional": {
+                  "type": "any"
+                },
+                "fields": {
+                  "author": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "created": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "id": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "text": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            },
+            "description": "Parsed comments with author, timestamp, and rendered text."
+          },
+          {
+            "name": "images",
+            "type": {
+              "items": {
+                "additional": {
+                  "type": "any"
+                },
+                "fields": {
+                  "filename": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "mime_type": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "path": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "source_url": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            },
+            "description": "Image attachments downloaded for AI consumption, with local file paths."
+          },
+          {
+            "name": "comment_count",
+            "type": {
+              "type": "integer"
+            },
+            "description": "Number of comments returned."
+          },
+          {
+            "name": "image_count",
+            "type": {
+              "type": "integer"
+            },
+            "description": "Number of image attachments downloaded."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "transition",
+        "description": "Transition a Jira issue to a new status",
+        "parameters": [
+          {
+            "name": "base_url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "email",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "transition_id",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "issues",
+            "type": {
+              "items": {
+                "additional": {
+                  "type": "any"
+                },
+                "fields": {
+                  "fields": {
+                    "required": true,
+                    "ty": {
+                      "additional": {
+                        "type": "any"
+                      },
+                      "fields": {
+                        "status": {
+                          "required": true,
+                          "ty": {
+                            "additional": {
+                              "type": "any"
+                            },
+                            "fields": {
+                              "name": {
+                                "required": true,
+                                "ty": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "struct"
+                          }
+                        },
+                        "summary": {
+                          "required": true,
+                          "ty": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "struct"
+                    }
+                  },
+                  "key": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            },
+            "description": "Jira issues returned by search."
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "description": "Jira issue key returned by issue-oriented APIs."
+          },
+          {
+            "name": "fields",
+            "type": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "status": {
+                  "required": true,
+                  "ty": {
+                    "additional": {
+                      "type": "any"
+                    },
+                    "fields": {
+                      "name": {
+                        "required": true,
+                        "ty": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "summary": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "description": "Selected Jira issue fields."
+          },
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw Jira API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      },
+      {
+        "function_name": "ensure_transition",
+        "description": "Transition a Jira issue only when it has not reached the target status",
+        "parameters": [
+          {
+            "name": "base_url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "email",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "transition_id",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "target_status",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "operation_key",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "changed",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "operation_key",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "type": "any"
+            }
+          },
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "reconcilable",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "poll",
+        "description": "Poll the status of a Jira issue",
+        "parameters": [
+          {
+            "name": "base_url",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true
+          },
+          {
+            "name": "email",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "issues",
+            "type": {
+              "items": {
+                "additional": {
+                  "type": "any"
+                },
+                "fields": {
+                  "fields": {
+                    "required": true,
+                    "ty": {
+                      "additional": {
+                        "type": "any"
+                      },
+                      "fields": {
+                        "status": {
+                          "required": true,
+                          "ty": {
+                            "additional": {
+                              "type": "any"
+                            },
+                            "fields": {
+                              "name": {
+                                "required": true,
+                                "ty": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "struct"
+                          }
+                        },
+                        "summary": {
+                          "required": true,
+                          "ty": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "struct"
+                    }
+                  },
+                  "key": {
+                    "required": true,
+                    "ty": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            },
+            "description": "Jira issues returned by search."
+          },
+          {
+            "name": "key",
+            "type": {
+              "type": "string"
+            },
+            "description": "Jira issue key returned by issue-oriented APIs."
+          },
+          {
+            "name": "fields",
+            "type": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "status": {
+                  "required": true,
+                  "ty": {
+                    "additional": {
+                      "type": "any"
+                    },
+                    "fields": {
+                      "name": {
+                        "required": true,
+                        "ty": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "struct"
+                  }
+                },
+                "summary": {
+                  "required": true,
+                  "ty": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "description": "Selected Jira issue fields."
+          },
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            },
+            "description": "Raw Jira API response body."
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "idempotent",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [
+        "jira"
+      ],
+      "execution_profile": "unsupported"
+    }
+  },
+  "alias": "latest"
+}

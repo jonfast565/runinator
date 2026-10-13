@@ -81,10 +81,10 @@ pub enum Commands {
         #[command(subcommand)]
         command: NotebookCommands,
     },
-    /// Publish and promote packaged functions.
-    Functions {
+    /// Publish and promote code packages.
+    Packages {
         #[command(subcommand)]
-        command: FunctionCommands,
+        command: PackageCommands,
     },
     /// Browse durable revisions and transfer native or OCI workspace archives.
     Workspaces {

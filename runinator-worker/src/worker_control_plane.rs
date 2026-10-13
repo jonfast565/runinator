@@ -2,8 +2,8 @@ use runinator_api::capabilities::*;
 
 /// Control-plane capabilities required by provider-effect execution.
 pub trait WorkerControlPlane:
-    FunctionArtifactSource
-    + FunctionExportResolver
+    PackageArtifactSource
+    + PackageExportResolver
     + RunSecretReader
     + RunFileSource
     + ExecutionProfileSource
@@ -15,8 +15,8 @@ pub trait WorkerControlPlane:
 }
 
 impl<
-    T: FunctionArtifactSource
-        + FunctionExportResolver
+    T: PackageArtifactSource
+        + PackageExportResolver
         + RunSecretReader
         + RunFileSource
         + ExecutionProfileSource

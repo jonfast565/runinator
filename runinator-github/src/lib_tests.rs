@@ -43,7 +43,7 @@ fn consumers_do_not_construct_github_calls_directly() {
         .parent()
         .unwrap();
     for relative in [
-        "runinator-provider-github/src/lib.rs",
+        "packages/builtin/github/implementation.py",
         "runinator-adapter-host/src/main.rs",
     ] {
         let source = std::fs::read_to_string(root.join(relative)).unwrap();

@@ -83,5 +83,6 @@ fn interrupt_module() -> WorkflowModule {
 mod effects;
 mod execution;
 mod interrupts;
+mod invocation;
 mod parallel;
 mod structured;

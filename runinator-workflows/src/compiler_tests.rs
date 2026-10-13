@@ -1,10 +1,10 @@
 //! workflow graph lowering.
 
 use super::*;
-use runinator_models::functions::FunctionBinding;
 use runinator_models::invocation::{
     CallableTarget, InvocationInstruction, InvocationModule, InvocationProgram,
 };
+use runinator_models::packages::PackageBinding;
 use runinator_models::workflows::{
     WorkflowAction, WorkflowGraph, WorkflowRetry, WorkflowTransitions,
 };
@@ -110,7 +110,7 @@ fn the_source_map_is_ordered_and_covers_every_instruction() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     });
     action.transitions.on_failure = Some(WorkflowNodeRef::new("recover"));
     action.transitions.on_timeout = Some(WorkflowNodeRef::new("slow"));
@@ -173,7 +173,7 @@ fn failure_edges_compile_into_a_guard_that_routes_by_classification() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     });
     action.transitions.on_failure = Some(WorkflowNodeRef::new("recover"));
     action.transitions.on_timeout = Some(WorkflowNodeRef::new("slow"));
@@ -288,7 +288,7 @@ fn declared_interrupt_handlers_compile_into_the_module_and_a_safe_point() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     });
     let mut handler = node("halt", WorkflowNodeKind::Interrupt, Some("give_up"));
     handler.kind = WorkflowNodeKind::Interrupt;
@@ -395,7 +395,7 @@ fn action_effect_freezes_dispatch_and_idempotency_policy() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: Some(Value::String("order-42".into())),
-        function_binding: Some(FunctionBinding {
+        package_binding: Some(PackageBinding {
             package_id: uuid::Uuid::nil(),
             package_name: "billing".into(),
             namespace: None,
@@ -404,6 +404,7 @@ fn action_effect_freezes_dispatch_and_idempotency_policy() {
             export_id: uuid::Uuid::nil(),
             export_name: "charge".into(),
             artifact_digest: "sha256:abc".into(),
+            authoring_provider: None,
         }),
     };
     // Keep this construction intentionally explicit: the VM request must carry all policy
@@ -462,7 +463,7 @@ fn action_effect_freezes_dispatch_and_idempotency_policy() {
                         required_labels,
                         workspace_affinity,
                         idempotency_key,
-                        function_binding,
+                        package_binding,
                         ..
                     },
             } => Some((
@@ -475,7 +476,7 @@ fn action_effect_freezes_dispatch_and_idempotency_policy() {
                 required_labels,
                 workspace_affinity,
                 idempotency_key,
-                function_binding,
+                package_binding,
             )),
             _ => None,
         })
@@ -498,7 +499,7 @@ fn action_effect_freezes_dispatch_and_idempotency_policy() {
             .as_ref()
             .map(|binding| binding.call_path())
             .as_deref(),
-        Some("functions.billing.charge")
+        Some("packages.billing.charge")
     );
 }
 
@@ -654,7 +655,7 @@ fn compute_invocation_and_output_nodes_lower_without_json_placeholders() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     });
     nodes.last_mut().unwrap().transitions.next = Some(WorkflowNodeRef::new("action"));
     let mut graph_nodes = vec![node("start", WorkflowNodeKind::Start, Some("config"))];
@@ -857,7 +858,7 @@ fn structured_control_nodes_lower_to_frames_not_selector_payloads() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     });
     action_node.compensation = Some(WorkflowAction {
         provider: "billing".into(),
@@ -870,7 +871,7 @@ fn structured_control_nodes_lower_to_frames_not_selector_payloads() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     });
     let mut instructions = Vec::new();
     lower_node(&action_node, &mut instructions).unwrap();

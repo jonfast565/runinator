@@ -1,0 +1,379 @@
+{
+  "name": "email",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "python3.14.7",
+    "execution": "host"
+  },
+  "exports": [
+    {
+      "name": "send",
+      "handler": "actions.send",
+      "description": "Send an email via SMTP",
+      "input": [
+        {
+          "name": "to",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "from",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "subject",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "html_body",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "smtp_host",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "smtp_port",
+          "type": {
+            "type": "integer"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "smtp_user",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "smtp_password",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true
+        }
+      ],
+      "output": [
+        {
+          "name": "sent",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "notification_id",
+          "type": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "recipient",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "notify",
+      "handler": "actions.notify",
+      "description": "Post an in-app notification visible in Command Center",
+      "input": [
+        {
+          "name": "title",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "severity",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "target",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "metadata",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "notification_id",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "title",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "email",
+    "actions": [
+      {
+        "function_name": "send",
+        "description": "Send an email via SMTP",
+        "parameters": [
+          {
+            "name": "to",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "from",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "subject",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "html_body",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "smtp_host",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "smtp_port",
+            "type": {
+              "type": "integer"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "smtp_user",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "smtp_password",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true
+          }
+        ],
+        "results": [
+          {
+            "name": "sent",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "notification_id",
+            "type": {
+              "type": "union",
+              "variants": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "recipient",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": false,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "smtp_password"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "notify",
+        "description": "Post an in-app notification visible in Command Center",
+        "parameters": [
+          {
+            "name": "title",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "severity",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "target",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "metadata",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "notification_id",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "title",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "credential_scopes": [],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [],
+      "execution_profile": "unsupported"
+    }
+  },
+  "alias": "latest"
+}

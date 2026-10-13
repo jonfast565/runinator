@@ -25,6 +25,7 @@ mod secrets;
 
 // the language core, re-exported at its historical paths so consumers name one crate.
 pub use runinator_rexrap_codegen::{DecompileOptions, lower::NodeSpan};
+pub use runinator_rexrap_codegen::{normalize_package_imports, render_expression, render_type};
 pub use runinator_rexrap_sema::sema;
 pub use runinator_rexrap_sema::{CompileOptions, TypePolicy, WorkflowSignature};
 pub use runinator_rexrap_syntax::{ast, comments, errors};
@@ -178,9 +179,11 @@ pub fn compile_all_str_with_diagnostics(
     // sugared form to record `...alias` spreads for the decompile sidecar.
     let mut desugared = document.clone();
     desugar::desugar(&mut desugared)?;
-    // the synthetic `functions.<pkg>` providers are derived from the same catalog lowering binds
+    // the synthetic `packages.<pkg>` providers are derived from the same catalog lowering binds
     // against, so the type checker cannot accept a call lowering will then fail to resolve.
-    let providers = options.all_providers();
+    let providers = options
+        .all_providers()
+        .map_err(|error| RexRapError::lower(error.to_string()))?;
     let diagnostics = sema::analyze_with_options(
         &desugared,
         &providers,

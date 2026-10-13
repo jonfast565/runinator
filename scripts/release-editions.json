@@ -9,7 +9,6 @@
     ],
     "desktopAgent": true,
     "commandCenter": true,
-    "consolePlugin": true,
     "starterPacks": true,
     "kubernetes": false,
     "supervisorConfig": false
@@ -24,7 +23,6 @@
     ],
     "desktopAgent": true,
     "commandCenter": true,
-    "consolePlugin": true,
     "starterPacks": true,
     "kubernetes": false,
     "supervisorConfig": false
@@ -48,7 +46,6 @@
     ],
     "desktopAgent": true,
     "commandCenter": true,
-    "consolePlugin": true,
     "starterPacks": true,
     "kubernetes": true,
     "supervisorConfig": true

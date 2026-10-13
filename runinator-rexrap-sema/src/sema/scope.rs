@@ -23,23 +23,18 @@ const DEFAULT_ROOTS: [&str; 4] = ["params", "config", "run", "secret"];
 mod expr_ctx;
 use self::expr_ctx::ExprCtx;
 
-/// the declared-label table plus the callable registry, shared across this pass.
-
-/// resolves references against one workflow's/function set's `Symbols`. `scope` (the lexical
-/// loop/map/compute-local stack) is not folded in here: statement-level methods mutate it via an
-/// explicit `&mut Vec<String>`, and expression-level methods read an extended, locally-scoped copy
-/// (e.g. a lambda's params) that is never the same lifetime as a single owned field would allow.
-
 /// resolve every function body's references against its parameters (functions are hermetic: only
 /// their params, plus nested lambda params, are in scope). a body resolves in a compute context so
 /// the purity pass — not name resolution — owns the effectful-call rule.
 pub(super) fn resolve_function_bodies(
     functions: &[FunctionDef],
+    providers: &[runinator_models::providers::ProviderMetadata],
     diagnostics: &mut Vec<Diagnostic>,
 ) {
+    let registry = crate::registry::FunctionRegistry::build_with_providers(functions, providers);
     let symbols = Symbols {
         labels: HashSet::new(),
-        registry: crate::registry::FunctionRegistry::build(functions),
+        registry,
     };
     let resolver = Resolver { symbols: &symbols };
     for def in functions {
@@ -74,6 +69,7 @@ pub(super) fn resolve_function_bodies(
 pub(super) fn analyze(
     workflow: &Workflow,
     functions: &[FunctionDef],
+    providers: &[runinator_models::providers::ProviderMetadata],
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Symbols {
     let mut labels = HashSet::new();
@@ -89,10 +85,8 @@ pub(super) fn analyze(
         }
         collect_block(&join.body, &mut labels, diagnostics);
     }
-    let symbols = Symbols {
-        labels,
-        registry: crate::registry::FunctionRegistry::build(functions),
-    };
+    let registry = crate::registry::FunctionRegistry::build_with_providers(functions, providers);
+    let symbols = Symbols { labels, registry };
     let resolver = Resolver { symbols: &symbols };
 
     // an explicit `start -> <target>` must name a declared step (or a terminal).

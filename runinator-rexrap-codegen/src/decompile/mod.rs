@@ -6,6 +6,7 @@
 // arbitrary graphs round-trip, since rexrap labels are global.
 
 mod expr;
+pub use expr::render_type;
 mod metadata;
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -58,7 +59,29 @@ pub fn decompile_definition(
     let declared_types = metadata.declared_types();
     let input_types = metadata.input_types();
     let alias_decls = metadata.alias_declarations();
-    let resource_imports = metadata.resource_imports();
+    let package_imports = crate::package_imports::PackageImports::from_graph(graph)?;
+    let resource_imports = package_imports
+        .imports
+        .iter()
+        .map(|value| ResourceImport {
+            kind: value
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .into(),
+            path: value
+                .get("path")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .into(),
+            alias: value
+                .get("alias")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .into(),
+            revision: value.get("revision").and_then(Value::as_i64),
+        })
+        .collect();
     let spreads = metadata.spreads();
     let control_ids = metadata.control_ids();
     let control_vars = metadata.control_vars();
@@ -74,6 +97,7 @@ pub fn decompile_definition(
         input_types,
         alias_decls,
         resource_imports,
+        package_imports,
         spreads,
         control_ids,
         control_vars,
@@ -243,6 +267,7 @@ fn empty_decompiler() -> Decompiler<'static> {
         input_types: HashMap::new(),
         alias_decls: Vec::new(),
         resource_imports: Vec::new(),
+        package_imports: crate::package_imports::PackageImports::default(),
         spreads: HashMap::new(),
         control_ids: HashSet::new(),
         control_vars: HashMap::new(),
@@ -388,10 +413,17 @@ fn compute_program(node: &WorkflowNode) -> Option<&[Value]> {
 /// the foreign compute config of a `std.code` action node, if present.
 fn foreign_compute_config(node: &WorkflowNode) -> Option<&Value> {
     let action = node.action.as_ref()?;
-    if action.provider != "std" || action.function != "code" {
+    let bound = action.package_binding.as_ref().is_some_and(|binding| {
+        binding.authoring_provider.as_deref() == Some("std") && binding.export_name == "code"
+    });
+    if !bound && (action.provider != "std" || action.function != "code") {
         return None;
     }
-    let config = action.configuration.as_value();
+    let config = if bound {
+        action.configuration.get("input")?
+    } else {
+        action.configuration.as_value()
+    };
     if config.get("language").is_some() && config.get("source").is_some() {
         return Some(config);
     }

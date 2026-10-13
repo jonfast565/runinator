@@ -10,10 +10,10 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::functions::FunctionBinding;
 use crate::interrupt::{InterruptMode, InterruptSource};
 use crate::invocation::InvocationModule;
 use crate::orchestration::GateKind;
+use crate::packages::PackageBinding;
 use crate::workflows::{WorkflowCondition, WorkflowNodeKind, WorkflowRetry};
 use crate::workspaces::WORKSPACE_TIMELINE_STREAM;
 use crate::{value::Value, workflows::WorkflowStatus};

@@ -16,7 +16,7 @@ use runinator_models::{
 use runinator_store::{
     EngineStore,
     roles::{
-        DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore, ScheduleStore,
+        DefinitionStore, ExecutionProfileStore, NotificationStore, PackageStore, ScheduleStore,
         WorkflowVmStore,
     },
 };
@@ -72,7 +72,7 @@ pub async fn upsert_workflow<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore
@@ -253,7 +253,7 @@ pub async fn validate_workflow<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -279,7 +279,7 @@ pub async fn simulate_workflow<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -333,7 +333,7 @@ pub async fn get_workflows<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -384,7 +384,7 @@ pub async fn export_workflow_bundle<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -419,7 +419,7 @@ pub async fn export_single_workflow_bundle<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -448,7 +448,7 @@ pub async fn get_workflow<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -492,7 +492,7 @@ pub async fn get_workflow_revisions<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -540,7 +540,7 @@ pub async fn get_workflow_revision<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -584,7 +584,7 @@ pub async fn restore_workflow_revision<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + ExecutionProfileStore
         + NotificationStore
         + ScheduleStore
@@ -625,7 +625,7 @@ pub async fn duplicate_workflow<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + ExecutionProfileStore
         + NotificationStore
         + ScheduleStore
@@ -668,7 +668,7 @@ pub async fn workflow_contract_impact<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore,
 >(
@@ -711,7 +711,7 @@ pub async fn delete_workflow<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -738,7 +738,7 @@ pub fn routes<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore

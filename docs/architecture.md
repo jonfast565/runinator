@@ -45,7 +45,7 @@ flowchart LR
     end
 
     subgraph Execution["Independent execution processes"]
-        WORKER["runinator-worker\nproviders and plugins"]
+        WORKER["runinator-worker\nimmutable code packages"]
         WAKER["runinator-waker\ntimer relay"]
         AGENT["runinator-desktop-agent\nexclusive desktop worker"]
     end
@@ -109,7 +109,7 @@ The Tauri command center presents the web service; it does not host a worker or 
 
 ### Injectable client capabilities
 
-`runinator-api::capabilities` exposes focused traits for function artifacts and export resolution,
+`runinator-api::capabilities` exposes focused traits for package artifacts and export resolution,
 run-scoped secrets and files, execution profiles, artifact uploads, and workspace checkout/object
 transport. The HTTP client implements each trait; worker preparation and materialization depend on
 these capabilities while keeping authorization scope, request deadlines, and API error classification
@@ -126,16 +126,17 @@ composition forwards its injected API to each child service; console factories u
 name lookup and execution. Tests can supply independent clients without replacing global modules.
 
 The adapter host registers built-in metadata, webhook handling, and polling through `BuiltinAdapter`.
-Dynamic adapters retain disposable-process isolation. `runinator-provider-support::process_runner`
-provides `ProcessRunner` for non-interactive Git, Claude Code, Codex, Copilot, and GitHub CLI subprocesses; providers
-accept a runner through `with_runner` and map its failures to their own error dictionaries. Interactive
-terminals continue through the PTY/ConPTY contract. Supervisor restart/shutdown behavior uses
+Dynamic adapters retain disposable-process isolation. `runinator-platform::process_runner` owns
+concurrent stream draining, bounded capture, deadlines, cancellation, and child-process trees.
+Package host services reuse it for subprocesses; interactive native sources use the shared
+PTY/ConPTY contract. Supervisor restart/shutdown behavior uses
 `ProcessBackend` and `ManagedChild`, with native process creation and signaling behind that boundary.
 
-Typed GitHub and Jira calls live in `runinator-github` and `runinator-jira`. Both expose blocking and
-async clients over the same operation descriptions. Providers retain outbound action mapping and
-adapters retain checkpoint/event normalization, while generic bounded page polling lives in
-`runinator-provider-support::polling`.
+Typed GitHub and Jira calls used by inbound Rust adapters live in `runinator-github` and
+`runinator-jira`, exposing blocking and async clients over shared operation descriptions. Outbound
+Python packages use maintained service libraries and own action/result mapping. Generic Rust page
+polling belongs to `runinator-platform::polling`; inbound checkpoint/event normalization remains
+with adapters.
 
 Command Center realtime accepts a `WebSocketFactory` and `EventStreamTimers`. Non-secret display,
 organization, and debug preferences use `PreferenceStorage`; watch expressions use a
@@ -153,6 +154,20 @@ intrinsic functions without knowing about workflow graphs. `runinator-runtime` e
 compiled modules.
 
 Pack compilation is client-side. `runinator-pack` compiles `.rrx` sources into a workflow bundle, `runinator-pack-wire` defines the compiled ZIP wire format, and the web service imports the compiled JSON without recompiling source.
+
+### Code packages
+
+Providers and functions share one package/version/export catalog, content-addressed artifacts, and
+host/container invocation path. REXRAP resolves authoring identities and pins immutable exports;
+pure expressions and durable continuation logic stay in Rust. Source publication and inspection
+are described in [code packages](help/code-packages.md).
+
+`runinator-package-runtime` owns language adapters, locked dependency preparation, compiler/runtime
+identity, atomic prepared-environment caches, protocol framing, deadlines, and cleanup. It supports
+all22 existing/default languages including Rust, plus explicit generic commands. Managed releases
+ship CPython3.14.7 and provision pinned Rust1.98.1 on demand. `runinator-provider-packages` is the
+worker facade, `runinator-builtin-packages` embeds source baselines without execution dependencies,
+and `sdk/python` supplies typed introspection and invocation-scoped host services.
 
 ### Durable orchestration
 
@@ -184,7 +199,8 @@ An admitted pipeline can additionally carry an orchestration policy. The engine 
 
 The core execution message paths are:
 
-- The engine publishes provider `effect` commands; workers resolve a provider or plugin, execute it, and publish an `effect_result`.
+- The engine publishes bound package `effect` commands; workers verify and stage the pinned
+  artifact, execute its export, and publish an `effect_result`.
 - The engine turns a known future completion into a `wake`. The waker waits and relays the prebuilt result on `ingress` as `SettleEffect`; the engine's normal result-settlement path then processes it.
 - API-originated control travels through the engine and the `control` channel. Durable desktop/replica directives use the `agent` channel, and their replies return through `ingress`.
 
@@ -195,7 +211,8 @@ The `effect`, `control`, and `agent` paths are target-routed. `events` is the ex
 `runinator-platform` owns portable generic errors, validation, codecs, strings, time, and optional
 native/runtime/HTTP mechanics. It has no dependency on models, observability, or services.
 `runinator-hash` independently owns hashing, digest encodings, and authentication primitives.
-Telemetry startup belongs to `runinator-observability`; generic shutdown belongs to platform. Native child-process cleanup is owned by `process_runner::ChildGuard`, shared by runners and interactive AI providers.
+Telemetry startup belongs to `runinator-observability`; generic shutdown belongs to platform. Native child-process-tree cleanup belongs to platform `process_runner`, shared by package
+runners and interactive AI sources.
 See [shared utility ownership](utility-consolidation.md) and the
 [84-crate migration inventory](utility-migration-inventory.md).
 
@@ -244,8 +261,10 @@ Keep dependency direction from service and execution crates toward shared contra
 - Add a workflow node in `runinator-workflows`, then teach the runtime its behavior; do not encode graph rules in a web handler or provider.
 - Add persistence operations to the owning `runinator-store` role, with the implementation and database mapping in `runinator-database`.
 - Add shared broker payloads to `runinator-comm` and implement them across every relevant broker backend and consumer.
-- Add a provider as a dedicated `runinator-provider-<name>` crate, resolved by `runinator-worker`; providers do not schedule work or write directly to the database.
-- Keep reusable container execution in `runinator-sandbox`, provider loading in `runinator-plugin`, and binary startup/configuration in the platform and bootstrap crates.
+- Add a provider as a code package with a canonical manifest, immutable action contracts, source,
+  and locked dependencies; providers do not schedule work or write control-plane state.
+- Keep package preparation/protocol execution in `runinator-package-runtime`, container policy in
+  `runinator-sandbox`, host services in worker/platform, and startup in the bootstrap/host crates.
 
 This separation lets `runinator-standalone` compose the same web service, engine, worker, waker,
 broker, adapter, and blob implementations as tasks in one OS process. Its in-process provisioner
@@ -271,11 +290,15 @@ transfers, and storage retention through the internal `WorkspaceStorageProvider`
 object-graph provider is the sole implementation until another representation is deliberately
 registered; changing providers must not fork receipt or effect-atomic publication semantics.
 
-Built-in descriptions live in `runinator-provider-metadata`, shared by authoring and executable
-providers. `runinator-provider-catalog` constructs implementations only with its `runtime` feature.
-Pack compilation uses the supplied catalog as authoritative; its default catalog contains built-ins.
-Generic plugin ABI helpers live in platform; dynamic-library loading is an explicit feature selected
-by native hosts, not by the adapter contract.
+Built-in descriptions are projections of `packages/builtin/*/runinator-package.json` through
+`runinator-provider-metadata`. The metadata-only catalog supports authoring with no workers; its
+`runtime` feature constructs only `PackagesProvider`. Bundled baselines are installed before the
+explicit stopped-writer upgrade and dispatch. Python owns ten outbound providers; AI, console,
+local files, workspace, and effectful `std` retain runtime-compiled Rust source. User-promoted
+aliases survive baseline bootstrap, and authored workflows retain exact version/digest bindings.
+Worker and desktop hosts have no provider DLL loader or search paths. Native provider/event-sink
+traits remain in `runinator-plugin` for retained Rust source packages and test factories. Generic
+ABI helpers and explicitly enabled dynamic-library loading remain in platform for inbound adapters.
 
 Engine dashboard telemetry uses `runinator-observability::runtime_events`; terminal hosts install
 a `RuntimeEventSink`. Headless services carry no TUI or control-client dependency.

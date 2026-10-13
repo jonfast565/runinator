@@ -19,7 +19,7 @@ jobs:
           - os: ubuntu-latest
             asset_suffix: linux-x64
           - os: macos-latest
-            asset_suffix: macos-x64
+            asset_suffix: macos-arm64
           - os: windows-latest
             asset_suffix: windows-x64
 
@@ -78,6 +78,10 @@ jobs:
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1.13.0
 
+      - name: Stage managed package interpreter
+        shell: pwsh
+        run: scripts/stage-managed-python.ps1
+
       - name: Build backend services
         run: cargo build --workspace --exclude runinator-command-center --release
 
@@ -105,6 +109,7 @@ jobs:
           $runtime = Join-Path $PWD 'runinator-command-center/src-tauri/runtime'
           New-Item -ItemType Directory -Path $runtime -Force | Out-Null
           $suffix = if ($env:RUNNER_OS -eq 'Windows') { '.exe' } else { '' }
+          Copy-Item -LiteralPath (Join-Path $PWD 'target/release/python') -Destination (Join-Path $runtime 'python') -Recurse -Force
           foreach ($name in @('runinator-standalone', 'runinatorctl')) {
             Copy-Item -LiteralPath (Join-Path $PWD "target/release/$name$suffix") -Destination (Join-Path $runtime "$name$suffix") -Force
           }

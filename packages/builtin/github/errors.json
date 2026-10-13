@@ -1,0 +1,57 @@
+{
+  "INVALID_PARAMS": [
+    "GITHUB001",
+    "github.invalid_params",
+    "Invalid parameters"
+  ],
+  "INVALID_JSON": [
+    "GITHUB002",
+    "github.invalid_json",
+    "Response was not valid JSON"
+  ],
+  "HTTP_ERROR": [
+    "GITHUB003",
+    "github.http_error",
+    "GitHub returned an error status"
+  ],
+  "UNSUPPORTED_ACTION": [
+    "GITHUB004",
+    "github.unsupported_action",
+    "Unsupported action"
+  ],
+  "MISSING_REVIEWERS": [
+    "GITHUB005",
+    "github.missing_reviewers",
+    "request_reviewers needs at least one reviewer or team_reviewer"
+  ],
+  "MISSING_OPERATION_KEY": [
+    "GITHUB006",
+    "github.missing_operation_key",
+    "Reconcilable action needs an operation key"
+  ],
+  "REVISION_MISMATCH": [
+    "GITHUB007",
+    "github.revision_mismatch",
+    "GitHub returned a check run for a different revision"
+  ],
+  "MISSING_AUTHENTICATION": [
+    "GITHUB008",
+    "github.missing_authentication",
+    "A token or GitHub execution profile is required"
+  ],
+  "CONFLICTING_AUTHENTICATION": [
+    "GITHUB009",
+    "github.conflicting_authentication",
+    "Token and execution-profile authentication cannot be combined"
+  ],
+  "POLL_INCOMPLETE": [
+    "GITHUB010",
+    "github.poll_incomplete",
+    "GitHub polling did not reach its checkpoint"
+  ],
+  "COMMAND_FAILED": [
+    "GITHUB011",
+    "github.command_failed",
+    "GitHub CLI request failed"
+  ]
+}

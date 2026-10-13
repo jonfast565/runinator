@@ -31,6 +31,7 @@ fn bare_and_qualified_provider_hover_share_metadata() {
                 end: 4,
             },
             &providers,
+            &CompletionContext::default(),
         )
         .unwrap();
         assert_eq!((bare.range_start_byte, bare.range_end_byte), (4, 8));
@@ -59,7 +60,7 @@ fn argument_call_scanning_preserves_single_segment_provider_contract() {
             Some(("demo-provider", "run-action")),
         ),
         (
-            "functions.image_tools.resize(",
+            "packages.image_tools.resize(",
             Some(("image_tools", "resize")),
         ),
         ("demo.(", None),

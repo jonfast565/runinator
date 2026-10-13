@@ -4,7 +4,7 @@ use runinator_models::value::Value;
 /// the catalog row one provider's metadata is stored as.
 ///
 /// lives here rather than in a handler because publishing a packaged function writes the same shape
-/// from the engine: a `functions.<pkg>` provider is an ordinary catalog row, so both writers must
+/// from the engine: a `packages.<pkg>` provider is an ordinary catalog row, so both writers must
 /// build it identically or the readers would see two shapes for one thing.
 pub fn provider_catalog_item(provider: &ProviderMetadata) -> Value {
     runinator_models::json!({

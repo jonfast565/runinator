@@ -91,20 +91,6 @@ impl<'a> MetadataReader<'a> {
             .collect()
     }
 
-    pub(crate) fn resource_imports(&self) -> Vec<ResourceImport> {
-        self.array("/rexrap/imports")
-            .iter()
-            .filter_map(|entry| {
-                Some(ResourceImport {
-                    kind: entry.get("kind")?.as_str()?.to_string(),
-                    path: entry.get("path")?.as_str()?.to_string(),
-                    alias: entry.get("alias")?.as_str()?.to_string(),
-                    revision: entry.get("revision").and_then(Value::as_i64),
-                })
-            })
-            .collect()
-    }
-
     pub(crate) fn spreads(&self) -> HashMap<String, Vec<Value>> {
         let mut spreads = HashMap::new();
         let Some(entries) = self.object("/rexrap/spreads") else {

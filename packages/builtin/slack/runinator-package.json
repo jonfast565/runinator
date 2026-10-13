@@ -1,0 +1,1816 @@
+{
+  "name": "slack",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "python3.14.7",
+    "execution": "host"
+  },
+  "exports": [
+    {
+      "name": "send_message",
+      "handler": "actions.send_message",
+      "description": "Send a Slack message",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "parameter",
+              "name": "token",
+              "template": "${secret}"
+            },
+            {
+              "kind": "header",
+              "name": "Authorization",
+              "template": "Bearer ${secret}"
+            }
+          ]
+        },
+        {
+          "name": "channel",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "text",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "team_id",
+          "type": {
+            "type": "string"
+          },
+          "description": "Slack workspace id retained in the delivery receipt for inbound thread correlation.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "attachments",
+          "type": {
+            "items": {
+              "additional": {
+                "type": "any"
+              },
+              "fields": {
+                "author_icon": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "author_link": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "author_name": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "color": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "fallback": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "fields": {
+                  "required": false,
+                  "ty": {
+                    "items": {
+                      "additional": {
+                        "type": "any"
+                      },
+                      "fields": {
+                        "short": {
+                          "required": false,
+                          "ty": {
+                            "type": "boolean"
+                          }
+                        },
+                        "title": {
+                          "required": false,
+                          "ty": {
+                            "type": "string"
+                          }
+                        },
+                        "value": {
+                          "required": false,
+                          "ty": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "struct"
+                    },
+                    "type": "array"
+                  }
+                },
+                "footer": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "footer_icon": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "image_url": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "mrkdwn_in": {
+                  "required": false,
+                  "ty": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "pretext": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "text": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "thumb_url": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "title": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "title_link": {
+                  "required": false,
+                  "ty": {
+                    "type": "string"
+                  }
+                },
+                "ts": {
+                  "required": false,
+                  "ty": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "type": "struct"
+            },
+            "type": "array"
+          },
+          "description": "Slack attachment array (typed).",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "blocks",
+          "type": {
+            "items": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            },
+            "type": "array"
+          },
+          "description": "Slack block kit array.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "thread_ts",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "mrkdwn",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "unfurl_links",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "unfurl_media",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "ok",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "channel",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "ts",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "message",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        },
+        {
+          "name": "interaction_receipt",
+          "type": {
+            "type": "struct",
+            "fields": {
+              "source": {
+                "ty": {
+                  "type": "string"
+                },
+                "required": true
+              },
+              "scope": {
+                "ty": {
+                  "type": "any"
+                },
+                "required": true
+              },
+              "correlation_key": {
+                "ty": {
+                  "type": "any"
+                },
+                "required": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "conversations_list",
+      "handler": "actions.conversations_list",
+      "description": "List channels/conversations the token can see",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "parameter",
+              "name": "token",
+              "template": "${secret}"
+            },
+            {
+              "kind": "header",
+              "name": "Authorization",
+              "template": "Bearer ${secret}"
+            }
+          ]
+        },
+        {
+          "name": "types",
+          "type": {
+            "type": "string"
+          },
+          "description": "Channel types: public_channel, private_channel, mpim, im.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "exclude_archived",
+          "type": {
+            "type": "boolean"
+          },
+          "description": "Omit archived channels.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "limit",
+          "type": {
+            "type": "integer"
+          },
+          "description": "Maximum items to return (Slack caps per method).",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "cursor",
+          "type": {
+            "type": "string"
+          },
+          "description": "Pagination cursor from a prior response_metadata.next_cursor.",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "ok",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "channels",
+          "type": {
+            "items": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "response_metadata",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "conversations_history",
+      "handler": "actions.conversations_history",
+      "description": "Fetch messages in a channel",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "parameter",
+              "name": "token",
+              "template": "${secret}"
+            },
+            {
+              "kind": "header",
+              "name": "Authorization",
+              "template": "Bearer ${secret}"
+            }
+          ]
+        },
+        {
+          "name": "channel",
+          "type": {
+            "type": "string"
+          },
+          "description": "Channel ID to read.",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "oldest",
+          "type": {
+            "type": "string"
+          },
+          "description": "Only messages after this ts (inclusive with `inclusive`).",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "latest",
+          "type": {
+            "type": "string"
+          },
+          "description": "Only messages before this ts.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "inclusive",
+          "type": {
+            "type": "boolean"
+          },
+          "description": "Include messages exactly at oldest/latest.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "limit",
+          "type": {
+            "type": "integer"
+          },
+          "description": "Maximum items to return (Slack caps per method).",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "cursor",
+          "type": {
+            "type": "string"
+          },
+          "description": "Pagination cursor from a prior response_metadata.next_cursor.",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "ok",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "messages",
+          "type": {
+            "items": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "response_metadata",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "conversations_replies",
+      "handler": "actions.conversations_replies",
+      "description": "Fetch a thread's replies",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "parameter",
+              "name": "token",
+              "template": "${secret}"
+            },
+            {
+              "kind": "header",
+              "name": "Authorization",
+              "template": "Bearer ${secret}"
+            }
+          ]
+        },
+        {
+          "name": "channel",
+          "type": {
+            "type": "string"
+          },
+          "description": "Channel ID containing the thread.",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "ts",
+          "type": {
+            "type": "string"
+          },
+          "description": "Thread parent message ts.",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "oldest",
+          "type": {
+            "type": "string"
+          },
+          "description": "Only replies after this ts.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "latest",
+          "type": {
+            "type": "string"
+          },
+          "description": "Only replies before this ts.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "inclusive",
+          "type": {
+            "type": "boolean"
+          },
+          "description": "Include messages exactly at oldest/latest.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "limit",
+          "type": {
+            "type": "integer"
+          },
+          "description": "Maximum items to return (Slack caps per method).",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "cursor",
+          "type": {
+            "type": "string"
+          },
+          "description": "Pagination cursor from a prior response_metadata.next_cursor.",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "ok",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "messages",
+          "type": {
+            "items": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "response_metadata",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "conversations_info",
+      "handler": "actions.conversations_info",
+      "description": "Fetch a single channel's metadata",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "parameter",
+              "name": "token",
+              "template": "${secret}"
+            },
+            {
+              "kind": "header",
+              "name": "Authorization",
+              "template": "Bearer ${secret}"
+            }
+          ]
+        },
+        {
+          "name": "channel",
+          "type": {
+            "type": "string"
+          },
+          "description": "Channel ID.",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "include_num_members",
+          "type": {
+            "type": "boolean"
+          },
+          "description": "Include the member count.",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "ok",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "channel",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        },
+        {
+          "name": "response_metadata",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "users_info",
+      "handler": "actions.users_info",
+      "description": "Fetch a single user's profile",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "parameter",
+              "name": "token",
+              "template": "${secret}"
+            },
+            {
+              "kind": "header",
+              "name": "Authorization",
+              "template": "Bearer ${secret}"
+            }
+          ]
+        },
+        {
+          "name": "user",
+          "type": {
+            "type": "string"
+          },
+          "description": "User ID.",
+          "required": true,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "ok",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "user",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        },
+        {
+          "name": "response_metadata",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "search_messages",
+      "handler": "actions.search_messages",
+      "description": "Search messages (requires a user token with search:read)",
+      "input": [
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "parameter",
+              "name": "token",
+              "template": "${secret}"
+            },
+            {
+              "kind": "header",
+              "name": "Authorization",
+              "template": "Bearer ${secret}"
+            }
+          ]
+        },
+        {
+          "name": "query",
+          "type": {
+            "type": "string"
+          },
+          "description": "Search query, e.g. \"in:#bugs after:2026-06-01\".",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "count",
+          "type": {
+            "type": "integer"
+          },
+          "description": "Results per page.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "page",
+          "type": {
+            "type": "integer"
+          },
+          "description": "Page number (1-based).",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "sort",
+          "type": {
+            "type": "string"
+          },
+          "description": "score or timestamp.",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "sort_dir",
+          "type": {
+            "type": "string"
+          },
+          "description": "asc or desc.",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "output": [
+        {
+          "name": "ok",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "messages",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        },
+        {
+          "name": "response_metadata",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "slack",
+    "actions": [
+      {
+        "function_name": "send_message",
+        "description": "Send a Slack message",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "parameter",
+                "name": "token",
+                "template": "${secret}"
+              },
+              {
+                "kind": "header",
+                "name": "Authorization",
+                "template": "Bearer ${secret}"
+              }
+            ]
+          },
+          {
+            "name": "channel",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "text",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "team_id",
+            "type": {
+              "type": "string"
+            },
+            "description": "Slack workspace id retained in the delivery receipt for inbound thread correlation.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "attachments",
+            "type": {
+              "items": {
+                "additional": {
+                  "type": "any"
+                },
+                "fields": {
+                  "author_icon": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "author_link": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "author_name": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "color": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "fallback": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "fields": {
+                    "required": false,
+                    "ty": {
+                      "items": {
+                        "additional": {
+                          "type": "any"
+                        },
+                        "fields": {
+                          "short": {
+                            "required": false,
+                            "ty": {
+                              "type": "boolean"
+                            }
+                          },
+                          "title": {
+                            "required": false,
+                            "ty": {
+                              "type": "string"
+                            }
+                          },
+                          "value": {
+                            "required": false,
+                            "ty": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "struct"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "footer": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "footer_icon": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "image_url": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "mrkdwn_in": {
+                    "required": false,
+                    "ty": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "pretext": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "text": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "thumb_url": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "title": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "title_link": {
+                    "required": false,
+                    "ty": {
+                      "type": "string"
+                    }
+                  },
+                  "ts": {
+                    "required": false,
+                    "ty": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "type": "struct"
+              },
+              "type": "array"
+            },
+            "description": "Slack attachment array (typed).",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "blocks",
+            "type": {
+              "items": {
+                "type": "map",
+                "values": {
+                  "type": "any"
+                }
+              },
+              "type": "array"
+            },
+            "description": "Slack block kit array.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "thread_ts",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "mrkdwn",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "unfurl_links",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "unfurl_media",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "ok",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "channel",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ts",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "message",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          },
+          {
+            "name": "interaction_receipt",
+            "type": {
+              "type": "struct",
+              "fields": {
+                "source": {
+                  "ty": {
+                    "type": "string"
+                  },
+                  "required": true
+                },
+                "scope": {
+                  "ty": {
+                    "type": "any"
+                  },
+                  "required": true
+                },
+                "correlation_key": {
+                  "ty": {
+                    "type": "any"
+                  },
+                  "required": true
+                }
+              }
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      },
+      {
+        "function_name": "conversations_list",
+        "description": "List channels/conversations the token can see",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "parameter",
+                "name": "token",
+                "template": "${secret}"
+              },
+              {
+                "kind": "header",
+                "name": "Authorization",
+                "template": "Bearer ${secret}"
+              }
+            ]
+          },
+          {
+            "name": "types",
+            "type": {
+              "type": "string"
+            },
+            "description": "Channel types: public_channel, private_channel, mpim, im.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "exclude_archived",
+            "type": {
+              "type": "boolean"
+            },
+            "description": "Omit archived channels.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "limit",
+            "type": {
+              "type": "integer"
+            },
+            "description": "Maximum items to return (Slack caps per method).",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "cursor",
+            "type": {
+              "type": "string"
+            },
+            "description": "Pagination cursor from a prior response_metadata.next_cursor.",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "ok",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "channels",
+            "type": {
+              "items": {
+                "type": "map",
+                "values": {
+                  "type": "any"
+                }
+              },
+              "type": "array"
+            }
+          },
+          {
+            "name": "response_metadata",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      },
+      {
+        "function_name": "conversations_history",
+        "description": "Fetch messages in a channel",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "parameter",
+                "name": "token",
+                "template": "${secret}"
+              },
+              {
+                "kind": "header",
+                "name": "Authorization",
+                "template": "Bearer ${secret}"
+              }
+            ]
+          },
+          {
+            "name": "channel",
+            "type": {
+              "type": "string"
+            },
+            "description": "Channel ID to read.",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "oldest",
+            "type": {
+              "type": "string"
+            },
+            "description": "Only messages after this ts (inclusive with `inclusive`).",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "latest",
+            "type": {
+              "type": "string"
+            },
+            "description": "Only messages before this ts.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "inclusive",
+            "type": {
+              "type": "boolean"
+            },
+            "description": "Include messages exactly at oldest/latest.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "limit",
+            "type": {
+              "type": "integer"
+            },
+            "description": "Maximum items to return (Slack caps per method).",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "cursor",
+            "type": {
+              "type": "string"
+            },
+            "description": "Pagination cursor from a prior response_metadata.next_cursor.",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "ok",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "messages",
+            "type": {
+              "items": {
+                "type": "map",
+                "values": {
+                  "type": "any"
+                }
+              },
+              "type": "array"
+            }
+          },
+          {
+            "name": "response_metadata",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      },
+      {
+        "function_name": "conversations_replies",
+        "description": "Fetch a thread's replies",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "parameter",
+                "name": "token",
+                "template": "${secret}"
+              },
+              {
+                "kind": "header",
+                "name": "Authorization",
+                "template": "Bearer ${secret}"
+              }
+            ]
+          },
+          {
+            "name": "channel",
+            "type": {
+              "type": "string"
+            },
+            "description": "Channel ID containing the thread.",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "ts",
+            "type": {
+              "type": "string"
+            },
+            "description": "Thread parent message ts.",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "oldest",
+            "type": {
+              "type": "string"
+            },
+            "description": "Only replies after this ts.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "latest",
+            "type": {
+              "type": "string"
+            },
+            "description": "Only replies before this ts.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "inclusive",
+            "type": {
+              "type": "boolean"
+            },
+            "description": "Include messages exactly at oldest/latest.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "limit",
+            "type": {
+              "type": "integer"
+            },
+            "description": "Maximum items to return (Slack caps per method).",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "cursor",
+            "type": {
+              "type": "string"
+            },
+            "description": "Pagination cursor from a prior response_metadata.next_cursor.",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "ok",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "messages",
+            "type": {
+              "items": {
+                "type": "map",
+                "values": {
+                  "type": "any"
+                }
+              },
+              "type": "array"
+            }
+          },
+          {
+            "name": "response_metadata",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      },
+      {
+        "function_name": "conversations_info",
+        "description": "Fetch a single channel's metadata",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "parameter",
+                "name": "token",
+                "template": "${secret}"
+              },
+              {
+                "kind": "header",
+                "name": "Authorization",
+                "template": "Bearer ${secret}"
+              }
+            ]
+          },
+          {
+            "name": "channel",
+            "type": {
+              "type": "string"
+            },
+            "description": "Channel ID.",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "include_num_members",
+            "type": {
+              "type": "boolean"
+            },
+            "description": "Include the member count.",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "ok",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "channel",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          },
+          {
+            "name": "response_metadata",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      },
+      {
+        "function_name": "users_info",
+        "description": "Fetch a single user's profile",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "parameter",
+                "name": "token",
+                "template": "${secret}"
+              },
+              {
+                "kind": "header",
+                "name": "Authorization",
+                "template": "Bearer ${secret}"
+              }
+            ]
+          },
+          {
+            "name": "user",
+            "type": {
+              "type": "string"
+            },
+            "description": "User ID.",
+            "required": true,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "ok",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "user",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          },
+          {
+            "name": "response_metadata",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      },
+      {
+        "function_name": "search_messages",
+        "description": "Search messages (requires a user token with search:read)",
+        "parameters": [
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "parameter",
+                "name": "token",
+                "template": "${secret}"
+              },
+              {
+                "kind": "header",
+                "name": "Authorization",
+                "template": "Bearer ${secret}"
+              }
+            ]
+          },
+          {
+            "name": "query",
+            "type": {
+              "type": "string"
+            },
+            "description": "Search query, e.g. \"in:#bugs after:2026-06-01\".",
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "count",
+            "type": {
+              "type": "integer"
+            },
+            "description": "Results per page.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "page",
+            "type": {
+              "type": "integer"
+            },
+            "description": "Page number (1-based).",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "sort",
+            "type": {
+              "type": "string"
+            },
+            "description": "score or timestamp.",
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "sort_dir",
+            "type": {
+              "type": "string"
+            },
+            "description": "asc or desc.",
+            "required": false,
+            "secret": false
+          }
+        ],
+        "results": [
+          {
+            "name": "ok",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "messages",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          },
+          {
+            "name": "response_metadata",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": true
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [
+        "slack"
+      ],
+      "execution_profile": "unsupported"
+    }
+  },
+  "alias": "latest"
+}

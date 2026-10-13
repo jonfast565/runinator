@@ -18,6 +18,9 @@ runinator-ctl-core = { path = "../runinator-ctl-core" }
 runinator-models = { path = "../runinator-models" }
 runinator-pack = { path = "../runinator-pack", default-features = false }
 runinator-pack-wire = { path = "../runinator-pack-wire" }
+runinator-package-runtime = { path = "../runinator-package-runtime" }
+runinator-provider-packages = { path = "../runinator-provider-packages" }
+runinator-plugin = { path = "../runinator-plugin" }
 runinator-provider-catalog = { path = "../runinator-provider-catalog", default-features = false }
 runinator-platform = { path = "../runinator-platform", features = ["native"] }
 runinator-rexrap = { path = "../runinator-rexrap" }
@@ -27,19 +30,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["io-std", "macros", "rt-multi-thread", "signal", "time"] }
 uuid = { version = "1.26", features = ["v4", "v7", "serde"] }
-
-[dev-dependencies]
 tempfile = "3"
 
-[features]
-default = ["db-sqlite", "db-postgres", "db-mariadb"]
-db-sqlite = ["runinator-pack/db-sqlite", "runinator-provider-catalog/db-sqlite"]
-db-postgres = ["runinator-pack/db-postgres", "runinator-provider-catalog/db-postgres"]
-db-mariadb = ["runinator-pack/db-mariadb", "runinator-provider-catalog/db-mariadb"]
-
-# both the console's output pane and the mcp server take the process's own stdout away from the
-# command modules; see src/tui/capture.rs and src/commands/mcp/capture.rs for why it is done under
-# them rather than in them. moving a standard stream is the one part that is per-platform.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 

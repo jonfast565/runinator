@@ -1,0 +1,27 @@
+{
+  "INVALID_PARAMS": [
+    "SLACK001",
+    "slack.invalid_params",
+    "Invalid parameters"
+  ],
+  "UNSUPPORTED_ACTION": [
+    "SLACK002",
+    "slack.unsupported_action",
+    "Unsupported action"
+  ],
+  "HTTP_ERROR": [
+    "SLACK003",
+    "slack.http_error",
+    "Slack returned an error status"
+  ],
+  "INVALID_JSON": [
+    "SLACK004",
+    "slack.invalid_json",
+    "Response was not valid JSON"
+  ],
+  "API_ERROR": [
+    "SLACK005",
+    "slack.api_error",
+    "Slack API returned an error"
+  ]
+}

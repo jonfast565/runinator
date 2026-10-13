@@ -1,9 +1,0 @@
-//! what a compiled workflow records so a promotion never changes what it calls.
-
-use serde::{Deserialize, Serialize};
-use uuid::Uuid;
-
-use super::PROVISIONAL_FUNCTION_VERSION;
-
-mod function_binding;
-pub use function_binding::FunctionBinding;

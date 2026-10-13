@@ -14,7 +14,7 @@ use runinator_models::{
 use runinator_store::{
     EngineStore, PackTransactionStore,
     roles::{
-        DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore, ScheduleStore,
+        DefinitionStore, ExecutionProfileStore, NotificationStore, PackageStore, ScheduleStore,
         SettingStore,
     },
 };
@@ -78,7 +78,7 @@ pub async fn install_starter_pack<
         + AuthorizationStore
         + EngineStore
         + PackTransactionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + SettingStore
@@ -137,7 +137,7 @@ pub async fn import_pack<
         + AuthorizationStore
         + EngineStore
         + PackTransactionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + SettingStore
@@ -226,8 +226,8 @@ pub async fn import_pack<
     {
         return reply.into_reply();
     }
-    if (!contents.functions.is_empty() || !contents.function_artifacts.is_empty())
-        && let Err(reply) = ctx.require_scope_action(Action::FunctionsManage, import_scope)
+    if (!contents.packages.is_empty() || !contents.package_artifacts.is_empty())
+        && let Err(reply) = ctx.require_scope_action(Action::PackagesManage, import_scope)
     {
         return reply.into_reply();
     }
@@ -251,9 +251,9 @@ pub async fn import_pack<
     // artifacts first, then the publishes that reference them — a publish naming bytes the server
     // does not hold is refused, which is what keeps a half-imported pack from leaving versions
     // nothing can run.
-    let mut artifacts = Vec::with_capacity(contents.function_artifacts.len());
-    for (digest, bytes) in &contents.function_artifacts {
-        match packs.stage_function_artifact(digest, bytes.clone()).await {
+    let mut artifacts = Vec::with_capacity(contents.package_artifacts.len());
+    for (digest, bytes) in &contents.package_artifacts {
+        match packs.stage_package_artifact(digest, bytes.clone()).await {
             Ok(artifact) => artifacts.push(artifact),
             Err(error) => {
                 return api_error(format!(
@@ -268,7 +268,7 @@ pub async fn import_pack<
             workflows: workflow_bundle,
             settings: secret_bundle.as_ref(),
             pipelines: pipeline_bundle.as_ref(),
-            functions: &contents.functions,
+            packages: &contents.packages,
             artifacts: &artifacts,
             import_org,
             owner,
@@ -298,7 +298,7 @@ pub fn routes<
         + AuthorizationStore
         + EngineStore
         + PackTransactionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + SettingStore

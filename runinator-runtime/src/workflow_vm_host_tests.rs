@@ -29,7 +29,7 @@ fn workspace_affinity_freezes_the_stable_instance_in_the_effect_target() {
         workspace_affinity: Some(Value::from(serde_json::to_value(affinity).unwrap())),
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     };
 
     let ActionTarget::Labels { selector } = effect_target(&request).unwrap() else {

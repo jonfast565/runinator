@@ -12,6 +12,6 @@ pub enum CallableKind {
     Local,
     /// a provider action.
     Provider { provider: String, function: String },
-    /// a published packaged function.
-    Packaged { binding: Box<FunctionBinding> },
+    /// a published package export.
+    Packaged { binding: Box<PackageBinding> },
 }

@@ -38,13 +38,13 @@ pub const API_SCHEDULE_CALENDAR: &str = "/schedules/calendar.ics";
 pub const API_CALENDAR_SUBSCRIPTIONS: &str = "/schedules/calendar-subscriptions";
 pub const API_PIPELINES: &str = "/pipelines";
 /// packaged function packages: list and publish.
-pub const API_FUNCTIONS: &str = "/functions";
+pub const API_PACKAGES: &str = "/packages";
 /// the flattened catalog of every published export, which is what a compile types calls against.
-pub const API_FUNCTIONS_CATALOG: &str = "/functions/catalog";
+pub const API_PACKAGES_CATALOG: &str = "/packages/catalog";
 /// resolve one export to what a worker needs to run it.
-pub const API_FUNCTION_EXPORTS: &str = "/function_exports";
+pub const API_PACKAGE_EXPORTS: &str = "/package_exports";
 /// content-addressed package archives, keyed by `sha256:<hex>`.
-pub const API_FUNCTION_ARTIFACTS: &str = "/function_artifacts";
+pub const API_PACKAGE_ARTIFACTS: &str = "/package_artifacts";
 pub const API_WORKFLOW_RUNS: &str = "/workflow_runs";
 /// Compiled-VM execution records. These replace node-run history for VM-backed runs.
 pub const API_WORKFLOW_CONTINUATIONS: &str = "/workflow_continuations";

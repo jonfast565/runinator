@@ -26,7 +26,7 @@ fn effect(attempt: u32, retry: WorkflowRetry) -> WorkflowEffect {
             workspace_affinity: None,
             execution_profile: None,
             idempotency_key: None,
-            function_binding: None,
+            package_binding: None,
         },
         status: WorkflowEffectStatus::Running,
         result: None,

@@ -24,7 +24,7 @@ use runinator_platform::validation::optional_text;
 use runinator_store::{
     EngineStore,
     roles::{
-        ConsoleStore, DefinitionStore, ExecutionProfileStore, FunctionStore, NotificationStore,
+        ConsoleStore, DefinitionStore, ExecutionProfileStore, NotificationStore, PackageStore,
         ScheduleStore, WorkflowVmStore,
     },
 };
@@ -67,7 +67,7 @@ pub async fn get_console_sessions<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + ExecutionProfileStore
         + NotificationStore
         + ScheduleStore
@@ -108,7 +108,7 @@ pub async fn create_console_session<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -144,7 +144,7 @@ pub async fn get_console_session<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -176,7 +176,7 @@ pub async fn rename_console_session<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -214,7 +214,7 @@ pub async fn delete_console_session<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -246,7 +246,7 @@ pub async fn clear_console_session<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -278,7 +278,7 @@ pub async fn create_console_cell<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -304,7 +304,7 @@ pub async fn update_console_cell<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -345,7 +345,7 @@ pub async fn delete_console_cell<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -393,7 +393,7 @@ pub async fn run_console_cell<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + ExecutionProfileStore
         + NotificationStore
         + ScheduleStore
@@ -431,7 +431,7 @@ pub async fn replay_console_cell<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + ExecutionProfileStore
         + NotificationStore
         + ScheduleStore
@@ -451,7 +451,7 @@ pub async fn cancel_console_cell<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -488,7 +488,7 @@ pub async fn get_console_cell<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -528,7 +528,7 @@ async fn require_session<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -548,7 +548,7 @@ async fn require_cell<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + WorkflowVmStore,
@@ -575,7 +575,7 @@ pub fn routes<
         + ConsoleStore
         + EngineStore
         + DefinitionStore
-        + FunctionStore
+        + PackageStore
         + ExecutionProfileStore
         + NotificationStore
         + ScheduleStore

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { navSections } from "../app";
 import { useAdminSettingsStore } from "../adminSettings";
+import { useAppStore } from "../app";
 
 vi.mock("../../../../core/api/commandCenterApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../core/api/commandCenterApi")>()),
@@ -28,6 +29,7 @@ describe("admin settings store", () => {
       clearTimeout: vi.fn(),
       setTimeout: vi.fn(),
     });
+    useAdminSettingsStore().clear();
     vi.mocked(fetchCredentials).mockResolvedValue([]);
     vi.mocked(fetchForeignLanguageRuntime).mockResolvedValue({
       scope: "foreign_languages",
@@ -35,7 +37,7 @@ describe("admin settings store", () => {
       kind: "config",
       value: {
         image: "python:3.13",
-        setup_script: "pip install requests",
+        prepare: [["/opt/python", "-m", "pip", "install", "requests"]],
         environment: { PYTHONUNBUFFERED: "1" },
         toolchain: {
           executable: "/opt/python",
@@ -96,7 +98,7 @@ describe("admin settings store", () => {
     await settings.refresh();
 
     expect(settings.languages.map((runtime) => [runtime.language, runtime.image])).toEqual([
-      ["python", "python:3.12"],
+      ["python", "python:3.14.7"],
       ["javascript", "node:22"],
       ["bash", "bash:5.2"],
       ["commonlisp", "clfoundation/sbcl:2.6.1-bookworm"],
@@ -108,6 +110,7 @@ describe("admin settings store", () => {
       ["haskell", "debian:bookworm-slim"],
       ["ocaml", "debian:bookworm-slim"],
       ["erlang", "debian:bookworm-slim"],
+      ["rust", "rust:1.98.1-slim"],
       ["ruby", "ruby:3.3"],
       ["perl", "perl:5.40"],
       ["php", "php:8.3-cli"],
@@ -119,31 +122,58 @@ describe("admin settings store", () => {
       ["vbnet", "mcr.microsoft.com/dotnet/sdk:10.0"],
     ]);
     expect(
-      settings.languages.find((runtime) => runtime.language === "commonlisp")?.setup_script,
+      settings.languages
+        .find((runtime) => runtime.language === "commonlisp")
+        ?.prepare.flat()
+        .join("\n"),
     ).toContain("cl-yason");
     expect(
-      settings.languages.find((runtime) => runtime.language === "cobol")?.setup_script,
+      settings.languages
+        .find((runtime) => runtime.language === "cobol")
+        ?.prepare.flat()
+        .join("\n"),
     ).toContain("gnucobol");
-    expect(settings.languages.find((runtime) => runtime.language === "c")?.setup_script).toContain(
-      "gcc",
-    );
     expect(
-      settings.languages.find((runtime) => runtime.language === "cpp")?.setup_script,
+      settings.languages
+        .find((runtime) => runtime.language === "c")
+        ?.prepare.flat()
+        .join("\n"),
+    ).toContain("gcc");
+    expect(
+      settings.languages
+        .find((runtime) => runtime.language === "cpp")
+        ?.prepare.flat()
+        .join("\n"),
     ).toContain("g++");
     expect(
-      settings.languages.find((runtime) => runtime.language === "fortran")?.setup_script,
+      settings.languages
+        .find((runtime) => runtime.language === "fortran")
+        ?.prepare.flat()
+        .join("\n"),
     ).toContain("gfortran");
     expect(
-      settings.languages.find((runtime) => runtime.language === "ada")?.setup_script,
+      settings.languages
+        .find((runtime) => runtime.language === "ada")
+        ?.prepare.flat()
+        .join("\n"),
     ).toContain("gnat");
     expect(
-      settings.languages.find((runtime) => runtime.language === "haskell")?.setup_script,
+      settings.languages
+        .find((runtime) => runtime.language === "haskell")
+        ?.prepare.flat()
+        .join("\n"),
     ).toContain("libghc-aeson-dev");
     expect(
-      settings.languages.find((runtime) => runtime.language === "ocaml")?.setup_script,
+      settings.languages
+        .find((runtime) => runtime.language === "ocaml")
+        ?.prepare.flat()
+        .join("\n"),
     ).toContain("libyojson-ocaml-dev");
     expect(
-      settings.languages.find((runtime) => runtime.language === "erlang")?.setup_script,
+      settings.languages
+        .find((runtime) => runtime.language === "erlang")
+        ?.prepare.flat()
+        .join("\n"),
     ).toContain("erlang-jiffy");
     expect(fetchForeignLanguageRuntime).not.toHaveBeenCalled();
   });
@@ -161,7 +191,7 @@ describe("admin settings store", () => {
     await settings.refresh();
     const python = settings.languages.find((runtime) => runtime.language === "python");
     expect(python?.image).toBe("python:3.13");
-    expect(python?.setup_script).toBe("pip install requests");
+    expect(python?.prepare).toEqual([["/opt/python", "-m", "pip", "install", "requests"]]);
     expect(python?.environment_text).toBe("PYTHONUNBUFFERED=1");
     expect(python?.executable).toBe("/opt/python");
     expect(python?.build_args_text).toBe("-X\ndev");
@@ -176,7 +206,7 @@ describe("admin settings store", () => {
 
     expect(saveForeignLanguageRuntime).toHaveBeenCalledWith("python", {
       image: "python:3.13-slim",
-      setup_script: "pip install requests",
+      prepare: [["/opt/python", "-m", "pip", "install", "requests"]],
       environment: { PYTHONUNBUFFERED: "1" },
       toolchain: {
         executable: "/opt/python",
@@ -191,6 +221,47 @@ describe("admin settings store", () => {
         max_output_bytes: 2097152,
       },
     });
+  });
+
+  it("preserves multiline argument boundaries and snapshots preparation edits", async () => {
+    const settings = useAdminSettingsStore();
+    const prepare = [["sh", "-eu", "-c", "printf 'first\\nsecond'\nexit 0"]];
+    const expected = prepare.map((command) => [...command]);
+    settings.updateLanguagePreparation("python", prepare);
+    prepare[0][3] = "changed outside the store";
+
+    await settings.saveLanguage("python");
+    expect(saveForeignLanguageRuntime).toHaveBeenCalledWith(
+      "python",
+      expect.objectContaining({ prepare: expected }),
+    );
+  });
+
+  it("rejects malformed preparation before saving", async () => {
+    const settings = useAdminSettingsStore();
+    settings.updateLanguagePreparation("python", [[""]]);
+
+    await settings.saveLanguage("python");
+    expect(saveForeignLanguageRuntime).not.toHaveBeenCalled();
+    expect(useAppStore().errorText).toContain("preparation commands need an executable");
+  });
+
+  it("requires explicit migration of deprecated runtime scripts", async () => {
+    vi.mocked(fetchCredentials).mockResolvedValue([
+      { scope: "foreign_languages", name: "python", kind: "config" },
+    ]);
+    vi.mocked(fetchForeignLanguageRuntime).mockResolvedValue({
+      scope: "foreign_languages",
+      name: "python",
+      kind: "config",
+      value: { image: "python:3.14.7", prepare: [], setup_script: "old script" },
+    });
+    const settings = useAdminSettingsStore();
+
+    await settings.refresh();
+    expect(useAppStore().errorText).toContain("explicit upgrade from setup_script to prepare");
+    expect(settings.loaded).toBe(false);
+    expect(saveForeignLanguageRuntime).not.toHaveBeenCalled();
   });
 
   it("loads, validates, and saves catalog-driven server settings", async () => {

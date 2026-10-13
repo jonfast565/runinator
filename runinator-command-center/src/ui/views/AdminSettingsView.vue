@@ -536,16 +536,12 @@
                   </label>
                 </div>
               </fieldset>
-              <label class="grid gap-1.5">
-                <span class="text-[0.84rem] font-semibold text-fg-muted">Setup script</span>
-                <textarea
-                  :value="activeLanguage.setup_script"
-                  class="min-h-[120px] resize-y font-mono"
-                  spellcheck="false"
-                  placeholder="apt-get update && apt-get install -y curl"
-                  @input="onLanguageField('setup_script', $event)"
-                />
-              </label>
+              <PreparationCommandsEditor
+                :model-value="activeLanguage.prepare"
+                @update:model-value="
+                  settings.updateLanguagePreparation(activeLanguage.language, $event)
+                "
+              />
               <div
                 class="flex items-center justify-between gap-3 max-md:flex-col max-md:items-stretch"
               >
@@ -574,6 +570,7 @@ import LoadingSpinner from "../components/shared/LoadingSpinner.vue";
 import MobileBackBar from "../components/shared/MobileBackBar.vue";
 import PanelHeader from "../components/shared/PanelHeader.vue";
 import SplitPane from "../components/shared/SplitPane.vue";
+import PreparationCommandsEditor from "../components/shared/PreparationCommandsEditor.vue";
 import { useAdminSettingsStore } from "../../ui/adapters/pinia/adminSettings";
 import {
   DEFAULT_TAB_OPTIONS,
@@ -800,13 +797,7 @@ function selectLanguage(language: string) {
 }
 
 function onLanguageField(
-  field:
-    | "image"
-    | "setup_script"
-    | "environment_text"
-    | "executable"
-    | "build_args_text"
-    | "run_args_text",
+  field: "image" | "environment_text" | "executable" | "build_args_text" | "run_args_text",
   event: Event,
 ) {
   if (!activeLanguage.value) {

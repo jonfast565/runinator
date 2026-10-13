@@ -87,7 +87,7 @@ pub async fn run_command(
         Commands::Files { command } => files::files(client, command, json_output).await,
         Commands::Notebooks { command } => notebooks::notebooks(client, command, json_output).await,
         Commands::Providers { command } => providers::providers(client, command, json_output).await,
-        Commands::Functions { command } => functions::functions(client, command, json_output).await,
+        Commands::Packages { command } => packages::packages(client, command, json_output).await,
         Commands::Pipelines { command } => pipelines::pipelines(client, command, json_output).await,
         Commands::Orchestrations { command } => {
             orchestrations::orchestrations(client, command, json_output).await
@@ -178,10 +178,10 @@ mod artifacts;
 mod audit;
 mod files;
 mod freeze;
-mod functions;
 mod gates;
 mod ingress;
-pub use functions::functions_validate;
+mod packages;
+pub use packages::packages_local;
 mod console;
 mod execution_profiles;
 mod mcp;

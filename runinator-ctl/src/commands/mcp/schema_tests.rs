@@ -25,7 +25,7 @@ fn every_command_group_is_advertised() {
         "runinator_workflows_run",
         "runinator_runs_show",
         "runinator_settings_set",
-        "runinator_functions_publish",
+        "runinator_packages_publish",
         "runinator_triggers_list",
         "runinator_replicas_list",
     ] {

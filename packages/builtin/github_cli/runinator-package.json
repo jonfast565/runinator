@@ -1,0 +1,456 @@
+{
+  "name": "github-cli",
+  "namespace": "runinator.builtin",
+  "runtime": {
+    "runtime": "python3.14.7",
+    "execution": "host"
+  },
+  "exports": [
+    {
+      "name": "api",
+      "handler": "actions.api",
+      "description": "Call a GitHub REST endpoint through gh",
+      "input": [
+        {
+          "name": "endpoint",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "method",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "default_value": "GET",
+          "secret": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "type": "any"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "headers",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "string"
+            }
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "hostname",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "paginate",
+          "type": {
+            "type": "boolean"
+          },
+          "required": false,
+          "default_value": false,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "environment",
+              "name": "GH_TOKEN",
+              "template": "${secret}"
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "graphql",
+      "handler": "actions.graphql",
+      "description": "Call the GitHub GraphQL API through gh",
+      "input": [
+        {
+          "name": "query",
+          "type": {
+            "type": "string"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "variables",
+          "type": {
+            "type": "map",
+            "values": {
+              "type": "any"
+            }
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "hostname",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "environment",
+              "name": "GH_TOKEN",
+              "template": "${secret}"
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": {
+            "type": "any"
+          }
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "handler": "actions.run",
+      "description": "Run an allowlisted GitHub CLI command",
+      "input": [
+        {
+          "name": "args",
+          "type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": {
+            "type": "string"
+          },
+          "required": false,
+          "secret": true,
+          "credential_injections": [
+            {
+              "kind": "environment",
+              "name": "GH_TOKEN",
+              "template": "${secret}"
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "name": "stdout",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "stderr",
+          "type": {
+            "type": "string"
+          }
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "name": "github_cli",
+    "actions": [
+      {
+        "function_name": "api",
+        "description": "Call a GitHub REST endpoint through gh",
+        "parameters": [
+          {
+            "name": "endpoint",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "method",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "default_value": "GET",
+            "secret": false
+          },
+          {
+            "name": "body",
+            "type": {
+              "type": "any"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "headers",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "string"
+              }
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "hostname",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "paginate",
+            "type": {
+              "type": "boolean"
+            },
+            "required": false,
+            "default_value": false,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "environment",
+                "name": "GH_TOKEN",
+                "template": "${secret}"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "graphql",
+        "description": "Call the GitHub GraphQL API through gh",
+        "parameters": [
+          {
+            "name": "query",
+            "type": {
+              "type": "string"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "variables",
+            "type": {
+              "type": "map",
+              "values": {
+                "type": "any"
+              }
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "hostname",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "environment",
+                "name": "GH_TOKEN",
+                "template": "${secret}"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "name": "response",
+            "type": {
+              "type": "any"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      },
+      {
+        "function_name": "run",
+        "description": "Run an allowlisted GitHub CLI command",
+        "parameters": [
+          {
+            "name": "args",
+            "type": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "token",
+            "type": {
+              "type": "string"
+            },
+            "required": false,
+            "secret": true,
+            "credential_injections": [
+              {
+                "kind": "environment",
+                "name": "GH_TOKEN",
+                "template": "${secret}"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "name": "stdout",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stderr",
+            "type": {
+              "type": "string"
+            }
+          }
+        ],
+        "pure": false,
+        "delivery_semantics": "at_least_once",
+        "authentication": {
+          "required": true,
+          "alternatives": [
+            {
+              "kind": "secrets",
+              "parameters": [
+                "token"
+              ]
+            },
+            {
+              "kind": "execution_profile"
+            },
+            {
+              "kind": "local_machine"
+            }
+          ]
+        },
+        "credential_scopes": [],
+        "open_results": false
+      }
+    ],
+    "metadata": {
+      "credential_scopes": [
+        "github"
+      ],
+      "execution_profile": "subprocess"
+    }
+  },
+  "alias": "latest"
+}

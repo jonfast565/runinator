@@ -6,6 +6,50 @@ pub struct FunctionRegistry {
 }
 
 impl FunctionRegistry {
+    pub fn build_with_providers(
+        functions: &[FunctionDef],
+        providers: &[runinator_models::providers::ProviderMetadata],
+    ) -> Self {
+        let mut registry = Self::build(functions);
+        registry.add_providers(providers);
+        registry.compute_effectfulness(functions);
+        registry
+    }
+    /// Provider/package call signatures share the same argument and effect contract as actions.
+    pub fn add_providers(&mut self, providers: &[runinator_models::providers::ProviderMetadata]) {
+        for provider in providers {
+            for action in &provider.actions {
+                let mut names = vec![format!("{}.{}", provider.name, action.function_name)];
+                if provider.name == "std"
+                    && runinator_compute::intrinsic_effect(&action.function_name)
+                        == runinator_models::invocation::EffectClass::Durable
+                    && !self.is_user(&action.function_name)
+                {
+                    names.push(action.function_name.clone());
+                }
+                for name in names {
+                    self.sigs.insert(
+                        name,
+                        CallSig {
+                            params: action
+                                .parameters
+                                .iter()
+                                .map(|parameter| ParamSig {
+                                    name: parameter.name.clone(),
+                                    optional: !parameter.required,
+                                    default: None,
+                                })
+                                .collect(),
+                            is_user: false,
+                            effectful: true,
+                            provider: true,
+                        },
+                    );
+                }
+            }
+        }
+    }
+
     /// build the registry from the document's functions plus the generated intrinsic catalog. the
     /// caller has already rejected duplicate/shadowing names via `duplicate_errors`.
     pub fn build(functions: &[FunctionDef]) -> Self {
@@ -30,6 +74,7 @@ impl FunctionRegistry {
                     params,
                     is_user: false,
                     effectful: !action.pure,
+                    provider: false,
                 },
             );
         }
@@ -49,6 +94,7 @@ impl FunctionRegistry {
                     params,
                     is_user: true,
                     effectful: false,
+                    provider: false,
                 },
             );
         }
@@ -116,6 +162,37 @@ impl FunctionRegistry {
             }
             return Ok(positional.to_vec());
         };
+        if sig.provider {
+            if positional.len() > sig.params.len() {
+                return Err(format!("'{name}' has too many positional arguments"));
+            }
+            let mut supplied: std::collections::BTreeSet<_> = (0..positional.len()).collect();
+            for (label, _) in named {
+                let index = sig
+                    .params
+                    .iter()
+                    .position(|parameter| &parameter.name == label)
+                    .ok_or_else(|| format!("'{name}' has no parameter named '{label}'"))?;
+                if !supplied.insert(index) {
+                    return Err(format!(
+                        "argument '{label}' is already supplied to '{name}'"
+                    ));
+                }
+            }
+            for (index, parameter) in sig.params.iter().enumerate() {
+                if !parameter.optional && !supplied.contains(&index) {
+                    return Err(format!(
+                        "'{name}' is missing required argument '{}'",
+                        parameter.name
+                    ));
+                }
+            }
+            return Ok(positional
+                .iter()
+                .cloned()
+                .chain(named.iter().map(|(_, argument)| argument.clone()))
+                .collect());
+        }
         if positional.len() > sig.params.len() {
             return Err(format!(
                 "'{name}' takes at most {} argument(s), got {}",
@@ -168,5 +245,18 @@ impl FunctionRegistry {
             return Err(format!("'{name}' is missing required arguments"));
         }
         Ok(resolved)
+    }
+
+    pub fn provider_parameter_names(&self, name: &str) -> Option<Vec<String>> {
+        self.sigs
+            .get(name)
+            .filter(|signature| signature.provider)
+            .map(|signature| {
+                signature
+                    .params
+                    .iter()
+                    .map(|parameter| parameter.name.clone())
+                    .collect()
+            })
     }
 }

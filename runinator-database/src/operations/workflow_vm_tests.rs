@@ -16,7 +16,7 @@ fn suspended_effects_keep_provider_work_running_and_classify_true_parks() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     };
     let mut effects = vec![
         (
@@ -105,7 +105,7 @@ fn suspended_effects_keep_provider_work_running_and_classify_true_parks() {
         workspace_affinity: None,
         execution_profile: None,
         idempotency_key: None,
-        function_binding: None,
+        package_binding: None,
     };
     assert_eq!(
         suspended_workflow_run_status(&[(action, WorkflowEffectStatus::InputRequired)]),

@@ -32,13 +32,13 @@ vi.mock("../../api/commandCenterApi", () => ({
   fetchDueTriggers: vi.fn(),
   fetchFreezeWindows: vi.fn(),
   fetchWorkflowTriggers: vi.fn(),
-  deleteFunctionAlias: vi.fn(),
-  deleteFunctionPackage: vi.fn(),
-  fetchFunctionCatalog: vi.fn(),
-  fetchFunctionPackage: vi.fn(),
-  fetchFunctionPackages: vi.fn(),
-  invokeFunction: vi.fn(),
-  setFunctionAlias: vi.fn(),
+  deletePackageAlias: vi.fn(),
+  deletePackage: vi.fn(),
+  fetchPackageCatalog: vi.fn(),
+  fetchPackage: vi.fn(),
+  fetchPackages: vi.fn(),
+  invokePackage: vi.fn(),
+  setPackageAlias: vi.fn(),
   deleteCredential: vi.fn(),
   fetchCredential: vi.fn(),
   fetchCredentials: vi.fn(),
@@ -77,7 +77,7 @@ import {
   fetchCredentials,
   fetchReplicas,
   fetchWorkflows,
-  invokeFunction,
+  invokePackage,
 } from "../../api/commandCenterApi";
 import { executeCommand } from "../execute";
 import type { ConsoleOutput, ConsoleSessionPort } from "../types";
@@ -197,11 +197,11 @@ describe("executeCommand", () => {
   });
 
   it("splits package.export on the last dot and passes the selector", async () => {
-    vi.mocked(invokeFunction).mockResolvedValue({ ok: true });
+    vi.mocked(invokePackage).mockResolvedValue({ ok: true });
 
     await run(`invoke images.thumbs.resize --alias production --input '{"width":320}'`);
 
-    expect(invokeFunction).toHaveBeenCalledWith(
+    expect(invokePackage).toHaveBeenCalledWith(
       "images.thumbs",
       "resize",
       { width: 320 },

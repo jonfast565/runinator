@@ -1,0 +1,57 @@
+{
+  "UNSUPPORTED_CALL": [
+    "DB001",
+    "UNSUPPORTED_CALL",
+    "Unsupported provider call"
+  ],
+  "INVALID_ARGUMENT": [
+    "DB002",
+    "INVALID_ARGUMENT",
+    "Invalid argument"
+  ],
+  "INVALID_STATEMENT": [
+    "DB003",
+    "INVALID_STATEMENT",
+    "Statement is not valid for this engine"
+  ],
+  "CONNECTION_FAILED": [
+    "DB004",
+    "CONNECTION_FAILED",
+    "Database connection failed"
+  ],
+  "DATABASE_MISSING": [
+    "DB005",
+    "DATABASE_MISSING",
+    "Database does not exist"
+  ],
+  "STATEMENT_TIMEOUT": [
+    "DB006",
+    "STATEMENT_TIMEOUT",
+    "Statement timed out"
+  ],
+  "STATEMENT_FAILED": [
+    "DB007",
+    "STATEMENT_FAILED",
+    "Statement failed"
+  ],
+  "TRANSACTION_FAILED": [
+    "DB008",
+    "TRANSACTION_FAILED",
+    "Transaction failed"
+  ],
+  "STATEMENT_CANCELED": [
+    "DB009",
+    "STATEMENT_CANCELED",
+    "Statement canceled"
+  ],
+  "EXPORT_FAILED": [
+    "DB010",
+    "EXPORT_FAILED",
+    "Result export failed"
+  ],
+  "UNSUPPORTED_ENGINE": [
+    "DB011",
+    "UNSUPPORTED_ENGINE",
+    "Operation is unsupported for this engine"
+  ]
+}

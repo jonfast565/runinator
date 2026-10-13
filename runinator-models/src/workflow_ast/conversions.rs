@@ -150,6 +150,16 @@ impl From<&WorkflowExpression> for Value {
                 map.insert(EXPR_ARGS.into(), array(args));
                 Value::Object(map)
             }
+            WorkflowExpression::NamedCall { name, args, names } => {
+                let mut map = Map::new();
+                map.insert(EXPR_CALL.into(), Value::String(name.clone()));
+                map.insert(EXPR_ARGS.into(), array(args));
+                map.insert(
+                    "names".into(),
+                    Value::Array(names.iter().cloned().map(Value::String).collect()),
+                );
+                Value::Object(map)
+            }
             WorkflowExpression::Lambda { params, body } => {
                 let mut spec = Map::new();
                 spec.insert(
@@ -203,7 +213,10 @@ impl TryFrom<&Value> for WorkflowExpression {
                     .get(EXPR_CALL)
                     .and_then(Value::as_str)
                     .ok_or_else(|| invalid(value))?;
-                if !map.keys().all(|key| key == EXPR_CALL || key == EXPR_ARGS) {
+                if !map
+                    .keys()
+                    .all(|key| key == EXPR_CALL || key == EXPR_ARGS || key == "names")
+                {
                     return Err(invalid(value));
                 }
                 let args = match map.get(EXPR_ARGS) {
@@ -215,10 +228,39 @@ impl TryFrom<&Value> for WorkflowExpression {
                         .map(WorkflowExpression::try_from)
                         .collect::<Result<Vec<_>, _>>()?,
                 };
-                Ok(WorkflowExpression::Call {
-                    name: name.to_string(),
-                    args,
-                })
+                match map.get("names") {
+                    None => Ok(WorkflowExpression::Call {
+                        name: name.to_owned(),
+                        args,
+                    }),
+                    Some(names) => {
+                        let names = names
+                            .as_array()
+                            .ok_or_else(|| invalid(value))?
+                            .iter()
+                            .map(|name| {
+                                name.as_str()
+                                    .filter(|name| !name.is_empty())
+                                    .map(str::to_owned)
+                                    .ok_or_else(|| invalid(value))
+                            })
+                            .collect::<Result<Vec<_>, _>>()?;
+                        if names.len() > args.len()
+                            || names
+                                .iter()
+                                .collect::<std::collections::BTreeSet<_>>()
+                                .len()
+                                != names.len()
+                        {
+                            return Err(invalid(value));
+                        }
+                        Ok(WorkflowExpression::NamedCall {
+                            name: name.to_owned(),
+                            args,
+                            names,
+                        })
+                    }
+                }
             }
             Value::Object(map) if map.contains_key(EXPR_APPLY) => {
                 if !map.keys().all(|key| key == EXPR_APPLY || key == EXPR_ARGS) {

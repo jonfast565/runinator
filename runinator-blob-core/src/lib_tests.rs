@@ -5,10 +5,10 @@ use super::*;
 #[test]
 fn round_trips_a_blob_uri() {
     let key = ObjectKey::parse("sha256/abc.zip").unwrap();
-    let uri = blob_uri(FUNCTION_ARTIFACT_BUCKET, &key);
+    let uri = blob_uri(PACKAGE_ARTIFACT_BUCKET, &key);
     assert_eq!(uri, "blob://runinator-function-artifacts/sha256/abc.zip");
     let (bucket, parsed) = parse_blob_uri(&uri).unwrap();
-    assert_eq!(bucket, FUNCTION_ARTIFACT_BUCKET);
+    assert_eq!(bucket, PACKAGE_ARTIFACT_BUCKET);
     assert_eq!(parsed, key);
 }
 

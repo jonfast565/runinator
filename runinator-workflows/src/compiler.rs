@@ -34,13 +34,31 @@ pub fn compile_workflow_module(
 ) -> Result<WorkflowModule, WorkflowValidationError> {
     let mut defaulted = workflow.clone();
     let workspace_default = workflow.definition.metadata.get("workspace").cloned();
+    let checkpoint_binding = workspace_default
+        .as_ref()
+        .map(|_| {
+            workflow
+                .definition
+                .metadata
+                .pointer("/execution_packages/workspace.checkpoint")
+                .ok_or_else(|| WorkflowValidationError::InvalidNodeParameters {
+                    node: "workspace".into(),
+                    message: "workspace checkpoint must be pinned to a code package".into(),
+                })?
+                .decode::<runinator_models::packages::PackageBinding>()
+                .map_err(|error| WorkflowValidationError::InvalidNodeParameters {
+                    node: "workspace".into(),
+                    message: format!("invalid workspace checkpoint package: {error}"),
+                })
+        })
+        .transpose()?;
     if let Some(workspace) = &workspace_default {
         for node in &mut defaulted.definition.nodes {
-            if let Some(action) = &mut node.action
-                && action.workspace_affinity.is_none()
-            {
-                action.workspace_affinity =
-                    Some(runinator_models::json!({ "$workspace_default": workspace }));
+            for action in node.action.iter_mut().chain(node.compensation.iter_mut()) {
+                if action.workspace_affinity.is_none() {
+                    action.workspace_affinity =
+                        Some(runinator_models::json!({ "$workspace_default": workspace }));
+                }
             }
         }
     }
@@ -125,10 +143,10 @@ pub fn compile_workflow_module(
         {
             body.insert(0, PendingInstruction::instruction(WorkflowInstruction::Effect {
                 request: WorkflowEffectRequest::Action {
-                    provider: "workspace".into(), function: "checkpoint".into(),
-                    input: runinator_models::json!({"value": {"$ref": {"let": ["__runinator_workspace_return"]}}}),
-                    timeout_seconds: Some(300), retry: Default::default(), tags: vec![], required_labels: Default::default(),
-                    workspace_affinity: Some(runinator_models::json!({"$workspace_default": workspace})), execution_profile: None, idempotency_key: None, function_binding: None,
+                    provider: runinator_models::packages::PACKAGES_PROVIDER.into(), function: runinator_models::packages::PACKAGES_INVOKE.into(),
+                    input: runinator_models::json!({"input": {"value": {"$ref": {"let": ["__runinator_workspace_return"]}}}}),
+                    timeout_seconds: Some(300), retry: Default::default(), tags: vec![], required_labels: [("runner".into(), runinator_models::packages::PACKAGES_RUNNER_LABEL.into())].into_iter().collect(),
+                    workspace_affinity: Some(runinator_models::json!({"$workspace_default": workspace})), execution_profile: None, idempotency_key: None, package_binding: checkpoint_binding.clone().map(Box::new),
                 }
             }));
             body.insert(1, PendingInstruction::instruction(WorkflowInstruction::Pop));
@@ -337,6 +355,8 @@ pub fn compile_workflow_module(
             )
             .collect(),
         interrupt_handlers,
+        workspace_affinity: workspace_default
+            .map(|workspace| runinator_models::json!({"$workspace_default": workspace})),
     })
 }
 
@@ -875,7 +895,7 @@ fn action_request(
         workspace_affinity: action.workspace_affinity.clone(),
         execution_profile: action.execution_profile.clone(),
         idempotency_key: action.idempotency_key.clone(),
-        function_binding: action.function_binding.clone().map(Box::new),
+        package_binding: action.package_binding.clone().map(Box::new),
     }
 }
 

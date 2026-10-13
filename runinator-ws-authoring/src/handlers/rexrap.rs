@@ -18,7 +18,7 @@ use runinator_rexrap::{
 };
 use runinator_store::{
     EngineStore,
-    roles::{DefinitionStore, FunctionStore, NotificationStore, ScheduleStore},
+    roles::{DefinitionStore, NotificationStore, PackageStore, ScheduleStore},
 };
 use serde::{Deserialize, Serialize};
 
@@ -61,7 +61,7 @@ pub async fn compile_rexrap<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore,
 >(
@@ -90,7 +90,7 @@ pub async fn import_rexrap<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + runinator_store::roles::ExecutionProfileStore,
@@ -175,7 +175,7 @@ pub async fn analyze_rexrap<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore,
 >(
@@ -239,7 +239,7 @@ async fn fetch_provider_metadata<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore,
 >(
@@ -256,7 +256,7 @@ async fn workflow_signatures_for_compile<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore,
 >(
@@ -400,7 +400,7 @@ pub fn routes<
     T: AuthorizationStore
         + DefinitionStore
         + EngineStore
-        + FunctionStore
+        + PackageStore
         + NotificationStore
         + ScheduleStore
         + runinator_store::roles::ExecutionProfileStore,

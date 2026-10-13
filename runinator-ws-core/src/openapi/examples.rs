@@ -82,15 +82,15 @@ pub enum Example {
     EventDelivery,
     InterruptRequest,
     Supervisor,
-    FunctionPackage,
-    FunctionPackageList,
-    FunctionVersion,
-    FunctionCatalog,
-    FunctionArtifact,
-    FunctionAlias,
-    FunctionAliasRequest,
-    FunctionPublish,
-    FunctionInvocationTarget,
+    CodePackage,
+    CodePackageList,
+    PackageVersion,
+    PackageCatalog,
+    PackageArtifact,
+    PackageAlias,
+    PackageAliasRequest,
+    PackagePublish,
+    PackageInvocationTarget,
     OrchestrationBinding,
     OrchestrationBindingList,
     OrchestrationCorrelationAlias,
@@ -269,25 +269,25 @@ pub fn example_value(example: Example) -> Option<Value> {
         }
         Example::Provider => provider_example(),
         Example::ProviderList => json!([provider_example()]),
-        Example::FunctionPackage => function_package_example(),
-        Example::FunctionPackageList => json!([function_package_example()]),
-        Example::FunctionVersion => function_version_example(),
-        Example::FunctionCatalog => json!([function_catalog_example()]),
-        Example::FunctionArtifact => json!({
+        Example::CodePackage => code_package_example(),
+        Example::CodePackageList => json!([code_package_example()]),
+        Example::PackageVersion => function_version_example(),
+        Example::PackageCatalog => json!([package_catalog_example()]),
+        Example::PackageArtifact => json!({
             "digest": FUNCTION_DIGEST_EXAMPLE,
             "size_bytes": 20480,
             "uri": "blob://runinator-function-artifacts/sha256/9f/86/9f86...zip",
             "media_type": "application/zip",
             "created_at": TIMESTAMP_EXAMPLE,
         }),
-        Example::FunctionAlias => json!({
+        Example::PackageAlias => json!({
             "id": UUID_EXAMPLE,
             "package_id": UUID_EXAMPLE,
             "name": "production",
             "version_id": UUID_EXAMPLE,
             "version": 3,
         }),
-        Example::FunctionInvocationTarget => json!({
+        Example::PackageInvocationTarget => json!({
             "package_name": "image-tools",
             "version": 3,
             "artifact_digest": FUNCTION_DIGEST_EXAMPLE,
@@ -300,8 +300,8 @@ pub fn example_value(example: Example) -> Option<Value> {
                 "limits": { "timeout_seconds": 60, "memory_mb": 512 },
             },
         }),
-        Example::FunctionAliasRequest => json!({ "alias": "production", "version": 3 }),
-        Example::FunctionPublish => json!({
+        Example::PackageAliasRequest => json!({ "alias": "production", "version": 3 }),
+        Example::PackagePublish => json!({
             "package": { "name": "image-tools", "description": "image utilities" },
             "artifact_digest": FUNCTION_DIGEST_EXAMPLE,
             "runtime": { "runtime": "python3.13" },
@@ -557,7 +557,7 @@ fn trigger_example() -> Value {
     })
 }
 
-fn function_package_example() -> Value {
+fn code_package_example() -> Value {
     json!({
         "id": UUID_EXAMPLE,
         "name": "image-tools",
@@ -579,7 +579,7 @@ fn function_version_example() -> Value {
     })
 }
 
-fn function_catalog_example() -> Value {
+fn package_catalog_example() -> Value {
     json!({
         "package_id": UUID_EXAMPLE,
         "package_name": "image-tools",
