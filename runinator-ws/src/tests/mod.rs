@@ -13,6 +13,7 @@ mod credentials;
 mod execution_profiles;
 mod files;
 mod models;
+mod notifications;
 mod orgs;
 mod packages;
 mod packs;

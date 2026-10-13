@@ -75,7 +75,7 @@
           }}</span
           ><span v-if="match.item.package" class="text-[11px] text-fg-muted">{{
             match.item.package.latest_version != null
-              ? `Latest v${match.item.package.latest_version}`
+              ? `Newest v${match.item.package.latest_version}`
               : "No promoted latest version"
           }}</span
           ><span

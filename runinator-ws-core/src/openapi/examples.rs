@@ -90,6 +90,8 @@ pub enum Example {
     PackageAlias,
     PackageAliasRequest,
     PackagePublish,
+    PackageSchemaRequest,
+    PackageSchemaResult,
     PackageInvocationTarget,
     OrchestrationBinding,
     OrchestrationBindingList,
@@ -301,6 +303,24 @@ pub fn example_value(example: Example) -> Option<Value> {
             },
         }),
         Example::PackageAliasRequest => json!({ "alias": "production", "version": 3 }),
+        Example::PackageSchemaRequest => json!({
+            "manifest": {
+                "name": "tools", "namespace": "runinator.examples",
+                "runtime": {"runtime": "python3.14.7", "execution": "host"},
+                "exports": [{"name": "answer", "handler": "actions.answer", "input": [], "output": []}],
+            },
+            "sources": {"actions.py": "def answer(value: int) -> int:\n    return value + 1\n"},
+        }),
+        Example::PackageSchemaResult => json!({
+            "manifest": {
+                "name": "tools", "namespace": "runinator.examples",
+                "runtime": {"runtime": "python3.14.7", "execution": "host"},
+                "exports": [{"name": "answer", "handler": "actions.answer",
+                    "input": [{"name": "value", "type": {"type": "integer"}, "required": true}],
+                    "output": [{"name": "result", "type": {"type": "integer"}}]}],
+            },
+            "sdk_sources": {"runinator_sdk/__init__.py": "# Trusted SDK source supplied by the service\n"},
+        }),
         Example::PackagePublish => json!({
             "package": { "name": "image-tools", "description": "image utilities" },
             "artifact_digest": FUNCTION_DIGEST_EXAMPLE,

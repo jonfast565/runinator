@@ -99,19 +99,24 @@
                 /></label>
                 <Button
                   size="sm"
-                  :disabled="renamePath === selectedName || !renamePath.trim()"
+                  :disabled="managedSdk || renamePath === selectedName || !renamePath.trim()"
                   @click="renameFile"
                   >Rename</Button
                 >
-                <Button size="sm" variant="danger" @click="removeFile">Remove</Button>
+                <Button size="sm" variant="danger" :disabled="managedSdk" @click="removeFile"
+                  >Remove</Button
+                >
               </div>
+              <p v-if="managedSdk" class="hint m-0">
+                The Python SDK is managed by Runinator and refreshed when publishing.
+              </p>
               <CodeEditor
                 v-if="selectedFile.text !== null"
                 :key="selectedFile.name"
                 v-model="selectedText"
                 :title="selectedFile.name"
                 :language="packageFileLanguage(selectedFile.name)"
-                :readonly="state.publishing || !canManage"
+                :readonly="state.publishing || !canManage || managedSdk"
               />
               <p v-else class="hint">
                 This binary asset is retained byte-for-byte. Upload a replacement with the same
@@ -136,9 +141,10 @@
         <p v-else-if="tab === 'runtime'" class="error text-xs">{{ runtimeIssue }}</p>
         <section v-else-if="tab === 'manifest'" class="grid gap-2">
           <p class="hint m-0">
-            Advanced: edit export schemas, provider authentication, resource limits, and other
-            manifest metadata. Keep this package's name and namespace. Provider action schemas must
-            match their exports.
+            Python schemas regenerate from typed source when publishing. Advanced: edit explicit
+            variadic schemas, provider authentication, resource limits, and other manifest metadata.
+            Keep this package's name and namespace. Provider action schemas must match their
+            exports.
           </p>
           <CodeEditor
             v-model="manifestText"
@@ -182,9 +188,9 @@
             >Alias name<input v-model.trim="alias" maxlength="64" placeholder="latest"
           /></label>
           <p class="hint m-0">
-            Publishing stores this source release. Workers prepare dependencies and compiled code
-            when it is used. Moving an alias affects future compilation; existing workflows retain
-            their pinned versions.
+            Python schemas regenerate from source when publishing. Publishing stores this source
+            release. Workers prepare dependencies and compiled code when it is used. Moving an alias
+            affects future compilation; existing workflows retain their pinned versions.
           </p>
         </section>
       </fieldset>
@@ -268,6 +274,12 @@ const visibleFiles = computed(() =>
 );
 const selectedFile = computed(() =>
   visibleFiles.value.find((file) => file.name === selectedName.value),
+);
+const managedSdk = computed(() =>
+  Boolean(
+    draft.value?.base.runtime.runtime.startsWith("python") &&
+    selectedFile.value?.name.startsWith("runinator_sdk/"),
+  ),
 );
 const selectedText = computed({
   get: () => selectedFile.value?.text ?? "",

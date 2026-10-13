@@ -1,3 +1,4 @@
+import { createZip, readZipEntries } from "../utils/zip";
 import { errorMessage } from "../utils/format";
 import { defaultApi, type PackagesApi } from "../api/ports/packages";
 
@@ -138,6 +139,47 @@ export function createPackagesService(
         if (scope !== scopeRevision) {
           throw new Error("The package scope changed. Reopen the package before publishing.");
         }
+      }
+
+      if (manifest.runtime.runtime.startsWith("python")) {
+        const entries = await readZipEntries(archive);
+        requirePublishScope();
+        const decoder = new TextDecoder("utf-8", { fatal: true });
+        const sources = Object.fromEntries(
+          entries
+            .filter(
+              (entry) => entry.name.endsWith(".py") && !entry.name.startsWith("runinator_sdk/"),
+            )
+            .map((entry) => [entry.name, decoder.decode(entry.content)]),
+        );
+        const regenerated = await app.runOperation("Regenerating Python schemas", () =>
+          api.regeneratePackageSchema({ manifest, sources }),
+        );
+        requirePublishScope();
+        manifest = regenerated.manifest;
+        const files = new Map(
+          entries
+            .filter(
+              (entry) =>
+                !entry.name.split("/").includes("__pycache__") &&
+                !entry.name.endsWith(".pyc") &&
+                !entry.name.endsWith(".pyo"),
+            )
+            .map((entry) => [entry.name, entry.content as string | Uint8Array]),
+        );
+        files.set("runinator-package.json", `${JSON.stringify(manifest, null, 2)}\n`);
+
+        for (const [name, content] of Object.entries(regenerated.sdk_sources)) {
+          files.set(name, content);
+        }
+
+        archive = await createZip(
+          [...files]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([name, content]) => ({ name, content })),
+          { deterministic: true },
+        ).arrayBuffer();
+        requirePublishScope();
       }
 
       validateManifest(manifest);

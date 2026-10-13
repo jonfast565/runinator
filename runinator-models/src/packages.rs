@@ -297,3 +297,8 @@ pub fn validate_provider_exports(
     }
     Ok(())
 }
+
+mod package_schema_request;
+pub use package_schema_request::PackageSchemaRequest;
+mod package_schema_result;
+pub use package_schema_result::PackageSchemaResult;

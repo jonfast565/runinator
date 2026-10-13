@@ -27,7 +27,7 @@
 
 ARG ALPINE_VERSION=3.24
 ARG RUST_VERSION=1.98.1
-ARG RUNINATOR_VERSION=0.57.1088
+ARG RUNINATOR_VERSION=0.58.1089
 
 # ---- shared builder: compile every Kubernetes binary once ----
 FROM rust:${RUST_VERSION}-alpine${ALPINE_VERSION} AS builder
@@ -102,8 +102,23 @@ WORKDIR /home/runinator
 ENV RUNINATOR_LOG=info \
     RUST_BACKTRACE=1
 
+# ---- checksum-pinned Python for source inspection and execution ----
+FROM runtime-base AS managed-python
+COPY scripts/managed-python.json /tmp/managed-python.json
+ARG TARGETARCH
+RUN apk add --no-cache curl jq \
+    && case "$TARGETARCH" in amd64) python_target=x86_64-unknown-linux-musl ;; arm64) python_target=aarch64-unknown-linux-musl ;; *) echo "unsupported managed Python architecture: $TARGETARCH" >&2; exit 2 ;; esac \
+    && python_url="$(jq -r --arg target "$python_target" '.targets[$target].url' /tmp/managed-python.json)" \
+    && python_sha="$(jq -r --arg target "$python_target" '.targets[$target].sha256' /tmp/managed-python.json)" \
+    && curl -fSL "$python_url" -o /tmp/python.tar.gz \
+    && echo "$python_sha  /tmp/python.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/python.tar.gz -C /usr/local/bin \
+    && /usr/local/bin/python/bin/python3 -m ensurepip --default-pip \
+    && rm /tmp/managed-python.json /tmp/python.tar.gz
+
 # ---- ws ----
 FROM runtime-base AS ws
+COPY --from=managed-python /usr/local/bin/python /usr/local/bin/python
 ARG RUNINATOR_VERSION
 LABEL org.opencontainers.image.version="${RUNINATOR_VERSION}"
 COPY --from=builder --chown=root:root --chmod=755 /out/runinator-ws /usr/local/bin/runinator-ws
@@ -130,17 +145,8 @@ ENTRYPOINT ["/usr/local/bin/runinator-waker"]
 
 # ---- worker: source packages, managed Python, and first-use pinned Rust compilation ----
 FROM runtime-base AS worker
-COPY scripts/managed-python.json /tmp/managed-python.json
-ARG TARGETARCH
-RUN apk add --no-cache curl jq build-base \
-    && case "$TARGETARCH" in amd64) python_target=x86_64-unknown-linux-musl ;; arm64) python_target=aarch64-unknown-linux-musl ;; *) echo "unsupported managed Python architecture: $TARGETARCH" >&2; exit 2 ;; esac \
-    && python_url="$(jq -r --arg target "$python_target" '.targets[$target].url' /tmp/managed-python.json)" \
-    && python_sha="$(jq -r --arg target "$python_target" '.targets[$target].sha256' /tmp/managed-python.json)" \
-    && curl -fSL "$python_url" -o /tmp/python.tar.gz \
-    && echo "$python_sha  /tmp/python.tar.gz" | sha256sum -c - \
-    && tar -xzf /tmp/python.tar.gz -C /usr/local/bin \
-    && /usr/local/bin/python/bin/python3 -m ensurepip --default-pip \
-    && rm /tmp/managed-python.json /tmp/python.tar.gz
+COPY --from=managed-python /usr/local/bin/python /usr/local/bin/python
+RUN apk add --no-cache build-base
 ARG CLAUDE_CODE_VERSION=2.1.236-r1
 ARG CODEX_CLI_VERSION=0.154.0
 ARG COPILOT_CLI_VERSION=1.0.87

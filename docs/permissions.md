@@ -67,3 +67,7 @@ The generic administration surface is:
 
 The Command Center consumes backend action strings directly. It hides or disables unavailable
 controls, but backend authorization remains authoritative.
+
+Personal's machine-local owner keeps notification read/dismiss receipts under the reserved nil UUID.
+Authenticated users retain their own receipt identities; resource visibility and action checks apply
+before either kind of reader accesses a notification.

@@ -128,3 +128,5 @@ pub use profile_transitions::{
     ProfilePolicyPort, ProfileTransitionActions, ProfileTransitionCoordinator,
     ProfileTransitionError, ProfileTransitionOutcome,
 };
+
+mod schema_cancellation;

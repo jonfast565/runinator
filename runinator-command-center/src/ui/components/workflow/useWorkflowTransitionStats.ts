@@ -60,5 +60,5 @@ export function useWorkflowTransitionStats(workflows: WorkflowsStore) {
       : `${String(Math.round((count / nodeStatTotal.value) * 100))}%`;
   }
 
-  return { runTransitions, sortedNodeStats, statPercent };
+  return { runTransitions, sortedNodeStats, nodeStatTotal, statPercent };
 }

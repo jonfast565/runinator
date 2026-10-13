@@ -18,12 +18,19 @@
   with `--all-targets`. On macOS, run `cargo clean` only after final checks.
 - Typical checks: `cargo fmt --all --check`, `cargo test -p <crate>`, then
   `cargo test --workspace` when shared contracts changed. Use `cargo check -p <crate>` when suitable.
+- Default local integration and UI testing uses native Tauri with `runinator-standalone`:
+  run `bash scripts/dev-command-center.sh`. It rebuilds/restarts a dedicated Personal stack with
+  SQLite, embedded engine/worker/waker, broker, and blob storage; state and pinned Python stay in
+  ignored `.runinator-dev/`. Verify the changed UI/API behavior and an actual package/workflow run.
+  Rerun the launcher after backend changes. Use Docker for container-specific behavior or external
+  database dialect checks, and supervisor when testing multi-process composition.
 - Build/deploy to a cluster only on explicit operator request. For any Kubernetes mutation use
   `cargo run -p xtask -- k8s ...`; never invoke `kubectl`, Helm, or `scripts/deploy-k8s.sh` directly.
 - Apply packs explicitly with `runinatorctl workflows apply`; Kubernetes does not import them.
-  For cluster-facing CLI or local Command Center debugging, first run
+  For cluster-facing CLI or cluster-connected Command Center debugging, first run
   `scripts/port-forward-ws.sh` and use that exact forwarded URL. Development bootstrap is
-  `admin` / `admin`; production must supply credentials.
+  `admin` / `admin`; production must supply credentials. Native standalone testing connects directly
+  to its loopback URL (`http://127.0.0.1:8080/` by default) and does not use cluster port forwarding.
 
 ## Guide routing
 

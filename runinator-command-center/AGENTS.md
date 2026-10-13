@@ -56,8 +56,11 @@ registry or tokenizer. Read `runinator-ctl/AGENTS.md` for the shared command-sur
 Interactive process terminals remain worker PTY/ConPTY streams rendered by xterm; WASM is not a
 PTY and never launches processes.
 
-The Packages publish dialog uploads an archive the operator already built plus its manifest and
-computes the SHA-256 from uploaded bytes. A browser has no working tree to archive. `src/core/utils/zip.ts`
+The Packages publish dialog accepts an archive the operator already built plus its manifest and
+computes the SHA-256 from the final uploaded bytes. Python publication statically regenerates
+schemas through `/packages/schema` before upload, replaces the canonical manifest and trusted SDK,
+and preserves the rest of the complete archive. Failures retain the draft without publishing or
+promoting aliases; all async boundaries must reject scope changes. A browser has no working tree to archive. `src/core/utils/zip.ts`
 may recover the manifest from a walkable ZIP and otherwise leaves it for manual entry. The source
 editor owns a complete archive draft with structured runtime/command controls and an advanced
 manifest editor. It writes deterministic archives of that explicit file set; it never scans a local
@@ -73,11 +76,16 @@ working tree, executes source, or installs dependencies. CLI publishing owns dir
 
 ## Verification
 
+Default end-to-end verification is `bash scripts/dev-command-center.sh` from the repository root.
+It uses native Tauri and a dedicated Personal `runinator-standalone` stack. Exercise the changed UI
+and complete a real package/workflow invocation; use Docker only for container-specific checks.
+The launcher stages pinned Python and restarts standalone after building, so backend changes are live.
+
 ```bash
-pnpm --dir runinator-command-center lint
-pnpm --dir runinator-command-center format:check
-pnpm --dir runinator-command-center test -- --run
-pnpm --dir runinator-command-center build
+npm --prefix runinator-command-center run lint
+npm --prefix runinator-command-center run format:check
+npm --prefix runinator-command-center run test -- --run
+npm --prefix runinator-command-center run build
 ```
 
 ESLint guards `src/core/**` imports. For visual changes, verify desktop-sized and narrow viewports.

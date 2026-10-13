@@ -1380,6 +1380,11 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
       path: (args) => `package_artifacts/${escape(arg(args, "digest"))}/content`,
       response: "bytes",
     },
+    regenerate_package_schema: {
+      method: "POST",
+      path: () => "packages/schema",
+      body: (args) => arg(args, "request"),
+    },
     publish_package_version: {
       method: "POST",
       path: () => "packages",

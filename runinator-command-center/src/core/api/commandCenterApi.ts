@@ -38,6 +38,7 @@ import type {
   CodePackage,
   PackageDetail,
   PackageVersion,
+  PackageManifest,
   NewPackageVersion,
   DevPackApplyResult,
   BackfillRequest,
@@ -2160,6 +2161,16 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     return btoa(chunks.join(""));
   }
 
+  async function regeneratePackageSchema(request: {
+    manifest: PackageManifest;
+    sources: Record<string, string>;
+  }) {
+    return command<{ manifest: PackageManifest; sdk_sources: Record<string, string> }>(
+      "regenerate_package_schema",
+      { request },
+    );
+  }
+
   /// publish one version of a package against an artifact already stored.
   async function publishPackageVersion(request: NewPackageVersion) {
     return command<PackageVersion>("publish_package_version", { request });
@@ -2790,6 +2801,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     restorePackage,
     uploadPackageArtifact,
     downloadPackageArtifact,
+    regeneratePackageSchema,
     publishPackageVersion,
     setPackageAlias,
     deletePackageAlias,
@@ -3107,6 +3119,7 @@ export const {
   restorePackage,
   uploadPackageArtifact,
   downloadPackageArtifact,
+  regeneratePackageSchema,
   publishPackageVersion,
   setPackageAlias,
   deletePackageAlias,

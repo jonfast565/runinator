@@ -80,10 +80,18 @@ def action(
     """Export a callable; context arguments are supplied by the runtime."""
 
     def decorate(fn):
-        if metadata is None:
+        signature = inspect.signature(fn)
+        typed = signature.return_annotation is not inspect.Signature.empty and all(
+            parameter.annotation is not inspect.Parameter.empty
+            and parameter.kind not in (parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD)
+            for parameter in signature.parameters.values()
+        )
+        if metadata is None or typed:
             hints = typing.get_type_hints(fn)
             parameters = []
             for name, parameter in inspect.signature(fn).parameters.items():
+                if parameter.kind is parameter.POSITIONAL_ONLY:
+                    raise TypeError(f"{fn.__name__}.{name} must accept keyword arguments")
                 if hints.get(name) is Context:
                     continue
                 if parameter.kind in (parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD):
@@ -123,6 +131,7 @@ def action(
             }
             if authentication is not None:
                 declared["authentication"] = authentication
+            declared = _merge_action_schema(declared, metadata or {})
         else:
             declared = dict(metadata)
         if error_handler is not None:
@@ -142,6 +151,28 @@ def action(
         return fn
 
     return decorate(function) if function is not None else decorate
+
+
+def _merge_action_schema(inferred, metadata):
+    """Preserve per-field presentation and credential policy while replacing signature types."""
+    result = {**inferred, **metadata, "description": inferred.get("description")}
+    for key, policy in (
+        ("parameters", ("label", "description", "secret", "credential_injections")),
+        ("results", ("label", "description")),
+    ):
+        previous = {item["name"]: item for item in metadata.get(key, [])}
+        result[key] = [
+            {
+                **{
+                    name: value
+                    for name, value in previous.get(item["name"], {}).items()
+                    if name in policy
+                },
+                **item,
+            }
+            for item in inferred[key]
+        ]
+    return result
 
 
 def describe(module, *, name, namespace, runtime=None, provider_name=None, provider_runtime=None):
@@ -167,6 +198,24 @@ def describe(module, *, name, namespace, runtime=None, provider_name=None, provi
         )
     if not exports:
         raise ValueError("module has no exported actions")
+    provider = _provider_contract(
+        actions,
+        name=name,
+        namespace=namespace,
+        provider_name=provider_name,
+        provider_runtime=provider_runtime,
+    )
+    return {
+        "name": name,
+        "namespace": namespace,
+        "runtime": runtime or {"runtime": "python3.14.7", "execution": "host"},
+        "exports": exports,
+        "provider": provider,
+        "alias": "latest",
+    }
+
+
+def _provider_contract(actions, *, name, namespace, provider_name=None, provider_runtime=None):
     provider = {"name": provider_name or f"packages.{namespace}.{name}", "actions": actions}
     provider["metadata"] = (
         provider_runtime
@@ -184,14 +233,7 @@ def describe(module, *, name, namespace, runtime=None, provider_name=None, provi
             else "unsupported",
         }
     )
-    return {
-        "name": name,
-        "namespace": namespace,
-        "runtime": runtime or {"runtime": "python3.14.7", "execution": "host"},
-        "exports": exports,
-        "provider": provider,
-        "alias": "latest",
-    }
+    return provider
 
 
 @dataclasses.dataclass(frozen=True)
@@ -314,6 +356,11 @@ class Context:
 
 
 def invoke(fn, payload):
+    if (
+        not hasattr(fn, "__runinator_action__")
+        and inspect.signature(fn).return_annotation is not inspect.Signature.empty
+    ):
+        fn = action(fn)
     args = dict(payload.get("input") or {})
     hints = typing.get_type_hints(fn)
     for parameter in getattr(fn, "__runinator_action__", {}).get("parameters", []):

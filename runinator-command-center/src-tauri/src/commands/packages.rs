@@ -246,6 +246,14 @@ pub async fn download_workflow_file(
 }
 
 #[tauri::command]
+pub async fn regenerate_package_schema(
+    state: State<'_, CommandCenterState>,
+    request: Value,
+) -> CommandResult<Value> {
+    post_json(&state, "packages/schema", &request).await
+}
+
+#[tauri::command]
 pub async fn publish_package_version(
     state: State<'_, CommandCenterState>,
     request: Value,

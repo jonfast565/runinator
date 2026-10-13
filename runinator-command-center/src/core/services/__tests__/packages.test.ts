@@ -12,6 +12,7 @@ import type { AppService } from "../app";
 import type { PackagesApi } from "../../api/ports/packages";
 
 const api = {
+  regeneratePackageSchema: vi.fn<PackagesApi["regeneratePackageSchema"]>(),
   downloadPackageArtifact: vi.fn<PackagesApi["downloadPackageArtifact"]>(),
   fetchPackagePreparations: vi.fn<PackagesApi["fetchPackagePreparations"]>(),
   fetchPackages: vi.fn<PackagesApi["fetchPackages"]>(),
@@ -26,7 +27,11 @@ const api = {
 } satisfies PackagesApi;
 const { fetchPackages, fetchPackage, fetchPackageCatalog, setPackageAlias } = api;
 
-import { sourceManifestFixture } from "../../utils/__tests__/fixtures/package-source";
+import { createZip, readZipEntries } from "../../utils/zip";
+import {
+  sourceEntries,
+  sourceManifestFixture,
+} from "../../utils/__tests__/fixtures/package-source";
 
 const digest = `sha256:${"a".repeat(64)}`;
 
@@ -73,6 +78,10 @@ const app = {
 describe("packages service", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    api.regeneratePackageSchema.mockResolvedValue({
+      manifest: sourceManifestFixture,
+      sdk_sources: {},
+    });
     vi.mocked(fetchPackages).mockResolvedValue([pkg()]);
     vi.mocked(fetchPackageCatalog).mockResolvedValue([entry(1), entry(3), entry(2)]);
     vi.mocked(fetchPackage).mockResolvedValue({ ...pkg(), versions: [], aliases: [] });
@@ -108,9 +117,10 @@ describe("packages service", () => {
 
   it("does not upload a source release after the endpoint or organization scope changes", async () => {
     const service = createPackagesService(app, api);
+    const archive = await createZip(sourceEntries()).arrayBuffer();
     const publishing = service.publish({
       manifest: sourceManifestFixture,
-      archive: new ArrayBuffer(1),
+      archive,
     });
     service.clearPackages();
     await expect(publishing).rejects.toThrow("scope changed");
@@ -135,9 +145,10 @@ describe("packages service", () => {
         }),
     );
     const service = createPackagesService(app, api);
+    const archive = await createZip(sourceEntries()).arrayBuffer();
     const publishing = service.publish({
       manifest: sourceManifestFixture,
-      archive: new ArrayBuffer(1),
+      archive,
     });
     await vi.waitFor(() => {
       expect(api.uploadPackageArtifact).toHaveBeenCalledOnce();
@@ -145,6 +156,91 @@ describe("packages service", () => {
     service.clearPackages();
     finish();
     await expect(publishing).rejects.toThrow("scope changed");
+    expect(api.publishPackageVersion).not.toHaveBeenCalled();
+  });
+
+  it("publishes regenerated Python contracts and matching SDK while preserving binary files", async () => {
+    const manifest = structuredClone(sourceManifestFixture);
+    manifest.exports[0].output = [{ name: "result", type: { type: "integer" } }];
+    manifest.provider!.actions[0].results = manifest.exports[0].output;
+    api.regeneratePackageSchema.mockResolvedValueOnce({
+      manifest,
+      sdk_sources: { "runinator_sdk/__init__.py": "trusted SDK" },
+    });
+    api.publishPackageVersion.mockResolvedValueOnce({
+      id: "v",
+      package_id: "p",
+      version: 2,
+      artifact_digest: digest,
+      runtime: manifest.runtime,
+      created_at: "",
+    });
+    const service = createPackagesService(app, api);
+    await service.publish({
+      manifest: sourceManifestFixture,
+      archive: await createZip([
+        ...sourceEntries(),
+        { name: "__pycache__/actions.cpython-314.pyc", content: new Uint8Array([1, 2, 3]) },
+      ]).arrayBuffer(),
+      alias: null,
+    });
+    expect(api.regeneratePackageSchema.mock.calls[0][0].sources["actions.py"]).toContain(
+      "def answer",
+    );
+    const entries = await readZipEntries(api.uploadPackageArtifact.mock.calls[0][1]);
+    expect(entries.some((entry) => entry.name.endsWith(".pyc"))).toBe(false);
+    expect(entries.find((entry) => entry.name === "assets/raw.bin")?.content).toEqual(
+      new Uint8Array([0, 255, 128, 13]),
+    );
+    expect(
+      new TextDecoder().decode(
+        entries.find((entry) => entry.name === "runinator_sdk/__init__.py")!.content,
+      ),
+    ).toBe("trusted SDK");
+    expect(
+      JSON.parse(
+        new TextDecoder().decode(
+          entries.find((entry) => entry.name === "runinator-package.json")!.content,
+        ),
+      ),
+    ).toEqual(manifest);
+    expect(api.publishPackageVersion.mock.calls[0][0].manifest).toEqual(manifest);
+    expect(api.publishPackageVersion.mock.calls[0][0].alias).toBeNull();
+  });
+
+  it("discards schemas that finish after the server or organization changes", async () => {
+    let finish!: () => void;
+    api.regeneratePackageSchema.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => {
+            resolve({ manifest: sourceManifestFixture, sdk_sources: {} });
+          };
+        }),
+    );
+    const service = createPackagesService(app, api);
+    const archive = await createZip(sourceEntries()).arrayBuffer();
+    const publishing = service.publish({ manifest: sourceManifestFixture, archive });
+    await vi.waitFor(() => {
+      expect(finish).toBeTypeOf("function");
+    });
+    service.clearPackages();
+    finish();
+    await expect(publishing).rejects.toThrow("scope changed");
+    expect(api.uploadPackageArtifact).not.toHaveBeenCalled();
+    expect(api.publishPackageVersion).not.toHaveBeenCalled();
+  });
+
+  it("does not upload or publish when schema regeneration fails", async () => {
+    api.regeneratePackageSchema.mockRejectedValueOnce(new Error("requires a return annotation"));
+    const service = createPackagesService(app, api);
+    await expect(
+      service.publish({
+        manifest: sourceManifestFixture,
+        archive: await createZip(sourceEntries()).arrayBuffer(),
+      }),
+    ).rejects.toThrow("return annotation");
+    expect(api.uploadPackageArtifact).not.toHaveBeenCalled();
     expect(api.publishPackageVersion).not.toHaveBeenCalled();
   });
 

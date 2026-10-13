@@ -291,7 +291,13 @@ invocation command. Command fields preserve individual arguments, including spac
 they do not imply a shell. Dependency resolution and compilation still happen on the worker during
 normal preparation. **Advanced manifest** edits export/provider contracts, authentication, limits,
 and other canonical metadata. Keep the package name and namespace; provider schemas must still match
-their exports. Changing a source signature also requires updating its declared contract.
+their exports. Publishing a Python draft automatically regenerates export and provider schemas from typed
+signatures, supported annotations, literal defaults, and docstrings. The service statically parses
+source without importing it, installing dependencies, or running runtime setup. Both source editing
+and archive uploads publish a canonical manifest and matching SDK in the new archive. Generated Python bytecode is excluded so edited source is executed. Authentication,
+credential settings, limits, and runtime setup remain intact. Source inspection supports at most 1024 Python files totaling 4 MiB. Unsupported or missing annotations
+stop publication and leave the draft available to fix. Variadic wrappers keep their explicit manifest
+contracts; edit those contracts in Advanced when changing their dynamic parameter/result shapes.
 
 **Review & publish** shows changed files and runtime/export details. Publishing creates a new version
 through the existing content-addressed artifact upload and package publication API. The archive and

@@ -1,4 +1,5 @@
 use std::{
+    future::IntoFuture,
     net::{IpAddr, Ipv4Addr, SocketAddr},
     sync::Arc,
     time::Duration,
@@ -43,20 +44,31 @@ pub(super) async fn serve(
                 }
             }
         };
+        let (shutdown, requested) = tokio::sync::oneshot::channel::<()>();
         let server = axum::serve(
             listener,
             app.clone()
                 .into_make_service_with_connect_info::<SocketAddr>(),
         )
-        .with_graceful_shutdown(reconfigure);
+        .with_graceful_shutdown(async {
+            let _ = requested.await;
+        })
+        .into_future();
+        tokio::pin!(server);
 
-        match tokio::time::timeout(EDGE_DRAIN_TIMEOUT, server).await {
-            Ok(Ok(())) => {}
-            Ok(Err(error)) => return Err(Box::new(error)),
-            Err(_) => warn!(
-                timeout_seconds = EDGE_DRAIN_TIMEOUT.as_secs(),
-                "HTTP edge drain timed out; closing remaining connections"
-            ),
+        tokio::select! {
+            result = &mut server => { result?; }
+            _ = reconfigure => {
+                let _ = shutdown.send(());
+                match tokio::time::timeout(EDGE_DRAIN_TIMEOUT, &mut server).await {
+                    Ok(Ok(())) => {}
+                    Ok(Err(error)) => return Err(Box::new(error)),
+                    Err(_) => warn!(
+                        timeout_seconds = EDGE_DRAIN_TIMEOUT.as_secs(),
+                        "HTTP edge drain timed out; closing remaining connections"
+                    ),
+                }
+            }
         }
     }
 }

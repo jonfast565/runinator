@@ -419,5 +419,6 @@ function selectByEntryId(entryId: string) {
   }
 }
 
-const { runTransitions, sortedNodeStats, statPercent } = useWorkflowTransitionStats(workflows);
+const { runTransitions, sortedNodeStats, nodeStatTotal, statPercent } =
+  useWorkflowTransitionStats(workflows);
 </script>

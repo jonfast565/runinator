@@ -69,6 +69,14 @@ async fn require_visible_notification<T: AuthorizationStore + EngineStore + Noti
     Ok(())
 }
 
+/// Personal has one local owner; its receipt identity is separate from authenticated users.
+fn notification_reader(ctx: &AuthContext) -> Option<Uuid> {
+    if ctx.kind == runinator_models::auth::PrincipalKind::LocalOwner {
+        return Some(Uuid::nil());
+    }
+    ctx.principal_id
+}
+
 fn forbidden(message: &str) -> Reply {
     (
         StatusCode::FORBIDDEN,
@@ -91,7 +99,7 @@ pub async fn list_notifications<T: AuthorizationStore + EngineStore + Notificati
     }
     let unread_only = query.unread.unwrap_or(false);
     let limit = query.limit.unwrap_or(200);
-    let Some(user_id) = ctx.principal_id else {
+    let Some(user_id) = notification_reader(&ctx) else {
         return forbidden("notifications require a user principal");
     };
     match service.list(ctx.org_id, user_id, unread_only, 1000).await {
@@ -139,7 +147,7 @@ pub async fn mark_notification_read<T: AuthorizationStore + EngineStore + Notifi
     {
         return reply.into_reply();
     }
-    let Some(user_id) = ctx.principal_id else {
+    let Some(user_id) = notification_reader(&ctx) else {
         return forbidden("notifications require a user principal");
     };
     if let Err(reply) =
@@ -171,7 +179,7 @@ pub async fn delete_notification<T: AuthorizationStore + EngineStore + Notificat
     {
         return reply.into_reply();
     }
-    let Some(user_id) = ctx.principal_id else {
+    let Some(user_id) = notification_reader(&ctx) else {
         return forbidden("notifications require a user principal");
     };
     if let Err(reply) =
@@ -399,7 +407,7 @@ pub async fn list_notification_deliveries<
     Extension(ctx): Extension<AuthContext>,
     Path(notification_id): Path<Uuid>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    let Some(user_id) = ctx.principal_id else {
+    let Some(user_id) = notification_reader(&ctx) else {
         return forbidden("notifications require a user principal");
     };
     if let Err(reply) =
@@ -428,7 +436,7 @@ pub async fn mark_all_notifications_read<
     {
         return reply.into_reply();
     }
-    let Some(user_id) = ctx.principal_id else {
+    let Some(user_id) = notification_reader(&ctx) else {
         return forbidden("notifications require a user principal");
     };
     let notifications = match service.list(ctx.org_id, user_id, true, 1000).await {
@@ -472,7 +480,7 @@ pub async fn apply_notification_action<
     Path((notification_id, action_id)): Path<(Uuid, String)>,
     ValidatedJson(request): ValidatedJson<NotificationInteractionActionRequest>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    let Some(user_id) = ctx.principal_id else {
+    let Some(user_id) = notification_reader(&ctx) else {
         return forbidden("notification actions require a user principal");
     };
     let notification = match service.fetch(ctx.org_id, notification_id, user_id).await {

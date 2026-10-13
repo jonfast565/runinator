@@ -237,7 +237,7 @@ onMounted(async () => {
       return;
     }
 
-    void app.refreshReplicas().catch(() => undefined);
+    void refreshVisibleReplicas().catch(() => undefined);
   }, 15000);
 });
 
@@ -282,7 +282,7 @@ watch(
     }
 
     if (tab === "Replicas") {
-      void app.refreshReplicas().catch(() => undefined);
+      void refreshVisibleReplicas().catch(() => undefined);
     }
 
     if (tab === "Configs") {
@@ -294,7 +294,7 @@ watch(
     }
 
     if (tab === "ExecutionProfiles") {
-      void executionProfiles.refresh();
+      void refreshVisibleExecutionProfiles();
     }
 
     if (tab === "AdminSettings") {
@@ -306,7 +306,7 @@ watch(
     }
 
     if (tab === "Permissions") {
-      void permissions.refreshAll();
+      void refreshVisiblePermissions();
     }
 
     if (!isResourceTab(tab)) {
@@ -391,6 +391,42 @@ function clearTenantScopedState() {
   app.clearReplicaState();
 }
 
+async function refreshVisibleExecutionProfiles() {
+  if (!auth.capabilities.includes("execution_profiles")) {
+    executionProfiles.clear();
+    return;
+  }
+
+  await executionProfiles.refresh();
+}
+
+async function refreshVisibleOrganizations() {
+  if (!auth.capabilities.includes("organizations")) {
+    orgs.clear();
+    return;
+  }
+
+  await orgs.refresh({ selectDefault: true });
+}
+
+async function refreshVisiblePermissions() {
+  if (!auth.capabilities.includes("identity_management")) {
+    permissions.clearPermissions();
+    return;
+  }
+
+  await permissions.refreshAll();
+}
+
+async function refreshVisibleReplicas() {
+  if (!auth.capabilities.includes("replica_observation")) {
+    app.clearReplicaState();
+    return;
+  }
+
+  await app.refreshReplicas();
+}
+
 async function refreshTenantScopedState() {
   const refreshId = ++tenantRefreshId;
   clearTenantScopedState();
@@ -400,12 +436,12 @@ async function refreshTenantScopedState() {
     resources.refreshResources().catch(() => undefined),
     notifications.refreshNotifications().catch(() => undefined),
     secrets.refreshSecrets().catch(() => undefined),
-    executionProfiles.refresh().catch(() => undefined),
-    permissions.refreshAll().catch(() => undefined),
+    refreshVisibleExecutionProfiles().catch(() => undefined),
+    refreshVisiblePermissions().catch(() => undefined),
     gates.refreshGates().catch(() => undefined),
     providers.fetchProviders().catch(() => undefined),
     catalogMetadata.fetchCatalogs().catch(() => undefined),
-    app.refreshReplicas().catch(() => undefined),
+    refreshVisibleReplicas().catch(() => undefined),
   ]);
 
   if (refreshId === tenantRefreshId) {
@@ -422,11 +458,11 @@ async function refreshBackendState(refreshProviders: boolean) {
     resources.refreshResources().catch(() => undefined),
     notifications.refreshNotifications().catch(() => undefined),
     secrets.refreshSecrets().catch(() => undefined),
-    executionProfiles.refresh().catch(() => undefined),
+    refreshVisibleExecutionProfiles().catch(() => undefined),
     gates.refreshGates().catch(() => undefined),
-    app.refreshReplicas().catch(() => undefined),
+    refreshVisibleReplicas().catch(() => undefined),
     // resolve the initial scope before selecting an organization for tenant users.
-    orgs.refresh({ selectDefault: true }).catch(() => undefined),
+    refreshVisibleOrganizations().catch(() => undefined),
     refreshProviders ? providers.fetchProviders().catch(() => undefined) : Promise.resolve(),
     catalogMetadata.fetchCatalogs().catch(() => undefined),
   ]);

@@ -18,6 +18,7 @@ use crate::models::ApiResponse;
 
 mod baselines;
 mod completion;
+mod schema;
 mod source;
 
 const MANIFEST: &str = r#"{

@@ -151,7 +151,7 @@ for app in "${apps[@]}"; do
   cat > "$config_path" <<EOF
 name = "$binary"
 product-name = "$product_name"
-version = "${RUNINATOR_VERSION:-0.57.1088}"
+version = "${RUNINATOR_VERSION:-0.58.1089}"
 identifier = "$identifier"
 description = "$description"
 formats = ["app"]
@@ -170,7 +170,7 @@ EOF
     cargo packager --config "$config_path"
   fi
 
-  if [[ "$binary" == "runinator-worker" || "$binary" == "runinator-desktop-agent" || "$binary" == "runinator-standalone" || "$binary" == "runinatorctl" ]]; then
+  if [[ "$binary" == "runinator-ws" || "$binary" == "runinator-worker" || "$binary" == "runinator-desktop-agent" || "$binary" == "runinator-standalone" || "$binary" == "runinatorctl" ]]; then
     app_path="$(find "$app_out_dir" -type d -name "$product_name.app" -print -quit)"
     if [[ -z "$app_path" || ! -x "$target_dir/python/bin/python3" ]]; then
       echo "missing app bundle or managed Python; stage the interpreter with scripts/stage-managed-python.ps1" >&2

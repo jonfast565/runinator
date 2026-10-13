@@ -83,7 +83,10 @@ where
         }
     }
 
-    fn worker_config(&self, node_id: &str, labels: BTreeMap<String, String>) -> WorkerConfig {
+    fn worker_config(&self, node_id: &str, mut labels: BTreeMap<String, String>) -> WorkerConfig {
+        labels
+            .entry("runner".into())
+            .or_insert_with(|| runinator_models::packages::PACKAGES_RUNNER_LABEL.into());
         let broker = runinator_broker::BrokerClientConfig {
             endpoint: format!("127.0.0.1:{}", self.config.broker_port),
             relay_credential: Some("localdev.runinator-local-dev-service-key".into()),

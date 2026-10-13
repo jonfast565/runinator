@@ -111,6 +111,47 @@ pub async fn get_package_catalog<
     }
 }
 
+/// Regenerate Python contracts without importing source or running environment setup.
+pub async fn regenerate_package_schema<
+    T: AuthorizationStore + PackageStore + DefinitionStore + EngineStore,
+>(
+    Extension(db): Extension<Arc<T>>,
+    Extension(service): Extension<Arc<CodePackages<T>>>,
+    Extension(ctx): Extension<AuthContext>,
+    ValidatedJson(request): ValidatedJson<runinator_models::packages::PackageSchemaRequest>,
+) -> (StatusCode, Json<ApiResponse>) {
+    if let Err(reply) = ctx.require_scope_action(Action::PackagesManage, ctx.selected_scope()) {
+        return reply.into_reply();
+    }
+    let package = match request.package() {
+        Ok(package) => package,
+        Err(error) => return bad_request(error.to_string()),
+    };
+    let existing = match service
+        .fetch_package(ctx.org_id, package.namespace.as_deref(), &package.name)
+        .await
+    {
+        Ok(existing) => existing,
+        Err(error) => return api_error(error.to_string()),
+    };
+    if let Some(package) = existing
+        && let Err(reply) = AuthzChecker::new(db.as_ref(), &ctx)
+            .require_resource(ResourceType::CodePackage, package.id, Permission::Edit)
+            .await
+    {
+        return reply.into_reply();
+    }
+    match CodePackages::<T>::regenerate_schema(request).await {
+        Ok(result) => (
+            StatusCode::OK,
+            Json(ApiResponse::JsonValue(
+                runinator_models::value::Value::encode(&result).expect("schema result is JSON"),
+            )),
+        ),
+        Err(error) => bad_request(error.to_string()),
+    }
+}
+
 /// publish one version of a package.
 pub async fn publish_package<
     T: AuthorizationStore + PackageStore + DefinitionStore + EngineStore + ExecutionProfileStore,
@@ -577,6 +618,10 @@ pub fn routes<
                 .layer(Extension(pool.clone())),
         )
         .route(
+            "/packages/schema",
+            post(regenerate_package_schema::<T>).layer(Extension(pool.clone())),
+        )
+        .route(
             "/packages/catalog",
             get(get_package_catalog::<T>).layer(Extension(pool.clone())),
         )
@@ -620,6 +665,22 @@ pub fn routes<
 
 /// the openapi entries for the routes above.
 pub const DOCS: &[EndpointDoc] = &[
+    endpoint!(
+        "post",
+        "/packages/schema",
+        "Packages",
+        "Regenerate Python schemas",
+        "Parses Python source without executing it and returns the canonical manifest with updated export and provider schemas.",
+        false,
+        json_body(
+            "Manifest and relative Python sources.",
+            Example::PackageSchemaRequest
+        ),
+        &[],
+        200,
+        "schemas regenerated",
+        Example::PackageSchemaResult
+    ),
     endpoint!(
         "get",
         "/packages",

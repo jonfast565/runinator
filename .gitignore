@@ -33,3 +33,6 @@ htmlcov/
 
 # local package-manager cache
 .pnpm-store/
+
+# Native Command Center / standalone development state
+.runinator-dev/

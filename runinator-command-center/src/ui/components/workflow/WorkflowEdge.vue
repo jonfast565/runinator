@@ -57,6 +57,8 @@ import { useWorkflowsStore } from "../../../ui/adapters/pinia/workflows";
 import type { WorkflowEditorEdgeData } from "../../../core/domain/models";
 import Icon from "../shared/Icon.vue";
 
+defineOptions({ inheritAttrs: false });
+
 // vue flow passes the resolved edge geometry to custom edge components.
 const props = defineProps<{
   id: string;

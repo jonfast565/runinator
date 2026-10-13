@@ -56,6 +56,7 @@ pub fn run() {
             crate::commands::stage_workflow_file,
             crate::commands::archive_workflow_file,
             crate::commands::download_workflow_file,
+            crate::commands::regenerate_package_schema,
             crate::commands::publish_package_version,
             crate::commands::set_package_alias,
             crate::commands::delete_package_alias,

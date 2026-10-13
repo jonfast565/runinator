@@ -10,6 +10,7 @@ export type PackagesApi = Pick<
   | "fetchPackagePreparations"
   | "fetchPackage"
   | "fetchPackages"
+  | "regeneratePackageSchema"
   | "publishPackageVersion"
   | "restorePackage"
   | "setPackageAlias"

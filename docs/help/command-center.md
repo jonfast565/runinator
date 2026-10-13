@@ -44,3 +44,24 @@ proportional timeline, and the choice is stored in the browser. When the backend
 non-empty `timeline_category`, the command center humanizes it and gives it the same visibility
 control automatically. Internal continuation transitions and duplicate effect request/settlement
 boundaries remain available in the VM journal without becoming separate timeline rows.
+
+
+## Native local development and testing
+
+Run `bash scripts/dev-command-center.sh` from the repository root. The launcher builds and restarts
+`runinator-standalone`, stages checksum-pinned Python, and opens the native Tauri development app
+against `http://127.0.0.1:8080/`. Node/npm, Rust, and PowerShell (for staging Python) are required.
+An explicit `RUNINATOR_PYTHON` development override can use an existing Python 3.14.7 installation.
+State, SQLite, toolchains, and artifacts live in ignored `.runinator-dev/`. Personal mode uses the
+local owner and requires no login or Docker. The in-process worker advertises package execution.
+
+Use Packages to edit source, dependencies, and runtime setup, publish a new release, then invoke
+an export or run a workflow to verify execution. Python schemas regenerate automatically during
+publication and the REXRAP catalog refreshes. Rerun the launcher after backend changes; frontend
+changes reload through Vite. Stop the local stack with
+`target/debug/runinator-standalone --state-dir .runinator-dev stop`.
+Use Docker for container-only behavior or external database checks and cluster port forwarding
+only when testing a cluster.
+
+The top bar shows one connection indicator. Select it to see the endpoint and live update status;
+individual process names remain in the Dev runtime view.

@@ -425,3 +425,6 @@ pub fn describe_package(
         .map_err(|error| INVALID_OUTPUT.error(error.to_string()))?;
     Ok(manifest.into())
 }
+
+mod source_schema;
+pub use source_schema::regenerate_python_schema;

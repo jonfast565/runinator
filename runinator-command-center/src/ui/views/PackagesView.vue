@@ -83,13 +83,12 @@
                     v{{ version.version
                     }}{{
                       version.version === packages.selectedPackage.latest_version
-                        ? " · latest"
+                        ? " · newest"
                         : ""
                     }}{{
                       aliases
                         .filter((alias) => alias.version === version.version)
                         .map((alias) => ` · ${alias.name}`)
-                        .filter((name) => name !== " · latest")
                         .join("")
                     }}
                   </option>

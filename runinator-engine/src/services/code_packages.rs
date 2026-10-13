@@ -32,6 +32,41 @@ pub struct CodePackages<T> {
 }
 
 impl<T> CodePackages<T> {
+    pub async fn regenerate_schema(
+        request: runinator_models::packages::PackageSchemaRequest,
+    ) -> Result<runinator_models::packages::PackageSchemaResult, SendableError> {
+        let cancellation = super::schema_cancellation::SchemaCancellation(
+            runinator_platform::cancellation_token::CancellationToken::new(),
+        );
+        let token = cancellation.0.clone();
+        let manifest = tokio::task::spawn_blocking(move || {
+            runinator_package_runtime::regenerate_python_schema(&request, &token)
+        })
+        .await
+        .map_err(|error| {
+            runinator_package_runtime::errors::INVALID_OUTPUT.error(error.to_string())
+        })??;
+        runinator_models::packages::NewPackageVersion::from_manifest(
+            manifest.clone(),
+            format!("sha256:{}", "0".repeat(64)),
+        )
+        .map_err(|error| {
+            runinator_package_runtime::errors::INVALID_REQUEST.error(error.to_string())
+        })?;
+        Ok(runinator_models::packages::PackageSchemaResult {
+            manifest,
+            sdk_sources: runinator_package_sdk::PYTHON_FILES
+                .iter()
+                .map(|(path, bytes)| {
+                    (
+                        path.to_string(),
+                        String::from_utf8_lossy(bytes).into_owned(),
+                    )
+                })
+                .collect(),
+        })
+    }
+
     pub fn new(store: Arc<T>, blobs: Arc<dyn BlobStore>) -> Self {
         Self { store, blobs }
     }
