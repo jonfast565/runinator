@@ -16,6 +16,7 @@ use runinator_ws_middleware::authz::AuthContextExt;
 
 use crate::models::ApiResponse;
 
+mod baselines;
 mod source;
 
 const MANIFEST: &str = r#"{

@@ -64,6 +64,11 @@ values, and wraps a scalar return in `result`. Explicit schemas support callable
 signatures cannot fully describe their API. Built-in packages read their action schemas from their
 canonical manifest, so their execution and catalog descriptions share one source.
 
+An SDK is optional for other languages: each language uses the same JSON invocation and event
+protocol, and the manifest supplies the contract used by REXRAP tooling. Language SDKs can add typed
+context helpers, signature introspection, and convenient event/host-service calls; supporting another
+language does not require adding a separate provider model or autocomplete implementation.
+
 `describe(module, *, name, namespace, runtime=None, provider_name=None, provider_runtime=None)`
 infers provider credential scopes from the union declared by its actions. It infers `in_process`
 execution-profile support only when an action explicitly declares an authentication alternative
@@ -207,10 +212,13 @@ must use a configuration that permits their declared external calls.
 ## Built-in packages and upgrade
 
 Source baselines are bundled with the release and installed before workflow dispatch starts. Bootstrap
-reuses an identical release and preserves user-promoted aliases. The Python providers are HTTP,
-GitHub, Jira, Slack, email, AWS, database, Git, GitHub CLI, and approval. AI commands, console, local
-files, workspace, and effectful `std` actions retain Rust source and compile through the same package
-runtime. Workers and desktop hosts link the package executor, not a second set of provider executors.
+reuses an identical release and preserves user-promoted aliases. All ten retired native provider
+crates have Python source packages in `runinator.builtin`: `approval`, `aws`, `db`, `email`, `git`,
+`github`, `github-cli`, `http`, `jira`, and `slack`. They appear in Packages before a worker registers,
+including their published contracts, source, and dependency files. The `github-cli` package retains
+the `github_cli` provider identity used by workflows. AI commands, console, local files, workspace,
+and effectful `std` actions retain Rust source and compile through the same package runtime. Workers
+and desktop hosts link the package executor, not a second set of provider executors.
 
 Compiled workflow ZIPs carry `pack.json` with format `runinator-pack`, version `2`, `packages.json`, and `package-artifacts/` entries. Recompile older compiled packs from source.
 
