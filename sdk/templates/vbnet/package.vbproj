@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><AssemblyName>runinator-package</AssemblyName><EnableDefaultCompileItems>false</EnableDefaultCompileItems><RootNamespace></RootNamespace><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+<ItemGroup><Compile Include="Main.vb" /><ProjectReference Include=".runinator-sdk/dotnet/Runinator.Sdk.csproj" /></ItemGroup>
+</Project>

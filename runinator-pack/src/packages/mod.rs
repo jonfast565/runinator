@@ -29,19 +29,22 @@ pub struct PackageSource {
 }
 
 impl PackageSource {
+    /// Archive a regenerated manifest without modifying the author's working directory.
+    pub fn with_manifest(directory: &Path, manifest: PackageManifest) -> Result<Self> {
+        manifest.validate()?;
+        let bytes = serde_json::to_vec(&manifest)?;
+        let mut extra = runinator_package_sdk::runtime_files(&manifest.runtime)
+            .map_err(crate::errors::PackError::source)?
+            .to_vec();
+        extra.push((MANIFEST_FILE, bytes.as_slice()));
+        let archive = archive::archive_directory_with_files(directory, &manifest.exclude, &extra)?;
+        Ok(Self { manifest, archive })
+    }
     /// read, validate, and archive a package directory.
     pub fn load(directory: &Path) -> Result<Self> {
         let manifest = PackageManifest::load(directory)?;
-        let extra = if manifest
-            .runtime
-            .runtime
-            .to_ascii_lowercase()
-            .starts_with("py")
-        {
-            runinator_package_sdk::PYTHON_FILES
-        } else {
-            &[]
-        };
+        let extra = runinator_package_sdk::runtime_files(&manifest.runtime)
+            .map_err(crate::errors::PackError::source)?;
         let archive = archive::archive_directory_with_files(directory, &manifest.exclude, extra)?;
         Ok(Self { manifest, archive })
     }

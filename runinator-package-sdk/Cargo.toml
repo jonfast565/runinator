@@ -2,3 +2,6 @@
 name = "runinator-package-sdk"
 version.workspace = true
 edition = "2024"
+
+[dependencies]
+runinator-models = { path = "../runinator-models" }

@@ -205,6 +205,15 @@ impl HostInvocationRuntime {
                             })
                             .env("RUNINATOR_PACKAGE", &request.package_path)
                             .env("RUNINATOR_ENVIRONMENT", environment);
+                        command
+                            .env("GOCACHE", environment.join("go-cache"))
+                            .env("GOMODCACHE", environment.join("go-mod-cache"))
+                            .env("DOTNET_CLI_HOME", environment.join("dotnet-home"))
+                            .env(
+                                "SWIFTPM_MODULECACHE_OVERRIDE",
+                                environment.join("swift-modules"),
+                            )
+                            .env("CLANG_MODULE_CACHE_PATH", environment.join("clang-modules"));
                         if toolchain.rust.is_some() {
                             command.env("CARGO_HOME", environment.join("cargo-cache"));
                         }

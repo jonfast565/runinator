@@ -99,6 +99,18 @@ impl HostToolchain {
                 executables.insert(resolve_executable(executable)?);
             }
         }
+        for executable in adapter.preparation_executables() {
+            executables.insert(resolve_executable(executable)?);
+        }
+        if adapter.preparation_executables().contains(&"pkg-config") {
+            let package_config = resolve_executable("pkg-config")?;
+            toolchain.identity.push_str(&version_of(
+                &package_config,
+                &["--modversion", "json-c"],
+                deadline,
+                token,
+            )?);
+        }
         if request.runtime.command.is_empty() && !matches!(adapter.family(), "python" | "rust") {
             let executable = if adapter.family() == "node" {
                 "node"

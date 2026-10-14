@@ -13,6 +13,7 @@ import time
 import types
 import typing
 from pathlib import Path
+from .services import InvocationRequest, ProcessResult
 
 PROTOCOL_VERSION = 1
 
@@ -264,37 +265,37 @@ def _provider_contract(actions, *, name, namespace, provider_name=None, provider
 
 @dataclasses.dataclass(frozen=True)
 class Context:
-    request: dict
+    request: InvocationRequest
     _started: float = dataclasses.field(default_factory=time.monotonic)
 
     @property
-    def workspace(self):
+    def workspace(self) -> str | None:
         return self.request.get("workspace_path")
 
     @property
-    def idempotency_key(self):
+    def idempotency_key(self) -> str | None:
         return self.request.get("idempotency_key")
 
     @property
-    def deadline_seconds(self):
+    def deadline_seconds(self) -> float:
         remaining = self.request["timeout_secs"] - (time.monotonic() - self._started)
         if remaining <= 0:
-            raise TimeoutError("invocation deadline expired")
+            raise InvocationTimeout("invocation deadline expired")
         return remaining
 
-    def checkpoint(self):
-        _ = self.deadline_seconds
+    def checkpoint(self) -> None:
         events = self.request.get("events_jsonl_path")
         if events and Path(events).with_name("cancel.signal").exists():
-            raise InterruptedError("invocation canceled")
+            raise InvocationCanceled("invocation canceled")
+        _ = self.deadline_seconds
 
-    def operation_key(self, explicit=None):
+    def operation_key(self, explicit: str | None = None) -> str:
         key = explicit if explicit is not None else self.idempotency_key
         if not isinstance(key, str) or not key.strip():
             raise ValueError("an operation key or invocation idempotency key is required")
         return key
 
-    def message(self, text):
+    def message(self, text: str) -> None:
         self.emit({"type": "message", "message": text})
 
     def emit(self, event):
@@ -306,10 +307,10 @@ class Context:
         )
         sys.stdout.flush()
 
-    def progress(self, kind, payload=None):
+    def progress(self, kind: str, payload=None) -> None:
         self.emit({"type": "progress", "kind": kind, "payload": payload})
 
-    def artifact(self, name, content, mime_type="application/octet-stream", metadata=None):
+    def artifact(self, name: str, content: str | bytes, mime_type: str = "application/octet-stream", metadata=None) -> str:
         root = Path(self.request["artifact_dir"])
         if (
             not name
@@ -320,7 +321,9 @@ class Context:
             raise ValueError("artifact name must be a filename")
         root.mkdir(parents=True, exist_ok=True)
         path = root / name
-        path.write_bytes(content.encode() if isinstance(content, str) else content)
+        self.checkpoint()
+        with path.open("xb") as file:
+            file.write(content.encode() if isinstance(content, str) else content)
         self.emit(
             {
                 "type": "artifact",
@@ -333,7 +336,7 @@ class Context:
         )
         return str(path)
 
-    def exec(self, argv, cwd=None, *, environment=None, remove_environment=()):
+    def exec(self, argv: typing.Sequence[str], cwd: str | None = None, *, environment: dict[str, str] | None = None, remove_environment: typing.Sequence[str] = ()) -> ProcessResult:
         import time
         import uuid
 
@@ -398,10 +401,20 @@ def invoke(fn, payload):
         elif name != "return":
             wire_name = _parameter_name(name, annotation)
             if wire_name in args:
-                args[name] = _argument(annotation, args.pop(wire_name))
+                try:
+                    args[name] = _argument(annotation, args.pop(wire_name))
+                except (TypeError, ValueError, KeyError) as error:
+                    raise ProviderError("FUNC001", "packages.invalid_request", str(error)) from error
+    try:
+        inspect.signature(fn).bind(**args)
+    except TypeError as error:
+        raise ProviderError("FUNC001", "packages.invalid_request", str(error)) from error
     result = fn(**args)
     if inspect.isawaitable(result):
         result = asyncio.run(result)
+    returns = hints.get("return")
+    if returns is not None and not _matches(returns, _result(result)):
+        raise ProviderError("FUNC007", "packages.invalid_output", "result does not match its annotated type")
     if getattr(fn, "__runinator_result_field__", False):
         return {"result": _result(result)}
     if getattr(fn, "__runinator_void__", False):
@@ -420,6 +433,8 @@ def _argument(annotation, value):
         if candidate is None:
             raise TypeError("value does not match any annotated union variant")
         return _argument(candidate, value)
+    if not _matches(annotation, value):
+        raise TypeError(f"value does not match annotated type {annotation!r}")
     if dataclasses.is_dataclass(annotation):
         hints = typing.get_type_hints(annotation)
         return annotation(**{name: _argument(hints[name], item) for name, item in value.items()})
@@ -503,6 +518,16 @@ class ProviderError(Exception):
     def __init__(self, code, key, message):
         self.code, self.key = code, key
         super().__init__(message)
+
+
+class InvocationTimeout(ProviderError, TimeoutError):
+    def __init__(self, message: str):
+        super().__init__("FUNC005", "packages.invocation_timeout", message)
+
+
+class InvocationCanceled(ProviderError, InterruptedError):
+    def __init__(self, message: str):
+        super().__init__("FUNC006", "packages.invocation_canceled", message)
 
 
 @dataclasses.dataclass(frozen=True)

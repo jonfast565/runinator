@@ -35,7 +35,7 @@ does not load it automatically. This file is a routing index, not a second rule 
 - Change broker channel payloads: update `runinator-comm` contracts first, then every relevant broker transport/backend and service consumer.
 - Change staging/provider resolution: `runinator-worker/src/` and `runinator-provider-packages/src/`.
 - Change package preparation/language adapters/process execution: `runinator-package-runtime/` and
-  the worker family guide. Canonical source/metadata: `packages/builtin/`; Python SDK: `sdk/python/`.
+  the worker family guide. Canonical source/metadata: `packages/builtin/`; SDKs: `sdk/<language>/`; embedded catalog/templates: `runinator-package-sdk/`.
   Never move package behavior into the durable workflow VM.
 - Change desktop-agent lifecycle, tray UI, sandbox, or desktop routing: `runinator-desktop-agent/src/`; keep reusable worker-loop behavior in `runinator-worker` and never add it to the command center.
 - Add a provider: publish a code package with `runinator-package.json`, complete action metadata,

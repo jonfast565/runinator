@@ -1,0 +1,27 @@
+with Interfaces.C;
+with Interfaces.C.Strings;
+with System;
+package Runinator is
+ type Value is new System.Address;
+ type Context is new System.Address;
+ Null_Value : constant Value := Value(System.Null_Address);
+ function Object_Value return Value with Import, Convention => C, External_Name => "runi_object";
+ function Integer_Value(Number : Interfaces.C.long_long) return Value with Import, Convention => C, External_Name => "runi_integer";
+ function Boolean_Value(Boolean : Interfaces.C.int) return Value with Import, Convention => C, External_Name => "runi_boolean";
+ function String_Value(Text : String) return Value;
+ procedure Set_Field(Record_Value : Value; Name : String; Item : Value);
+ function Get_String(Record_Value : Value; Name : String; Services : Context) return String;
+ function Get_Integer(Record_Value : Value; Name : String; Services : Context) return Interfaces.C.long_long;
+ function Checkpoint(Services : Context) return Interfaces.C.int with Import, Convention => C, External_Name => "runi_checkpoint";
+ function Deadline_Seconds(Services : Context) return Interfaces.C.double with Import, Convention => C, External_Name => "runi_deadline_seconds";
+ function Workspace(Services : Context) return String;
+ function Operation_Key(Services : Context) return String;
+ function Message(Services : Context; Text : String) return Interfaces.C.int;
+ function Progress(Services : Context; Kind : String; Payload : Value) return Interfaces.C.int;
+ function Emit(Services : Context; Event : Value) return Interfaces.C.int with Import, Convention => C, External_Name => "runi_emit";
+ function Exec(Services : Context; Request : Value) return Value with Import, Convention => C, External_Name => "runi_exec";
+ function Artifact(Services : Context; Name : String; Content : String; Mime_Type : String := "application/octet-stream"; Metadata : Value := Null_Value) return String;
+ procedure Report_Error(Services : Context; Code : String; Key : String; Message : String);
+ procedure Release(Item : Value) with Import, Convention => C, External_Name => "runi_release";
+ function Run_Action(Name : String; Callback : System.Address) return Interfaces.C.int;
+end Runinator;

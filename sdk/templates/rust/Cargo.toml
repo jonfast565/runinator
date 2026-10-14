@@ -1,0 +1,12 @@
+[package]
+name = "__PACKAGE_NAME__"
+version = "1.0.0"
+edition = "2024"
+[workspace]
+exclude = [".runinator-sdk/rust"]
+[[bin]]
+name = "runinator-package"
+path = "src/main.rs"
+[dependencies]
+runinator-sdk = { path = ".runinator-sdk/rust" }
+serde = { version = "1", features = ["derive"] }

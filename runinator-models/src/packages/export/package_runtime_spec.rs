@@ -8,6 +8,8 @@ pub struct PackageRuntimeSpec {
     /// A language runtime, such as pinned `python3.14.7`, verified during first-use preparation.
     /// Changing this specification requires publishing a new immutable package version.
     pub runtime: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sdk: Option<super::PackageSdkSpec>,
     /// An explicit container image, overriding the language adapter's default image.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
@@ -25,6 +27,9 @@ impl PackageRuntimeSpec {
     pub fn validate(&self) -> Result<(), runinator_platform::validation::ValidationError> {
         use runinator_platform::validation::{ValidationError, optional_text, required_text};
         required_text("runtime.runtime", &self.runtime, 255)?;
+        if let Some(sdk) = &self.sdk {
+            required_text("runtime.sdk.version", &sdk.version, 255)?;
+        }
         optional_text("runtime.image", self.image.as_deref(), 2048)?;
         for (index, command) in self
             .prepare
@@ -54,6 +59,7 @@ impl PackageRuntimeSpec {
     pub fn new(runtime: impl Into<String>) -> Self {
         Self {
             runtime: runtime.into(),
+            sdk: None,
             image: None,
             execution: Default::default(),
             command: Vec::new(),

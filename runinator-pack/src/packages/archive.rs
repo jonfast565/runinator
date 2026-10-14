@@ -91,8 +91,14 @@ pub(super) fn archive_directory_with_files(
         )));
     }
     let mut files = archive_contents(directory, exclude)?;
-    for (name, _) in extra {
+    for (name, contents) in extra {
         if files.iter().any(|file| file == name) {
+            if *name == super::MANIFEST_FILE {
+                continue;
+            }
+            if std::fs::read(directory.join(name))? == *contents {
+                continue;
+            }
             return Err(PackError::source(format!(
                 "package shadows managed SDK file {name}"
             )));

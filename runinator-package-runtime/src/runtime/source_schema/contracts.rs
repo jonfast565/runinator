@@ -10,6 +10,7 @@ pub(super) fn regenerate(
     request: &PackageSchemaRequest,
     family: &str,
     budget: &super::schema_budget::SchemaBudget,
+    inferred: &[Json],
 ) -> Result<Value, SendableError> {
     let mut manifest = serde_json::to_value(&request.manifest).map_err(invalid)?;
     let old = manifest["exports"]
@@ -65,6 +66,16 @@ pub(super) fn regenerate(
                 .ok_or_else(|| invalid("Rust export has no name"))?
                 .to_owned();
             declarations.entry(name).or_insert(declaration);
+        }
+    }
+    if !explicit_root {
+        for declaration in inferred {
+            let name = declaration["name"]
+                .as_str()
+                .ok_or_else(|| invalid("native export has no name"))?;
+            declarations
+                .entry(name.to_owned())
+                .or_insert_with(|| declaration.clone());
         }
     }
     if declarations.is_empty() {

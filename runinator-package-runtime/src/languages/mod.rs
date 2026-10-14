@@ -4,6 +4,7 @@ mod command_adapter;
 pub(crate) mod foreign_adapter;
 mod node;
 mod python;
+mod sdk_adapter;
 
 use runinator_platform::env;
 use runinator_platform::errors::SendableError;
@@ -12,6 +13,12 @@ use crate::errors::UNKNOWN_RUNTIME;
 
 /// how one language runtime is invoked.
 pub trait RuntimeAdapter: Send + Sync {
+    fn preparation_executables(&self) -> &'static [&'static str] {
+        &[]
+    }
+    fn container_preparation(&self) -> Vec<Vec<String>> {
+        Vec::new()
+    }
     /// Every staged helper contributes to the cache identity, including filenames.
     fn preparation_identity(&self) -> Vec<u8> {
         serde_json::to_vec(&(self.shim_filename(), self.shim_source()))
@@ -108,6 +115,9 @@ pub(crate) fn adapter_for_request(
         let (family, _) = split_version(&request.runtime.runtime);
         return foreign_adapter::resolve(family)
             .ok_or_else(|| UNKNOWN_RUNTIME.error("unsupported foreign code runtime"));
+    }
+    if let Some(adapter) = sdk_adapter::resolve(&request.runtime)? {
+        return Ok(adapter);
     }
     match adapter_for(&request.runtime.runtime) {
         Ok((adapter, _)) => Ok(adapter),

@@ -2,13 +2,28 @@ use super::*;
 
 #[derive(Debug, Subcommand)]
 pub enum PackageCommands {
+    /// Create a typed SDK package without contacting the control plane.
+    Init {
+        path: PathBuf,
+        #[arg(long)]
+        language: String,
+        #[arg(long)]
+        name: String,
+        #[arg(long, default_value = "local")]
+        namespace: String,
+    },
     /// Check a package directory and print the digest a publish would upload. Runs offline.
     Validate {
         /// Directory holding a `runinator-package.json` manifest.
         path: PathBuf,
     },
     /// Show the canonical export, provider, and runtime contracts without executing source.
-    Describe { path: PathBuf },
+    Describe {
+        path: PathBuf,
+        /// Replace the local manifest with the passively regenerated SDK contract.
+        #[arg(long)]
+        write: bool,
+    },
     /// Install dependencies and compile the package into the local preparation cache.
     Prepare { path: PathBuf },
     /// Invoke a local export through the package executor, optionally checking its JSON result.

@@ -45,7 +45,9 @@ mod version;
 pub use alias::PackageAlias;
 pub use artifact::{ARTIFACT_MEDIA_TYPE, DIGEST_PREFIX, PackageArtifact};
 pub use binding::PackageBinding;
-pub use export::{PackageExecutionMode, PackageExport, PackageResourceLimits, PackageRuntimeSpec};
+pub use export::{
+    PackageExecutionMode, PackageExport, PackageResourceLimits, PackageRuntimeSpec, PackageSdkSpec,
+};
 pub use package::CodePackage;
 pub use version::PackageVersion;
 

@@ -22,6 +22,7 @@ export interface CodePackage {
 // how a package's code runs.
 export interface PackageRuntimeSpec {
   runtime: string;
+  sdk?: { version: string } | null;
   image?: string | null;
   execution?: "host" | "container";
   command?: string[];

@@ -115,6 +115,14 @@ export function validateManifest(manifest: PackageManifest): void {
   if (declared.runtime?.execution && !["host", "container"].includes(declared.runtime.execution)) {
     throw new Error("execution must be host or container");
   }
+  if (
+    declared.runtime?.sdk != null &&
+    (typeof declared.runtime.sdk !== "object" ||
+      typeof declared.runtime.sdk.version !== "string" ||
+      !declared.runtime.sdk.version.trim())
+  ) {
+    throw new Error("runtime.sdk must pin a nonempty SDK version");
+  }
 
   if (declared.runtime?.prepare !== undefined && !Array.isArray(declared.runtime.prepare)) {
     throw new Error("runtime.prepare must be an array of commands");

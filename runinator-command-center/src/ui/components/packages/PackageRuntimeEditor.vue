@@ -27,6 +27,26 @@
         </select>
       </label>
     </div>
+    <label class="flex items-center gap-2 text-xs text-fg-muted">
+      <input
+        type="checkbox"
+        :checked="modelValue.sdk != null"
+        :disabled="disabled"
+        @change="
+          update({ sdk: ($event.target as HTMLInputElement).checked ? { version: '1.0.0' } : null })
+        "
+      />
+      Use typed package SDK
+    </label>
+    <label v-if="modelValue.sdk" class="grid gap-1 text-xs text-fg-muted">
+      SDK version
+      <input
+        :value="modelValue.sdk.version"
+        :disabled="disabled"
+        placeholder="1.0.0"
+        @input="update({ sdk: { version: ($event.target as HTMLInputElement).value } })"
+      />
+    </label>
     <label v-if="modelValue.execution !== 'host'" class="grid gap-1 text-xs text-fg-muted"
       >Container image
       <input

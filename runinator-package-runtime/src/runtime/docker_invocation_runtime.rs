@@ -110,6 +110,7 @@ impl DockerInvocationRuntime {
                             ]);
                         }
                     }
+                    commands.extend(adapter.container_preparation());
                     commands.extend(
                         request
                             .runtime

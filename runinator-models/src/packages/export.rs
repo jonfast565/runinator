@@ -30,6 +30,8 @@ pub use package_export::PackageExport;
 
 mod package_runtime_spec;
 pub use package_runtime_spec::PackageRuntimeSpec;
+mod package_sdk_spec;
+pub use package_sdk_spec::PackageSdkSpec;
 mod package_execution_mode;
 pub use package_execution_mode::PackageExecutionMode;
 

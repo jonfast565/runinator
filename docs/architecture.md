@@ -167,7 +167,7 @@ identity, atomic prepared-environment caches, protocol framing, deadlines, and c
 all22 existing/default languages including Rust, plus explicit generic commands. Managed releases
 ship CPython3.14.7 and provision pinned Rust1.98.1 on demand. `runinator-provider-packages` is the
 worker facade, `runinator-builtin-packages` embeds source baselines without execution dependencies,
-and `sdk/python` supplies typed introspection and invocation-scoped host services.
+and `sdk/<language>` supplies typed exports and invocation-scoped host services for all package languages. The versioned SDK catalog embeds immutable source bundles; SDK project dispatch reuses the shared preparation/runtime path, while inline foreign code retains its existing ABI.
 
 ### Durable orchestration
 

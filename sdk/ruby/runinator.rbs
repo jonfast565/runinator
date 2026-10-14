@@ -1,0 +1,31 @@
+module Runinator
+ class ProviderError < StandardError
+  attr_reader code: String
+  attr_reader key: String
+  def initialize: (String, String, String) -> void
+ end
+ class ProcessResult
+  attr_reader stdout: String
+  attr_reader stderr: String
+  attr_reader status: Integer
+ end
+ class Context
+  attr_reader request: Hash[String, untyped]
+  def initialize: (Hash[String, untyped], ?^(Hash[String, untyped]) -> void) -> void
+  def workspace: () -> String?
+  def idempotency_key: () -> String?
+  def deadline_seconds: () -> Float
+  def checkpoint: () -> void
+  def operation_key: (?String?) -> String
+  def message: (String) -> void
+  def progress: (String, ?untyped) -> void
+  def artifact: (String, String, ?mime_type: String, ?metadata: Hash[String, untyped]) -> String
+  def exec: (Array[String], ?cwd: String?, ?environment: Hash[String, String], ?remove_environment: Array[String]) -> ProcessResult
+ end
+ class Registry
+  def initialize: () -> void
+  def register: (String) { (Hash[String, untyped], Context) -> untyped } -> void
+  def invoke: (String, Hash[String, untyped], Hash[String, untyped]) -> Hash[String, untyped]
+  def run: () -> void
+ end
+end

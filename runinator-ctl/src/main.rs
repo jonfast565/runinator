@@ -52,7 +52,8 @@ async fn run_process() -> commands::Result<()> {
         Commands::Packages { command }
             if matches!(
                 command,
-                PackageCommands::Validate { .. }
+                PackageCommands::Init { .. }
+                    | PackageCommands::Validate { .. }
                     | PackageCommands::Describe { .. }
                     | PackageCommands::Prepare { .. }
                     | PackageCommands::Test { .. }

@@ -1,0 +1,5 @@
+(load (merge-pathnames ".runinator-sdk/commonlisp/runinator.lisp" *load-truename*))
+(runinator:register-action "greet" (lambda (input context)
+ (runinator:message context "Preparing greeting")
+ (runinator:object "message" (concatenate 'string "Hello " (runinator:get-string input "name")))))
+(runinator:run)

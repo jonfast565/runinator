@@ -74,7 +74,7 @@ never move its lifecycle into the command center.
 - Worker runtime/effect loop/provider resolution: `src/`.
 - Native provider/event-sink traits: `../runinator-plugin/src/provider/`.
 - Desktop lifecycle: `../runinator-desktop-agent/src/`.
-- Provider metadata/action behavior: `../packages/builtin/`, `../sdk/python/`, and retained Rust
+- Provider metadata/action behavior: `../packages/builtin/`, `../sdk/`, and retained Rust
   source crates; package facade: `../runinator-provider-packages/`; shared execution:
   `../runinator-package-runtime/`.
 - Container execution: `../runinator-sandbox/AGENTS.md`.

@@ -75,10 +75,44 @@ For a wire parameter that is a Python keyword, use a typed alias, for example
 Python receives `from_`. Optional credential strings may be annotated `str | None`; null does not
 select a secret authentication alternative.
 
-An SDK is optional for other languages: each language uses the same JSON invocation and event
-protocol, and the manifest supplies the contract used by REXRAP tooling. Language SDKs can add typed
-context helpers, signature introspection, and convenient event/host-service calls; supporting another
-language does not require adding a separate provider model or autocomplete implementation.
+Typed SDKs are bundled for all 22 package languages. TypeScript targets the existing Node runtime;
+JavaScript supports checked JSDoc. Create a package offline:
+
+```bash
+runinatorctl packages init ./hello --language typescript --name hello --namespace demo
+runinatorctl packages describe ./hello --write
+runinatorctl packages prepare ./hello
+runinatorctl packages test ./hello greet --input '{"name":"Ada"}'
+runinatorctl packages publish ./hello
+```
+
+The default namespace is `local`. Initialization refuses an existing destination. Each template
+contains typed handlers, dependency/build configuration, SDK sources, and a canonical manifest.
+`runtime.sdk.version` selects SDK project dispatch and pins the SDK source bundle into the immutable
+archive. Existing packages without this field retain their entry points; Python retains automatic
+SDK inclusion. Explicit invocation commands remain authoritative.
+
+SDK handlers receive a typed input record and a separate invocation context. Context supplies
+workspace and idempotency helpers, deadline/cancellation checkpoints, message/progress events,
+artifacts, and the worker's host-process service. Process results contain `stdout`, `stderr`, and
+`status`; unsuccessful processes raise an error. Host-process RPC is available for host packages.
+Artifacts are emitted through the ordinary worker upload and result-event path.
+
+SDKs validate inputs and outputs without coercing JSON types. Record returns expose named fields,
+scalar returns use `result`, and empty returns expose no fields. Dynamic languages use declared
+contracts and checked field accessors. The C-backed bindings share native JSON validation and host
+services through json-c; they require its development files and pkg-config. Bash requires jq.
+Default container preparation installs SDK prerequisites. Native hosts supply their own language
+and linker tools.
+
+Python/Rust types and the supported concrete signatures in JavaScript/TypeScript, Go, Swift, C/C++,
+and .NET regenerate schemas passively. Use explicit source contracts for custom codecs, macros,
+recursive or unresolved types, and the other language bindings. Package-root `runinator-api.*`
+contracts remain authoritative. Publication never executes authored code or installs dependencies.
+SDK publication through CLI and Command Center regenerates the contract and supplies trusted SDK
+sources. `describe --write` refreshes the local manifest before local tests after API edits.
+Preparation stages multi-file projects into the cache and writes generated/compiled output there.
+Inline REXRAP foreign-code blocks retain their existing ABI.
 
 `describe(module, *, name, namespace, runtime=None, provider_name=None, provider_runtime=None)`
 infers provider credential scopes from the union declared by its actions. It infers `in_process`
@@ -310,8 +344,8 @@ normal preparation. **Advanced manifest** edits export/provider contracts, authe
 and other canonical metadata. Keep the package name and namespace; provider schemas must still match
 their exports. Every Packages publication regenerates export and provider schemas from the
 archive's source before hashing and uploading. Source inspection never executes authored code,
-imports, macros, dependency installation, or runtime setup. Python archives also receive the
-matching trusted SDK. Authentication, credential settings, delivery, limits, and runtime setup
+imports, macros, dependency installation, or runtime setup. SDK archives also receive the
+matching trusted language SDK. Authentication, credential settings, delivery, limits, and runtime setup
 remain intact. Missing or unsupported contracts stop publication and leave the draft available.
 
 Python uses typed signatures, supported annotations, literal defaults, and docstrings. Variadic

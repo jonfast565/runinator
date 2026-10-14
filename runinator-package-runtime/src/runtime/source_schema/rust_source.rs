@@ -96,6 +96,15 @@ pub(super) fn infer(
             };
             let parameter = pattern.ident.unraw().to_string();
 
+            let context_type = match input.ty.as_ref() {
+                Type::Reference(reference) => reference.elem.as_ref(),
+                other => other,
+            };
+            if matches!(context_type, Type::Path(path) if path.path.segments.last().is_some_and(|segment| segment.ident == "Context"))
+            {
+                continue;
+            }
+
             let ty = source.ty(&input.ty, scope, 0)?;
             if function.sig.inputs.len() <= 2
                 && matches!(

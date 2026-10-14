@@ -277,8 +277,9 @@ const selectedFile = computed(() =>
 );
 const managedSdk = computed(() =>
   Boolean(
-    /^(python|py)(?:\d|$)/i.test(draft.value?.base.runtime.runtime.trim() ?? "") &&
-    selectedFile.value?.name.startsWith("runinator_sdk/"),
+    (/^(python|py)(?:\d|$)/i.test(draft.value?.base.runtime.runtime.trim() ?? "") &&
+      selectedFile.value?.name.startsWith("runinator_sdk/")) ||
+    selectedFile.value?.name.startsWith(".runinator-sdk/"),
   ),
 );
 const selectedText = computed({

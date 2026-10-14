@@ -38,12 +38,6 @@ impl<T> CodePackages<T> {
         let cancellation = super::schema_cancellation::SchemaCancellation(
             runinator_platform::cancellation_token::CancellationToken::new(),
         );
-        let python = request
-            .manifest
-            .pointer("/runtime/runtime")
-            .and_then(runinator_models::value::Value::as_str)
-            .and_then(|runtime| runinator_package_runtime::adapter_for(runtime).ok())
-            .is_some_and(|(adapter, _)| adapter.family() == "python");
         let token = cancellation.0.clone();
         let manifest = tokio::task::spawn_blocking(move || {
             runinator_package_runtime::regenerate_package_schema(&request, &token)
@@ -52,28 +46,26 @@ impl<T> CodePackages<T> {
         .map_err(|error| {
             runinator_package_runtime::errors::INVALID_OUTPUT.error(error.to_string())
         })??;
-        runinator_models::packages::NewPackageVersion::from_manifest(
+        let version = runinator_models::packages::NewPackageVersion::from_manifest(
             manifest.clone(),
             format!("sha256:{}", "0".repeat(64)),
         )
         .map_err(|error| {
             runinator_package_runtime::errors::INVALID_REQUEST.error(error.to_string())
         })?;
+        let sdk_sources = runinator_package_sdk::runtime_files(&version.runtime)
+            .map_err(|error| runinator_package_runtime::errors::INVALID_REQUEST.error(error))?
+            .iter()
+            .map(|(path, bytes)| {
+                (
+                    path.to_string(),
+                    String::from_utf8_lossy(bytes).into_owned(),
+                )
+            })
+            .collect();
         Ok(runinator_models::packages::PackageSchemaResult {
             manifest,
-            sdk_sources: if python {
-                runinator_package_sdk::PYTHON_FILES
-                    .iter()
-                    .map(|(path, bytes)| {
-                        (
-                            path.to_string(),
-                            String::from_utf8_lossy(bytes).into_owned(),
-                        )
-                    })
-                    .collect()
-            } else {
-                Default::default()
-            },
+            sdk_sources,
         })
     }
 

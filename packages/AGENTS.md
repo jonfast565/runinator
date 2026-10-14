@@ -2,7 +2,7 @@
 
 `packages/builtin` owns the editable source releases and canonical manifests for built-in providers.
 The worker family guide covers execution/delivery; `runinator-package-runtime` owns preparation and
-host/container execution, and `sdk/python` owns typed Python exports and invocation services.
+host/container execution, and `sdk/<language>` owns typed exports and invocation services. SDK project dispatch stays in the shared runtime; `runinator-package-sdk` embeds versioned source bundles and templates.
 
 - Python signatures, typed records, defaults, and docstrings own callable schemas. Rust signatures
   and source comment contracts cover other runtimes; retained Rust built-ins own their complete

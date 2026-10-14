@@ -82,7 +82,7 @@ impl ForeignLanguage {
     pub fn parse(value: &str) -> Option<Self> {
         match value {
             "python" | "py" => Some(Self::Python),
-            "javascript" | "js" | "node" => Some(Self::JavaScript),
+            "javascript" | "js" | "node" | "nodejs" => Some(Self::JavaScript),
             "bash" | "sh" => Some(Self::Bash),
             "commonlisp" | "common-lisp" | "common_lisp" | "lisp" | "cl" | "sbcl" => {
                 Some(Self::CommonLisp)

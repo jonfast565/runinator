@@ -13,7 +13,8 @@ pub(super) async fn packages(
     match command {
         // validate is intercepted before dispatch (it is offline); reaching here means that wiring
         // changed, so report it rather than silently contacting the web service.
-        PackageCommands::Validate { .. }
+        PackageCommands::Init { .. }
+        | PackageCommands::Validate { .. }
         | PackageCommands::Describe { .. }
         | PackageCommands::Prepare { .. }
         | PackageCommands::Test { .. } => packages_local(command, json_output),
@@ -166,9 +167,44 @@ pub fn packages_local(command: &PackageCommands, json_output: bool) -> Result<()
     use runinator_platform::cancellation_token::CancellationToken;
     use runinator_plugin::provider::Provider;
     let path = match command {
+        PackageCommands::Init {
+            path,
+            language,
+            name,
+            namespace,
+        } => {
+            let files = runinator_package_sdk::scaffold(language, name, namespace).map_err(err)?;
+            if path.exists() {
+                return Err(err("package destination already exists"));
+            }
+            fs::create_dir_all(path)?;
+            for (name, bytes) in files {
+                let target = path.join(name);
+                if let Some(parent) = target.parent() {
+                    fs::create_dir_all(parent)?;
+                }
+                fs::write(target, bytes)?;
+            }
+            return output::json(
+                &json!({"directory": path.to_string_lossy(), "language": language, "sdk_version": runinator_package_sdk::SDK_VERSION}),
+            );
+        }
         PackageCommands::Validate { path } => return packages_validate(path, json_output),
-        PackageCommands::Describe { path } => {
+        PackageCommands::Describe { path, write } => {
             let source = PackageSource::load(path).map_err(|error| err(error.to_string()))?;
+            if source.manifest.runtime.sdk.is_some() {
+                let manifest = sdk_manifest(path, &source.manifest)?;
+                if *write {
+                    fs::write(
+                        path.join(runinator_pack::packages::MANIFEST_FILE),
+                        format!("{manifest}\n"),
+                    )?;
+                }
+                return output::json(&manifest);
+            }
+            if *write {
+                return Err(err("--write requires a versioned SDK package"));
+            }
             if source.manifest.runtime.execution
                 == runinator_models::packages::PackageExecutionMode::Host
                 && source.manifest.runtime.runtime.starts_with("py")
@@ -343,7 +379,12 @@ async fn publish(
     alias: Option<&str>,
     json_output: bool,
 ) -> Result<()> {
-    let source = PackageSource::load(path).map_err(|error| err(error.to_string()))?;
+    let mut source = PackageSource::load(path).map_err(|error| err(error.to_string()))?;
+    if source.manifest.runtime.sdk.is_some() {
+        let manifest = sdk_manifest(path, &source.manifest)?;
+        source = PackageSource::with_manifest(path, manifest.decode()?)
+            .map_err(|error| err(error.to_string()))?;
+    }
     let digest = source.archive.digest.clone();
 
     let existing = client.fetch_package_artifact(&digest).await?;
@@ -499,4 +540,31 @@ fn print_catalog(entries: &[PackageCatalogEntry]) {
         "{}",
         runinator_platform::formatting::table(&["call", "version", "aliases"], &rows)
     );
+}
+
+fn sdk_manifest(
+    path: &Path,
+    manifest: &runinator_pack::packages::PackageManifest,
+) -> Result<Value> {
+    let mut sources = std::collections::BTreeMap::new();
+    for name in runinator_pack::packages::archive_contents(path, &manifest.exclude)? {
+        if name.starts_with(".runinator-sdk/") || name.starts_with("runinator_sdk/") {
+            continue;
+        }
+        let target = path.join(&name);
+        if fs::metadata(&target)?.len() > 2 * 1024 * 1024 {
+            continue;
+        }
+        if let Ok(text) = String::from_utf8(fs::read(target)?) {
+            sources.insert(name, text);
+        }
+    }
+    runinator_package_runtime::regenerate_package_schema(
+        &runinator_models::packages::PackageSchemaRequest {
+            manifest: manifest.as_value(),
+            sources,
+        },
+        &runinator_platform::cancellation_token::CancellationToken::new(),
+    )
+    .map_err(|error| err(error.to_string()))
 }

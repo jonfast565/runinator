@@ -39,8 +39,37 @@ pub fn regenerate_package_schema(
             .keys()
             .any(|path| path.starts_with("runinator-api.") && !path.contains('/'))
     {
-        return contracts::regenerate(request, family, &schema_budget::SchemaBudget::new(token));
+        let inferred = if request.manifest.pointer("/runtime/sdk").is_some()
+            && !matches!(family, "rust" | "custom")
+            && !request
+                .sources
+                .keys()
+                .any(|path| path.starts_with("runinator-api.") && !path.contains('/'))
+        {
+            let response = run_python_schema(request, token, Some(family))?;
+            serde_json::from_value::<Vec<serde_json::Value>>(
+                serde_json::to_value(response)
+                    .map_err(|error| INVALID_OUTPUT.error(error.to_string()))?,
+            )
+            .map_err(|error| INVALID_OUTPUT.error(error.to_string()))?
+        } else {
+            Vec::new()
+        };
+        return contracts::regenerate(
+            request,
+            family,
+            &schema_budget::SchemaBudget::new(token),
+            &inferred,
+        );
     }
+    run_python_schema(request, token, None)
+}
+
+fn run_python_schema(
+    request: &PackageSchemaRequest,
+    token: &CancellationToken,
+    family: Option<&str>,
+) -> Result<Value, SendableError> {
     let directory = InvocationDirectory::create(&std::env::temp_dir().join("schema"))?;
     #[cfg(unix)]
     {
@@ -73,16 +102,21 @@ pub fn regenerate_package_schema(
 import json, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-from runinator_sdk.source import describe_source
 request = json.loads(Path(sys.argv[1], 'input.json').read_text())
 try:
-    result = {'manifest': describe_source(request['sources'], request['manifest'])}
+    if sys.argv[2]:
+        from runinator_sdk.native_source import infer
+        result = {'manifest': infer(request['sources'], request['manifest'], sys.argv[2])}
+    else:
+        from runinator_sdk.source import describe_source
+        result = {'manifest': describe_source(request['sources'], request['manifest'])}
 except (ValueError, TypeError, SyntaxError, KeyError, RecursionError) as error:
     result = {'error': str(error)}
 print(json.dumps(result, allow_nan=False))
 "#,
         ])
         .arg(directory.path())
+        .arg(family.unwrap_or(""))
         .current_dir(directory.path());
     let logs = Arc::new(ProcessLogs {
         sink: None,

@@ -35,7 +35,8 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 
 async function main() {
-  const packagePath = process.env.RUNINATOR_PACKAGE;
+  const sourcePath = process.env.RUNINATOR_PACKAGE;
+  const packagePath = process.argv[2] ?? sourcePath;
   const handler = process.env.RUNINATOR_HANDLER;
   const inputPath = process.env.RUNINATOR_INPUT;
   const outputPath = process.env.RUNINATOR_OUTPUT;
@@ -63,7 +64,22 @@ async function main() {
     throw new Error(`module ${modulePath} has no export ${exportName}`);
   }
 
-  const result = await fn(args, payload.context ?? {});
+  let result;
+  let manifest;
+  try { manifest = JSON.parse(await readFile(path.join(sourcePath, "runinator-package.json"), "utf8")); }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+  let invocation = fn.__runinator_invoke__;
+  if (!invocation && manifest?.runtime.sdk) {
+    const {action} = await import(pathToFileURL(path.join(packagePath, ".runinator-sdk/javascript/index.mjs")).href);
+    invocation = action(fn).__runinator_invoke__;
+  }
+  if (typeof invocation === "function") {
+    const declaration = manifest?.exports.find(item => item.handler === handler);
+    if (!declaration) throw new Error(`manifest has no export for ${handler}`);
+    result = await invocation(args, payload.context ?? {}, declaration);
+  } else {
+    result = await fn(args, payload.context ?? {});
+  }
   await writeFile(outputPath, JSON.stringify(result ?? null, (_, value) => {
     if (typeof value === "number" && !Number.isFinite(value)) {
       throw Object.assign(new Error("output contains a non-finite number"), {code:"FUNC007", key:"packages.invalid_output"});

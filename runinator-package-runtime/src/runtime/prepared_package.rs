@@ -42,7 +42,9 @@ impl PreparedPackage {
             ""
         };
         let adapter = crate::languages::adapter_for_request(request)?;
-        let sdk = serde_json::to_vec(runinator_package_sdk::PYTHON_FILES)
+        let files = runinator_package_sdk::runtime_files(&request.runtime)
+            .map_err(|error| crate::errors::INVALID_REQUEST.error(error))?;
+        let sdk = serde_json::to_vec(files)
             .map_err(|error| PACKAGE_UNREADABLE.error(error.to_string()))?;
         let adapter_identity = format!(
             "{}:{}:{}:{}",

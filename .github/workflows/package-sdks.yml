@@ -1,0 +1,30 @@
+name: Package SDKs
+on:
+  push:
+    paths: ['sdk/**', 'runinator-package-*/**', 'runinator-models/src/packages/**', '.github/workflows/package-sdks.yml']
+  pull_request:
+    paths: ['sdk/**', 'runinator-package-*/**', 'runinator-models/src/packages/**', '.github/workflows/package-sdks.yml']
+  workflow_dispatch:
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript, typescript, bash, commonlisp, cobol, c, cpp, fortran, ada, haskell, ocaml, erlang, rust, ruby, perl, php, go, swift, powershell, csharp, fsharp, vbnet]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2.9.2
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Compile and invoke the real SDK package
+        shell: bash
+        env:
+          RUNINATOR_SDK_LANGUAGES: ${{ matrix.language }}
+          RUNINATOR_SDK_EXECUTION: container
+        run: |
+          export RUNINATOR_PYTHON="$(command -v python)"
+          cargo test -p runinator-package-runtime --test sdk_conformance -- --ignored --nocapture
