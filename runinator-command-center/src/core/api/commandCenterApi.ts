@@ -8,7 +8,7 @@ import { defaultHttpRuntime, createHttpRuntime, type HttpRuntime } from "./httpR
 
 import { workflowEffectArtifacts } from "../domain/models/artifact/workflow-effect-artifact";
 
-import { vmTimelineEntries } from "../workflow/vm-timeline-events";
+import { projectWorkflowRunDetail } from "../workflow/vm-timeline-events";
 
 import type {
   JsonRecord,
@@ -84,7 +84,6 @@ import type {
   WorkflowRunCreated,
   WorkflowFile,
   WorkflowRunDetail,
-  WorkflowTimelineEntry,
   WorkflowContinuation,
   WorkflowEffect,
   WorkflowEffectOutputEvent,
@@ -524,7 +523,7 @@ export interface CommandCenterApiOptions {
 }
 
 export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
-  const http = options.http ?? createHttpRuntime();
+  const http = options.http ?? createHttpRuntime({ fetch: options.fetch });
   const session =
     options.session ??
     createCommandSession(() => ({
@@ -534,31 +533,21 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
       wsBaseUrl: http.wsBaseUrl,
     }));
   const { command, isTauriRuntime, setUnauthorizedHandler } = session;
-  const { apiBaseUrl, httpAuthToken, setHttpAuthToken } = http;
-  const fetch: typeof globalThis.fetch = options.fetch ?? ((...args) => globalThis.fetch(...args));
+  const { apiBaseUrl, setHttpAuthToken } = http;
 
   async function fetchIngressJson<T>(path: string, init?: RequestInit): Promise<T> {
-    const token = httpAuthToken();
     const headers = new Headers(init?.headers);
 
     if (init?.body) {
       headers.set("content-type", "application/json");
     }
 
-    if (token) {
-      headers.set("authorization", `Bearer ${token}`);
-    }
-
-    const response = await fetch(`${apiBaseUrl()}/${path}`, {
-      ...init,
-      headers,
-    });
-
-    if (!response.ok) {
-      const body = (await response.json().catch(() => ({}))) as { message?: string };
-
-      throw new Error(body.message ?? `Ingress request failed (${String(response.status)})`);
-    }
+    const response = await session.request(() =>
+      http.request(path, {
+        ...init,
+        headers,
+      }),
+    );
 
     return response.json() as Promise<T>;
   }
@@ -752,13 +741,9 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     return command<ServerSettingsResponse>("save_server_settings", { settings });
   }
 
-  // push the access token to both runtimes: the web fetch layer and (on desktop) the tauri client.
-  async function setAccessToken(token: string | null) {
+  function setAccessToken(token: string | null): Promise<void> {
     setHttpAuthToken(token);
-
-    if (isTauriRuntime()) {
-      await command<TaskResponse>("set_access_token", { token });
-    }
+    return Promise.resolve();
   }
 
   async function listResourceGrants(resourceType: string, resourceId: string) {
@@ -1007,11 +992,14 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     sourcePath?: string | null,
     document: RexRapDocumentKind = "workflow",
   ) {
-    return command<RexRapDiagnostic[]>("analyze_rexrap", {
-      source,
-      sourcePath: sourcePath ?? null,
-      document,
-    });
+    return command<RexRapDiagnostic[]>(
+      sourcePath && isTauriRuntime() ? "analyze_dev_pack" : "analyze_rexrap",
+      {
+        source,
+        sourcePath: sourcePath ?? null,
+        document,
+      },
+    );
   }
 
   async function completeRexRap(request: RexRapCompletionRequest) {
@@ -1061,7 +1049,13 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
 
   async function applyDevPack(path: string, skipSettings = false) {
     requireTauriDevPack();
-    return command<DevPackApplyResult>("apply_dev_pack", { path, skipSettings });
+    const prepared = await command<{
+      path: string;
+      files: DevPackApplyResult["files"];
+      bytes: number[];
+    }>("prepare_dev_pack", { path, skipSettings });
+    const imported = await importPackArchive(new Uint8Array(prepared.bytes).buffer, true);
+    return { path: prepared.path, files: prepared.files, imported } satisfies DevPackApplyResult;
   }
 
   async function deleteWorkflow(workflowId: string) {
@@ -1467,7 +1461,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     const detail = await command<Omit<WorkflowRunDetail, "timeline">>("fetch_workflow_run", {
       workflowRunId,
     });
-    return { ...detail, timeline: vmTimelineEntries(detail) };
+    return projectWorkflowRunDetail(detail);
   }
 
   async function deleteWorkflowRun(workflowRunId: string) {
@@ -1649,12 +1643,6 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
   }
 
   function downloadScheduleCalendar(scope: CalendarScope, orgId?: string | null) {
-    if (isTauriRuntime()) {
-      return command<number[]>("download_schedule_calendar", { scope, orgId }).then(
-        (bytes) => new Blob([new Uint8Array(bytes)], { type: "text/calendar;charset=utf-8" }),
-      );
-    }
-
     const query = new URLSearchParams({ scope });
 
     if (orgId) {
@@ -1997,10 +1985,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
 
   /** Upload a compiled pack ZIP. Source packs are compiled locally before reaching this endpoint. */
   async function importPackArchive(bytes: ArrayBuffer, overwrite = false) {
-    return command<PackImportResult>(
-      "import_pack_archive",
-      isTauriRuntime() ? { base64: base64Encode(bytes), overwrite } : { bytes, overwrite },
-    );
+    return command<PackImportResult>("import_pack_archive", { bytes, overwrite });
   }
 
   // ---- VM-native workflow files ----
@@ -2045,14 +2030,6 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
   async function uploadWorkflowFile(path: string, file: File, staged = false) {
     const bytes = await file.arrayBuffer();
 
-    if (isTauriRuntime()) {
-      return command<WorkflowFile>(staged ? "stage_workflow_file" : "upload_workflow_file", {
-        path,
-        mimeType: file.type || "application/octet-stream",
-        base64: base64Encode(bytes),
-      });
-    }
-
     return command<WorkflowFile>(staged ? "stage_workflow_file" : "upload_workflow_file", {
       path,
       mimeType: file.type || "application/octet-stream",
@@ -2065,35 +2042,16 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
   }
 
   async function downloadBinary(path: string): Promise<Blob> {
-    const token = httpAuthToken();
-    const response = await fetch(`${apiBaseUrl()}/${path.replace(/^\/+/, "")}`, {
-      headers: token ? { authorization: `Bearer ${token}` } : undefined,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Download failed (${String(response.status)})`);
-    }
+    const response = await session.request(() => http.request(path));
 
     return response.blob();
   }
 
   function downloadWorkflowFileContent(fileId: string) {
-    if (isTauriRuntime()) {
-      return command<number[]>("download_workflow_file", { fileId }).then(
-        (bytes) => new Blob([new Uint8Array(bytes)]),
-      );
-    }
-
     return downloadBinary(`workflow_files/${encodeURIComponent(fileId)}/content`);
   }
 
   function downloadWorkflowEffectArtifact(effectId: string, eventId: string) {
-    if (isTauriRuntime()) {
-      return command<number[]>("download_workflow_effect_artifact", { effectId, eventId }).then(
-        (bytes) => new Blob([new Uint8Array(bytes)]),
-      );
-    }
-
     return downloadBinary(
       `workflow_effects/${encodeURIComponent(effectId)}/output/${encodeURIComponent(eventId)}/artifact`,
     );
@@ -2132,33 +2090,11 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
   /// the server keeps it only if it does not already hold that digest, so re-publishing unchanged
   /// code moves the bytes once and never again.
   async function uploadPackageArtifact(digest: string, bytes: ArrayBuffer) {
-    // tauri's ipc is json, so the desktop build hands the archive over base64-encoded and the rust
-    // side decodes it; the web build posts the bytes themselves.
-    return command<PackageArtifact>(
-      "upload_package_artifact",
-      isTauriRuntime() ? { digest, base64: base64Encode(bytes) } : { digest, bytes },
-    );
+    return command<PackageArtifact>("upload_package_artifact", { digest, bytes });
   }
 
   async function downloadPackageArtifact(digest: string): Promise<ArrayBuffer> {
-    if (isTauriRuntime()) {
-      const bytes = await command<number[]>("download_package_artifact", { digest });
-      return new Uint8Array(bytes).buffer;
-    }
-
     return command<ArrayBuffer>("download_package_artifact", { digest });
-  }
-
-  function base64Encode(bytes: ArrayBuffer): string {
-    // chunked so a multi-megabyte archive does not blow the argument limit of `String.fromCharCode`.
-    const view = new Uint8Array(bytes);
-    const chunks: string[] = [];
-
-    for (let at = 0; at < view.length; at += 0x8000) {
-      chunks.push(String.fromCharCode(...view.subarray(at, at + 0x8000)));
-    }
-
-    return btoa(chunks.join(""));
   }
 
   async function regeneratePackageSchema(request: {
@@ -2356,16 +2292,6 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     path: string,
     result = false,
   ) {
-    if (isTauriRuntime()) {
-      const bytes = await command<number[]>("workspace_preview", {
-        workspaceId,
-        version,
-        path,
-        result,
-      });
-      return decodeWorkspacePreview(new Uint8Array(bytes));
-    }
-
     const query = result
       ? `name=${encodeURIComponent(path)}&preview=true`
       : `path=${encodeURIComponent(path)}&length=1048576`;
@@ -2386,17 +2312,6 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     result = false,
     transferId: string | null = null,
   ): Promise<string | null> {
-    if (isTauriRuntime()) {
-      await command<null>("download_workspace_version", {
-        workspaceId,
-        version,
-        path,
-        result,
-        transferId,
-      });
-      return null;
-    }
-
     const ticket = await fetchIngressJson<{ id: string }>(
       `workspaces/${encodeURIComponent(workspaceId)}/versions/${String(version)}/downloads`,
       { method: "POST", body: JSON.stringify({ path, result, transfer_id: transferId }) },
@@ -2483,13 +2398,6 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
   }
 
   async function importWorkspaceArchive(key: string, file: File | null = null) {
-    if (isTauriRuntime()) {
-      return command<import("../domain/models/workspaces").WorkspaceTransfer | null>(
-        "import_workspace_archive",
-        { key },
-      );
-    }
-
     if (!file) {
       throw new Error("Choose an OCI layout tar archive");
     }
@@ -2499,19 +2407,12 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
       body: JSON.stringify({ key }),
     });
     const job = await createWorkspaceTransfer(workspace.id, 0, true);
-    const token = httpAuthToken();
-    const response = await fetch(
-      `${apiBaseUrl()}/workspace-transfers/${encodeURIComponent(job.id)}/content`,
-      {
+    const response = await session.request(() =>
+      http.request(`workspace-transfers/${encodeURIComponent(job.id)}/content`, {
         method: "PUT",
         body: file,
-        headers: token ? { authorization: `Bearer ${token}` } : undefined,
-      },
+      }),
     );
-
-    if (!response.ok) {
-      throw new Error(`Workspace upload failed (${String(response.status)})`);
-    }
 
     return response.json() as Promise<import("../domain/models/workspaces").WorkspaceTransfer>;
   }

@@ -1,6 +1,5 @@
 import { defineStore } from "pinia";
 import { reactive, watch } from "vue";
-import type { ProviderMetadata } from "../../../../core/domain/models";
 import { catalogMetadataService, workflowServices } from "../../../../core/services";
 import { useAppStore } from "../app";
 import { useProvidersStore } from "../providers";
@@ -16,15 +15,12 @@ export {
   newWorkflowTriggerDraft,
 } from "../../../../core/workflow/editor-defaults";
 
-function providerCatalog(): ProviderMetadata[] {
-  return useProvidersStore().providers;
-}
-
 export const useWorkflowsStore = defineStore("workflows", () => {
   const services = workflowServices;
   const state = mirrorServiceState(services);
   const catalogState = mirrorServiceState(catalogMetadataService);
   const app = useAppStore();
+  const providers = useProvidersStore();
   // these four are edited from both sides: a component writes a form field, and a service writes a
   // freshly hydrated draft. installing the *proxies* back into the service state is what makes both
   // directions observable — a service assignment like `host.state.triggerJson.configuration = ...`
@@ -116,7 +112,7 @@ export const useWorkflowsStore = defineStore("workflows", () => {
     catalogState,
     workflowDraft,
     searchQuery: () => app.normalizedSearch,
-    providerCatalog,
+    providerCatalog: () => providers.providers,
   });
 
   return {

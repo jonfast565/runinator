@@ -454,29 +454,28 @@ async function runBulkAction(key: string) {
 
 useWorkflowRunStream();
 
+let effectLoad = 0;
+let runArtifactLoad = 0;
 watch(
   () => [workflows.selectedWorkflowTimelineEntryId, workflows.workflowRunDetail] as const,
   async () => {
+    const request = ++effectLoad;
     const id = workflows.selectedWorkflowTimelineEntryId;
-    const [nextArtifacts, nextChunks, nextInteraction] = id
-      ? await Promise.all([
-          workflowRunExtrasService.fetchEffectArtifacts(id),
-          workflowRunExtrasService.fetchEffectChunks(id),
-          workflowRunExtrasService.fetchTerminalInteraction(id),
-        ])
-      : [[], [], null];
+    const detail = id
+      ? await workflowRunExtrasService.fetchEffectDetail(id)
+      : { artifacts: [], chunks: [], interaction: null };
 
     // A rapid step selection can leave an older output request in flight. Do not let its response
     // replace the logs/artifacts for the step that is currently selected.
-    if (id !== workflows.selectedWorkflowTimelineEntryId) {
+    if (request !== effectLoad || id !== workflows.selectedWorkflowTimelineEntryId) {
       return;
     }
 
-    artifacts.value = nextArtifacts;
-    logChunks.value = nextChunks;
-    terminalInteraction.value = nextInteraction;
+    artifacts.value = detail.artifacts;
+    logChunks.value = detail.chunks;
+    terminalInteraction.value = detail.interaction;
     const latestChunkAt = Math.max(
-      ...nextChunks.map((chunk) => Date.parse(chunk.created_at)).filter(Number.isFinite),
+      ...detail.chunks.map((chunk) => Date.parse(chunk.created_at)).filter(Number.isFinite),
     );
     lastLogChunkAt.value = Number.isFinite(latestChunkAt) ? latestChunkAt : 0;
   },
@@ -485,6 +484,7 @@ watch(
 watch(
   () => workflows.selectedWorkflowRunId,
   async (id) => {
+    const request = ++runArtifactLoad;
     await nextTick();
     const scroller = runDetailScroller.value;
 
@@ -497,7 +497,11 @@ watch(
       }
     }
 
-    runArtifacts.value = id ? await workflowRunExtrasService.fetchRunArtifacts(id) : [];
+    const next = id ? await workflowRunExtrasService.fetchRunArtifacts(id) : [];
+
+    if (request === runArtifactLoad && id === workflows.selectedWorkflowRunId) {
+      runArtifacts.value = next;
+    }
   },
   { immediate: true },
 );

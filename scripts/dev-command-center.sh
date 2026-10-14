@@ -4,11 +4,22 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT_DIR/scripts/lib/workspace-binary.sh"
 cd "$ROOT_DIR"
+development_client=tauri
+if [[ "${1:-}" == "--web" || "${1:-}" == "--backend-only" ]]; then
+  development_client="${1#--}"
+  shift
+fi
 cargo build -p runinator-standalone -p runinator-ctl
 runinator_resolve_bin_dir "$ROOT_DIR"
 
 export RUNINATOR_STANDALONE_STATE_DIR="${RUNINATOR_STANDALONE_STATE_DIR:-$ROOT_DIR/.runinator-dev}"
 export RUNINATOR_SQLITE_PATH="${RUNINATOR_SQLITE_PATH:-$RUNINATOR_STANDALONE_STATE_DIR/runinator.sqlite}"
+development_bin_dir="$RUNINATOR_STANDALONE_STATE_DIR/bin"
+mkdir -p "$development_bin_dir"
+for development_binary in runinator-standalone runinatorctl; do
+  cp "$RUNINATOR_BUILD_BIN_DIR/$development_binary" "$development_bin_dir/.$development_binary.$$"
+  mv -f "$development_bin_dir/.$development_binary.$$" "$development_bin_dir/$development_binary"
+done
 # Keep the pinned interpreter with local state, so cargo clean does not remove it.
 if [[ -z "${RUNINATOR_PYTHON:-}" ]]; then
   development_python="$RUNINATOR_STANDALONE_STATE_DIR/python/bin/python3"
@@ -25,8 +36,8 @@ fi
 export RUNINATOR_PORT="${RUNINATOR_PORT:-8080}"
 export RUNINATOR_COMMAND_CENTER_SERVICE_URL="http://127.0.0.1:$RUNINATOR_PORT/"
 export VITE_RUNINATOR_WS_URL="$RUNINATOR_COMMAND_CENTER_SERVICE_URL"
-"$RUNINATOR_BUILD_BIN_DIR/runinator-standalone" restart --profile personal --no-default-pack --no-desktop-agent
-"$RUNINATOR_BUILD_BIN_DIR/runinator-standalone" status
+"$development_bin_dir/runinator-standalone" restart --profile personal --no-default-pack --no-desktop-agent
+"$development_bin_dir/runinator-standalone" status
 readiness_deadline=$((SECONDS + 120))
 while ! curl --fail --silent --max-time 2 "${RUNINATOR_COMMAND_CENTER_SERVICE_URL}system/profile" >/dev/null; do
   if (( SECONDS >= readiness_deadline )); then
@@ -38,5 +49,12 @@ done
 cd runinator-command-center
 if [[ ! -d node_modules ]]; then
   npm install --no-package-lock
+fi
+echo "Command Center web UI: http://localhost:1420 (shared API: $RUNINATOR_COMMAND_CENTER_SERVICE_URL)"
+if [[ "$development_client" == "backend-only" ]]; then
+  exit 0
+fi
+if [[ "$development_client" == "web" ]]; then
+  exec npm run dev -- "$@"
 fi
 exec npm run tauri -- dev "$@"

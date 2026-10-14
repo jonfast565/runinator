@@ -52,16 +52,31 @@ Run `bash scripts/dev-command-center.sh` from the repository root. The launcher 
 `runinator-standalone`, stages checksum-pinned Python, and opens the native Tauri development app
 against `http://127.0.0.1:8080/`. Node/npm, Rust, and PowerShell (for staging Python) are required.
 An explicit `RUNINATOR_PYTHON` development override can use an existing Python 3.14.7 installation.
-State, SQLite, toolchains, and artifacts live in ignored `.runinator-dev/`. Personal mode uses the
+State, SQLite, staged runtime binaries, toolchains, and artifacts live in ignored `.runinator-dev/`,
+so Cargo cleanup leaves the running development stack usable. Personal mode uses the
 local owner and requires no login or Docker. The in-process worker advertises package execution.
 
 Use Packages to edit source, dependencies, and runtime setup, publish a new release, then invoke
-an export or run a workflow to verify execution. Schemas regenerate from Python/Rust types or source contract comments for all supported languages during
-publication and the REXRAP catalog refreshes. Rerun the launcher after backend changes; frontend
+an export or run a workflow to verify execution. Publication regenerates schemas from native
+signatures for typed languages and refreshes the REXRAP catalog. Bash, Perl, and custom wire codecs
+use explicit source contracts. Rerun the launcher after backend changes; frontend
 changes reload through Vite. Stop the local stack with
-`target/debug/runinator-standalone --state-dir .runinator-dev stop`.
+`.runinator-dev/bin/runinator-standalone --state-dir .runinator-dev stop`.
 Use Docker for container-only behavior or external database checks and cluster port forwarding
 only when testing a cluster.
+
+Tauri and the web app share the TypeScript HTTP client, WebSocket authentication, connection
+recovery, and live streams. Service calls do not cross Tauri IPC; native commands are reserved for
+discovery, local pack files, and Personal runtime controls. The desktop client uses its discovered
+service URL for HTTP, WebSockets, uploads, and downloads together.
+
+The same Vite server at `http://localhost:1420` can serve Tauri and a web browser concurrently.
+The launcher reuses an existing server for this checkout and backend. Keep its owning terminal
+running. Use `bash scripts/dev-command-center.sh --web` to start the stack with just the web client,
+or `bash scripts/dev-command-center.sh --backend-only` to rebuild/restart the backend while keeping
+already-open clients. To start the other client without restarting the backend, run
+`npm --prefix runinator-command-center run tauri -- dev` or open the web URL. Set
+`RUNINATOR_COMMAND_CENTER_SERVICE_URL` when attaching Tauri to a non-default service.
 
 The top bar shows one connection indicator. Select it to see the endpoint and live update status;
 individual process names remain in the Dev runtime view.

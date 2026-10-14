@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { WorkflowEffectOutputEvent } from "../../domain/models";
-import { activeTerminalInteraction } from "../workflow-run-extras";
+import { activeTerminalInteraction, createWorkflowRunExtrasService } from "../workflow-run-extras";
+import { createAppService } from "../app";
+import type { WorkflowRunExtrasApi } from "../../api/ports/workflow-run-extras";
 
 function interaction(
   attempt: number,
@@ -27,6 +29,29 @@ function interaction(
 }
 
 describe("activeTerminalInteraction", () => {
+  it("loads all selected-step panels with one request without blocking the shell", async () => {
+    const app = createAppService();
+    let finish!: (events: WorkflowEffectOutputEvent[]) => void;
+    const output = vi.fn<WorkflowRunExtrasApi["fetchWorkflowEffectOutput"]>().mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const api: WorkflowRunExtrasApi = {
+      fetchWorkflowEffectOutput: output,
+      fetchWorkflowRunEffectArtifacts: vi.fn(),
+      settleWorkflowEffect: vi.fn(),
+      deliverSignal: vi.fn(),
+    };
+    const service = createWorkflowRunExtrasService(app, api);
+    const loading = service.fetchEffectDetail("effect");
+    expect(app.getState().loading).toBe(false);
+    expect(app.getState().toasts).toEqual([]);
+    finish([interaction(0, 1, "input_required")]);
+    const result = await loading;
+    expect(result).toMatchObject({ artifacts: [], chunks: [], interaction: { prompt: "Code" } });
+    expect(output).toHaveBeenCalledExactlyOnceWith("effect");
+  });
   it("returns the latest required prompt until matching acceptance", () => {
     expect(activeTerminalInteraction([interaction(0, 1, "input_required")])?.prompt).toBe("Code");
     expect(

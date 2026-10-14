@@ -47,7 +47,7 @@ use runinator_ws_middleware::{
 /// The hosted Command Center uses a same-origin reverse proxy and therefore needs no CORS entry.
 /// These entries cover the desktop shell and the documented local Vite development server without
 /// exposing an auth-disabled local service to every web page the operator visits.
-pub const DEFAULT_CORS_ALLOWED_ORIGINS: &str = "tauri://localhost,http://tauri.localhost,https://tauri.localhost,http://localhost:5173,http://127.0.0.1:5173";
+pub const DEFAULT_CORS_ALLOWED_ORIGINS: &str = "tauri://localhost,http://tauri.localhost,https://tauri.localhost,http://localhost:5173,http://127.0.0.1:5173,http://localhost:1420,http://127.0.0.1:1420";
 
 pub fn build_router<T: DatabaseImpl>(dependencies: RouterDependencies<T>) -> Router {
     let coordinator = Arc::new(

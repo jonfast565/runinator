@@ -129,11 +129,16 @@ export function createWorkflowSelectors(deps: WorkflowSelectorDependencies) {
       .map((key) => `${key}:${String(transitions[key])}`)
       .join(",");
   });
-  const subflowNames = mirroredComputed(() => services.getSubflowNames());
-  const graphNodes = mirroredComputed((): Node[] =>
+  const workflowCatalog = computed(() => state.value.workflows);
+  const runDetail = computed(() => state.value.workflowRunDetail);
+  const subflowNames = computed(() => {
+    void workflowCatalog.value;
+    return services.getSubflowNames();
+  });
+  const graphNodes = computed((): Node[] =>
     buildGraphNodes(workflowDraft, null, subflowNames.value, deps.providerCatalog()),
   );
-  const graphEdges = mirroredComputed((): Edge[] => buildGraphEdges(workflowDraft));
+  const graphEdges = computed((): Edge[] => buildGraphEdges(workflowDraft));
   const graphValidationIssues = mirroredComputed((): WorkflowValidationIssue[] =>
     services.getGraphValidationIssues(),
   );
@@ -158,10 +163,10 @@ export function createWorkflowSelectors(deps: WorkflowSelectorDependencies) {
 
     return buildGraphNodes(
       workflowRunWorkflow.value,
-      state.value.workflowRunDetail,
+      runDetail.value,
       subflowNames.value,
       deps.providerCatalog(),
-      services.getSelectedCursorId(),
+      selectedCursorId.value,
     ).map((node) => ({
       ...node,
       data: {
@@ -190,7 +195,7 @@ export function createWorkflowSelectors(deps: WorkflowSelectorDependencies) {
       }
     }
 
-    const walked = traversedEdgeKeys(state.value.workflowRunDetail?.timeline ?? []);
+    const walked = traversedEdgeKeys(runDetail.value?.timeline ?? []);
     return buildGraphEdges(workflowRunWorkflow.value, completed, walked, active);
   });
   const selectedNode = mirroredComputed((): JsonRecord | null => services.getSelectedNode());

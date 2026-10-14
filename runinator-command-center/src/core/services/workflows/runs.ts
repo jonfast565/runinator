@@ -702,7 +702,11 @@ export function createWorkflowRunService(
     host.notify();
   }
 
+  let recentRunsRequest = 0;
+  let requestScope = 0;
+
   async function fetchRecentWorkflowRuns(options?: { background?: boolean }) {
+    const request = ++recentRunsRequest;
     console.info("[command-center] refreshing recent workflow runs");
     // background refreshes (poll/event-driven) run silently so the table updates in place instead of
     // dimming; user-initiated refreshes keep the loading indicator.
@@ -712,6 +716,11 @@ export function createWorkflowRunService(
         retryable: true,
       })
       .catch(() => [])) as RunSummary[];
+
+    if (request !== recentRunsRequest) {
+      return;
+    }
+
     host.state.workflowRuns = mergeById(host.state.workflowRuns, runs);
     const previousRunId = host.state.selectedWorkflowRunId;
 
@@ -751,15 +760,18 @@ export function createWorkflowRunService(
     }
 
     recentRunsRefreshing = true;
+    const scope = requestScope;
 
     try {
       await fetchRecentWorkflowRuns({ background: true });
     } finally {
-      recentRunsRefreshing = false;
+      if (scope === requestScope) {
+        recentRunsRefreshing = false;
 
-      if (recentRunsRefreshQueued) {
-        recentRunsRefreshQueued = false;
-        scheduleRecentWorkflowRunsRefresh();
+        if (recentRunsRefreshQueued) {
+          recentRunsRefreshQueued = false;
+          scheduleRecentWorkflowRunsRefresh();
+        }
       }
     }
   }
@@ -781,6 +793,30 @@ export function createWorkflowRunService(
   const detailRefreshTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const detailRefreshing = new Set<string>();
   const detailRefreshQueued = new Set<string>();
+  const detailRequests = new Map<string, Promise<void>>();
+
+  function clearRunRequests() {
+    requestScope++;
+    recentRunsRequest++;
+
+    if (recentRunsRefreshTimer) {
+      host.deps.timers.clearTimeout(recentRunsRefreshTimer);
+      recentRunsRefreshTimer = null;
+    }
+
+    for (const timer of detailRefreshTimers.values()) {
+      host.deps.timers.clearTimeout(timer);
+    }
+
+    detailRefreshTimers.clear();
+    detailRefreshQueued.clear();
+    detailRequests.clear();
+    detailRefreshing.clear();
+    recentRunsRefreshing = false;
+    recentRunsRefreshQueued = false;
+    internal.latestWorkflowRunHttpRequest.clear();
+    internal.latestWorkflowRunPushVersion.clear();
+  }
 
   async function runCoalescedDetailRefresh(runId: string) {
     if (detailRefreshing.has(runId)) {
@@ -789,15 +825,18 @@ export function createWorkflowRunService(
     }
 
     detailRefreshing.add(runId);
+    const scope = requestScope;
 
     try {
       await fetchWorkflowRunDetail(runId, true);
     } finally {
-      detailRefreshing.delete(runId);
+      if (scope === requestScope) {
+        detailRefreshing.delete(runId);
 
-      if (detailRefreshQueued.has(runId)) {
-        detailRefreshQueued.delete(runId);
-        scheduleWorkflowRunDetailRefresh(runId);
+        if (detailRefreshQueued.has(runId)) {
+          detailRefreshQueued.delete(runId);
+          scheduleWorkflowRunDetailRefresh(runId);
+        }
       }
     }
   }
@@ -845,7 +884,7 @@ export function createWorkflowRunService(
         }
       }
 
-      host.state.openRunIds = [...ids, runId];
+      host.state.openRunIds = [...host.state.openRunIds, runId];
     }
 
     if (!internal.runDetailById.has(runId)) {
@@ -896,6 +935,15 @@ export function createWorkflowRunService(
     internal.runDetailById.delete(runId);
     internal.latestWorkflowRunPushVersion.delete(runId);
     internal.latestWorkflowRunHttpRequest.delete(runId);
+    detailRequests.delete(runId);
+    const timer = detailRefreshTimers.get(runId);
+
+    if (timer) {
+      host.deps.timers.clearTimeout(timer);
+      detailRefreshTimers.delete(runId);
+    }
+
+    detailRefreshQueued.delete(runId);
 
     if (host.state.selectedWorkflowRunId === runId) {
       const replacement = next[Math.min(index, next.length - 1)] ?? null;
@@ -914,16 +962,35 @@ export function createWorkflowRunService(
   }
 
   async function fetchWorkflowRunDetail(workflowRunId: string, silent = false) {
-    console.info("[command-center] refreshing workflow run detail", { workflowRunId, silent });
+    const pending = detailRequests.get(workflowRunId);
+
+    if (pending) {
+      return pending;
+    }
+
     const requestStartedVersion = ++internal.nextWorkflowRunDetailVersion;
     const requestId = ++internal.nextWorkflowRunHttpRequestId;
     internal.latestWorkflowRunHttpRequest.set(workflowRunId, requestId);
-    const detail = silent
-      ? await api.fetchWorkflowRun(workflowRunId).catch(() => null)
-      : await host.ctx
-          .runOperation("Loading workflow run", () => api.fetchWorkflowRun(workflowRunId))
-          .catch(() => null);
-    applyWorkflowRunDetail(detail, { source: "http", requestStartedVersion, requestId });
+    const request = (async () => {
+      const detail = silent
+        ? await api.fetchWorkflowRun(workflowRunId).catch(() => null)
+        : await host.ctx
+            .runOperation("Loading workflow run", () => api.fetchWorkflowRun(workflowRunId))
+            .catch(() => null);
+
+      if (detail) {
+        applyWorkflowRunDetail(detail, { source: "http", requestStartedVersion, requestId });
+      }
+    })();
+    detailRequests.set(workflowRunId, request);
+
+    try {
+      await request;
+    } finally {
+      if (detailRequests.get(workflowRunId) === request) {
+        detailRequests.delete(workflowRunId);
+      }
+    }
   }
 
   function setWorkflowRunDetail(detail: WorkflowRunDetail | null) {
@@ -942,7 +1009,9 @@ export function createWorkflowRunService(
         detail.effect_output.length === 0
       ) {
         detail = {
+          ...previous,
           ...detail,
+          ai_usage: detail.ai_usage ?? previous.ai_usage,
           run: {
             ...previous.run,
             ...detail.run,
@@ -1351,6 +1420,7 @@ export function createWorkflowRunService(
     scheduleRecentWorkflowRunsRefresh,
     scheduleWorkflowRunDetailRefresh,
     selectWorkflowRun,
+    clearRunRequests,
     openRunInTab,
     activateRunTab,
     closeRunTab,

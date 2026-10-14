@@ -14,42 +14,31 @@ export function createWorkflowRunExtrasService(
   api: WorkflowRunExtrasApi = defaultApi,
 ) {
   return {
-    fetchEffectArtifacts(effectId: string) {
-      return app
-        .runOperation("Loading workflow effect artifacts", async () =>
-          workflowEffectArtifacts(await api.fetchWorkflowEffectOutput(effectId)),
-        )
-        .catch(() => [] as WorkflowEffectArtifact[]);
+    async fetchEffectDetail(effectId: string) {
+      const events = await app
+        .runOperation("Loading step output", () => api.fetchWorkflowEffectOutput(effectId), {
+          silent: true,
+        })
+        .catch(() => [] as WorkflowEffectOutputEvent[]);
+      return {
+        artifacts: workflowEffectArtifacts(events),
+        chunks: effectLogChunks(events),
+        interaction: activeTerminalInteraction(events),
+      };
     },
     fetchRunArtifacts(runId: string) {
       return app
-        .runOperation("Loading run artifacts", () => api.fetchWorkflowRunEffectArtifacts(runId))
+        .runOperation("Loading run artifacts", () => api.fetchWorkflowRunEffectArtifacts(runId), {
+          silent: true,
+        })
         .catch(() => [] as WorkflowEffectArtifact[]);
     },
     fetchEffectChunks(effectId: string) {
-      return app.runOperation("Loading workflow effect log", async () =>
-        (await api.fetchWorkflowEffectOutput(effectId))
-          .filter(
-            (event) =>
-              event.output.type === "chunk" && event.output.stream !== "runinator.workspace",
-          )
-          .map((event) => ({
-            id: event.event_id,
-            effect_id: event.effect_id,
-            continuation_id: event.continuation_id,
-            stream: event.output.type === "chunk" ? event.output.stream : "log",
-            content: event.output.type === "chunk" ? event.output.content : "",
-            attempt: event.attempt,
-            created_at: new Date(event.created_at * 1000).toISOString(),
-          })),
+      return app.runOperation(
+        "Loading workflow effect log",
+        async () => effectLogChunks(await api.fetchWorkflowEffectOutput(effectId)),
+        { silent: true },
       );
-    },
-    fetchTerminalInteraction(effectId: string) {
-      return app
-        .runOperation("Loading terminal interaction", async () => {
-          return activeTerminalInteraction(await api.fetchWorkflowEffectOutput(effectId));
-        })
-        .catch(() => null as TerminalInteraction | null);
     },
     deliverSignal(workflowRunId: string, name: string, payload: unknown = {}) {
       return app.runOperation(`Sending signal '${name}'`, () =>
@@ -62,6 +51,22 @@ export function createWorkflowRunExtrasService(
       );
     },
   };
+}
+
+function effectLogChunks(events: WorkflowEffectOutputEvent[]) {
+  return events
+    .filter(
+      (event) => event.output.type === "chunk" && event.output.stream !== "runinator.workspace",
+    )
+    .map((event) => ({
+      id: event.event_id,
+      effect_id: event.effect_id,
+      continuation_id: event.continuation_id,
+      stream: event.output.type === "chunk" ? event.output.stream : "log",
+      content: event.output.type === "chunk" ? event.output.content : "",
+      attempt: event.attempt,
+      created_at: new Date(event.created_at * 1000).toISOString(),
+    }));
 }
 
 export function activeTerminalInteraction(

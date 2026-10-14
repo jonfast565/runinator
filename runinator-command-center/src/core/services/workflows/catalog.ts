@@ -39,6 +39,7 @@ export interface WorkflowEditorPeer {
 }
 
 export interface WorkflowRunsPeer {
+  clearRunRequests: () => void;
   clearWorkflowRunGates: () => void;
 }
 
@@ -90,6 +91,7 @@ export function createWorkflowCatalogService(
   }
 
   function clearServiceState(options: { discardDraft?: boolean } = {}) {
+    runs.clearRunRequests();
     host.state.workflows = [];
     host.state.workflowRuns = [];
     host.state.workflowRunDetail = null;

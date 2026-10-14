@@ -5,64 +5,26 @@ use std::{
 
 use chrono::{DateTime, Utc};
 use runinator_models::{
-    api_routes::API_PACKS_IMPORT,
-    bundles::{PackImportResult, SettingsBundle},
+    bundles::SettingsBundle,
     settings::SettingSummary,
     workflows::{WorkflowBundle, WorkflowDefinition, WorkflowTrigger},
 };
 use runinator_rexrap::WorkflowSignature;
 use serde::Serialize;
-use serde_json::Value;
-use tauri::State;
 
-use crate::{
-    client::{build_state_url, handle_response},
-    error::{CommandError, CommandResult},
-    state::CommandCenterState,
-};
-
-/// Upload a pack which has already been compiled into the shared pack ZIP wire format.
-/// Compilation intentionally remains on the client (the desktop dev panel and runinatorctl do it
-/// from local source); this command only proxies bytes selected in the Command Center UI.
-#[tauri::command]
-pub async fn import_pack_archive(
-    state: State<'_, CommandCenterState>,
-    base64: String,
-    overwrite: Option<bool>,
-) -> CommandResult<PackImportResult> {
-    let bytes = crate::commands::decode_base64(&base64)?;
-    let path = format!(
-        "{API_PACKS_IMPORT}?overwrite={}",
-        overwrite.unwrap_or(false)
-    );
-    let value = crate::client::post_bytes(&state, &path, "application/zip", bytes).await?;
-    serde_json::from_value(value).map_err(|err| CommandError::Unexpected(err.to_string()))
-}
+use crate::error::{CommandError, CommandResult};
 
 #[tauri::command]
-pub async fn fetch_starter_packs(state: State<'_, CommandCenterState>) -> CommandResult<Value> {
-    crate::client::get_json(&state, "starter-packs").await
-}
-
-#[tauri::command]
-pub async fn install_starter_pack(
-    state: State<'_, CommandCenterState>,
-    key: String,
-) -> CommandResult<PackImportResult> {
-    let value = crate::client::post_json(
-        &state,
-        &format!("starter-packs/{key}/install"),
-        &serde_json::json!({}),
-    )
-    .await?;
-    serde_json::from_value(value).map_err(|err| CommandError::Unexpected(err.to_string()))
-}
-
-#[tauri::command]
-pub fn inspect_dev_pack(
+pub async fn inspect_dev_pack(
     path: String,
     skip_settings: Option<bool>,
 ) -> CommandResult<DevPackInspectResult> {
+    tokio::task::spawn_blocking(move || inspect_pack(path, skip_settings))
+        .await
+        .map_err(|error| command_error(error.to_string()))?
+}
+
+fn inspect_pack(path: String, skip_settings: Option<bool>) -> CommandResult<DevPackInspectResult> {
     let source = PathBuf::from(path);
     let bundle = load_workflow_bundle(&source)?;
     let settings = if skip_settings.unwrap_or(false) {
@@ -100,7 +62,13 @@ pub fn inspect_dev_pack(
 }
 
 #[tauri::command]
-pub fn read_dev_pack_file(path: String) -> CommandResult<DevPackTextFile> {
+pub async fn read_dev_pack_file(path: String) -> CommandResult<DevPackTextFile> {
+    tokio::task::spawn_blocking(move || read_pack_file(path))
+        .await
+        .map_err(|error| command_error(error.to_string()))?
+}
+
+fn read_pack_file(path: String) -> CommandResult<DevPackTextFile> {
     let source = PathBuf::from(path);
     Ok(DevPackTextFile {
         path: source.display().to_string(),
@@ -111,7 +79,13 @@ pub fn read_dev_pack_file(path: String) -> CommandResult<DevPackTextFile> {
 }
 
 #[tauri::command]
-pub fn write_dev_pack_file(path: String, content: String) -> CommandResult<DevPackTextFile> {
+pub async fn write_dev_pack_file(path: String, content: String) -> CommandResult<DevPackTextFile> {
+    tokio::task::spawn_blocking(move || write_pack_file(path, content))
+        .await
+        .map_err(|error| command_error(error.to_string()))?
+}
+
+fn write_pack_file(path: String, content: String) -> CommandResult<DevPackTextFile> {
     let source = PathBuf::from(path);
     if source.extension().and_then(|ext| ext.to_str()) != Some("rrx") {
         return Err(command_error(
@@ -119,44 +93,32 @@ pub fn write_dev_pack_file(path: String, content: String) -> CommandResult<DevPa
         ));
     }
     fs::write(&source, content).map_err(|err| CommandError::Unexpected(err.to_string()))?;
-    read_dev_pack_file(source.display().to_string())
+    read_pack_file(source.display().to_string())
 }
 
 #[tauri::command]
-pub async fn apply_dev_pack(
-    state: State<'_, CommandCenterState>,
+pub async fn prepare_dev_pack(
     path: String,
     skip_settings: Option<bool>,
-) -> CommandResult<DevPackApplyResult> {
-    let source = PathBuf::from(path);
-    let bundle = load_workflow_bundle(&source)?;
-    let settings = if skip_settings.unwrap_or(false) {
-        None
-    } else {
-        load_pack_settings(&source)?
-    };
-    // desktop dev re-apply pushes workflows + settings; pipelines are pack-managed via ctl apply.
-    let body = runinator_pack_wire::pack::build_pack_zip(&bundle, settings.as_ref(), None)
-        .map_err(|err| CommandError::Unexpected(err.to_string()))?;
-    let mut url = build_state_url(&state, API_PACKS_IMPORT).await?;
-    // an explicit dev re-apply is authoritative: update existing items in place.
-    url.set_query(Some("overwrite=true"));
-    let response = runinator_platform::http::send_async_builder(
-        state
-            .client
-            .read()
-            .await
-            .post(url.clone())
-            .header(reqwest::header::CONTENT_TYPE, "application/zip")
-            .body(body),
-    )
-    .await?;
-    let response = handle_response(url, response).await?;
-    Ok(DevPackApplyResult {
-        path: source.display().to_string(),
-        files: pack_source_files(&source)?,
-        imported: response.json::<PackImportResult>().await?,
+) -> CommandResult<DevPackPrepared> {
+    tokio::task::spawn_blocking(move || {
+        let source = PathBuf::from(&path);
+        let bundle = load_workflow_bundle(&source)?;
+        let settings = if skip_settings.unwrap_or(false) {
+            None
+        } else {
+            load_pack_settings(&source)?
+        };
+        let bytes = runinator_pack_wire::pack::build_pack_zip(&bundle, settings.as_ref(), None)
+            .map_err(|error| command_error(error.to_string()))?;
+        Ok(DevPackPrepared {
+            path,
+            files: pack_source_files(&source)?,
+            bytes,
+        })
     })
+    .await
+    .map_err(|error| command_error(error.to_string()))?
 }
 
 fn command_error(message: impl Into<String>) -> CommandError {
@@ -229,8 +191,8 @@ pub use dev_pack_file::DevPackFile;
 mod dev_pack_inspect_result;
 pub use dev_pack_inspect_result::DevPackInspectResult;
 
-mod dev_pack_apply_result;
-pub use dev_pack_apply_result::DevPackApplyResult;
+mod dev_pack_prepared;
+pub use dev_pack_prepared::DevPackPrepared;
 
 mod dev_pack_text_file;
 pub use dev_pack_text_file::DevPackTextFile;

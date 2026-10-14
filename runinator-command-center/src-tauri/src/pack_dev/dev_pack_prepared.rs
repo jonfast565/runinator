@@ -1,9 +1,8 @@
-#[allow(unused_imports)]
 use super::*;
 
 #[derive(Debug, Clone, Serialize)]
-pub struct DevPackApplyResult {
+pub struct DevPackPrepared {
     pub path: String,
     pub files: Vec<DevPackFile>,
-    pub imported: PackImportResult,
+    pub bytes: Vec<u8>,
 }

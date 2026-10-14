@@ -1,11 +1,11 @@
 {
   "name": "runinator-command-center",
   "private": true,
-  "version": "0.60.1093",
+  "version": "0.61.1094",
   "type": "module",
   "scripts": {
     "build:ctl-wasm": "node scripts/build-ctl-wasm.mjs",
-    "dev": "vite",
+    "dev": "node scripts/dev-server.mjs",
     "build": "vue-tsc --noEmit && vite build",
     "test": "vitest run",
     "preview": "vite preview",

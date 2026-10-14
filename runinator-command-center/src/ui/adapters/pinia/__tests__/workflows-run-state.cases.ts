@@ -60,6 +60,70 @@ export function registerWorkflowRunStateTests() {
     expect(workflows.workflowRunDetail?.run.message).toBe("ws");
   });
 
+  it("coalesces opening and selecting a run, and ignores its response after the tab closes", async () => {
+    const workflows = useWorkflowsStore();
+    let resolveFetch!: (detail: WorkflowRunDetail) => void;
+    vi.mocked(fetchWorkflowRun).mockReturnValue(
+      new Promise((resolve) => {
+        resolveFetch = resolve;
+      }),
+    );
+    const run = workflowDetail(RUN_ID, "running", "loaded");
+    const selecting = workflows.selectWorkflowRun(run.run);
+    workflows.activateRunTab(RUN_ID);
+    expect(fetchWorkflowRun).toHaveBeenCalledTimes(1);
+    workflows.closeRunTab(RUN_ID);
+    resolveFetch(run);
+    await selecting;
+    expect(workflows.openRunIds).toEqual([]);
+    expect(workflows.workflowRunDetail).toBeNull();
+  });
+
+  it("retains the loaded graph during a failed refresh and does not rebuild the draft graph", async () => {
+    const workflows = useWorkflowsStore();
+    const draftNodes = workflows.graphNodes;
+    const run = waitingGateWorkflowDetail();
+    workflows.setWorkflowRunDetail(run);
+    expect(workflows.graphNodes).toBe(draftNodes);
+    vi.mocked(fetchWorkflowRun).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await workflows.fetchWorkflowRunDetail(RUN_ID, true);
+    expect(workflows.workflowRunDetail?.run.id).toBe(RUN_ID);
+    expect(workflows.runGraphNodes.map((node) => node.id)).toContain("gate-1");
+    expect(workflows.graphNodes).toBe(draftNodes);
+  });
+
+  it("discards pending run loads when the organization or connection scope clears", async () => {
+    const workflows = useWorkflowsStore();
+    let finish!: (detail: WorkflowRunDetail) => void;
+    vi.mocked(fetchWorkflowRun).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const stale = workflows.fetchWorkflowRunDetail(RUN_ID, true);
+    workflows.clearServiceState({ discardDraft: true });
+    vi.mocked(fetchWorkflowRun).mockResolvedValueOnce(
+      workflowDetail(RUN_ID, "running", "new scope"),
+    );
+    await workflows.fetchWorkflowRunDetail(RUN_ID, true);
+    finish(workflowDetail(RUN_ID, "failed", "old scope"));
+    await stale;
+    expect(workflows.workflowRunDetail?.run.message).toBe("new scope");
+    expect(fetchWorkflowRun).toHaveBeenCalledTimes(2);
+  });
+
+  it("evicts a run tab before opening the ninth", () => {
+    const workflows = useWorkflowsStore();
+
+    for (let index = 0; index < 9; index++) {
+      workflows.openRunInTab(`run-${String(index)}`);
+    }
+
+    expect(workflows.openRunIds).toHaveLength(8);
+    expect(workflows.openRunIds).not.toContain("run-0");
+    expect(workflows.openRunIds).toContain("run-8");
+  });
+
   it("sets, removes, and clears debug breakpoints from the run graph", async () => {
     const workflows = useWorkflowsStore();
     vi.mocked(fetchWorkflowRun)

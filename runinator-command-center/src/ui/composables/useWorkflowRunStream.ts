@@ -1,4 +1,4 @@
-import { onBeforeUnmount, watch } from "vue";
+import { onScopeDispose, watch } from "vue";
 import { useAppStore } from "../../ui/adapters/pinia/app";
 import { useAuthStore } from "../../ui/adapters/pinia/auth";
 import { useWorkflowsStore } from "../../ui/adapters/pinia/workflows";
@@ -6,6 +6,7 @@ import type { WorkflowRunDetail } from "../../core/domain/models";
 import { isTerminalWorkflowRunStatus } from "../../core/utils/status";
 import { buildWebSocketProtocols, buildWebSocketUrl } from "../../core/utils/websocket";
 import { ReconnectBackoff } from "../../core/realtime/reconnect-backoff";
+import { projectWorkflowRunDetail } from "../../core/workflow/vm-timeline-events";
 
 interface RunStreamHandle {
   socket: WebSocket | null;
@@ -37,7 +38,7 @@ export function useWorkflowRunStream() {
       handle.reconnectTimer = null;
     }
 
-    if (handle.socket?.readyState === WebSocket.OPEN) {
+    if (handle.socket && handle.socket.readyState < 2) {
       handle.socket.close();
     }
 
@@ -99,10 +100,16 @@ export function useWorkflowRunStream() {
       }
 
       try {
-        const detail = JSON.parse(data) as WorkflowRunDetail;
+        const records = JSON.parse(data) as Omit<WorkflowRunDetail, "timeline">;
+        const detail = projectWorkflowRunDetail(records);
+
+        if (detail.run.id !== runId) {
+          return;
+        }
+
         workflows.setWorkflowRunDetail(detail);
         // The run websocket is intentionally a small status envelope. Schedule an authoritative
-        // VM detail read after every push so a newly opened tab gets its journal/effect projection
+        // VM detail read after an empty push so a newly opened tab gets its journal/effect projection
         // even when the initial status message races the first HTTP read.
 
         if (detail.timeline.length === 0) {
@@ -208,5 +215,5 @@ export function useWorkflowRunStream() {
     }
   }
 
-  onBeforeUnmount(disposeAll);
+  onScopeDispose(disposeAll);
 }

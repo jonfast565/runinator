@@ -1,5 +1,5 @@
+mod analyze_dev_pack;
 mod app;
-mod client;
 mod commands;
 mod discovery;
 mod error;

@@ -21,7 +21,9 @@ export function createTauriPlatformAdapter(): PlatformAdapter {
       listenServiceUrlChanged: async (handler) =>
         listenTauri("service-url-changed", (event) => {
           const payload = event.payload as { service_url?: string | null } | null;
-          handler(payload?.service_url ?? null);
+          const url = payload?.service_url ?? null;
+          tauriCommandRuntime.setServiceUrl(url);
+          handler(url);
         }),
       listenDiscoveryError: async (handler) =>
         listenTauri("service-discovery-error", (event) => {

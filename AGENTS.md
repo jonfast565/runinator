@@ -23,6 +23,8 @@
   SQLite, embedded engine/worker/waker, broker, and blob storage; state and pinned Python stay in
   ignored `.runinator-dev/`. The launcher waits for API readiness before opening Tauri. Verify the
   changed UI/API behavior and an actual package/workflow run.
+  Web and Tauri share HTTP/WebSocket transports and may use the same Vite server on port 1420.
+  The launcher supports `--web` and `--backend-only` for working with already-open clients.
   Rerun the launcher after backend changes. Use Docker for container-specific behavior or external
   database dialect checks, and supervisor when testing multi-process composition.
 - Build/deploy to a cluster only on explicit operator request. For any Kubernetes mutation use

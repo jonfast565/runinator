@@ -80,3 +80,39 @@ async fn cors_only_reflects_an_explicitly_allowed_origin() {
             .is_none()
     );
 }
+
+#[tokio::test]
+async fn default_cors_accepts_native_development_uploads() {
+    let config: serde_json::Value = serde_json::from_str(include_str!(
+        "../../runinator-command-center/src-tauri/tauri.conf.json"
+    ))
+    .unwrap();
+    let origin = config["build"]["devUrl"].as_str().unwrap();
+    let app = Router::new()
+        .route("/", get(|| async { "ok" }))
+        .layer(cors_layer(&CorsConfig::default()));
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method("OPTIONS")
+                .uri("/")
+                .header(header::ORIGIN, origin)
+                .header(header::ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                .header(
+                    header::ACCESS_CONTROL_REQUEST_HEADERS,
+                    "authorization,content-type",
+                )
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        response
+            .headers()
+            .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+            .unwrap(),
+        origin
+    );
+    assert!(response.status().is_success());
+}

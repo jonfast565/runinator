@@ -34,8 +34,10 @@ Packages, Console, and Orchestrations use the same vertical slice:
 - Service under `src/core/services/` and `src/core/services/index.ts`.
 - API method plus `src/core/api/httpRuntime.ts` registry entry.
 - Pinia adapter under `src/ui/adapters/pinia/` and view under `src/ui/views/`.
-- Navigation tab/config, `App.vue` wiring, and matching Tauri command/`generate_handler![]` entry
-  where desktop bridging is required.
+- Navigation tab/config and `App.vue` wiring. HTTP operations use the same TypeScript transport in
+  browser and Tauri; do not add Rust endpoint proxies or transport fallbacks. IPC is limited to
+  service discovery, local files, and Personal runtime controls. Local filesystem and compiler work
+  must run on `spawn_blocking`, never in a synchronous Tauri command.
 
 Do not duplicate backend validation; client validation is fast feedback only. Keep API payloads
 compatible with `src/core/domain/models/`. Providers and functions share package DTOs, canonical

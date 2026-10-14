@@ -75,6 +75,47 @@ describe("useWorkflowRunStream", () => {
     scope.stop();
   });
 
+  it("projects wire records before rendering a stream that arrives before the HTTP detail", async () => {
+    const app = useAppStore();
+    const workflows = useWorkflowsStore();
+    app.setServiceUrl("http://127.0.0.1:8080/");
+    workflows.openRunInTab(RUN_ID);
+    workflows.activateRunTab(RUN_ID);
+    const scope = effectScope();
+    scope.run(useWorkflowRunStream);
+    await nextTick();
+    const socket = MockWebSocket.sockets[0];
+    const detail = workflowDetail(RUN_ID, "running");
+    socket.onmessage?.({ data: JSON.stringify(detail) });
+    expect(workflows.workflowRunDetail?.timeline).toEqual([]);
+    detail.journal = [
+      {
+        version: 1,
+        id: "entry-1",
+        workflow_run_id: RUN_ID,
+        sequence: 1,
+        continuation_id: "continuation-1",
+        timeline_category: "user",
+        created_at: 0,
+        entry: { type: "node_entered", continuation_id: "continuation-1", node_id: "start" },
+      },
+    ];
+    socket.onmessage?.({ data: JSON.stringify(detail) });
+    expect(workflows.workflowRunDetail?.timeline).toEqual(
+      expect.arrayContaining([expect.objectContaining({ node_id: "start" })]),
+    );
+    workflows.activateRunTab(RUN_ID);
+    expect(workflows.workflowRunDetail?.timeline).toHaveLength(1);
+    socket.onmessage?.({ data: JSON.stringify(workflowDetail("another-run", "failed")) });
+    expect(workflows.workflowRunDetail?.run.id).toBe(RUN_ID);
+    workflows.closeRunTab(RUN_ID);
+    await nextTick();
+    expect(socket.close).toHaveBeenCalledOnce();
+    socket.onmessage?.({ data: JSON.stringify(detail) });
+    expect(workflows.workflowRunDetail).toBeNull();
+    scope.stop();
+  });
+
   it("reconnects open run streams when the access token changes", async () => {
     const app = useAppStore();
     const auth = useAuthStore();
@@ -93,7 +134,7 @@ describe("useWorkflowRunStream", () => {
     await nextTick();
 
     expect(MockWebSocket.sockets).toHaveLength(2);
-    expect(MockWebSocket.sockets[0].close).not.toHaveBeenCalled();
+    expect(MockWebSocket.sockets[0].close).toHaveBeenCalledOnce();
     expect(MockWebSocket.sockets[1].url).toBe(`ws://127.0.0.1:8080/ws/workflow-runs/${RUN_ID}`);
     expect(MockWebSocket.sockets[1].protocols).toEqual([
       "runinator-auth",
@@ -103,7 +144,7 @@ describe("useWorkflowRunStream", () => {
   });
 });
 
-function workflowDetail(id: string, status: string): WorkflowRunDetail {
+function workflowDetail(id: string, status: string): Omit<WorkflowRunDetail, "timeline"> {
   return {
     continuations: [],
     effects: [],
@@ -120,6 +161,5 @@ function workflowDetail(id: string, status: string): WorkflowRunDetail {
       finished_at: status === "succeeded" ? "2026-01-01T00:01:00Z" : null,
       message: null,
     },
-    timeline: [],
   };
 }

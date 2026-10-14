@@ -11,6 +11,13 @@ interface JournalNodeEntry {
   journalEntryId: string;
 }
 
+/** The HTTP and run stream carry VM records; timeline entries are a client projection. */
+export function projectWorkflowRunDetail(
+  detail: Omit<WorkflowRunDetail, "timeline">,
+): WorkflowRunDetail {
+  return { ...detail, timeline: vmTimelineEntries(detail) };
+}
+
 export interface JournalFailure {
   record: WorkflowJournalRecord;
   continuationId: string;

@@ -33,7 +33,24 @@ function resolveBuildId(): string {
 }
 
 export default defineConfig({
-  plugins: [vue(), tailwindcss()],
+  plugins: [
+    {
+      name: "runinator-dev-session",
+      configureServer(server) {
+        server.middlewares.use("/__runinator_dev", (_request, response) => {
+          response.setHeader("content-type", "application/json");
+          response.end(
+            JSON.stringify({
+              workspace: fileURLToPath(new URL(".", import.meta.url)),
+              serviceUrl: WS_DEV_TARGET.replace(/\/+$/, ""),
+            }),
+          );
+        });
+      },
+    },
+    vue(),
+    tailwindcss(),
+  ],
   clearScreen: false,
   // build stamp read back through core/utils/build-info.ts.
   define: {
@@ -73,7 +90,7 @@ export default defineConfig({
     setupFiles: ["./src/test-setup.ts"],
   },
   server: {
-    port: 5173,
+    port: 1420,
     strictPort: true,
     proxy: {
       // web-mode browser hits /api/* and /ws/*; the dev server proxies to a

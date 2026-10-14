@@ -114,30 +114,40 @@ export function createCommandSession(resolveRuntime: () => CommandRuntime) {
 
   async function command<T>(name: string, args?: Record<string, unknown>) {
     assertTransportSafe(args, "args", new WeakSet(), 0);
+    return request(
+      () => invoke<T>(name, args),
+      name !== "login" && name !== "refresh_session" && name !== "logout",
+    );
+  }
 
+  const request = async <T>(
+    operation: () => Promise<T>,
+    recoverAuthentication = true,
+  ): Promise<T> => {
     try {
-      return await invoke<T>(name, args);
+      return await operation();
     } catch (error) {
       if (
         unauthorizedHandler &&
-        name !== "login" &&
-        name !== "refresh_session" &&
-        name !== "logout" &&
+        recoverAuthentication &&
         /(?:401|unauthorized|unauthenticated)/i.test(String(error))
       ) {
         const recovered = await unauthorizedHandler();
 
         if (recovered) {
-          return invoke<T>(name, args);
+          return operation().catch((error: unknown) => {
+            throw normalizeNetworkError(error);
+          });
         }
       }
 
-      throw error;
+      throw normalizeNetworkError(error);
     }
-  }
+  };
 
   return {
     command,
+    request,
     isTauriRuntime: () => resolveRuntime().isTauri(),
     setUnauthorizedHandler(handler: (() => Promise<boolean>) | null) {
       unauthorizedHandler = handler;

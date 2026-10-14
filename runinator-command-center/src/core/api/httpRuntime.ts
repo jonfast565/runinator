@@ -1,6 +1,4 @@
-// Web-mode runtime adapter. Translates Tauri command names + args into HTTP
-// requests against runinator-ws. Used when the SPA runs outside of Tauri
-// (browser, in-cluster deployment).
+// Shared HTTP transport for the browser and Tauri clients.
 //
 // Path conventions: all paths are relative to apiBaseUrl(). In production the
 // SPA is served by an nginx pod that reverse-proxies "/api/*" to runinator-ws,
@@ -8,6 +6,7 @@
 // server proxy (default) or honor VITE_RUNINATOR_WS_URL for direct override.
 
 import { displayValue } from "../utils/values";
+import { normalizeNetworkError } from "../utils/network-error";
 
 import { createZip } from "../utils/zip";
 
@@ -36,8 +35,20 @@ export interface HttpRuntimeOptions {
 export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
   const fetch: typeof globalThis.fetch = options.fetch ?? ((...args) => globalThis.fetch(...args));
 
-  // access token presented as `Authorization: Bearer …` in web mode; also appended to WS urls.
+  // HTTP and WebSocket authentication share this token in both clients.
   let authToken: string | null = null;
+  let serviceUrl: string | null | undefined;
+  let serviceRevision = 0;
+
+  function setServiceUrl(url: string | null): void {
+    const trimmed = url?.trim().replace(/\/+$/, "");
+    const normalized = trimmed?.length ? trimmed : null;
+
+    if (serviceUrl !== normalized) {
+      serviceRevision++;
+      serviceUrl = normalized;
+    }
+  }
 
   function setHttpAuthToken(token: string | null): void {
     authToken = token && token.length > 0 ? token : null;
@@ -45,10 +56,6 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
 
   function httpAuthToken(): string | null {
     return authToken;
-  }
-
-  function authHeaders(): Record<string, string> {
-    return authToken ? { authorization: `Bearer ${authToken}` } : {};
   }
 
   function arg(args: CommandArgs, key: string): unknown {
@@ -436,6 +443,31 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
       },
     },
     fetch_pipelines: { method: "GET", path: () => "pipelines" },
+    fetch_pipeline_triggers: {
+      method: "GET",
+      path: (args) => `pipelines/${escape(arg(args, "pipelineId"))}/triggers`,
+    },
+    save_pipeline_trigger: {
+      method: (args) => (arg(args, "creating") === true ? "POST" : "PATCH"),
+      path: (args) => {
+        const trigger = arg(args, "trigger") as { id?: string | null; pipeline_id: string };
+
+        if (arg(args, "creating") === true) {
+          return `pipelines/${escape(trigger.pipeline_id)}/triggers`;
+        }
+
+        if (!trigger.id) {
+          throw new Error("missing pipeline trigger id");
+        }
+
+        return `pipeline_triggers/${escape(trigger.id)}`;
+      },
+      body: (args) => arg(args, "trigger"),
+    },
+    delete_pipeline_trigger: {
+      method: "DELETE",
+      path: (args) => `pipeline_triggers/${escape(arg(args, "triggerId"))}`,
+    },
     fetch_pipeline: {
       method: "GET",
       path: (args) => `pipelines/${escape(arg(args, "pipelineId"))}`,
@@ -1536,6 +1568,14 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
   }
 
   function apiBaseUrl(): string {
+    if (serviceUrl === null) {
+      throw normalizeNetworkError(new Error("No service discovered"));
+    }
+
+    if (serviceUrl !== undefined) {
+      return serviceUrl;
+    }
+
     if (options.apiBaseUrl) {
       return options.apiBaseUrl();
     }
@@ -1551,6 +1591,10 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
   }
 
   function wsBaseUrl(): string {
+    if (serviceUrl !== undefined) {
+      return serviceUrl ?? "";
+    }
+
     if (options.wsBaseUrl) {
       return options.wsBaseUrl();
     }
@@ -1580,6 +1624,39 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
     }
   }
 
+  async function request(path: string, init: RequestInit = {}): Promise<Response> {
+    const url = `${apiBaseUrl()}/${path.replace(/^\/+/, "")}`;
+    return sendRequest(url, init);
+  }
+
+  async function sendRequest(url: string, init: RequestInit, accept404 = false): Promise<Response> {
+    const revision = serviceRevision;
+    const headers = new Headers(init.headers);
+
+    if (authToken) {
+      headers.set("authorization", `Bearer ${authToken}`);
+    }
+
+    let response: Response;
+
+    try {
+      response = await fetch(url, { ...init, headers: Object.fromEntries(headers) });
+    } catch (error) {
+      throw normalizeNetworkError(error);
+    }
+
+    if (revision !== serviceRevision) {
+      throw new Error("Runinator connection changed while the request was running.");
+    }
+
+    if (!response.ok && !(accept404 && response.status === 404)) {
+      const body = await response.text().catch(() => "");
+      throw new Error(`${init.method ?? "GET"} ${url} -> ${String(response.status)}: ${body}`);
+    }
+
+    return response;
+  }
+
   async function invokeViaHttp<T>(name: string, args?: Record<string, unknown>): Promise<T> {
     if (name === "get_service_status") {
       return { service_url: wsBaseUrl() || null } as unknown as T;
@@ -1594,8 +1671,8 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
       return undefined as unknown as T;
     }
 
-    if (!(name in REGISTRY)) {
-      throw new Error(`Unknown command in web mode: ${name}`);
+    if (!Object.hasOwn(REGISTRY, name)) {
+      throw new Error(`Unknown service command: ${name}`);
     }
 
     const descriptor = REGISTRY[name];
@@ -1607,7 +1684,6 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
       typeof descriptor.method === "function" ? descriptor.method(args) : descriptor.method;
     const init: RequestInit = { method };
     const headers: Record<string, string> = {
-      ...authHeaders(),
       ...(descriptor.headers ? descriptor.headers(args) : {}),
     };
 
@@ -1626,15 +1702,10 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
       init.headers = headers;
     }
 
-    const response = await fetch(url, init);
+    const response = await sendRequest(url, init, descriptor.accept404);
 
     if (response.status === 404 && descriptor.accept404) {
       return (await response.json()) as T;
-    }
-
-    if (!response.ok) {
-      const text = await response.text().catch(() => "");
-      throw new Error(`${method} ${url} -> ${String(response.status)}: ${text}`);
     }
 
     if (response.status === 204) {
@@ -1660,14 +1731,7 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
         return saved as unknown as T;
       }
 
-      const exportResp = await fetch(`${base}/workflows/${escape(id)}/export`, {
-        headers: authHeaders(),
-      });
-
-      if (!exportResp.ok) {
-        const text = await exportResp.text().catch(() => "");
-        throw new Error(`GET workflows/${id}/export -> ${String(exportResp.status)}: ${text}`);
-      }
+      const exportResp = await sendRequest(`${base}/workflows/${escape(id)}/export`, {});
 
       return (await exportResp.json()) as T;
     }
@@ -1678,6 +1742,8 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
   return {
     setHttpAuthToken,
     httpAuthToken,
+    setServiceUrl,
+    request,
     apiBaseUrl,
     wsBaseUrl,
     pingBackendHealth,

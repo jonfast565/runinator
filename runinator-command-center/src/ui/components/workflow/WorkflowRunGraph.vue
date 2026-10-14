@@ -43,7 +43,7 @@ import CursorTokens from "./CursorTokens.vue";
 import { useGraphAutoFit } from "../../composables/useGraphAutoFit";
 
 const workflows = useWorkflowsStore();
-const { fitView, onPaneReady } = useVueFlow();
+const { fitView, onPaneReady, onNodesInitialized } = useVueFlow();
 const graphContainer = ref<HTMLElement | null>(null);
 
 async function recenter() {
@@ -66,6 +66,9 @@ function onNodeClick(event: NodeMouseEvent) {
 onPaneReady(() => {
   void recenter();
 });
+onNodesInitialized(() => {
+  void recenter();
+});
 watch(
   () => workflows.selectedWorkflowRunId,
   () => {
@@ -73,7 +76,10 @@ watch(
   },
 );
 watch(
-  () => workflows.runGraphNodes.length,
+  () =>
+    workflows.runGraphNodes
+      .map(({ id, position }) => `${id}:${position.x}:${position.y}`)
+      .join("|"),
   () => {
     void recenter();
   },

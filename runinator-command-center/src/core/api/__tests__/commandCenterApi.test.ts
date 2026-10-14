@@ -57,8 +57,8 @@ describe("command center catalog metadata API", () => {
     expect(invoke).toHaveBeenCalledWith("fetch_node_kinds", undefined);
   });
 
-  it("decodes desktop source bytes without changing binary data", async () => {
-    vi.mocked(invoke).mockResolvedValue([0, 255, 128]);
+  it("preserves shared HTTP source bytes without changing binary data", async () => {
+    vi.mocked(invoke).mockResolvedValue(new Uint8Array([0, 255, 128]).buffer);
     expect(new Uint8Array(await downloadPackageArtifact("sha256:abc"))).toEqual(
       new Uint8Array([0, 255, 128]),
     );

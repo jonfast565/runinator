@@ -42,13 +42,10 @@
             <span>Workspace key</span>
             <input v-model="importKey" placeholder="workspace-key" required autofocus />
           </label>
-          <label v-if="!desktopRuntime">
+          <label>
             <span>OCI layout archive</span>
             <input type="file" accept=".tar" @change="chooseArchive" />
           </label>
-          <p v-else class="workspace-import-hint">
-            Choose the archive from the native file picker after starting the import.
-          </p>
           <p v-if="error" class="workspace-import-error" role="alert">{{ error }}</p>
         </form>
         <template #actions>
@@ -527,7 +524,6 @@
 </template>
 
 <script setup lang="ts">
-import { isTauriRuntime } from "../../core/api/runtime";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { DurableWorkspace } from "../../core/domain/models/workspaces";
 import { errorMessage, formatDate } from "../../core/utils/format";
@@ -549,7 +545,6 @@ const app = useAppStore();
 const importKey = ref("");
 const importFile = ref<File | null>(null);
 const importDialogOpen = ref(false);
-const desktopRuntime = isTauriRuntime();
 
 function chooseArchive(event: Event) {
   importFile.value = (event.target as HTMLInputElement).files?.[0] ?? null;

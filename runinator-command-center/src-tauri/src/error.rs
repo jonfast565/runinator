@@ -2,8 +2,6 @@ use serde::Serialize;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CommandError {
-    #[error("No service discovered")]
-    NoService,
     #[error("{0}")]
     Url(#[from] url::ParseError),
     #[error("{0}")]
