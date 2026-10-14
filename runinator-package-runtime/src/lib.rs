@@ -35,3 +35,25 @@ pub use foreign_invocation::ForeignInvocation;
 mod package_describe_request;
 pub use package_describe_request::PackageDescribeRequest;
 pub use runtime::regenerate_package_schema;
+mod inline_invocation;
+pub use inline_invocation::{InlineInvocation, validate_code_output};
+mod invocation_services;
+pub use invocation_services::InvocationServices;
+
+mod preparation_plan;
+pub use preparation_plan::PreparationPlan;
+mod runner_invocation;
+pub use runner_invocation::RunnerInvocation;
+
+pub mod runner_transfer;
+
+pub use runtime::ContainerPaths;
+
+pub use runtime::PreparedPackage;
+
+pub use runtime::stage_invocation_payload;
+
+mod executor_observer;
+pub use executor_observer::{clear_executor_observation, executor_observation, observe_executor};
+
+pub use runtime::preparation_logs::diagnostic_sink as preparation_log_sink;

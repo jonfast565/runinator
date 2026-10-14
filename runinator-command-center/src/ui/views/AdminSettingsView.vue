@@ -467,10 +467,28 @@
                 >
               </header>
               <label class="grid gap-1.5">
-                <span class="text-[0.84rem] font-semibold text-fg-muted">Docker image</span>
+                <span class="text-[0.84rem] font-semibold text-fg-muted">Execution</span>
+                <select
+                  :value="activeLanguage.execution"
+                  @change="onLanguageField('execution', $event)"
+                >
+                  <option value="container">Container</option>
+                  <option value="host">Host</option>
+                </select>
+                <span
+                  v-if="auth.systemProfile?.profile === 'distributed'"
+                  class="text-sm text-fg-muted"
+                >
+                  Enterprise uses container execution for this operating profile. The worker selects
+                  Docker or Kubernetes.
+                </span>
+              </label>
+              <label class="grid gap-1.5">
+                <span class="text-[0.84rem] font-semibold text-fg-muted"
+                  >Container image (optional for host)</span
+                >
                 <input
                   :value="activeLanguage.image"
-                  required
                   :placeholder="activeLanguage.defaultImage"
                   @input="onLanguageField('image', $event)"
                 />
@@ -797,7 +815,8 @@ function selectLanguage(language: string) {
 }
 
 function onLanguageField(
-  field: "image" | "environment_text" | "executable" | "build_args_text" | "run_args_text",
+  field:
+    "execution" | "image" | "environment_text" | "executable" | "build_args_text" | "run_args_text",
   event: Event,
 ) {
   if (!activeLanguage.value) {

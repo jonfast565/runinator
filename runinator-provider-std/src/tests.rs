@@ -902,11 +902,12 @@ fn metadata_advertises_code() {
         .iter()
         .find(|parameter| parameter.name == "runtime")
         .expect("code runtime parameter");
-    assert!(runtime.required);
+    assert!(!runtime.required);
     let RuninatorType::Struct { fields, .. } = &runtime.ty else {
         panic!("code runtime must expose structured fields");
     };
-    assert!(fields.get("image").is_some_and(|field| field.required));
+    assert!(fields.get("image").is_some_and(|field| !field.required));
+    assert!(fields.contains_key("execution"));
     assert!(fields.contains_key("environment"));
     assert!(fields.contains_key("toolchain"));
     assert!(fields.contains_key("limits"));

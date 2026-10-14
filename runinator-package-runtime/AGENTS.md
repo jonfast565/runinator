@@ -34,3 +34,8 @@ stores, or control-plane services. `runinator-sandbox` owns Docker mechanics and
 Verify focused runtime/sandbox/std tests and Clippy, plus affected worker/provider compilation.
 Run the ignored container preparation test with Docker available. Preserve cancellation and timeout
 error identities even when subprocess diagnostics are present.
+
+- `InlineInvocation` normalizes verified `inline_code` exports; names never select implementations.
+  `PreparationPlan` owns adapter staging and commands for all backends. `InvocationServices` owns
+  process RPC within the selected boundary. Host entry points require trusted `AllowHost` policy.
+  The runner protocol is internal and versioned independently of effect/event/result protocols.

@@ -18,6 +18,7 @@ fn observations_are_isolated_by_package_version_digest_tenant_and_activation() {
         "duration_millis": 10, "cache_hit": false, "error_code": null
     });
     let report = runinator_models::replicas::AgentStatusReport {
+        package_executor: None,
         package_preparations: vec![observation.decode().unwrap()],
         ..Default::default()
     };

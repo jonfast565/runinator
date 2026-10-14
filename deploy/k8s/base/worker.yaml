@@ -21,6 +21,7 @@ spec:
       labels:
         app: runinator-worker
     spec:
+      serviceAccountName: runinator-worker
       containers:
         - name: worker
           image: runinator-worker:dev
@@ -45,6 +46,24 @@ spec:
             - secretRef:
                 name: runinator-rabbitmq-secret
           env:
+            - name: RUNINATOR_CONTAINER_BACKEND
+              value: kubernetes
+            - name: RUNINATOR_EXECUTOR_NAMESPACE
+              value: runinator-executions
+            - name: RUNINATOR_EXECUTOR_BUILD_NAMESPACE
+              value: runinator-builds
+            - name: RUNINATOR_EXECUTOR_REGISTRY
+              value: REPLACE_REGISTRY/runinator-prepared
+            - name: RUNINATOR_PACKAGE_RUNNER_IMAGE
+              value: REPLACE_REGISTRY/runinator-package-runner:0.62.1095
+            - name: RUNINATOR_EXECUTION_TOOLS_IMAGE
+              value: REPLACE_REGISTRY/runinator-execution-tools:0.62.1095
+            - name: RUNINATOR_EXECUTOR_BUILDER_IMAGE
+              value: moby/buildkit:v0.28.0-rootless
+            - name: RUNINATOR_EXECUTOR_PID_CAP
+              value: "256"
+            - name: RUNINATOR_EXECUTOR_LIMITS_VERIFIED
+              value: "false"
             - name: RUNINATOR_WORKER_LABELS
               value: "runner=kubernetes"
             - name: RUNINATOR_API_KEY

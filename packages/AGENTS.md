@@ -26,3 +26,7 @@ host/container execution, and `sdk/<language>` owns typed exports and invocation
 - Python provider tests live in `builtin/tests`; SDK tests live in `../sdk/python/tests`. Use the
   focused fixtures plus reachable PostgreSQL and MariaDB for SQL decode changes. A skipped live
   suite does not prove dialect behavior.
+
+- New std.code uses inline_code metadata; other built-ins remain handlers. CLI built-ins select
+  the managed execution-tools image in container mode and use explicit authentication. Updating
+  the baseline publishes a new immutable version; never rewrite pinned historical workflows.

@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: EXECUTION_NAMESPACE
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: BUILD_NAMESPACE
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: runinator-package-executor, namespace: EXECUTION_NAMESPACE}
+rules:
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list", "create", "update", "delete"]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, get, list, watch, delete]
+  - apiGroups: [""]
+    resources: [pods, pods/log, services, endpoints]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create, get]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [create, get, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: runinator-package-builder, namespace: BUILD_NAMESPACE}
+rules:
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list", "create", "update", "delete"]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, get, list, watch, delete]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/portforward]
+    verbs: [create, get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: runinator-package-executor, namespace: EXECUTION_NAMESPACE}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: runinator-package-executor}
+subjects: [{kind: ServiceAccount, name: runinator-worker, namespace: WORKER_NAMESPACE}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: runinator-package-builder, namespace: BUILD_NAMESPACE}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: runinator-package-builder}
+subjects: [{kind: ServiceAccount, name: runinator-worker, namespace: WORKER_NAMESPACE}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: runinator-executor-network-probe, namespace: EXECUTION_NAMESPACE}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: runinator-executor-network-probe}}
+  template:
+    metadata: {labels: {app: runinator-executor-network-probe}}
+    spec:
+      nodeSelector: {kubernetes.io/os: linux}
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: probe
+          image: RUNNER_IMAGE
+          command: [/usr/local/bin/runinator-package-runner, probe-server]
+          ports: [{containerPort: 8080}]
+          readinessProbe: {tcpSocket: {port: 8080}}
+          securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {cpu: 100m, memory: 64Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: runinator-executor-network-probe, namespace: EXECUTION_NAMESPACE}
+spec:
+  selector: {app: runinator-executor-network-probe}
+  ports: [{port: 8080, targetPort: 8080}]

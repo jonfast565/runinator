@@ -363,7 +363,10 @@
             }
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "conversations_list",
@@ -491,7 +494,10 @@
             }
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "conversations_history",
@@ -646,7 +652,10 @@
             }
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "conversations_replies",
@@ -810,7 +819,10 @@
             }
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "conversations_info",
@@ -890,7 +902,10 @@
             }
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "users_info",
@@ -952,7 +967,10 @@
             }
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "search_messages",
@@ -1086,7 +1104,10 @@
             }
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     }
   ],
   "provider": {

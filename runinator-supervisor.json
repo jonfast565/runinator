@@ -146,7 +146,8 @@
         "RUNINATOR_API_KEY": "localdev.runinator-local-dev-service-key",
         "RUNINATOR_API_TIMEOUT_SECONDS": "60",
         "RUNINATOR_API_CONNECT_TIMEOUT_SECONDS": "10",
-        "RUNINATOR_WORKER_LABELS": "runner=sdlc"
+        "RUNINATOR_WORKER_LABELS": "runner=sdlc",
+        "RUNINATOR_CONTAINER_BACKEND": "docker"
       },
       "args": [
         "--worker-id",

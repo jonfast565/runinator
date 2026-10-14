@@ -82,11 +82,10 @@ fn malformed_protocol_frames_cancel_the_callable_and_preserve_failure() {
     let failure = Arc::new(Mutex::new(None));
     let events = EventSink {
         sink: None,
-        request: execution_request(&package, full_parameters(&package)),
+
         cancellation: token.clone(),
-        deadline: std::time::Instant::now() + std::time::Duration::from_secs(1),
+
         failure: failure.clone(),
-        allow_host_process: false,
     };
     events.line(
         Stream::Stdout,
@@ -112,11 +111,10 @@ fn container_callables_cannot_escape_their_limits_through_host_process_rpc() {
     let failure = Arc::new(Mutex::new(None));
     let events = EventSink {
         sink: None,
-        request: execution_request(&package, full_parameters(&package)),
+
         cancellation: token.clone(),
-        deadline: std::time::Instant::now() + std::time::Duration::from_secs(1),
+
         failure: failure.clone(),
-        allow_host_process: false,
     };
     events.line(Stream::Stdout, r#"{"protocol":1,"kind":"host_request","id":"00000000000000000000000000000000","service":"process","argv":["sh","-c","exit 0"]}"#);
     assert!(token.is_cancelled());
@@ -127,7 +125,7 @@ fn container_callables_cannot_escape_their_limits_through_host_process_rpc() {
             .take()
             .unwrap()
             .to_string()
-            .contains("require a host package runtime")
+            .contains("require an invocation runtime boundary")
     );
     std::fs::remove_dir_all(package).unwrap();
 }
@@ -289,6 +287,7 @@ fn absent_limits_still_produce_a_bounded_invocation() {
 fn the_deadline_is_the_smaller_of_the_export_and_the_node() {
     let package = staged();
     let request = |declared: i64, node: i64| InvocationRequest {
+        execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
         package_path: package.clone(),
         handler: "h".into(),
         runtime: PackageRuntimeSpec::new("python3.13"),
@@ -308,4 +307,63 @@ fn the_deadline_is_the_smaller_of_the_export_and_the_node() {
     // a node with no timeout leaves the export's own limit in force.
     assert_eq!(request(45, 0).effective_timeout_secs(), 45);
     let _ = std::fs::remove_dir_all(package);
+}
+
+#[test]
+fn inline_export_uses_shared_runtime_without_executing_the_outer_package() {
+    let package = staged();
+    let runtime = Arc::new(FakeRuntime::default());
+    *runtime.output.lock().unwrap() = json!({"answer":42});
+    let mut parameters: serde_json::Value = full_parameters(&package).into();
+    parameters["implementation"] = "inline_code".into();
+    parameters["execution_policy"] = "allow_host".into();
+    parameters["input"] = json!({"language":"python","source":"def main(context): return {'answer': 42}","runtime":{"execution":"host"},"context":{"value":41}}).into();
+    let provider = PackagesProvider::with_runtime(runtime.clone());
+    let result = provider
+        .execute_service(
+            execution_request(&package, parameters.into()),
+            None,
+            CancellationToken::new(),
+        )
+        .unwrap();
+    assert_eq!(result.output_json, Some(json!({"answer":42})));
+    let seen = runtime.seen.lock().unwrap();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].runtime.runtime, "python");
+    assert_eq!(
+        seen[0].runtime.execution,
+        runinator_models::packages::PackageExecutionMode::Host
+    );
+    assert_eq!(seen[0].handler, "foreign.py");
+    assert_eq!(seen[0].input, json!({"value":41}));
+    assert!(
+        !seen[0]
+            .runtime
+            .prepare
+            .iter()
+            .flatten()
+            .any(|argument| argument == "cargo")
+    );
+    std::fs::remove_dir_all(package).unwrap();
+}
+
+#[test]
+fn container_policy_overrides_a_published_host_request_before_the_executor_sees_it() {
+    let package = staged();
+    let runtime = Arc::new(FakeRuntime::default());
+    let mut parameters: serde_json::Value = full_parameters(&package).into();
+    parameters["runtime"]["execution"] = "host".into();
+    parameters["execution_policy"] = "container_only".into();
+    PackagesProvider::with_runtime(runtime.clone())
+        .execute_service(
+            execution_request(&package, parameters.into()),
+            None,
+            CancellationToken::new(),
+        )
+        .unwrap();
+    assert_eq!(
+        runtime.seen.lock().unwrap()[0].runtime.execution,
+        runinator_models::packages::PackageExecutionMode::Container
+    );
+    std::fs::remove_dir_all(package).unwrap();
 }

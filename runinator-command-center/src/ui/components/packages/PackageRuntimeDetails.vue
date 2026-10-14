@@ -4,8 +4,12 @@
     <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
       <dt>Language</dt>
       <dd class="m-0 font-mono">{{ version.runtime.runtime }}</dd>
-      <dt>Execution</dt>
+      <dt>Requested execution</dt>
       <dd class="m-0">{{ version.runtime.execution ?? "container" }}</dd>
+      <template v-if="containerRequired">
+        <dt>Effective execution</dt>
+        <dd class="m-0">Container · required by Enterprise policy</dd>
+      </template>
       <template v-if="version.runtime.image"
         ><dt>Image</dt>
         <dd class="m-0 break-all font-mono">
@@ -35,8 +39,16 @@
   </div>
 </template>
 <script setup lang="ts">
+import { computed } from "vue";
+import { useAuthStore } from "../../adapters/pinia/auth";
 import type { PackageVersion } from "../../../core/domain/models";
 defineProps<{ version: PackageVersion }>();
+const auth = useAuthStore();
+const containerRequired = computed(
+  () =>
+    auth.operatingProfile === "distributed" ||
+    auth.systemProfile?.execution_policy === "container_only",
+);
 
 function displayCommand(command: string[]) {
   return command

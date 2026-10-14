@@ -9,6 +9,7 @@ fn heartbeat_snapshot_bound_retains_most_recent_observations() {
     for index in 0..150 {
         let record = PackagePreparationObservation {
             binding: PackageBinding {
+                implementation: Default::default(),
                 package_id: Uuid::new_v4(),
                 package_name: "package".into(),
                 namespace: None,

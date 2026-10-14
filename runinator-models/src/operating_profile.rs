@@ -54,6 +54,12 @@ pub enum OperatingProfile {
 }
 
 impl OperatingProfile {
+    pub const fn package_execution_policy(self) -> crate::packages::PackageExecutionPolicy {
+        match self {
+            Self::Personal | Self::Team => crate::packages::PackageExecutionPolicy::AllowHost,
+            Self::Distributed => crate::packages::PackageExecutionPolicy::ContainerOnly,
+        }
+    }
     pub const ALL: [Self; 3] = [Self::Personal, Self::Team, Self::Distributed];
 
     pub const fn as_str(self) -> &'static str {

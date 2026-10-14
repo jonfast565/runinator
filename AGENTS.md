@@ -48,6 +48,8 @@
 - Code packages: `packages/AGENTS.md`; Python SDK: the worker family guide.
 - Worker, desktop agent, plugins, and providers: `runinator-worker/AGENTS.md`; database package:
   `packages/builtin/db/AGENTS.md`; package executor: `runinator-provider-packages/AGENTS.md`.
+- Shared package adapters, preparation, services and runner: `runinator-package-runtime/AGENTS.md`;
+  Kubernetes executor: `runinator-executor-kubernetes/AGENTS.md`.
 - Timer relay: `runinator-waker/AGENTS.md`; inbound adapters: `runinator-adapter-host/AGENTS.md`;
   sandbox: `runinator-sandbox/AGENTS.md`.
 - CLI/core/WASM: `runinator-ctl/AGENTS.md`; terminal UI: `runinator-tui/AGENTS.md`;

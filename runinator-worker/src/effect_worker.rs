@@ -218,6 +218,38 @@ async fn process_provider_effect(
         return Ok(());
     };
 
+    let execution_policy = if package_binding.is_some() {
+        match api_client.package_execution_policy().await {
+            Ok(policy) => policy,
+            Err(error) if error.is_transient() => {
+                warn!(effect_id = %command.effect_id, %error, "returning provider effect after transient execution-policy failure");
+                tokio::time::sleep(SECRET_RETRY_BACKOFF).await;
+                broker
+                    .nack_effect(&consumer, delivery.delivery_id)
+                    .await
+                    .map_err(|error| crate::broker::broker_error("nack_effect", error))?;
+                return Ok(());
+            }
+            Err(error) => {
+                publish_terminal(
+                    broker.as_ref(),
+                    result_outbox.as_ref(),
+                    &command,
+                    WorkflowEffectStatus::Failed,
+                    None,
+                    Some(format!("could not obtain execution policy: {error}")),
+                )
+                .await?;
+                broker
+                    .ack_effect(&consumer, delivery.delivery_id)
+                    .await
+                    .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
+                return Ok(());
+            }
+        }
+    } else {
+        runinator_models::packages::PackageExecutionPolicy::ContainerOnly
+    };
     let input = match resolve_secret_refs(&api_client, command.workflow_run_id, input).await {
         Ok(input) => input,
         Err(error) if is_transient_secret_error(&error) => {
@@ -312,7 +344,34 @@ async fn process_provider_effect(
                 return Ok(());
             }
         };
-        (prepared.parameters, Some(prepared.package))
+        let mut parameters = prepared.parameters;
+        parameters
+            .as_object_mut()
+            .ok_or_else(|| {
+                crate::errors::FUNCTION_BINDING_UNRESOLVED
+                    .error("package parameters must be an object")
+            })?
+            .insert(
+                runinator_models::packages::INVOKE_EXECUTION_POLICY.into(),
+                Value::encode(&execution_policy)?,
+            );
+        if execution_policy == runinator_models::packages::PackageExecutionPolicy::ContainerOnly
+            && binding.namespace.as_deref() == Some("runinator.builtin")
+            && binding.package_name == "std"
+            && binding.export_name == "code"
+            && binding.implementation
+                == runinator_models::packages::PackageExportImplementation::Handler
+        {
+            publish_terminal(broker.as_ref(), result_outbox.as_ref(), &command,
+                WorkflowEffectStatus::Failed, None,
+                Some("legacy std.code requires a host wrapper; recompile the workflow against the current inline_code package release for Enterprise execution".into())).await?;
+            broker
+                .ack_effect(&consumer, delivery.delivery_id)
+                .await
+                .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
+            return Ok(());
+        }
+        (parameters, Some(prepared.package))
     } else {
         (input, None)
     };

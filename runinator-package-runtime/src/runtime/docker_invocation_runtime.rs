@@ -38,21 +38,7 @@ impl DockerInvocationRuntime {
     ) -> Result<(PreparedPackage, String), SendableError> {
         crate::preparation_observer::observe_resolution(request, token, deadline, || {
             let logs = super::preparation_logs::diagnostic_sink(logs);
-            let version = crate::adapter_for(&request.runtime.runtime)
-                .map(|(_, version)| version)
-                .unwrap_or_default();
-            let adapter = crate::languages::adapter_for_request(request)?;
-            let image = request
-                .runtime
-                .image
-                .as_ref()
-                .filter(|image| !image.trim().is_empty())
-                .cloned()
-                .unwrap_or_else(|| crate::languages::image_for(adapter, &version));
-            if image.trim().is_empty() {
-                return Err(crate::errors::INVALID_REQUEST
-                    .error("custom container runtimes require an explicit image"));
-            }
+            let image = crate::PreparationPlan::container_image(request)?;
             let cancel = || token.is_cancelled();
             let identity = self
                 .runner
@@ -86,54 +72,14 @@ impl DockerInvocationRuntime {
                 },
                 |environment| {
                     fs::create_dir_all(environment.join("adapter")).map_err(unreadable)?;
-                    let mut commands = Vec::new();
-                    if request.runtime.image.is_none() && let Some(runtime) = runinator_models::foreign_language_runtime::ForeignLanguageRuntime::for_language(adapter.family()) {
-                commands.extend(runtime.prepare.iter().map(|command| command.iter().map(|argument| argument.to_string()).collect::<Vec<_>>()));
-            }
-                    if adapter.family() == "python" {
-                        commands.push(vec![
-                            "python".into(),
-                            "-m".into(),
-                            "venv".into(),
-                            "/environment/venv".into(),
-                        ]);
-                        if request.package_path.join("requirements.lock").is_file() {
-                            commands.push(vec![
-                                "/environment/venv/bin/python".into(),
-                                "-m".into(),
-                                "pip".into(),
-                                "install".into(),
-                                "--require-hashes".into(),
-                                "--no-input".into(),
-                                "-r".into(),
-                                "/package/requirements.lock".into(),
-                            ]);
-                        }
-                    }
-                    commands.extend(adapter.container_preparation());
-                    commands.extend(
-                        request
-                            .runtime
-                            .prepare
-                            .iter()
-                            .map(|command| expand(command, &request.handler)),
-                    );
-                    if request.runtime.command.is_empty() || adapter.family() == "python" {
-                        adapter.stage(
-                            &request.package_path,
-                            &request.handler,
-                            &environment.join("adapter"),
-                            "/environment/adapter",
-                        )?;
-                        let mut compilation =
-                            adapter.preparation("/environment/adapter", "/environment");
-                        for command in &mut compilation {
-                            super::apply_build_toolchain(request, command)?;
-                        }
-                        if request.runtime.command.is_empty() {
-                            commands.extend(compilation);
-                        }
-                    }
+                    let plan = crate::PreparationPlan::stage(
+                        request,
+                        &environment.join("adapter"),
+                        "/environment/adapter",
+                        "/environment",
+                        true,
+                    )?;
+                    let commands = plan.commands;
                     if commands.is_empty() {
                         save_image_info(
                             environment,
@@ -245,7 +191,7 @@ impl InvocationRuntime for DockerInvocationRuntime {
         let adapter = crate::languages::adapter_for_request(request)?;
         let paths = Arc::new(ContainerPaths::new(request, logs)?);
         let runtime = staging_dir(&request.package_path)?;
-        super::prepare_payload(&runtime, &paths.request(request)?)?;
+        super::stage_invocation_payload(&runtime, &paths.request(request)?)?;
         let mut command = if request.runtime.command.is_empty() {
             adapter.prepared_command("/environment/adapter", "/environment")
         } else {
@@ -279,6 +225,54 @@ impl InvocationRuntime for DockerInvocationRuntime {
         if let Some(settings) = super::foreign_settings(request)? {
             spec.env.extend(settings.environment);
         }
+        if request.context.get("request").is_some() {
+            let executable = runtime.join("runner");
+            if let Some(local) = runinator_platform::env::non_empty("RUNINATOR_PACKAGE_RUNNER") {
+                fs::copy(&local, &executable).map_err(unreadable)?;
+            } else {
+                let image = runinator_platform::env::non_empty("RUNINATOR_PACKAGE_RUNNER_IMAGE")
+                    .unwrap_or_else(|| {
+                        format!("runinator-package-runner:{}", env!("CARGO_PKG_VERSION"))
+                    });
+                self.runner
+                    .extract_runner(
+                        &image,
+                        &executable,
+                        deadline.saturating_duration_since(Instant::now()),
+                        &|| token.is_cancelled(),
+                    )
+                    .map_err(|error| map_sandbox_error(error, &request.handler))?;
+            }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(&executable, fs::Permissions::from_mode(0o555))
+                    .map_err(unreadable)?;
+            }
+            let runner = crate::RunnerInvocation {
+                protocol: 1,
+                command: spec.command.clone(),
+                environment: spec.env.clone(),
+                request: paths.request(request)?,
+                timeout_millis: deadline
+                    .saturating_duration_since(Instant::now())
+                    .as_millis()
+                    .try_into()
+                    .unwrap_or(u64::MAX),
+            };
+            fs::write(
+                runtime.join("runner.json"),
+                serde_json::to_vec(&runner)
+                    .map_err(|error| INVALID_OUTPUT.error(error.to_string()))?,
+            )
+            .map_err(unreadable)?;
+            spec.command = vec![
+                format!("{RUNTIME_DIR}/runner"),
+                "run".into(),
+                format!("{RUNTIME_DIR}/runner.json"),
+            ];
+        }
+        spec.limits.timeout = deadline.saturating_duration_since(Instant::now());
         let output = self
             .runner
             .run(&spec, Some(paths.clone()), &|| token.is_cancelled())
@@ -323,19 +317,7 @@ fn base_spec(request: &InvocationRequest, image: &str) -> Result<ContainerSpec, 
         .with_limits(limits))
 }
 fn expand(command: &[String], handler: &str) -> Vec<String> {
-    command
-        .iter()
-        .map(|argument| {
-            argument
-                .replace("{package}", PACKAGE_DIR)
-                .replace("{environment}", "/environment")
-                .replace("{handler}", handler)
-                .replace("{python_env}", "/environment/venv/bin/python")
-                .replace("{python}", "python")
-                .replace("{cargo}", "cargo")
-                .replace("{exe_suffix}", "")
-        })
-        .collect()
+    crate::PreparationPlan::expand_container(command, handler)
 }
 fn check_result(
     output: &runinator_sandbox::ContainerOutput,

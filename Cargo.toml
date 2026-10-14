@@ -51,6 +51,7 @@ members = [
     "runinator-provider-metadata",
     "runinator-provider-packages",
     "runinator-package-runtime",
+    "runinator-executor-kubernetes",
     "runinator-package-sdk",
     "runinator-builtin-package",
     "runinator-builtin-packages",
@@ -83,7 +84,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.61.1094"
+version = "0.62.1095"
 
 [profile.release]
 strip = "symbols"

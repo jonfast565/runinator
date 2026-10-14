@@ -2,7 +2,8 @@
 use super::*;
 
 pub(super) struct CodeRuntime {
-    pub(super) image: String,
+    pub(super) image: Option<String>,
+    pub(super) execution: runinator_models::packages::PackageExecutionMode,
     pub(super) prepare: Vec<Vec<String>>,
     pub(super) network: bool,
     pub(super) environment: BTreeMap<String, String>,

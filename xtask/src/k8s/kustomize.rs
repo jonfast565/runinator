@@ -119,6 +119,7 @@ pub fn set_overlay_images(overlay_path: &Path, image_map: &HashMap<String, Strin
         }
     }
 
+    update_executor_images(overlay_path, image_map)?;
     std::fs::write(&kustomization_path, format!("{}\n", updated.join("\n")))
         .with_context(|| format!("failed to write {}", kustomization_path.display()))
 }
@@ -186,4 +187,37 @@ fn relative_path(from_dir: &Path, to_path: &Path) -> PathBuf {
         result.push(component.as_os_str());
     }
     result
+}
+
+// Kustomize does not treat worker environment values as image references.
+fn update_executor_images(overlay: &Path, images: &HashMap<String, String>) -> Result<()> {
+    let copied_root = overlay
+        .ancestors()
+        .find(|path| path.file_name().is_some_and(|name| name == "k8s"));
+    let Some(root) = copied_root else {
+        return Ok(());
+    };
+    let worker = root.join("base/worker.yaml");
+    if !worker.is_file() {
+        return Ok(());
+    }
+    let mut contents = std::fs::read_to_string(&worker)?;
+    for (variable, image) in [
+        ("RUNINATOR_PACKAGE_RUNNER_IMAGE", "runinator-package-runner"),
+        (
+            "RUNINATOR_EXECUTION_TOOLS_IMAGE",
+            "runinator-execution-tools",
+        ),
+    ] {
+        if let Some(reference) = images.get(image) {
+            let pattern = Regex::new(&format!(r"(?m)(- name: {}\n\s+value:) [^\n]+", variable))?;
+            contents = pattern
+                .replace_all(&contents, |captures: &regex::Captures| {
+                    format!("{} \"{}\"", &captures[1], reference)
+                })
+                .into_owned();
+        }
+    }
+    std::fs::write(worker, contents)?;
+    Ok(())
 }

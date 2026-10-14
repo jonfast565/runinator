@@ -205,6 +205,7 @@ describe("admin settings store", () => {
     await settings.saveLanguage("python");
 
     expect(saveForeignLanguageRuntime).toHaveBeenCalledWith("python", {
+      execution: "container",
       image: "python:3.13-slim",
       prepare: [["/opt/python", "-m", "pip", "install", "requests"]],
       environment: { PYTHONUNBUFFERED: "1" },

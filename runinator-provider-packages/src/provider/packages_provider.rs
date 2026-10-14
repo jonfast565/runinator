@@ -73,18 +73,67 @@ impl Provider for PackagesProvider {
                 .map(runinator_models::value::Value::from)
                 .map_err(|error| INVALID_REQUEST.error(error.to_string()))?,
         );
+        let implementation = request
+            .parameters
+            .get(runinator_models::packages::INVOKE_IMPLEMENTATION)
+            .map(|value| value.decode::<runinator_models::packages::PackageExportImplementation>())
+            .transpose()
+            .map_err(|error| INVALID_REQUEST.error(error.to_string()))?
+            .unwrap_or_default();
+        let inline = if implementation
+            == runinator_models::packages::PackageExportImplementation::InlineCode
+        {
+            Some(runinator_package_runtime::InlineInvocation::normalize(
+                invocation.clone(),
+                &token,
+            )?)
+        } else {
+            None
+        };
+        if let Some(inline) = &inline {
+            invocation = inline.request.clone();
+        }
+        let requested_execution = invocation.runtime.execution;
+        invocation = invocation.with_effective_execution();
+        if let Some(sink) = &sink {
+            sink.emit(ProviderExecutionEvent::Progress {
+                kind: "package.execution".into(),
+                payload: runinator_models::json!({
+                    "requested": requested_execution,
+                    "effective": invocation.runtime.execution,
+                    "backend": if invocation.runtime.execution == runinator_models::packages::PackageExecutionMode::Host { "host" } else { self.runtime.name() },
+                    "policy": invocation.execution_policy,
+                    "reason": if invocation.execution_policy == runinator_models::packages::PackageExecutionPolicy::ContainerOnly { "active profile requires container execution" } else { "active profile permits the requested execution mode" },
+                }),
+            });
+        }
+        let readiness = if invocation.runtime.execution
+            == runinator_models::packages::PackageExecutionMode::Host
+        {
+            Ok(())
+        } else {
+            self.runtime.readiness()
+        };
+        runinator_package_runtime::observe_executor(
+            if invocation.runtime.execution
+                == runinator_models::packages::PackageExecutionMode::Host
+            {
+                "host"
+            } else {
+                self.runtime.name()
+            },
+            &readiness,
+        );
+        readiness?;
         // logs stream while the container runs rather than being replayed after it, so a long
         // invocation is observable instead of silent until it ends.
         let failure = Arc::new(std::sync::Mutex::new(None));
         let logs = Some(Arc::new(EventSink {
             sink: sink.clone(),
-            request: host_request.clone(),
+
             cancellation: token.clone(),
-            deadline: std::time::Instant::now()
-                + std::time::Duration::from_secs(invocation.effective_timeout_secs()),
+
             failure: failure.clone(),
-            allow_host_process: invocation.runtime.execution
-                == runinator_models::packages::PackageExecutionMode::Host,
         }) as Arc<dyn LineSink>);
         let _controls = if request.events_jsonl_path.is_empty() {
             None
@@ -105,6 +154,9 @@ impl Provider for PackagesProvider {
             return Err(error);
         }
         let outcome = outcome?;
+        if let Some(inline) = &inline {
+            inline.validate_output(&outcome.output)?;
+        }
 
         let mut message = format!(
             "{} completed in {:.2}s",

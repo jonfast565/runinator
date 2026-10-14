@@ -41,8 +41,12 @@ const TARGETS: &[DeployTarget] = &[
     },
     DeployTarget {
         key: "worker",
-        images: &["runinator-worker"],
-        resources: &["runinator-worker"],
+        images: &[
+            "runinator-worker",
+            "runinator-package-runner",
+            "runinator-execution-tools",
+        ],
+        resources: &["runinator-worker", "runinator-worker-executor"],
         workload: "runinator-worker",
         workload_kind: "StatefulSet",
     },

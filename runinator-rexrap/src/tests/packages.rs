@@ -13,6 +13,7 @@ use uuid::Uuid;
 
 fn catalog_entry(version: i64) -> PackageCatalogEntry {
     PackageCatalogEntry {
+        implementation: Default::default(),
         package_id: Uuid::from_u128(1),
         package_name: "image_tools".into(),
         namespace: None,
@@ -727,6 +728,7 @@ fn std_entry(version: i64) -> PackageCatalogEntry {
         .find(|action| action.function_name == "http_get")
         .unwrap();
     PackageCatalogEntry {
+        implementation: Default::default(),
         package_id: Uuid::from_u128(10_000),
         package_name: "std".into(),
         namespace: Some("runinator.builtin".into()),
@@ -919,4 +921,18 @@ fn lexical_callable_shadows_do_not_rebind_std_packages() {
     let text = decompile(&first).unwrap();
     let second = compile_packages(&text, vec![std_entry(2)]);
     assert_eq!(first.definition, second.definition, "{text}");
+}
+
+#[test]
+fn implementation_metadata_survives_compilation_and_decompilation() {
+    let mut entry = catalog_entry(3);
+    entry.implementation = runinator_models::packages::PackageExportImplementation::InlineCode;
+    let first = compile_packages(SOURCE, vec![entry.clone()]);
+    assert_eq!(
+        action_of(&first).package_binding.unwrap().implementation,
+        entry.implementation
+    );
+    let source = decompile(&first).unwrap();
+    let second = compile_packages(&source, vec![entry]);
+    assert_eq!(first.definition, second.definition);
 }

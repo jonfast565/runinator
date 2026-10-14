@@ -2,7 +2,7 @@
 
 use super::context::{local_context, stable_id};
 use super::failure::fail;
-use super::foreign_code::enrich_foreign_code_input;
+use super::foreign_code::{enrich_foreign_code_input, enrich_inline_code_input};
 use super::{InstructionOutcome, WorkflowVmStep};
 use runinator_models::value::Value;
 use runinator_models::workflow_vm::{
@@ -67,8 +67,10 @@ pub(super) fn resolve_effect_request(
         } => {
             let input = resolve(input)?;
             let packaged_code = package_binding.as_ref().is_some_and(|binding| {
-                binding.authoring_provider.as_deref() == Some("std")
-                    && binding.export_name == "code"
+                binding.implementation
+                    == runinator_models::packages::PackageExportImplementation::InlineCode
+                    || binding.authoring_provider.as_deref() == Some("std")
+                        && binding.export_name == "code"
             });
             let input = if packaged_code {
                 let mut input = input;
@@ -77,7 +79,14 @@ pub(super) fn resolve_effect_request(
                     .ok_or("package configuration must be an object")?
                     .get_mut("input")
                     .ok_or("code package configuration requires input")?;
-                *authored = enrich_foreign_code_input(authored.clone(), &context)?;
+                *authored = if package_binding.as_ref().is_some_and(|binding| {
+                    binding.implementation
+                        == runinator_models::packages::PackageExportImplementation::InlineCode
+                }) {
+                    enrich_inline_code_input(authored.clone(), &context)?
+                } else {
+                    enrich_foreign_code_input(authored.clone(), &context)?
+                };
                 input
             } else {
                 input

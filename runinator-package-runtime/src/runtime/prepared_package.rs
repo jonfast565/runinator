@@ -12,7 +12,7 @@ use std::{
 
 /// holds a shared lease for the entire invocation.
 #[derive(Debug)]
-pub(crate) struct PreparedPackage {
+pub struct PreparedPackage {
     pub directory: PathBuf,
     pub lease: File,
     cache_lock: File,
@@ -171,6 +171,14 @@ impl PreparedPackage {
                 .map_err(|error| PACKAGE_UNREADABLE.error(error.to_string()))?;
             let preparation = (|| {
                 prepare(&temporary)?;
+                if token.is_cancelled() {
+                    return Err(INVOCATION_CANCELED
+                        .error("package preparation canceled before publishing readiness"));
+                }
+                if Instant::now() >= deadline {
+                    return Err(INVOCATION_TIMEOUT
+                        .error("package preparation expired before publishing readiness"));
+                }
                 if crate::source_digest(&request.package_path)
                     .map_err(|error| PACKAGE_UNREADABLE.error(error.to_string()))?
                     != source
@@ -184,16 +192,24 @@ impl PreparedPackage {
                     .write_all(inputs.as_bytes())
                     .and_then(|_| marker.sync_all())
                     .map_err(|error| PACKAGE_UNREADABLE.error(error.to_string()))?;
+                if token.is_cancelled() {
+                    return Err(INVOCATION_CANCELED
+                        .error("package preparation canceled before publishing readiness"));
+                }
+                if Instant::now() >= deadline {
+                    return Err(INVOCATION_TIMEOUT
+                        .error("package preparation expired before publishing readiness"));
+                }
                 fs::rename(temporary.join(".ready.partial"), temporary.join(".ready"))
                     .map_err(|error| PACKAGE_UNREADABLE.error(error.to_string()))
             })();
             if preparation.is_err() && cleanup_image(&temporary).is_ok() {
                 let _ = fs::remove_dir_all(&temporary);
             }
-            if let Err(error) = &preparation {
-                if let Some(observer) = observer.as_mut() {
-                    observer.failed(error);
-                }
+            if let Err(error) = &preparation
+                && let Some(observer) = observer.as_mut()
+            {
+                observer.failed(error);
             }
             preparation?;
         }

@@ -47,7 +47,13 @@
         @input="update({ sdk: { version: ($event.target as HTMLInputElement).value } })"
       />
     </label>
-    <label v-if="modelValue.execution !== 'host'" class="grid gap-1 text-xs text-fg-muted"
+    <p v-if="containerRequired" class="hint m-0" role="status">
+      Enterprise runs preparation and invocation in containers. A declared host preference is
+      preserved for Personal and Team installations.
+    </p>
+    <label
+      v-if="containerRequired || modelValue.execution !== 'host'"
+      class="grid gap-1 text-xs text-fg-muted"
       >Container image
       <input
         :value="modelValue.image ?? ''"
@@ -112,8 +118,16 @@
 </template>
 <script setup lang="ts">
 import type { PackageRuntimeSpec } from "../../../core/domain/models";
+import { computed } from "vue";
+import { useAuthStore } from "../../adapters/pinia/auth";
 import Button from "../shared/Button.vue";
 import PackageCommandEditor from "./PackageCommandEditor.vue";
+const auth = useAuthStore();
+const containerRequired = computed(
+  () =>
+    auth.operatingProfile === "distributed" ||
+    auth.systemProfile?.execution_policy === "container_only",
+);
 const props = defineProps<{ modelValue: PackageRuntimeSpec; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [runtime: PackageRuntimeSpec] }>();
 

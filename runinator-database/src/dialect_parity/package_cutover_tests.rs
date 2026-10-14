@@ -32,6 +32,7 @@ pub(super) async fn lifecycle<T: DatabaseImpl + WorkflowVmStore>(db: &T) {
             runtime: PackageRuntimeSpec::new("python3.13"),
             manifest: runinator_models::json!({"provider":provider}),
             exports: vec![NewPackageExport {
+                implementation: Default::default(),
                 name: "run".into(),
                 handler: "actions.run".into(),
                 description: None,
@@ -58,6 +59,7 @@ pub(super) async fn lifecycle<T: DatabaseImpl + WorkflowVmStore>(db: &T) {
             "metadata": {}
         }}),
         exports: vec![NewPackageExport {
+            implementation: Default::default(),
             name: "checkpoint".into(),
             handler: "actions.checkpoint".into(),
             description: None,

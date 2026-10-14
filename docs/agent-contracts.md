@@ -206,3 +206,21 @@ The final cutover marker closes legacy remediation; later retired fields remain 
 
 Native process requests reject an exhausted (zero) remaining timeout before spawning; preexisting
 cancellation takes precedence over timeout.
+
+
+## Unified executable invocation
+
+Export metadata owns `PackageExportImplementation`: `handler` defaults preserve historical wire
+bindings, and `inline_code` selects runtime-managed foreign source through a verified immutable
+binding. The active profile owns `PackageExecutionPolicy`; workers retrieve its typed system-profile
+projection before executable credential materialization and inject it separately from authored input.
+Personal/Team allow the selected mode; Distributed forces container. Failed policy or executor
+resolution cannot authorize host preparation. Historical std.code wrapper pins remain unchanged and
+Distributed requires explicit recompilation to the new baseline.
+
+`runinator-package-runtime` owns source normalization, `PreparationPlan`, `InvocationServices`,
+cache identities/leases, and internal runner protocol 1. SDK processes execute within the invocation
+boundary. Docker mechanics stay in sandbox. Kubernetes Jobs/BuildKit sessions live in
+`runinator-executor-kubernetes`, independently of worker provisioning. Builds receive no invocation
+credentials. Workers retain event forwarding, artifact upload, workspace fencing, and ordinary
+results; the engine remains the only owner of retries, idempotency, deadlines, and settlement.

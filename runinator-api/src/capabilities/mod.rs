@@ -4,6 +4,8 @@ mod package_artifacts;
 pub use package_artifacts::PackageArtifactSource;
 mod package_exports;
 pub use package_exports::PackageExportResolver;
+mod execution_policy;
+pub use execution_policy::ExecutionPolicySource;
 mod run_secrets;
 pub use run_secrets::RunSecretReader;
 mod run_files;

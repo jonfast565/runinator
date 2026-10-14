@@ -5,7 +5,10 @@ edition = "2024"
 
 [dependencies]
 fs2 = "0.4"
+runinator-sandbox = { path = "../runinator-sandbox" }
 runinator-package-runtime = { path = "../runinator-package-runtime" }
+runinator-executor-kubernetes = { path = "../runinator-executor-kubernetes", optional = true }
+runinator-provider-packages = { path = "../runinator-provider-packages" }
 tempfile = "3"
 runinator-workspace = { path = "../runinator-workspace" }
 log = "0.4"
@@ -41,6 +44,7 @@ runinator-provider-catalog = { path = "../runinator-provider-catalog", default-f
 
 [features]
 default = ["http", "tcp", "ws"]
+kubernetes = ["dep:runinator-executor-kubernetes"]
 http = ["runinator-broker/http"]
 tcp = ["runinator-broker/tcp"]
 kafka = ["runinator-broker/kafka"]

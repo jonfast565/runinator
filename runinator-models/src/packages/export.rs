@@ -27,6 +27,8 @@ fn default_tmp_mb() -> i64 {
 
 mod package_export;
 pub use package_export::PackageExport;
+mod package_export_implementation;
+pub use package_export_implementation::PackageExportImplementation;
 
 mod package_runtime_spec;
 pub use package_runtime_spec::PackageRuntimeSpec;

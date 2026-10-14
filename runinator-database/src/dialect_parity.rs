@@ -2988,6 +2988,7 @@ async fn assert_function_lifecycle<T: DatabaseImpl>(db: &T, workflow_id: Uuid) {
         manifest: runinator_models::json!({ "package": { "name": "image-tools" } }),
         runtime: runinator_models::packages::PackageRuntimeSpec::new("python3.13"),
         exports: vec![NewPackageExport {
+            implementation: runinator_models::packages::PackageExportImplementation::InlineCode,
             name: "resize".into(),
             handler: "src.images.resize".into(),
             description: Some("resize an image".into()),
@@ -3024,6 +3025,10 @@ async fn assert_function_lifecycle<T: DatabaseImpl>(db: &T, workflow_id: Uuid) {
     let exports = db.fetch_package_exports(first.id).await.unwrap();
     assert_eq!(exports.len(), 1);
     assert_eq!(exports[0].name, "resize");
+    assert_eq!(
+        exports[0].implementation,
+        runinator_models::packages::PackageExportImplementation::InlineCode
+    );
     assert_eq!(exports[0].input.len(), 1);
     assert!(
         !exports[0].limits.network,

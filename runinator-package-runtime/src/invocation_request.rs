@@ -22,8 +22,10 @@ pub use runinator_models::packages::{
 };
 
 /// one invocation, as the provider reads it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct InvocationRequest {
+    #[serde(default)]
+    pub execution_policy: runinator_models::packages::PackageExecutionPolicy,
     pub package_path: PathBuf,
     pub handler: String,
     pub runtime: PackageRuntimeSpec,
@@ -57,6 +59,15 @@ impl InvocationRequest {
             .unwrap_or_default();
 
         Ok(Self {
+            execution_policy: request
+                .parameters
+                .get(runinator_models::packages::INVOKE_EXECUTION_POLICY)
+                .map(|value| value.decode())
+                .transpose()
+                .map_err(|error| {
+                    INVALID_REQUEST.error(format!("invalid execution policy: {error}"))
+                })?
+                .unwrap_or_default(),
             package_path,
             handler,
             runtime,
@@ -86,6 +97,21 @@ impl InvocationRequest {
             return declared;
         }
         declared.min(self.timeout_secs as u64)
+    }
+
+    pub fn with_effective_execution(&self) -> Self {
+        let mut request = self.clone();
+        request.runtime.execution = self.execution_policy.effective_mode(self.runtime.execution);
+        request
+    }
+
+    pub fn require_host_execution(&self) -> Result<(), SendableError> {
+        if self.execution_policy.effective_mode(self.runtime.execution)
+            != runinator_models::packages::PackageExecutionMode::Host
+        {
+            return Err(INVALID_REQUEST.error("server policy requires container execution"));
+        }
+        Ok(())
     }
 }
 

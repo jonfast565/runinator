@@ -135,6 +135,7 @@ fn output(id: &str, data: Value) -> WorkflowNode {
 #[test]
 fn compiled_compute_calls_inherit_the_frozen_workspace_across_resume() {
     let package_binding = runinator_models::packages::PackageBinding {
+        implementation: Default::default(),
         package_id: Uuid::from_u128(1),
         package_name: "demo".into(),
         namespace: Some("runinator.builtin".into()),

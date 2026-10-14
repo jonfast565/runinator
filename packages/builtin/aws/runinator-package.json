@@ -350,7 +350,10 @@
             "type": "struct"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     }
   ],
   "provider": {

@@ -134,6 +134,7 @@ pub fn example_value(example: Example) -> Option<Value> {
         Example::AuthConfig => json!({ "enabled": true }),
         Example::SystemProfile => json!({
             "profile": "personal",
+            "execution_policy": "allow_host",
             "capabilities": []
         }),
         Example::LoginRequest => {

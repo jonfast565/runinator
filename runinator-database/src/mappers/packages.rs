@@ -64,6 +64,7 @@ fallible_row_mapper!(row_to_package_version(row) -> PackageVersion { package_ver
 macro_rules! package_export_from_row {
     ($row:expr) => {{
         Ok(PackageExport {
+            implementation: decode($row.get::<String, _>("implementation"))?,
             id: $row.get("id"),
             version_id: $row.get("version_id"),
             name: $row.get("name"),
@@ -119,6 +120,7 @@ row_mapper!(row_to_package_adapter_workflow(row) -> PackageAdapterWorkflow {
 macro_rules! package_catalog_entry_from_row {
     ($row:expr) => {{
         Ok(PackageCatalogEntry {
+            implementation: decode($row.get::<String, _>("implementation"))?,
             package_id: $row.get("package_id"),
             package_name: $row.get("package_name"),
             namespace: $row.get("namespace"),

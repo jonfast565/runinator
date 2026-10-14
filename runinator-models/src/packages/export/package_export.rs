@@ -4,6 +4,11 @@ use super::*;
 /// a named entry point with a typed signature.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PackageExport {
+    #[serde(
+        default,
+        skip_serializing_if = "crate::packages::PackageExportImplementation::is_handler"
+    )]
+    pub implementation: super::PackageExportImplementation,
     pub id: Uuid,
     pub version_id: Uuid,
     pub name: String,

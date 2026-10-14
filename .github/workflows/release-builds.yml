@@ -92,7 +92,7 @@ jobs:
         run: >-
           cargo build --release -p runinator-ws -p runinator-engine-worker -p runinator-worker
           -p runinator-waker -p runinator-archiver -p runinator-bootstrap -p runinator-broker
-          --features runinator-ws/postgres,runinator-ws/rabbitmq,runinator-ws/kubernetes,runinator-engine-worker/postgres,runinator-engine-worker/rabbitmq,runinator-worker/rabbitmq,runinator-waker/rabbitmq,runinator-archiver/postgres,runinator-archiver/rabbitmq,runinator-bootstrap/postgres,runinator-broker/rabbitmq
+          --features runinator-ws/postgres,runinator-ws/rabbitmq,runinator-ws/kubernetes,runinator-engine-worker/postgres,runinator-engine-worker/rabbitmq,runinator-worker/rabbitmq,runinator-worker/kubernetes,runinator-waker/rabbitmq,runinator-archiver/postgres,runinator-archiver/rabbitmq,runinator-bootstrap/postgres,runinator-broker/rabbitmq
 
       - name: Build Command Center
         working-directory: runinator-command-center

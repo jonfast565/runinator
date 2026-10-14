@@ -3,7 +3,8 @@
   "namespace": "runinator.builtin",
   "runtime": {
     "runtime": "python3.14.7",
-    "execution": "host"
+    "execution": "host",
+    "image": "runinator-execution-tools"
   },
   "exports": [
     {
@@ -115,7 +116,10 @@
             "type": "any"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "graphql",
@@ -199,7 +203,10 @@
             "type": "any"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "run",
@@ -255,7 +262,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     }
   ],
   "provider": {

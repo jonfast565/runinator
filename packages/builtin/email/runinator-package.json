@@ -174,7 +174,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "notify",
@@ -266,7 +269,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     }
   ],
   "provider": {

@@ -224,6 +224,7 @@ fn a_continuation_round_trips_with_its_recorded_locals() {
 #[test]
 fn a_packaged_target_reads_its_pinning_off_the_binding() {
     let binding = crate::packages::PackageBinding {
+        implementation: Default::default(),
         package_id: uuid::Uuid::nil(),
         package_name: "image_tools".to_string(),
         namespace: None,

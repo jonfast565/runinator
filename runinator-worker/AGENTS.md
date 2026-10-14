@@ -89,3 +89,8 @@ cargo test -p runinator-worker
 Provider changes require focused source-package/runtime tests. Delivery, timeout, or shared
 payload changes also require engine and broker checks; desktop-only changes use the desktop build
 and do not trigger a cluster deployment unless shared cluster-owned code changed.
+
+- Fetch execution policy through `ExecutionPolicySource` before materializing executable
+  credentials. Retrieval failures use existing redelivery behavior. Authored inputs cannot supply
+  policy. Reject legacy std.code handlers in Distributed before preparation. Container backend
+  configuration is operator-owned; unavailable backends cannot fall back to host.

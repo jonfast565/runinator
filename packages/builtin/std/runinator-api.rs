@@ -4,7 +4,7 @@
 // {
 //   "name": "code",
 //   "handler": "std.code",
-//   "description": "execute foreign compute code in a docker container",
+//   "description": "execute foreign compute code through the shared package runtime",
 //   "input": [
 //     {
 //       "name": "language",
@@ -35,14 +35,18 @@
 //           "rust"
 //         ]
 //       },
-//       "required": true
+//       "description": "Language used to compile or run the source code.",
+//       "required": true,
+//       "secret": false
 //     },
 //     {
 //       "name": "source",
 //       "type": {
 //         "type": "string"
 //       },
-//       "required": true
+//       "description": "Source code prepared and executed by the selected runtime.",
+//       "required": true,
+//       "secret": false
 //     },
 //     {
 //       "name": "runtime",
@@ -58,7 +62,7 @@
 //             }
 //           },
 //           "image": {
-//             "required": true,
+//             "required": false,
 //             "ty": {
 //               "type": "string"
 //             }
@@ -170,25 +174,41 @@
 //             "ty": {
 //               "type": "boolean"
 //             }
+//           },
+//           "execution": {
+//             "required": false,
+//             "ty": {
+//               "type": "enum",
+//               "values": [
+//                 "host",
+//                 "container"
+//               ]
+//             }
 //           }
 //         },
 //         "type": "struct"
 //       },
-//       "required": true
+//       "description": "Execution mode, optional container image, toolchain overrides, environment, and limits.",
+//       "required": false,
+//       "secret": false
 //     },
 //     {
 //       "name": "context",
 //       "type": {
 //         "type": "any"
 //       },
-//       "required": false
+//       "description": "JSON value exposed to the foreign program as its input context.",
+//       "required": false,
+//       "secret": false
 //     },
 //     {
 //       "name": "expected_output_type",
 //       "type": {
 //         "type": "any"
 //       },
-//       "required": false
+//       "description": "Optional Runinator type used to validate the returned JSON value.",
+//       "required": false,
+//       "secret": false
 //     }
 //   ],
 //   "output": []

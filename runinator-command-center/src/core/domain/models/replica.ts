@@ -17,6 +17,13 @@ export type AgentConnectionState =
   | "reenrollment_required";
 
 export interface AgentStatusReport {
+  package_executor?: {
+    backend: string;
+    ready: boolean;
+    checked_at: string;
+    error_code?: string | null;
+    reason?: string | null;
+  } | null;
   connection_state: AgentConnectionState;
   reconnect_retry_seconds?: number | null;
   reconnect_attempt?: number | null;

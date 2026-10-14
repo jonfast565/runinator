@@ -9,6 +9,7 @@ use runinator_models::{
 #[test]
 fn validates_pinned_input_against_its_version_instead_of_the_promoted_provider() {
     let entry = PackageCatalogEntry {
+        implementation: Default::default(),
         package_id: uuid::Uuid::from_u128(1),
         package_name: "example".into(),
         namespace: Some("test".into()),
@@ -73,6 +74,7 @@ fn validates_pinned_input_against_its_version_instead_of_the_promoted_provider()
 #[test]
 fn pinned_actions_reject_incomplete_explicit_provider_metadata() {
     let entry = PackageCatalogEntry {
+        implementation: Default::default(),
         package_id: uuid::Uuid::from_u128(21),
         package_name: "example".into(),
         namespace: None,
@@ -118,6 +120,7 @@ fn pinned_actions_reject_incomplete_explicit_provider_metadata() {
 #[test]
 fn whole_input_refs_are_checked_as_frozen_schemas_without_expanding_optional_fields() {
     let entry = PackageCatalogEntry {
+        implementation: Default::default(),
         package_id: uuid::Uuid::from_u128(10),
         package_name: "typed".into(),
         namespace: Some("test".into()),

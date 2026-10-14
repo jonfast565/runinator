@@ -48,7 +48,10 @@ fn limits_for(request: &InvocationRequest) -> SandboxLimits {
     }
 }
 
-fn prepare_payload(runtime_dir: &Path, request: &InvocationRequest) -> Result<(), SendableError> {
+pub fn stage_invocation_payload(
+    runtime_dir: &Path,
+    request: &InvocationRequest,
+) -> Result<(), SendableError> {
     let payload = runinator_models::json!({
         "protocol": 1,
         "kind": "invoke",
@@ -139,13 +142,14 @@ mod invocation_runtime;
 pub use invocation_runtime::InvocationRuntime;
 
 mod container_paths;
+pub use container_paths::ContainerPaths;
 mod docker_invocation_runtime;
 pub use docker_invocation_runtime::DockerInvocationRuntime;
-mod host_process;
-mod preparation_logs;
+pub(crate) mod host_process;
+pub(crate) mod preparation_logs;
 mod prepared_package;
-mod process_logs;
-pub(crate) use prepared_package::PreparedPackage;
+pub(crate) mod process_logs;
+pub use prepared_package::PreparedPackage;
 mod host_invocation_runtime;
 mod host_toolchain;
 mod rust_toolchain;
@@ -165,6 +169,9 @@ pub fn run_host_process(request: crate::HostProcessRequest) -> Result<Value, Sen
         truncated: std::sync::atomic::AtomicBool::new(false),
     });
     let mut command = Command::new(program);
+    if !request.inherit_environment {
+        command.env_clear();
+    }
     command.args(&request.argv[1..]).envs(request.environment);
     for name in request.remove_environment {
         command.env_remove(name);
@@ -189,7 +196,7 @@ pub fn run_host_process(request: crate::HostProcessRequest) -> Result<Value, Sen
 }
 
 /// A failed process may report its provider error without losing the original error dictionary.
-fn reported_error(directory: &Path) -> Option<SendableError> {
+pub(crate) fn reported_error(directory: &Path) -> Option<SendableError> {
     let file = directory.join("error.json");
     if !file.exists() {
         return None;
@@ -225,6 +232,7 @@ pub fn prepare_package(
     logs: Option<Arc<dyn LineSink>>,
     token: CancellationToken,
 ) -> Result<crate::PackagePreparation, SendableError> {
+    let request = &request.with_effective_execution();
     use std::{
         collections::VecDeque,
         sync::{Mutex, atomic::AtomicBool},
@@ -299,7 +307,7 @@ fn max_output_bytes(request: &InvocationRequest) -> Result<usize, SendableError>
         |settings| settings.max_output_bytes,
     ))
 }
-fn apply_build_toolchain(
+pub(crate) fn apply_build_toolchain(
     request: &InvocationRequest,
     command: &mut Vec<String>,
 ) -> Result<(), SendableError> {
@@ -326,7 +334,7 @@ fn apply_build_toolchain(
     }
     Ok(())
 }
-fn apply_run_toolchain(
+pub(crate) fn apply_run_toolchain(
     request: &InvocationRequest,
     command: &mut Vec<String>,
 ) -> Result<(), SendableError> {

@@ -34,6 +34,7 @@ fn runtime_payload_preserves_input_and_context_without_running_source() {
     let package = parent.path().join("package");
     fs::create_dir(&package).unwrap();
     let request = InvocationRequest {
+        execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
         package_path: package,
         handler: "module.function".into(),
         runtime: runinator_models::packages::PackageRuntimeSpec::new("python3.14.7"),
@@ -43,7 +44,7 @@ fn runtime_payload_preserves_input_and_context_without_running_source() {
         timeout_secs: 30,
     };
     let directory = staging_dir(&request.package_path).unwrap();
-    prepare_payload(&directory, &request).unwrap();
+    stage_invocation_payload(&directory, &request).unwrap();
     let payload: serde_json::Value =
         serde_json::from_slice(&fs::read(directory.join(INPUT_FILE)).unwrap()).unwrap();
     assert_eq!(payload["input"]["name"], "example");
@@ -100,6 +101,7 @@ fn host_request(directory: &Path, prepare: Vec<Vec<String>>) -> InvocationReques
         "printf '{\"answer\":42}' > \"$RUNINATOR_OUTPUT\"".into(),
     ];
     InvocationRequest {
+        execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
         package_path: package,
         handler: "unused".into(),
         runtime,
@@ -338,6 +340,7 @@ fn node_shim_preserves_context_provider_errors_and_first_module_failure() {
         let mut runtime = runinator_models::packages::PackageRuntimeSpec::new("node");
         runtime.execution = runinator_models::packages::PackageExecutionMode::Host;
         let request = InvocationRequest {
+            execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
             package_path: package,
             handler: "entry.answer".into(),
             runtime,
@@ -418,6 +421,7 @@ fn cancellation_and_timeout_keep_their_error_codes_even_with_diagnostics() {
 #[test]
 fn native_process_service_bounds_output_and_removes_environment_keys() {
     let result = crate::run_host_process(crate::HostProcessRequest {
+        inherit_environment: true,
         argv: vec![
             "sh".into(),
             "-c".into(),
@@ -433,6 +437,7 @@ fn native_process_service_bounds_output_and_removes_environment_keys() {
     .unwrap();
     assert_eq!(result["stdout"].as_str(), Some("unset\n"));
     let error = crate::run_host_process(crate::HostProcessRequest {
+        inherit_environment: true,
         argv: vec![
             "sh".into(),
             "-c".into(),
@@ -467,6 +472,7 @@ fn compiled_c_invocations_reuse_the_executable_and_source_changes_invalidate_it(
     let mut runtime = runinator_models::packages::PackageRuntimeSpec::new("c");
     runtime.execution = runinator_models::packages::PackageExecutionMode::Host;
     let request = InvocationRequest {
+        execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
         package_path: package,
         handler: "entry.c".into(),
         runtime,
@@ -647,6 +653,7 @@ fn explicit_describe_uses_prepared_sdk_and_does_not_invoke_actions() {
     let mut runtime = runinator_models::packages::PackageRuntimeSpec::new("python3.14.7");
     runtime.execution = runinator_models::packages::PackageExecutionMode::Host;
     let invocation = InvocationRequest {
+        execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
         package_path: package,
         handler: "actions.answer".into(),
         runtime,
@@ -706,6 +713,7 @@ fn managed_python_invocation_preserves_provider_errors_and_rejects_invalid_outpu
         let mut runtime = runinator_models::packages::PackageRuntimeSpec::new("python3.14.7");
         runtime.execution = runinator_models::packages::PackageExecutionMode::Host;
         let request = InvocationRequest {
+            execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
             package_path: package,
             handler: "entry.answer".into(),
             runtime,
@@ -746,6 +754,7 @@ fn pinned_rust_is_provisioned_on_first_use_and_compiled_output_is_reused() {
         ..Default::default()
     };
     let request = InvocationRequest {
+        execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
         package_path: package,
         handler: "entry.rs".into(),
         runtime,
@@ -781,6 +790,7 @@ fn preparation_telemetry_tracks_build_cache_hit_and_eviction_without_diagnostics
         ]],
     );
     let binding = PackageBinding {
+        implementation: Default::default(),
         package_id: Uuid::new_v4(),
         package_name: "test".into(),
         namespace: None,
@@ -832,6 +842,7 @@ fn preparation_telemetry_records_failure_and_retry_success() {
         ]],
     );
     let binding = PackageBinding {
+        implementation: Default::default(),
         package_id: Uuid::new_v4(),
         package_name: "retry".into(),
         namespace: None,
@@ -872,6 +883,7 @@ fn canceled_waiter_does_not_hide_a_concurrent_build_or_its_ready_receipt() {
         vec![vec!["sh".into(), "-c".into(), "sleep 2".into()]],
     );
     let binding = PackageBinding {
+        implementation: Default::default(),
         package_id: Uuid::new_v4(),
         package_name: "concurrent".into(),
         namespace: None,
@@ -961,4 +973,43 @@ fn preparation_cancellation_and_timeout_are_observed_without_build_output() {
                 .contains("private-diagnostic")
         );
     }
+}
+
+#[test]
+fn restrictive_or_missing_policy_cannot_prepare_or_execute_on_host() {
+    let temp = tempfile::tempdir().unwrap();
+    let marker = temp.path().join("executed");
+    let mut request = host_request(
+        temp.path(),
+        vec![vec![
+            "sh".into(),
+            "-c".into(),
+            format!("touch '{}'", marker.display()),
+        ]],
+    );
+    request.execution_policy = runinator_models::packages::PackageExecutionPolicy::ContainerOnly;
+    let error = HostInvocationRuntime
+        .invoke(&request, None, CancellationToken::new())
+        .unwrap_err();
+    assert_eq!(
+        runinator_platform::errors::error_code_or_unknown(error.as_ref()),
+        "FUNC001"
+    );
+    assert!(!marker.exists());
+    let error = HostInvocationRuntime
+        .prepare(
+            &request,
+            Arc::new(process_logs::ProcessLogs {
+                sink: None,
+                tail: std::sync::Mutex::new(std::collections::VecDeque::new()),
+                capture: std::sync::Mutex::new(None),
+                truncated: std::sync::atomic::AtomicBool::new(false),
+            }),
+            Instant::now() + Duration::from_secs(5),
+            &CancellationToken::new(),
+        )
+        .err()
+        .unwrap();
+    assert!(error.to_string().contains("policy"));
+    assert!(!marker.exists());
 }

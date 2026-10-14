@@ -110,6 +110,7 @@ fn a_packaged_export_is_durable_and_keeps_its_binding() {
 fn incomplete_explicit_package_metadata_rejects_catalog_updates_atomically() {
     use runinator_models::packages::PackageCatalogEntry;
     let good = PackageCatalogEntry {
+        implementation: Default::default(),
         package_id: uuid::Uuid::from_u128(1),
         package_name: "a_valid".into(),
         namespace: None,
@@ -137,6 +138,7 @@ fn incomplete_explicit_package_metadata_rejects_catalog_updates_atomically() {
 
 fn binding() -> PackageBinding {
     PackageBinding {
+        implementation: Default::default(),
         package_id: uuid::Uuid::nil(),
         package_name: "image_tools".to_string(),
         namespace: None,

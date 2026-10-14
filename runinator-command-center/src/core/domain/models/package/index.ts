@@ -54,6 +54,7 @@ export interface PackageVersion {
 
 // one callable entry point.
 export interface PackageExport {
+  implementation?: "handler" | "inline_code";
   id: string;
   version_id: string;
   name: string;
@@ -91,6 +92,7 @@ export interface PackageDetail extends CodePackage {
 
 // one published export, flattened. this is what the catalog lists and what an author calls.
 export interface PackageCatalogEntry {
+  implementation?: "handler" | "inline_code";
   package_id: string;
   package_name: string;
   namespace?: string | null;

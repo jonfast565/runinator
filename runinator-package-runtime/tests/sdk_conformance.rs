@@ -53,6 +53,7 @@ fn sdk_packages_regenerate_and_execute() {
         let events = parent.path().join(format!("{language}-events"));
         fs::create_dir_all(&events).unwrap();
         let mut request = InvocationRequest {
+            execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
             package_path: directory,
             handler: manifest["exports"][0]["handler"].as_str().unwrap().into(),
             runtime,

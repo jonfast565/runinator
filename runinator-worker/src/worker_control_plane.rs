@@ -4,6 +4,7 @@ use runinator_api::capabilities::*;
 pub trait WorkerControlPlane:
     PackageArtifactSource
     + PackageExportResolver
+    + ExecutionPolicySource
     + RunSecretReader
     + RunFileSource
     + ExecutionProfileSource
@@ -17,6 +18,7 @@ pub trait WorkerControlPlane:
 impl<
     T: PackageArtifactSource
         + PackageExportResolver
+        + ExecutionPolicySource
         + RunSecretReader
         + RunFileSource
         + ExecutionProfileSource

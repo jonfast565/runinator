@@ -114,6 +114,7 @@ impl RuntimePolicy {
     pub fn system_profile(&self) -> SystemProfileResponse {
         let snapshot = self.snapshot();
         SystemProfileResponse {
+            execution_policy: snapshot.profile.package_execution_policy(),
             profile: snapshot.profile,
             topology: snapshot.profile.topology(),
             access_mode: snapshot.profile.access_mode(),

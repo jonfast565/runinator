@@ -217,6 +217,7 @@ pub fn packages_local(command: &PackageCommands, json_output: bool) -> Result<()
                     .0
                     .to_owned();
                 let invocation = InvocationRequest {
+                    execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
                     package_path: path.canonicalize()?,
                     handler: export.handler.clone(),
                     runtime: source.manifest.runtime.clone(),
@@ -277,6 +278,7 @@ pub fn packages_local(command: &PackageCommands, json_output: bool) -> Result<()
         .find(|export| export.name == export_name)
         .ok_or_else(|| err(format!("package has no export '{export_name}'")))?;
     let mut invocation = InvocationRequest {
+        execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
         package_path: path,
         handler: export.handler.clone(),
         runtime: source.manifest.runtime.clone(),

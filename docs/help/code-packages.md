@@ -94,8 +94,10 @@ SDK inclusion. Explicit invocation commands remain authoritative.
 
 SDK handlers receive a typed input record and a separate invocation context. Context supplies
 workspace and idempotency helpers, deadline/cancellation checkpoints, message/progress events,
-artifacts, and the worker's host-process service. Process results contain `stdout`, `stderr`, and
-`status`; unsuccessful processes raise an error. Host-process RPC is available for host packages.
+artifacts, and invocation process services. Process results contain `stdout`, `stderr`, and
+`status`; unsuccessful processes raise an error. Process requests run inside the selected boundary: on the host for host invocations, and through
+the shared runner inside Docker or Kubernetes containers. Container requests never spawn a
+package command on the worker host.
 Artifacts are emitted through the ordinary worker upload and result-event path.
 
 SDKs validate inputs and outputs without coercing JSON types. Record returns expose named fields,
@@ -161,7 +163,9 @@ images.resize(source: params.url)
 Provider exports retain their familiar calls, for example `http.request(...)` and
 `github.ensure_comment(...)`. Compilation resolves the selected catalog release and lowers either
 form to the same `packages.invoke` effect. `PackageBinding` stores package/version/export IDs,
-names, artifact digest, and the authoring provider identity. Both ordinary actions and compensation
+names, artifact digest, authoring provider identity, and export implementation. Existing exports
+default to `handler`; runtime-managed `inline_code` exports select the shared foreign-code adapter
+through their verified binding. Provider names never select an executable implementation. Both ordinary actions and compensation
 objects carry these immutable bindings. Decompilation can render the original call without a live
 catalog.
 
@@ -196,7 +200,10 @@ are package contents, not separate packages. Kubernetes deployment does not appl
 
 ## Runtime preparation
 
-`runtime.execution` selects `host` or `container`. Empty `command` uses the language adapter.
+`runtime.execution` selects `host` or `container`; omission selects container. Personal and Team
+honor this selection; Distributed forces container for preparation and invocation. `image` is
+optional in host mode; known container languages select their managed image when omitted.
+The worker selects Docker or Kubernetes independently of the authored runtime. Empty `command` uses the language adapter.
 `prepare` is an ordered list of argument arrays for dependency installation or compilation;
 `command` is the invocation argument array. These are executable arguments, not an implicit shell
 script. To run a shell, name it explicitly.
@@ -458,3 +465,27 @@ Discarding a draft or switching organization/server clears it, and late source r
 Source downloads require live view permission through a stored package version; publication still
 requires package-management capability and edit permission on the package. Runtime intrinsics
 without a published source package remain read-only.
+
+
+## Inline foreign code and upgrade
+
+New built-in `std.code` exports declare `implementation: "inline_code"`. Both direct package calls
+and REXRAP foreign blocks normalize source into the same preparation and invocation pipeline as
+published handlers. They preserve `main(context)`, language aliases, and declared output validation.
+The runtime configuration adds `execution` while keeping `image`, `prepare`, `network`,
+`environment`, `toolchain`, and `limits`. Managed container installation commands enter container
+preparation only. Host preparation never installs container OS packages. Workflow context and the
+selected runtime configuration remain frozen in the VM snapshot across retries.
+
+The 0.62 release adds export metadata in all three databases; existing exports and bindings retain
+the `handler` default and their original artifact pins. Publishing the new built-in baseline does
+not rewrite compiled workflows or active runs. Distributed rejects pinned legacy `std.code` Rust
+wrappers before executable preparation with a recompile/republish diagnostic. Explicitly recompile
+those workflows against the new baseline. Existing operator aliases are retained: promote the new
+version explicitly with `runinatorctl packages alias runinator.builtin.std latest --version VERSION`,
+or pin that version when recompiling. Drain and stop old workers before upgrading the server
+and worker fleet; mixed worker versions are outside this rollout.
+
+Run observations report requested and effective modes, backend, policy reason, preparation state,
+and executor readiness. Command Center runtime editors explain forced container execution for
+Distributed. See [container executors](container-executors.md) for operator configuration.

@@ -185,12 +185,16 @@ fn package_request(
             runinator_compute::resolve_value_refs(key, context).map_err(|error| error.to_string())
         })
         .transpose()?;
-    let input =
-        if binding.authoring_provider.as_deref() == Some("std") && binding.export_name == "code" {
-            super::foreign_code::enrich_foreign_code_input(effect.to_parameters(), context)?
-        } else {
-            effect.to_parameters()
-        };
+    let input = if binding.implementation
+        == runinator_models::packages::PackageExportImplementation::InlineCode
+    {
+        super::foreign_code::enrich_inline_code_input(effect.to_parameters(), context)?
+    } else if binding.authoring_provider.as_deref() == Some("std") && binding.export_name == "code"
+    {
+        super::foreign_code::enrich_foreign_code_input(effect.to_parameters(), context)?
+    } else {
+        effect.to_parameters()
+    };
     Ok(WorkflowEffectRequest::Action {
         provider: runinator_models::packages::PACKAGES_PROVIDER.into(),
         function: runinator_models::packages::PACKAGES_INVOKE.into(),

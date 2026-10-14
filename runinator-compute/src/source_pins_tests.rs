@@ -4,6 +4,7 @@ use uuid::Uuid;
 
 fn binding(version: i64) -> PackageBinding {
     PackageBinding {
+        implementation: Default::default(),
         package_id: Uuid::from_u128(1),
         package_name: "std".into(),
         namespace: Some("runinator.builtin".into()),

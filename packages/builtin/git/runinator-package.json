@@ -3,7 +3,8 @@
   "namespace": "runinator.builtin",
   "runtime": {
     "runtime": "python3.14.7",
-    "execution": "host"
+    "execution": "host",
+    "image": "runinator-execution-tools"
   },
   "exports": [
     {
@@ -56,7 +57,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "attempt_worktree",
@@ -134,7 +138,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "prepare_checkout",
@@ -183,7 +190,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "branch",
@@ -213,7 +223,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "commit",
@@ -251,7 +264,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "push",
@@ -307,7 +323,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "diff",
@@ -337,7 +356,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "capture_revision",
@@ -379,7 +401,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "archive_patch",
@@ -438,7 +463,10 @@
             "type": "integer"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "promote_revision",
@@ -556,7 +584,10 @@
             "type": "boolean"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "cleanup",
@@ -594,7 +625,10 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     }
   ],
   "provider": {

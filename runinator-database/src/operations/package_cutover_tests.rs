@@ -7,6 +7,7 @@ fn catalog() -> Vec<PackageCatalogEntry> {
     [2, 1]
         .into_iter()
         .map(|version| PackageCatalogEntry {
+            implementation: Default::default(),
             package_id: Uuid::from_u128(1),
             package_name: "http".into(),
             namespace: Some("runinator.builtin".into()),

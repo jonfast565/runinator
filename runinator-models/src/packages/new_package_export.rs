@@ -4,6 +4,11 @@ use super::*;
 /// one export in a publish request.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NewPackageExport {
+    #[serde(
+        default,
+        skip_serializing_if = "crate::packages::PackageExportImplementation::is_handler"
+    )]
+    pub implementation: PackageExportImplementation,
     pub name: String,
     /// the entry point inside the package, e.g. `src.images.resize`.
     pub handler: String,

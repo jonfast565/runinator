@@ -37,3 +37,7 @@ cargo test -p runinator-provider-packages
 ```
 
 Adapter-workflow or invocation changes also require engine/web-service integration coverage.
+
+- Verify implementation metadata with the immutable binding. Normalize inline exports through the
+  shared runtime, apply trusted active-profile policy, and report requested/effective execution.
+  EventSink must not execute process RPC; invocation services belong inside the runtime boundary.

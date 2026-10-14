@@ -4,6 +4,7 @@ use uuid::Uuid;
 
 fn binding() -> PackageBinding {
     PackageBinding {
+        implementation: Default::default(),
         package_id: Uuid::from_u128(1),
         package_name: "tools".into(),
         namespace: Some("tests".into()),
@@ -96,6 +97,7 @@ fn provisional_transform_visits_every_executable_pin_and_updates_owned_source_se
 #[test]
 fn admitted_provider_calls_keep_their_original_pins_after_promotion() {
     let mut first = PackageCatalogEntry {
+        implementation: Default::default(),
         package_id: Uuid::from_u128(1),
         package_name: "tools".into(),
         namespace: Some("tests".into()),
@@ -145,6 +147,7 @@ fn admitted_provider_calls_keep_their_original_pins_after_promotion() {
 #[test]
 fn durable_std_intrinsics_pin_packages_and_keep_pure_and_local_calls_in_process() {
     let entry = PackageCatalogEntry {
+        implementation: Default::default(),
         package_id: Uuid::from_u128(10),
         package_name: "std".into(),
         namespace: Some("runinator.builtin".into()),

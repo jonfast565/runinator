@@ -1,4 +1,4 @@
-use crate::errors::INVALID_CODE;
+use crate::errors::INVALID_REQUEST as INVALID_CODE;
 use fs2::FileExt;
 use runinator_platform::{cancellation_token::CancellationToken, errors::SendableError};
 use std::{
@@ -15,7 +15,8 @@ pub(super) struct InlinePackage {
 }
 impl InlinePackage {
     pub fn stage(
-        language: &dyn runinator_package_runtime::foreign_languages::ForeignLanguageAdapter,
+        package_path: &Path,
+        language: &dyn crate::foreign_languages::ForeignLanguageAdapter,
         source: &str,
         timeout: i64,
         token: &CancellationToken,
@@ -23,15 +24,10 @@ impl InlinePackage {
         if source.len() > 16 * 1024 * 1024 {
             return Err(INVALID_CODE.error("inline source exceeds its byte budget"));
         }
-        let base = runinator_platform::env::non_empty("RUNINATOR_PACKAGE")
-            .and_then(|package| {
-                Path::new(&package)
-                    .parent()
-                    .map(|parent| parent.join(".inline"))
-            })
-            .unwrap_or_else(|| {
-                std::env::temp_dir().join(format!("runinator-code-{}", std::process::id()))
-            });
+        let base = package_path
+            .parent()
+            .unwrap_or(Path::new("."))
+            .join(".inline");
         fs::create_dir_all(&base).map_err(invalid)?;
         let cache = file(&base.join(".cache.lock"))?;
         let deadline = Instant::now() + Duration::from_secs(timeout.max(1) as u64);
@@ -172,12 +168,10 @@ fn lock(
 }
 fn check_deadline(deadline: Instant, token: &CancellationToken) -> Result<(), SendableError> {
     if token.is_cancelled() {
-        return Err(runinator_package_runtime::errors::INVOCATION_CANCELED
-            .error("inline source staging canceled"));
+        return Err(crate::errors::INVOCATION_CANCELED.error("inline source staging canceled"));
     }
     if Instant::now() >= deadline {
-        return Err(runinator_package_runtime::errors::INVOCATION_TIMEOUT
-            .error("inline source staging timed out"));
+        return Err(crate::errors::INVOCATION_TIMEOUT.error("inline source staging timed out"));
     }
     Ok(())
 }

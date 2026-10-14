@@ -68,6 +68,7 @@ fn a_constant_returns_itself() {
 fn assembled_package_calls_name_positional_arguments_and_keep_optional_gaps() {
     use runinator_models::providers::{ActionMetadata, ParameterMetadata, RuninatorType};
     let binding = runinator_models::packages::PackageBinding {
+        implementation: Default::default(),
         package_id: uuid::Uuid::from_u128(1),
         package_name: "images".into(),
         namespace: Some("tests".into()),

@@ -396,6 +396,7 @@ fn action_effect_freezes_dispatch_and_idempotency_policy() {
         execution_profile: None,
         idempotency_key: Some(Value::String("order-42".into())),
         package_binding: Some(PackageBinding {
+            implementation: Default::default(),
             package_id: uuid::Uuid::nil(),
             package_name: "billing".into(),
             namespace: None,

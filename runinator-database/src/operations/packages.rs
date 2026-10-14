@@ -11,7 +11,7 @@ const CODE_PACKAGE_COLUMNS: &str =
 const PACKAGE_VERSION_COLUMNS: &str =
     "id, package_id, version, artifact_digest, manifest, runtime, published_by, created_at";
 const PACKAGE_EXPORT_COLUMNS: &str =
-    "id, version_id, name, handler, description, input, output, limits";
+    "id, version_id, name, handler, description, input, output, limits, implementation";
 const PACKAGE_ALIAS_COLUMNS: &str =
     "a.id, a.package_id, a.name, a.version_id, v.version, a.created_at, a.updated_at";
 const PACKAGE_ARTIFACT_COLUMNS: &str = "digest, size_bytes, uri, media_type, created_at";
@@ -503,7 +503,7 @@ where
         for export in &request.exports {
             sqlx::query(&self.render(&format!(
                 "INSERT INTO package_exports ({PACKAGE_EXPORT_COLUMNS}, created_at) \
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             )))
             .bind(Uuid::now_v7())
             .bind(version_id)
@@ -513,6 +513,7 @@ where
             .bind(serde_json::to_string(&export.input)?)
             .bind(serde_json::to_string(&export.output)?)
             .bind(serde_json::to_string(&export.limits)?)
+            .bind(serde_json::to_string(&export.implementation)?)
             .bind(now)
             .execute(&mut *tx)
             .await?;
@@ -803,7 +804,7 @@ where
             "SELECT p.id AS package_id, p.name AS package_name, p.namespace AS namespace, \
                     v.id AS version_id, v.version AS version, v.artifact_digest AS artifact_digest, \
                     e.id AS export_id, e.name AS export_name, e.description AS description, \
-                    e.input AS input, e.output AS output, v.manifest AS manifest \
+                    e.input AS input, e.output AS output, e.implementation AS implementation, v.manifest AS manifest \
              FROM package_exports e \
              JOIN package_versions v ON v.id = e.version_id \
              JOIN code_packages p ON p.id = v.package_id \

@@ -8,9 +8,18 @@ use foreign_language_runtime::ForeignLanguageRuntime;
 /// Complete the authoring-time `std.code` payload at the durable effect boundary. The runtime and
 /// context are run inputs, not authored source: both are frozen into the effect so a retry cannot
 /// observe a later settings edit or a later continuation state.
-pub(super) fn enrich_foreign_code_input(
+pub(super) fn enrich_foreign_code_input(input: Value, context: &Value) -> Result<Value, String> {
+    enrich_code_input(input, context, true)
+}
+
+pub(super) fn enrich_inline_code_input(input: Value, context: &Value) -> Result<Value, String> {
+    enrich_code_input(input, context, false)
+}
+
+fn enrich_code_input(
     mut input: Value,
     context: &Value,
+    legacy_wrapper: bool,
 ) -> Result<Value, String> {
     let object = input
         .as_object_mut()
@@ -45,9 +54,21 @@ pub(super) fn enrich_foreign_code_input(
             runtime.canonical
         ));
     }
+    let authored_runtime = if legacy_wrapper {
+        None
+    } else {
+        object.get("runtime").cloned()
+    };
+    if authored_runtime
+        .as_ref()
+        .is_some_and(|value| !value.is_object())
+    {
+        return Err("inline runtime must be an object".into());
+    }
     let mut runtime_object = runinator_models::json!({
         "image": runtime.image,
-        "prepare": runtime.prepare,
+        "execution": "container",
+        "prepare": if legacy_wrapper { runtime.prepare } else { Vec::<Vec<String>>::new() },
         "network": true,
         "environment": {},
         "toolchain": {
@@ -65,6 +86,9 @@ pub(super) fn enrich_foreign_code_input(
     });
     if let Some(configured) = configured {
         runtime_object.merge_overlay(configured);
+    }
+    if let Some(authored) = authored_runtime {
+        runtime_object.merge_overlay(authored);
     }
     object.insert(
         "language".into(),

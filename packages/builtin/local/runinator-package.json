@@ -20,7 +20,8 @@
     ],
     "command": [
       "{environment}/target/release/runinator-builtin-package{exe_suffix}"
-    ]
+    ],
+    "image": "runinator-execution-tools"
   },
   "exports": [
     {
@@ -68,7 +69,14 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     },
     {
       "name": "write_file",
@@ -111,7 +119,14 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     },
     {
       "name": "list_dir",
@@ -149,7 +164,14 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     },
     {
       "name": "stat",
@@ -196,7 +218,14 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     },
     {
       "name": "delete",
@@ -231,7 +260,14 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     }
   ],
   "provider": {

@@ -28,6 +28,8 @@ use self::local_topology::LocalTopology;
 
 mod k8s_command;
 use self::k8s_command::K8sCommand;
+mod k8s_executor_args;
+use k8s_executor_args::K8sExecutorArgs;
 
 fn main() -> anyhow::Result<()> {
     XtaskService::new().run()
@@ -46,6 +48,11 @@ fn run_process() -> anyhow::Result<()> {
             deploy_lock_timeout_secs,
             command,
         } => {
+            if let K8sCommand::ExecutorInstall(args) = &command
+                && args.render_only
+            {
+                return k8s::executors::install(&workspace_root, args);
+            }
             let kube_context = command.kube_context().map(str::to_owned);
             let operation = command.operation();
             let deploy_lock = k8s::lock::DeploymentLock::acquire(
@@ -56,6 +63,9 @@ fn run_process() -> anyhow::Result<()> {
             )?;
 
             let result = match command {
+                K8sCommand::ExecutorInstall(args) => {
+                    k8s::executors::install(&workspace_root, &args)
+                }
                 K8sCommand::ResetWorkspaces(args) => {
                     anyhow::ensure!(
                         args.discard_workspaces || args.resume,

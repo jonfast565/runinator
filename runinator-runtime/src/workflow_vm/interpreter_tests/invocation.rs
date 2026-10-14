@@ -9,6 +9,7 @@ use runinator_models::packages::PackageBinding;
 
 fn binding(version: i64) -> PackageBinding {
     PackageBinding {
+        implementation: Default::default(),
         package_id: Uuid::from_u128(1),
         package_name: "math".into(),
         namespace: Some("test".into()),

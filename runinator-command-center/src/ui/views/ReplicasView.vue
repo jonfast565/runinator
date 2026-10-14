@@ -187,6 +187,13 @@
                           selectedAgentStatus.provider_count
                         }}
                       </div>
+                      <div v-if="selectedAgentStatus.package_executor">
+                        Package executor: {{ selectedAgentStatus.package_executor.backend }} ·
+                        {{ selectedAgentStatus.package_executor.ready ? "ready" : "unavailable" }}
+                        <span v-if="selectedAgentStatus.package_executor.reason">
+                          · {{ selectedAgentStatus.package_executor.reason }}</span
+                        >
+                      </div>
                       <div v-if="selectedAgentStatus.max_concurrent_actions != null">
                         <span class="text-fg-muted">Concurrency</span><br />{{
                           selectedAgentStatus.max_concurrent_actions

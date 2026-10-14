@@ -4,6 +4,7 @@ use std::{collections::BTreeMap, path::PathBuf, sync::Arc, time::Duration};
 
 /// invocation-scoped request to the shared native process service.
 pub struct HostProcessRequest {
+    pub inherit_environment: bool,
     pub argv: Vec<String>,
     pub working_directory: Option<PathBuf>,
     pub environment: BTreeMap<String, String>,

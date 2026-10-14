@@ -27,7 +27,7 @@
 
 ARG ALPINE_VERSION=3.24
 ARG RUST_VERSION=1.98.1
-ARG RUNINATOR_VERSION=0.61.1094
+ARG RUNINATOR_VERSION=0.62.1095
 
 # ---- shared builder: compile every Kubernetes binary once ----
 FROM rust:${RUST_VERSION}-alpine${ALPINE_VERSION} AS builder
@@ -72,7 +72,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
         -p runinator-blob \
         -p runinator-adapter-host \
         -p runinator-ctl \
-        --features "$database_features,$broker_features,runinator-ws/kubernetes,runinator-broker/tcp,runinator-blob/server" \
+        -p runinator-package-runtime \
+        --features "$database_features,$broker_features,runinator-ws/kubernetes,runinator-worker/kubernetes,runinator-broker/tcp,runinator-blob/server" \
     && mkdir -p /out \
     && cp target/release/runinator-ws \
           target/release/runinator-engine-worker \
@@ -84,6 +85,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
           target/release/runinator-blob \
           target/release/runinator-adapter-host \
           target/release/runinatorctl \
+          target/release/runinator-package-runner \
           /out/
 
 # ---- shared runtime base ----
@@ -144,7 +146,7 @@ USER runinator
 ENTRYPOINT ["/usr/local/bin/runinator-waker"]
 
 # ---- worker: source packages, managed Python, and first-use pinned Rust compilation ----
-FROM runtime-base AS worker
+FROM runtime-base AS execution-tools
 COPY --from=managed-python /usr/local/bin/python /usr/local/bin/python
 RUN apk add --no-cache build-base
 ARG CLAUDE_CODE_VERSION=2.1.236-r1
@@ -188,11 +190,26 @@ RUN apk add --no-cache curl ${DOTNET_SDK_PACKAGES} "powershell=${POWERSHELL_VERS
     && dotnet --list-sdks \
     && dotnet --list-sdks | grep -q "^${DOTNET6_SDK_VERSION} " \
     && pwsh --version
+COPY --from=builder /usr/local/cargo/bin /usr/local/cargo/bin
+COPY --from=builder /usr/local/rustup /usr/local/rustup
+ENV RUSTUP_HOME=/usr/local/rustup \
+    PATH=/usr/local/cargo/bin:$PATH
 ENV USE_BUILTIN_RIPGREP=0 \
     DISABLE_AUTOUPDATER=1 \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
     DOTNET_NOLOGO=1
+COPY --from=builder --chown=root:root --chmod=755 /out/runinator-package-runner /usr/local/bin/runinator-package-runner
+USER runinator
+
+# ---- small control worker; package toolchains execute in prepared images ----
+FROM managed-python AS worker
+ARG BUILDKIT_VERSION=0.28.0
+ARG TARGETARCH
+RUN apk add --no-cache curl \
+    && curl -fsSL "https://github.com/moby/buildkit/releases/download/v${BUILDKIT_VERSION}/buildkit-v${BUILDKIT_VERSION}.linux-${TARGETARCH}.tar.gz" -o /tmp/buildkit.tar.gz \
+    && tar -xzf /tmp/buildkit.tar.gz -C /usr/local bin/buildctl \
+    && rm /tmp/buildkit.tar.gz
 ARG RUNINATOR_VERSION
 LABEL org.opencontainers.image.version="${RUNINATOR_VERSION}"
 COPY --from=builder --chown=root:root --chmod=755 /out/runinator-worker /usr/local/bin/runinator-worker
@@ -257,3 +274,10 @@ LABEL org.opencontainers.image.version="${RUNINATOR_VERSION}"
 COPY --from=builder --chown=root:root --chmod=755 /out/runinator-bootstrap /usr/local/bin/runinator-bootstrap
 USER runinator
 ENTRYPOINT ["/usr/local/bin/runinator-bootstrap"]
+
+FROM runtime-base AS package-runner
+ARG RUNINATOR_VERSION
+LABEL org.opencontainers.image.version="${RUNINATOR_VERSION}"
+COPY --from=builder --chown=root:root --chmod=755 /out/runinator-package-runner /usr/local/bin/runinator-package-runner
+USER runinator
+ENTRYPOINT ["/usr/local/bin/runinator-package-runner"]

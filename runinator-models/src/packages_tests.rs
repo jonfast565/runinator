@@ -7,6 +7,7 @@ use crate::types::RuninatorType;
 
 fn entry() -> PackageCatalogEntry {
     PackageCatalogEntry {
+        implementation: Default::default(),
         package_id: Uuid::from_u128(1),
         package_name: "image_tools".into(),
         namespace: None,
@@ -107,6 +108,7 @@ fn explicit_provider_contracts_never_derive_generic_export_metadata() {
             artifact_digest: malformed.artifact_digest.clone(),
             runtime: PackageRuntimeSpec::new("python3.14.7"),
             export: PackageExport {
+                implementation: Default::default(),
                 id: malformed.export_id,
                 version_id: malformed.version_id,
                 name: malformed.export_name.clone(),

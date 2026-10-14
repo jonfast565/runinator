@@ -20,7 +20,8 @@
     ],
     "command": [
       "{environment}/target/release/runinator-builtin-package{exe_suffix}"
-    ]
+    ],
+    "image": "runinator-execution-tools"
   },
   "exports": [
     {
@@ -71,7 +72,14 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     },
     {
       "name": "input",
@@ -94,7 +102,14 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     }
   ],
   "provider": {

@@ -26,7 +26,7 @@
     {
       "name": "code",
       "handler": "std.code",
-      "description": "execute foreign compute code in a docker container",
+      "description": "execute foreign compute code through the shared package runtime",
       "input": [
         {
           "name": "language",
@@ -66,7 +66,7 @@
           "type": {
             "type": "string"
           },
-          "description": "Source code executed inside the configured container.",
+          "description": "Source code prepared and executed by the selected runtime.",
           "required": true,
           "secret": false
         },
@@ -84,7 +84,7 @@
                 }
               },
               "image": {
-                "required": true,
+                "required": false,
                 "ty": {
                   "type": "string"
                 }
@@ -196,12 +196,22 @@
                 "ty": {
                   "type": "boolean"
                 }
+              },
+              "execution": {
+                "required": false,
+                "ty": {
+                  "type": "enum",
+                  "values": [
+                    "host",
+                    "container"
+                  ]
+                }
               }
             },
             "type": "struct"
           },
-          "description": "Container image, optional toolchain overrides, environment, and limits.",
-          "required": true,
+          "description": "Execution mode, optional container image, toolchain overrides, environment, and limits.",
+          "required": false,
           "secret": false
         },
         {
@@ -223,7 +233,15 @@
           "secret": false
         }
       ],
-      "output": []
+      "output": [],
+      "implementation": "inline_code",
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     },
     {
       "name": "http_get",
@@ -260,7 +278,14 @@
             "type": "struct"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     },
     {
       "name": "http_post",
@@ -305,7 +330,14 @@
             "type": "struct"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     },
     {
       "name": "now",
@@ -319,7 +351,14 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     },
     {
       "name": "uuid",
@@ -333,7 +372,14 @@
             "type": "string"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     },
     {
       "name": "env",
@@ -364,7 +410,14 @@
             ]
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     }
   ],
   "provider": {
@@ -372,7 +425,7 @@
     "actions": [
       {
         "function_name": "code",
-        "description": "execute foreign compute code in a docker container",
+        "description": "execute foreign compute code through the shared package runtime",
         "parameters": [
           {
             "name": "language",
@@ -412,7 +465,7 @@
             "type": {
               "type": "string"
             },
-            "description": "Source code executed inside the configured container.",
+            "description": "Source code prepared and executed by the selected runtime.",
             "required": true,
             "secret": false
           },
@@ -430,7 +483,7 @@
                   }
                 },
                 "image": {
-                  "required": true,
+                  "required": false,
                   "ty": {
                     "type": "string"
                   }
@@ -542,12 +595,22 @@
                   "ty": {
                     "type": "boolean"
                   }
+                },
+                "execution": {
+                  "required": false,
+                  "ty": {
+                    "type": "enum",
+                    "values": [
+                      "host",
+                      "container"
+                    ]
+                  }
                 }
               },
               "type": "struct"
             },
-            "description": "Container image, optional toolchain overrides, environment, and limits.",
-            "required": true,
+            "description": "Execution mode, optional container image, toolchain overrides, environment, and limits.",
+            "required": false,
             "secret": false
           },
           {

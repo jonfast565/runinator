@@ -18,6 +18,12 @@ images:
   - name: runinator-waker
     newName: REPLACE_REGISTRY/runinator-waker
     newTag: latest
+  - name: runinator-package-runner
+    newName: runinator-package-runner
+    newTag: dev
+  - name: runinator-execution-tools
+    newName: runinator-execution-tools
+    newTag: dev
   - name: runinator-worker
     newName: REPLACE_REGISTRY/runinator-worker
     newTag: latest

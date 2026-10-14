@@ -35,6 +35,7 @@ fn package(body: &str) -> PathBuf {
 
 fn request(package_path: PathBuf, input: Value, timeout: i64) -> InvocationRequest {
     InvocationRequest {
+        execution_policy: runinator_models::packages::PackageExecutionPolicy::AllowHost,
         package_path,
         handler: "src.images.resize".into(),
         runtime: PackageRuntimeSpec::new("python3.13"),
@@ -226,4 +227,66 @@ fn the_package_mount_is_read_only_and_the_network_is_off_by_default() {
     );
     assert!(!root.join("written.txt").exists());
     let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn sdk_process_services_artifacts_and_workspace_stay_inside_the_container() {
+    if !docker_available() {
+        return;
+    }
+    let root = package(
+        r#"import json, os
+from pathlib import Path
+from runinator_sdk import Context
+def resize(source, width, context: Context):
+    result = context.exec(['sh','-c','test -f /.dockerenv && printf container'], cwd='.')
+    result['stdout'] = result['stdout'].strip()
+    Path(context.workspace, 'changed.txt').write_text(result['stdout'])
+    uri = context.artifact('answer.txt', result['stdout'])
+    return {'boundary': result['stdout'], 'uri': uri}
+"#,
+    );
+    let invocation = tempfile::tempdir().unwrap();
+    let workspace = invocation.path().join("workspace");
+    let artifacts = invocation.path().join("artifacts");
+    let effect = invocation.path().join("effect");
+    for path in [&workspace, &artifacts, &effect] {
+        std::fs::create_dir(path).unwrap()
+    }
+    let host = runinator_models::runs::ProviderExecutionRequest {
+        run_id: None,
+        action_name: "test".into(),
+        action_function: "resize".into(),
+        parameters: Value::Null,
+        timeout_secs: 60,
+        workspace_path: Some(workspace.to_string_lossy().into()),
+        artifact_dir: artifacts.to_string_lossy().into(),
+        events_jsonl_path: effect.join("events.jsonl").to_string_lossy().into(),
+        idempotency_key: None,
+        execution_profile: None,
+        credential_injections: Default::default(),
+    };
+    let mut call = request(
+        root.clone(),
+        runinator_models::json!({"source":"a","width":1}),
+        60,
+    );
+    call.context = runinator_models::json!({"request":host});
+    let result = DockerInvocationRuntime::new()
+        .invoke(&call, None, CancellationToken::new())
+        .unwrap();
+    assert_eq!(result.output["boundary"].as_str(), Some("container"));
+    assert_eq!(
+        std::fs::read_to_string(workspace.join("changed.txt")).unwrap(),
+        "container"
+    );
+    assert_eq!(
+        std::fs::read_to_string(artifacts.join("answer.txt")).unwrap(),
+        "container"
+    );
+    assert_eq!(
+        result.output["uri"].as_str(),
+        Some(artifacts.join("answer.txt").to_str().unwrap())
+    );
+    std::fs::remove_dir_all(root).unwrap();
 }

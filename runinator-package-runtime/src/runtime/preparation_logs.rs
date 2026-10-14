@@ -10,6 +10,6 @@ impl LineSink for PreparationLogs {
         }
     }
 }
-pub(super) fn diagnostic_sink(sink: Option<Arc<dyn LineSink>>) -> Option<Arc<dyn LineSink>> {
+pub fn diagnostic_sink(sink: Option<Arc<dyn LineSink>>) -> Option<Arc<dyn LineSink>> {
     sink.map(|sink| Arc::new(PreparationLogs(Some(sink))) as Arc<dyn LineSink>)
 }

@@ -27,6 +27,7 @@ impl InvocationRuntime for HostInvocationRuntime {
         logs: Option<Arc<dyn LineSink>>,
         token: CancellationToken,
     ) -> Result<InvocationOutcome, SendableError> {
+        request.require_host_execution()?;
         request
             .runtime
             .validate()
@@ -42,7 +43,7 @@ impl InvocationRuntime for HostInvocationRuntime {
         let (prepared, toolchain) = self.prepare(request, logs.clone(), deadline, &token)?;
         let adapter = crate::languages::adapter_for_request(request)?;
         let runtime = staging_dir(&request.package_path)?;
-        super::prepare_payload(&runtime, request)?;
+        super::stage_invocation_payload(&runtime, request)?;
         let mut argv = if request.runtime.command.is_empty() {
             adapter.prepared_command(
                 &prepared.directory.join("adapter").to_string_lossy(),
@@ -98,7 +99,38 @@ impl InvocationRuntime for HostInvocationRuntime {
         if let Some(settings) = super::foreign_settings(request)? {
             command.envs(settings.environment);
         }
-        host_process::run(&mut command, logs, deadline, &token).map_err(|error| {
+        let services = request
+            .context
+            .get("request")
+            .map(|value| value.decode::<runinator_models::runs::ProviderExecutionRequest>())
+            .transpose()
+            .map_err(|error| crate::errors::INVALID_REQUEST.error(error.to_string()))?
+            .map(|request| {
+                Arc::new(crate::InvocationServices::new(
+                    request,
+                    logs.sink.clone(),
+                    token.clone(),
+                    deadline,
+                ))
+            });
+        let invocation_logs = if let Some(services) = &services {
+            Arc::new(ProcessLogs {
+                sink: Some(services.clone()),
+                tail: Mutex::new(VecDeque::new()),
+                capture: Mutex::new(None),
+                truncated: std::sync::atomic::AtomicBool::new(false),
+            })
+        } else {
+            logs
+        };
+        let result = host_process::run(&mut command, invocation_logs, deadline, &token);
+        if let Some(error) = services
+            .as_ref()
+            .and_then(|services| services.take_failure())
+        {
+            return Err(error);
+        }
+        result.map_err(|error| {
             if runinator_platform::errors::error_code_or_unknown(error.as_ref()) == "FUNC004" {
                 super::reported_error(&runtime).unwrap_or(error)
             } else {
@@ -126,6 +158,7 @@ impl HostInvocationRuntime {
         deadline: Instant,
         token: &CancellationToken,
     ) -> Result<(PreparedPackage, HostToolchain), SendableError> {
+        request.require_host_execution()?;
         crate::preparation_observer::observe_resolution(request, token, deadline, || {
             let logs = Arc::new(ProcessLogs {
                 sink: super::preparation_logs::diagnostic_sink(logs.sink.clone()),
@@ -133,7 +166,6 @@ impl HostInvocationRuntime {
                 capture: Mutex::new(None),
                 truncated: std::sync::atomic::AtomicBool::new(false),
             });
-            let adapter = crate::languages::adapter_for_request(request)?;
             let toolchain = HostToolchain::resolve(request, logs.clone(), deadline, token)?;
             let prepared = PreparedPackage::prepare_with(
                 request,
@@ -164,28 +196,14 @@ impl HostInvocationRuntime {
                         }
                     }
                     let adapter_directory = environment.join("adapter");
-                    let mut preparation = request.runtime.prepare.clone();
-                    if request.runtime.command.is_empty() || toolchain.python.is_some() {
-                        std::fs::create_dir_all(&adapter_directory).map_err(|error| {
-                            crate::errors::PACKAGE_UNREADABLE.error(error.to_string())
-                        })?;
-                        adapter.stage(
-                            &request.package_path,
-                            &request.handler,
-                            &adapter_directory,
-                            &adapter_directory.to_string_lossy(),
-                        )?;
-                        let mut compilation = adapter.preparation(
-                            &adapter_directory.to_string_lossy(),
-                            &environment.to_string_lossy(),
-                        );
-                        for command in &mut compilation {
-                            super::apply_build_toolchain(request, command)?;
-                        }
-                        if request.runtime.command.is_empty() {
-                            preparation.extend(compilation);
-                        }
-                    }
+                    let plan = crate::PreparationPlan::stage(
+                        request,
+                        &adapter_directory,
+                        &adapter_directory.to_string_lossy(),
+                        &environment.to_string_lossy(),
+                        false,
+                    )?;
+                    let preparation = plan.commands;
                     for argv in preparation {
                         let mut argv = toolchain.expand(
                             &argv,

@@ -125,3 +125,6 @@ pub fn copy_dir_recursive(source: &Path, destination: &Path) -> io::Result<()> {
 #[cfg(test)]
 #[path = "filesystem_tests.rs"]
 mod tests;
+
+mod process_working_directory;
+pub use process_working_directory::resolve_working_dir;

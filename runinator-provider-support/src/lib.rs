@@ -8,10 +8,7 @@ use runinator_platform::errors::SendableError;
 pub use serde::de::DeserializeOwned;
 
 use runinator_platform::errors::ErrorDescriptor;
-use std::{
-    path::{Path, PathBuf},
-    process::Command,
-};
+use std::process::Command;
 
 /// Apply a materialized execution profile at the provider's chosen point in command construction.
 /// Explicit environment entries override `home`; providers then apply credential injections.
@@ -46,32 +43,7 @@ pub fn apply_blocking_http_credentials(
     Ok(builder)
 }
 
-/// Resolve a subprocess working directory while enforcing the worker-provided workspace fence.
-/// Relative explicit paths are resolved below the workspace; absolute paths must already be below
-/// it. Without an affinity, providers retain their historical explicit-directory behavior.
-pub fn resolve_working_dir(
-    workspace_path: Option<&str>,
-    explicit: Option<&str>,
-) -> Result<Option<PathBuf>, SendableError> {
-    let explicit = explicit.filter(|value| !value.trim().is_empty());
-    let Some(workspace) = workspace_path else {
-        return Ok(explicit.map(|value| PathBuf::from(value.trim())));
-    };
-    let root = std::fs::canonicalize(workspace)?;
-    let candidate = match explicit {
-        Some(value) if Path::new(value.trim()).is_absolute() => PathBuf::from(value.trim()),
-        Some(value) => root.join(value.trim()),
-        None => root.clone(),
-    };
-    let candidate = std::fs::canonicalize(candidate)?;
-    if !candidate.starts_with(&root) {
-        return Err(Box::new(std::io::Error::new(
-            std::io::ErrorKind::PermissionDenied,
-            "working directory escapes the assigned workspace",
-        )));
-    }
-    Ok(Some(candidate))
-}
+pub use runinator_platform::filesystem::resolve_working_dir;
 
 /// deserialize a provider request's parameters into `T`, tagging failures with the
 /// caller's invalid-params error descriptor so each provider keeps its own error code.

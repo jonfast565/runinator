@@ -161,7 +161,10 @@
             "type": "any"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     }
   ],
   "provider": {

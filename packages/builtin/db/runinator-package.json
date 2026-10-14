@@ -263,7 +263,10 @@
             "type": "array"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "execute",
@@ -376,7 +379,10 @@
             "type": "any"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "script",
@@ -580,7 +586,10 @@
             "type": "array"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "provision",
@@ -743,7 +752,10 @@
             "type": "integer"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "inspect",
@@ -825,7 +837,10 @@
             "type": "integer"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     }
   ],
   "provider": {

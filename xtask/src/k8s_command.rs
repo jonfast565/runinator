@@ -2,6 +2,8 @@ use super::*;
 
 #[derive(Subcommand)]
 pub(super) enum K8sCommand {
+    /// Install isolated package execution namespaces, permissions, and network probes.
+    ExecutorInstall(K8sExecutorArgs),
     /// Quiesce and erase only durable workspace state for the new format cutover.
     ResetWorkspaces(K8sWorkspaceResetArgs),
     /// Build (unless --skip-build) and apply the runinator stack to a cluster.
@@ -19,6 +21,7 @@ pub(super) enum K8sCommand {
 impl K8sCommand {
     pub(super) fn kube_context(&self) -> Option<&str> {
         match self {
+            Self::ExecutorInstall(args) => args.kube_context.as_deref(),
             Self::ResetWorkspaces(args) => args.kube_context.as_deref(),
             Self::Deploy(args) => args.kube_context.as_deref(),
             Self::RedeployGrafana(args) => args.kube_context.as_deref(),
@@ -30,6 +33,7 @@ impl K8sCommand {
 
     pub(super) fn operation(&self) -> &'static str {
         match self {
+            Self::ExecutorInstall(_) => "executor-install",
             Self::ResetWorkspaces(_) => "reset-workspaces",
             Self::Deploy(_) => "deploy",
             Self::RedeployGrafana(_) => "redeploy-grafana",

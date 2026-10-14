@@ -28,3 +28,7 @@ code packages and knows nothing about workflows, providers, or the control plane
 cargo check -p runinator-sandbox
 cargo test -p runinator-sandbox
 ```
+
+- Docker runner extraction copies a trusted Linux binary without running the image on the host.
+  Package SDK child commands run inside the invocation container. Shared adapter plans and
+  process protocols belong to package-runtime; Kubernetes mechanics belong to its executor crate.

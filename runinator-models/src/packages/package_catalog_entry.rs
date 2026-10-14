@@ -8,6 +8,11 @@ use super::*;
 /// offline against a pack's own sources has no database to join through.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PackageCatalogEntry {
+    #[serde(
+        default,
+        skip_serializing_if = "crate::packages::PackageExportImplementation::is_handler"
+    )]
+    pub implementation: PackageExportImplementation,
     pub package_id: Uuid,
     pub package_name: String,
     /// the namespace qualifying the package name, if it has one.
@@ -99,6 +104,7 @@ impl PackageCatalogEntry {
     /// the binding a compiled workflow records so it keeps calling exactly this version.
     pub fn binding(&self) -> PackageBinding {
         PackageBinding {
+            implementation: self.implementation,
             package_id: self.package_id,
             package_name: self.package_name.clone(),
             namespace: self.namespace.clone(),

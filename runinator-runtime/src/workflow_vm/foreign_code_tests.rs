@@ -90,3 +90,18 @@ fn ocaml_and_erlang_aliases_have_explicit_runtime_defaults() {
         );
     }
 }
+
+#[test]
+fn inline_runtime_honors_authored_execution_and_never_injects_container_installation_into_host_preparation()
+ {
+    let context = runinator_models::json!({"config":{"foreign_languages":{"c":{"execution":"container","limits":{"pids":300}}}}});
+    let input = enrich_inline_code_input(
+        runinator_models::json!({"language":"gcc","source":"code","runtime":{"execution":"host"}}),
+        &context,
+    )
+    .unwrap();
+    assert_eq!(input["runtime"]["execution"], "host");
+    assert_eq!(input["runtime"]["prepare"], runinator_models::json!([]));
+    assert_eq!(input["runtime"]["limits"]["pids"], 300);
+    assert_eq!(input["context"], context);
+}

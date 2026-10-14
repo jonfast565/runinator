@@ -3,7 +3,15 @@ name = "runinator-package-runtime"
 version.workspace = true
 edition = "2024"
 
+autobins = false
+
+[[bin]]
+name = "runinator-package-runner"
+path = "src/bin/runinator-package-runner.rs"
+
 [dependencies]
+tempfile = "3"
+runinator-workspace = { path = "../runinator-workspace" }
 runinator-package-sdk = { path = "../runinator-package-sdk" }
 runinator-models = { path = "../runinator-models" }
 runinator-platform = { path = "../runinator-platform", features = ["native"] }

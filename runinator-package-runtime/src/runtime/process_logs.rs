@@ -8,7 +8,7 @@ use std::{
     },
 };
 
-pub(super) struct ProcessLogs {
+pub(crate) struct ProcessLogs {
     pub sink: Option<Arc<dyn LineSink>>,
     pub tail: Mutex<VecDeque<String>>,
     pub capture: Mutex<Option<(String, String)>>,

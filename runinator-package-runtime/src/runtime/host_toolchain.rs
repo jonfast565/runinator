@@ -99,6 +99,16 @@ impl HostToolchain {
                 executables.insert(resolve_executable(executable)?);
             }
         }
+        if let Some(settings) = super::foreign_settings(request)? {
+            let default =
+                crate::foreign_languages::adapter_for(adapter.family())?.default_executable();
+            if settings.toolchain.executable != default {
+                if matches!(adapter.family(), "python" | "rust") {
+                    return Err(RUNTIME_UNAVAILABLE.error("host Python and Rust use managed pinned tools; configure RUNINATOR_PYTHON or RUNINATOR_RUST_TOOLCHAIN for development, or select a container for a custom executable"));
+                }
+                executables.insert(resolve_executable(&settings.toolchain.executable)?);
+            }
+        }
         for executable in adapter.preparation_executables() {
             executables.insert(resolve_executable(executable)?);
         }

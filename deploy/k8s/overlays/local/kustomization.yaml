@@ -81,6 +81,12 @@ images:
   - name: runinator-waker
     newName: runinator-waker
     newTag: dev
+  - name: runinator-package-runner
+    newName: runinator-package-runner
+    newTag: dev
+  - name: runinator-execution-tools
+    newName: runinator-execution-tools
+    newTag: dev
   - name: runinator-worker
     newName: runinator-worker
     newTag: dev

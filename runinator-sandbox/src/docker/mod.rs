@@ -36,6 +36,47 @@ impl Default for DockerRunner {
 }
 
 impl DockerRunner {
+    /// extract a trusted runner binary without executing the image or mounting invocation data.
+    pub fn extract_runner(
+        &self,
+        image: &str,
+        destination: &std::path::Path,
+        timeout: Duration,
+        cancel: &dyn CancelSignal,
+    ) -> Result<()> {
+        let started = Instant::now();
+        let image = self.image_identity(image, timeout, cancel)?;
+        let name = format!("runinator-runner-{}", Uuid::new_v4());
+        let create = self.command_output(
+            &[
+                "create".into(),
+                "--name".into(),
+                name.clone(),
+                "--".into(),
+                image,
+                "true".into(),
+            ],
+            timeout.saturating_sub(started.elapsed()),
+            cancel,
+        );
+        if let Err(error) = create {
+            self.force_remove(&name);
+            return Err(error);
+        }
+        let result = self
+            .command_output(
+                &[
+                    "cp".into(),
+                    format!("{name}:/usr/local/bin/runinator-package-runner"),
+                    destination.to_string_lossy().into_owned(),
+                ],
+                timeout.saturating_sub(started.elapsed()),
+                cancel,
+            )
+            .map(|_| ());
+        self.force_remove(&name);
+        result
+    }
     pub fn new() -> Self {
         Self {
             // podman is argv-compatible for everything used here, so an operator can point at it.

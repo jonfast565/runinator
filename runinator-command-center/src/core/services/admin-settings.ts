@@ -18,6 +18,7 @@ export interface ForeignLanguageSetting {
   defaultPrepare?: string[][];
   defaultExecutable: string;
   image: string;
+  execution: "host" | "container";
   prepare: string[][];
   environment_text: string;
   executable: string;
@@ -252,6 +253,7 @@ export function createLanguageSettings(): ForeignLanguageSetting[] {
     ...definition,
     aliases: [...definition.aliases],
     image: definition.defaultImage,
+    execution: "container",
     prepare: definition.defaultPrepare?.map((command) => [...command]) ?? [],
     environment_text: "",
     executable: definition.defaultExecutable,
@@ -284,7 +286,13 @@ export function createAdminSettingsService(app: AppService, api: AdminSettingsAp
     ...store,
     updateLanguageField(
       language: string,
-      field: "image" | "environment_text" | "executable" | "build_args_text" | "run_args_text",
+      field:
+        | "execution"
+        | "image"
+        | "environment_text"
+        | "executable"
+        | "build_args_text"
+        | "run_args_text",
       value: string,
     ) {
       store.setState((state) => ({
@@ -341,6 +349,7 @@ export function createAdminSettingsService(app: AppService, api: AdminSettingsAp
           continue;
         }
 
+        runtime.execution = value.execution === "host" ? "host" : "container";
         runtime.image =
           typeof value.image === "string" && value.image.trim()
             ? value.image
@@ -491,7 +500,7 @@ export function createAdminSettingsService(app: AppService, api: AdminSettingsAp
 
       const image = runtime.image.trim();
 
-      if (!image) {
+      if (!image && runtime.execution === "container") {
         app.setError(`${runtime.label} Docker image is required`);
         return;
       }
@@ -550,8 +559,17 @@ export function createAdminSettingsService(app: AppService, api: AdminSettingsAp
 
       await app.runOperation(`Saving ${runtime.label} runtime`, () =>
         api.saveForeignLanguageRuntime(runtime.language, {
-          image,
-          prepare,
+          execution: runtime.execution,
+          ...(image ? { image } : {}),
+          prepare:
+            runtime.execution === "host"
+              ? prepare.filter(
+                  (command) =>
+                    !runtime.defaultPrepare?.some(
+                      (managed) => JSON.stringify(managed) === JSON.stringify(command),
+                    ),
+                )
+              : prepare,
           environment,
           toolchain: {
             executable,

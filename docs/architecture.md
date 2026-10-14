@@ -353,3 +353,8 @@ Outgoing lifecycle and directive observations use `IngressMessage::deduplicated`
 JSON diff generation belongs to the Command Center core. The Vue table renders its rows, which retain readable display paths and use escaped JSON pointers as identities, including keys containing dots, brackets, slashes, and tildes.
 
 `ScheduleExclusions` owns blackout membership and bounded searches for the next allowed occurrence. Workflow and pipeline persistence share this calendar policy through parsed inputs; exclusion JSON is decoded once per search, and malformed policies fail before candidate evaluation.
+
+Package handlers and inline foreign code share the package-runtime invocation pipeline. Trusted
+active-profile policy applies before executable preparation. The Kubernetes executor consumes the
+shared preparation plan and runner protocol; it is separate from worker provisioning. Engine
+retries and settlement remain authoritative. See [container executors](help/container-executors.md).

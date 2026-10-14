@@ -3,6 +3,8 @@ use super::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemProfileResponse {
+    #[serde(default)]
+    pub execution_policy: crate::packages::PackageExecutionPolicy,
     pub profile: OperatingProfile,
     #[serde(default)]
     pub topology: RuntimeTopology,
@@ -28,6 +30,7 @@ pub struct SystemProfileResponse {
 impl From<OperatingProfile> for SystemProfileResponse {
     fn from(profile: OperatingProfile) -> Self {
         Self {
+            execution_policy: profile.package_execution_policy(),
             profile,
             topology: profile.topology(),
             access_mode: profile.access_mode(),

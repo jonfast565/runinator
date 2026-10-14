@@ -70,6 +70,7 @@ async fn late_pipeline_failure_rolls_back_settings_and_workflows() {
         manifest: runinator_models::json!({"name":"pdf","namespace":"acme.shared","runtime":{"runtime":"python3.13"},"exports":[{"name":"render","handler":"render"}]}),
         runtime: PackageRuntimeSpec::new("python3.13"),
         exports: vec![NewPackageExport {
+            implementation: Default::default(),
             name: "render".into(),
             handler: "render".into(),
             description: None,
@@ -330,6 +331,7 @@ async fn resolves_a_same_pack_package_binding_to_the_published_uuid_tuple() {
             manifest: runinator_models::json!({"name":"pdf","namespace":"acme.shared","runtime":{"runtime":"python3.13"},"exports":[{"name":"render","handler":"render"}]}),
             runtime: PackageRuntimeSpec::new("python3.13"),
             exports: vec![NewPackageExport {
+                implementation: Default::default(),
                 name: "render".into(),
                 handler: "render".into(),
                 description: None,
@@ -350,6 +352,7 @@ async fn resolves_a_same_pack_package_binding_to_the_published_uuid_tuple() {
         .expect("published export in catalog")
         .binding();
     let provisional = PackageBinding {
+        implementation: Default::default(),
         package_id: Uuid::now_v7(),
         package_name: "pdf".into(),
         namespace: Some("acme.shared".into()),

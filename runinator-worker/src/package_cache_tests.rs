@@ -266,6 +266,7 @@ async fn unresolved_exports_do_not_download_or_stage_code() {
         root.path().to_owned(),
     );
     let binding = PackageBinding {
+        implementation: Default::default(),
         package_id: uuid::Uuid::new_v4(),
         package_name: "package".into(),
         namespace: None,
@@ -381,6 +382,7 @@ async fn incomplete_provider_contracts_fail_before_code_downloads() {
         root.path().to_owned(),
     );
     let binding = PackageBinding {
+        implementation: Default::default(),
         package_id: uuid::Uuid::new_v4(),
         package_name: "example".into(),
         namespace: None,
@@ -399,6 +401,7 @@ async fn incomplete_provider_contracts_fail_before_code_downloads() {
         artifact_digest: binding.artifact_digest.clone(),
         runtime: PackageRuntimeSpec::new("python3.14.7"),
         export: PackageExport {
+            implementation: Default::default(),
             id: binding.export_id,
             version_id: binding.version_id,
             name: binding.export_name.clone(),

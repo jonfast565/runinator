@@ -114,6 +114,7 @@ async fn nested_role_transaction_is_rolled_back_with_the_pack() {
             manifest: Value::Null,
             runtime: PackageRuntimeSpec::new("python3.13"),
             exports: vec![NewPackageExport {
+                implementation: Default::default(),
                 name: "render".into(),
                 handler: "render".into(),
                 description: None,

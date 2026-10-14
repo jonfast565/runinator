@@ -67,3 +67,22 @@ fn public_profiles_resolve_to_explicit_runtime_dimensions() {
         RuntimeTopology::Distributed
     );
 }
+
+#[test]
+fn package_execution_policy_follows_profile_and_missing_policy_is_restrictive() {
+    use crate::packages::{PackageExecutionMode, PackageExecutionPolicy};
+    assert_eq!(
+        OperatingProfile::Personal.package_execution_policy(),
+        PackageExecutionPolicy::AllowHost
+    );
+    assert_eq!(
+        OperatingProfile::Team.package_execution_policy(),
+        PackageExecutionPolicy::AllowHost
+    );
+    let policy = OperatingProfile::Distributed.package_execution_policy();
+    assert_eq!(
+        policy.effective_mode(PackageExecutionMode::Host),
+        PackageExecutionMode::Container
+    );
+    assert_eq!(PackageExecutionPolicy::default(), policy);
+}

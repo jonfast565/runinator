@@ -77,6 +77,7 @@ impl PackageSource {
             .sorted_exports()
             .into_iter()
             .map(|export| PackageCatalogEntry {
+                implementation: export.implementation,
                 package_id,
                 package_name: self.manifest.name.clone(),
                 namespace: self.manifest.namespace.clone(),

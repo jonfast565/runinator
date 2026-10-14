@@ -56,6 +56,18 @@ binary accepts only this profile; authentication is mandatory. Kubernetes manife
 multi-process supervisor select Distributed explicitly. PostgreSQL and the configured broker/blob
 services remain the normal production topology.
 
+## Package execution policy
+
+`GET /system/profile` includes `execution_policy`: `allow_host` for Personal and Team, and
+`container_only` for Distributed. Policy follows the active profile. Installing an Enterprise
+license in Team does not force container execution. Personal and Team honor each runtime
+selection; omitted modes retain the container default. Distributed overrides authored `host`
+selections before preparation and invocation. An unavailable executor or failed policy lookup
+cannot enable host execution.
+
+Workers select Docker by default, or Kubernetes with `RUNINATOR_CONTAINER_BACKEND=kubernetes`
+and the `kubernetes` build feature. See [container executors](container-executors.md) for setup.
+
 ## Moving between profiles
 
 Read the stable installation identity at `GET /system/license/installation`, obtain a license bound

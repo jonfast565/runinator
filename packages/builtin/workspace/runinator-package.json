@@ -37,7 +37,14 @@
           "secret": false
         }
       ],
-      "output": []
+      "output": [],
+      "limits": {
+        "pids": 256,
+        "network": true,
+        "memory_mb": 4096,
+        "cpu_millis": 4000,
+        "timeout_seconds": 900
+      }
     }
   ],
   "provider": {

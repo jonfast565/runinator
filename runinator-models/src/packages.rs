@@ -46,9 +46,12 @@ pub use alias::PackageAlias;
 pub use artifact::{ARTIFACT_MEDIA_TYPE, DIGEST_PREFIX, PackageArtifact};
 pub use binding::PackageBinding;
 pub use export::{
-    PackageExecutionMode, PackageExport, PackageResourceLimits, PackageRuntimeSpec, PackageSdkSpec,
+    PackageExecutionMode, PackageExport, PackageExportImplementation, PackageResourceLimits,
+    PackageRuntimeSpec, PackageSdkSpec,
 };
+mod package_execution_policy;
 pub use package::CodePackage;
+pub use package_execution_policy::PackageExecutionPolicy;
 pub use version::PackageVersion;
 
 /// the alias every package has unless an operator makes another. named rather than implied so the
@@ -102,6 +105,8 @@ pub const INVOKE_INPUT: &str = "input";
 pub const INVOKE_CONTEXT: &str = "context";
 pub const INVOKE_METADATA: &str = "callable_metadata";
 pub const INVOKE_PROVIDER_METADATA: &str = "provider_metadata";
+pub const INVOKE_IMPLEMENTATION: &str = "implementation";
+pub const INVOKE_EXECUTION_POLICY: &str = "execution_policy";
 
 /// the metadata for the one action the `packages` provider advertises.
 pub fn invoke_action_metadata() -> ActionMetadata {
@@ -119,6 +124,8 @@ pub fn invoke_action_metadata() -> ActionMetadata {
             ParameterMetadata::optional(INVOKE_CONTEXT, RuninatorType::Any),
             ParameterMetadata::optional(INVOKE_METADATA, RuninatorType::Any),
             ParameterMetadata::optional(INVOKE_PROVIDER_METADATA, RuninatorType::Any),
+            ParameterMetadata::optional(INVOKE_IMPLEMENTATION, RuninatorType::Any),
+            ParameterMetadata::optional(INVOKE_EXECUTION_POLICY, RuninatorType::Any),
         ],
     )
 }
@@ -304,3 +311,6 @@ mod package_schema_request;
 pub use package_schema_request::PackageSchemaRequest;
 mod package_schema_result;
 pub use package_schema_result::PackageSchemaResult;
+
+mod package_executor_observation;
+pub use package_executor_observation::PackageExecutorObservation;

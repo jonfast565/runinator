@@ -85,6 +85,7 @@ pub async fn prepare_invocation(
         || target.export.id != binding.export_id
         || target.export.version_id != binding.version_id
         || target.export.name != binding.export_name
+        || target.export.implementation != binding.implementation
         || target
             .provider
             .as_ref()
@@ -104,6 +105,10 @@ pub async fn prepare_invocation(
     let package_path = cache.stage(&binding.artifact_digest).await?;
 
     let mut parameters = Map::new();
+    parameters.insert(
+        runinator_models::packages::INVOKE_IMPLEMENTATION.into(),
+        Value::encode(&target.export.implementation)?,
+    );
     parameters.insert(
         "package_path".into(),
         Value::String(package_path.to_string_lossy().into_owned()),

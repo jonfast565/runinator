@@ -54,6 +54,7 @@ where
         .await
         .unwrap();
     let binding = runinator_models::packages::PackageBinding {
+        implementation: Default::default(),
         package_id,
         package_name: "old-package".into(),
         namespace: Some("tests".into()),

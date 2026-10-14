@@ -116,7 +116,8 @@ export interface WorkflowRexRapSaveRequest {
 }
 
 export interface ForeignLanguageRuntimeConfig {
-  image: string;
+  execution?: "host" | "container";
+  image?: string;
   prepare: string[][];
   environment?: Record<string, string>;
   toolchain?: {
@@ -149,6 +150,7 @@ export type RuntimeCapability =
   | "distributed_services";
 
 export interface SystemProfileResponse {
+  execution_policy?: "allow_host" | "container_only";
   profile: OperatingProfile;
   topology: "embedded" | "single_node" | "distributed";
   access_mode: "local_owner" | "authenticated_multi_user";

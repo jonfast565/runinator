@@ -18,7 +18,7 @@ export const MANIFEST_FILE = "runinator-package.json";
 
 /// one export as a manifest declares it, before the server assigns it ids.
 export type NewPackageExport = Pick<PackageExport, "name" | "handler"> &
-  Partial<Pick<PackageExport, "description" | "input" | "output">> & {
+  Partial<Pick<PackageExport, "description" | "input" | "output" | "implementation">> & {
     limits?: Partial<PackageResourceLimits>;
   };
 

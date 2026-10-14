@@ -89,3 +89,6 @@ When adding or renaming shared fields, inspect:
   plane, publication, retention and transfers), store `roles/durable_workspaces.rs`, database
   `operations/{durable_workspaces,workspace_retention,workspace_transfers}.rs`, and
   `docs/durable-workspaces.md`. Read both workspace crates' scoped guides before editing.
+
+- Shared inline/package execution: `runinator-package-runtime/AGENTS.md`; container Job/build
+  lifecycle: `runinator-executor-kubernetes/AGENTS.md`; operations: `docs/help/container-executors.md`.

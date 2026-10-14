@@ -142,7 +142,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "ensure_pr",
@@ -271,7 +274,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "reviews",
@@ -328,7 +334,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "merge_pr",
@@ -450,7 +459,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "comments",
@@ -507,7 +519,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "add_comment",
@@ -572,7 +587,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "ensure_comment",
@@ -665,7 +683,10 @@
             "type": "any"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "request_reviewers",
@@ -762,7 +783,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "add_assignees",
@@ -830,7 +854,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "checks",
@@ -887,7 +914,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "checks_summary",
@@ -973,7 +1003,10 @@
             "type": "any"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "exact_revision_check_summary",
@@ -1065,7 +1098,10 @@
             "type": "any"
           }
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "dispatch",
@@ -1150,7 +1186,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "workflow_runs",
@@ -1267,7 +1306,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "rerun_workflow",
@@ -1324,7 +1366,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     },
     {
       "name": "rerequest_check",
@@ -1381,7 +1426,10 @@
           },
           "description": "Raw GitHub API response body."
         }
-      ]
+      ],
+      "limits": {
+        "pids": 256
+      }
     }
   ],
   "provider": {

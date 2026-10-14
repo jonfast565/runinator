@@ -21,6 +21,7 @@ workflow "Portable" v1 {
         enabled: true,
         providers: runinator_provider_catalog::metadata(),
         packages: vec![PackageCatalogEntry {
+            implementation: Default::default(),
             package_id: uuid::Uuid::from_u128(1),
             package_name: "workspace".into(),
             namespace: Some("runinator.builtin".into()),

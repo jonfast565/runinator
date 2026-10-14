@@ -13,6 +13,7 @@ use runinator_models::types::RuninatorType;
 
 fn entry() -> PackageCatalogEntry {
     PackageCatalogEntry {
+        implementation: Default::default(),
         package_id: Uuid::from_u128(1),
         package_name: "image_tools".into(),
         namespace: None,
@@ -34,6 +35,7 @@ fn entry() -> PackageCatalogEntry {
 
 fn export() -> PackageExport {
     PackageExport {
+        implementation: Default::default(),
         id: Uuid::from_u128(3),
         version_id: Uuid::from_u128(2),
         name: "resize".into(),

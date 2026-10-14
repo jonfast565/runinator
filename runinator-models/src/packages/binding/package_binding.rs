@@ -13,6 +13,11 @@ use super::*;
 /// holds — including nothing at all for a package that has since been deleted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PackageBinding {
+    #[serde(
+        default,
+        skip_serializing_if = "crate::packages::PackageExportImplementation::is_handler"
+    )]
+    pub implementation: super::super::PackageExportImplementation,
     pub package_id: Uuid,
     pub package_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]

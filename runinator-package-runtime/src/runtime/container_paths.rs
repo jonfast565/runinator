@@ -8,7 +8,7 @@ use std::{
 
 /// Maps only the invocation's explicitly staged directories into the container.
 #[derive(Clone, Default)]
-pub(super) struct ContainerPaths {
+pub struct ContainerPaths {
     mounts: Vec<(PathBuf, String)>,
     environment: std::collections::BTreeMap<String, String>,
     sink: Option<Arc<dyn LineSink>>,
@@ -74,6 +74,10 @@ impl ContainerPaths {
         Ok(())
     }
 
+    pub fn mounts(&self) -> &[(PathBuf, String)] {
+        &self.mounts
+    }
+
     pub fn apply(&self, mut spec: ContainerSpec) -> ContainerSpec {
         for (host, target) in &self.mounts {
             spec = spec.with_mount(Mount::writable(host, target));
@@ -86,6 +90,7 @@ impl ContainerPaths {
 
     pub fn request(&self, request: &InvocationRequest) -> Result<InvocationRequest, SendableError> {
         let mut result = request.clone();
+        result.package_path = "/package".into();
         for value in [&mut result.context, &mut result.input] {
             let mut json = serde_json::to_value(&*value)
                 .map_err(|error| INVALID_REQUEST.error(error.to_string()))?;
@@ -118,7 +123,7 @@ impl ContainerPaths {
         }
     }
 
-    fn to_container(&self, text: &str) -> String {
+    pub fn to_container(&self, text: &str) -> String {
         for (host, target) in &self.mounts {
             if let Some(mapped) = replace_prefix(text, &host.to_string_lossy(), target) {
                 return mapped;
@@ -126,7 +131,7 @@ impl ContainerPaths {
         }
         text.into()
     }
-    fn to_host(&self, text: &str) -> String {
+    pub fn to_host(&self, text: &str) -> String {
         for (host, target) in &self.mounts {
             if let Some(mapped) = replace_prefix(text, target, &host.to_string_lossy()) {
                 return mapped;

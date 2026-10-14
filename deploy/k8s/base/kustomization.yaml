@@ -19,6 +19,7 @@ resources:
   - archiver.yaml
   - blob.yaml
   - waker.yaml
+  - worker-service-account.yaml
   - worker.yaml
   - command-center.yaml
   - autoscaling.yaml

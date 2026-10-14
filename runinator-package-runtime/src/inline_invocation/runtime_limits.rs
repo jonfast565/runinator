@@ -3,7 +3,7 @@ use runinator_models::value::Value;
 use runinator_platform::errors::SendableError;
 
 use super::optional_object;
-use crate::errors::INVALID_CODE;
+use crate::errors::INVALID_REQUEST as INVALID_CODE;
 
 #[derive(Debug, Clone)]
 pub(super) struct RuntimeLimits {

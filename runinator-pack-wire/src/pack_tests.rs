@@ -105,6 +105,7 @@ fn a_pack_carries_functions_and_their_artifacts() {
         manifest: Default::default(),
         runtime: PackageRuntimeSpec::new("python3.13"),
         exports: vec![NewPackageExport {
+            implementation: Default::default(),
             name: "resize".into(),
             handler: "src.images.resize".into(),
             description: None,

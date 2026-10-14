@@ -12,6 +12,18 @@ use crate::exec;
 
 const IMAGES: &[ImageSpec] = &[
     ImageSpec {
+        name: "runinator-package-runner",
+        dockerfile: "deploy/Dockerfile",
+        target: Some("package-runner"),
+        context: ".",
+    },
+    ImageSpec {
+        name: "runinator-execution-tools",
+        dockerfile: "deploy/Dockerfile",
+        target: Some("execution-tools"),
+        context: ".",
+    },
+    ImageSpec {
         name: "runinator-waker",
         dockerfile: "deploy/Dockerfile",
         target: Some("waker"),
