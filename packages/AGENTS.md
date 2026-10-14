@@ -4,10 +4,12 @@
 The worker family guide covers execution/delivery; `runinator-package-runtime` owns preparation and
 host/container execution, and `sdk/<language>` owns typed exports and invocation services. SDK project dispatch stays in the shared runtime; `runinator-package-sdk` embeds versioned source bundles and templates.
 
-- Python signatures, typed records, defaults, and docstrings own callable schemas. Rust signatures
-  and source comment contracts cover other runtimes; retained Rust built-ins own their complete
+- Native signatures and concrete records own callable schemas, including JavaScript JSDoc and Ruby
+  RBS. Passive analysis does not require runtime SDK selection. Bash/Perl and opaque/custom JSON
+  codecs require explicit wire contracts; never guess their shape. Retained Rust built-ins own their complete
   JSON API in root `runinator-api.rs`. Every Packages publication regenerates from source and
-  fails on missing contracts. No manifest-schema fallback is permitted. Built-in
+  fails on missing or unsupported signatures/contracts. Root `runinator-api.*` scopes both typed and
+  explicit declarations. No manifest-schema fallback is permitted. Built-in
   decorators read presentation, credential, and delivery policies from `runinator-package.json`;
   publish regeneration updates both export and provider schemas. Keep every Python export typed
   and non-variadic. Rust catalog projections read the canonical manifest.

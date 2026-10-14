@@ -115,6 +115,7 @@ export function validateManifest(manifest: PackageManifest): void {
   if (declared.runtime?.execution && !["host", "container"].includes(declared.runtime.execution)) {
     throw new Error("execution must be host or container");
   }
+
   if (
     declared.runtime?.sdk != null &&
     (typeof declared.runtime.sdk !== "object" ||

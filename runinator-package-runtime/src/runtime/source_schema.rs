@@ -4,6 +4,10 @@ mod contracts;
 mod rust_source;
 mod schema_budget;
 
+#[cfg(test)]
+#[path = "source_schema/native_tests.rs"]
+mod native_tests;
+
 use runinator_models::{packages::PackageSchemaRequest, value::Value};
 use runinator_platform::{
     cancellation_token::CancellationToken, errors::SendableError, validation::Validate,
@@ -33,36 +37,50 @@ pub fn regenerate_package_schema(
     let family = crate::languages::adapter_for(runtime)
         .map(|(adapter, _)| adapter.family())
         .unwrap_or("custom");
-    if family != "python"
-        || request
-            .sources
-            .keys()
-            .any(|path| path.starts_with("runinator-api.") && !path.contains('/'))
-    {
-        let inferred = if request.manifest.pointer("/runtime/sdk").is_some()
-            && !matches!(family, "rust" | "custom")
-            && !request
-                .sources
-                .keys()
-                .any(|path| path.starts_with("runinator-api.") && !path.contains('/'))
-        {
-            let response = run_python_schema(request, token, Some(family))?;
-            serde_json::from_value::<Vec<serde_json::Value>>(
+    let roots = request
+        .sources
+        .iter()
+        .filter(|(path, _)| path.starts_with("runinator-api.") && !path.contains('/'))
+        .map(|(path, source)| (path.clone(), source.clone()))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    if family == "python" && roots.is_empty() {
+        return run_python_schema(request, token, None);
+    }
+    let scoped;
+    let request = if roots.is_empty() {
+        request
+    } else {
+        scoped = PackageSchemaRequest {
+            manifest: request.manifest.clone(),
+            sources: roots,
+        };
+        &scoped
+    };
+    let budget = schema_budget::SchemaBudget::new(token);
+    let declared = contracts::source_declarations(request, &budget)?;
+    let mut inferred = Vec::new();
+    if !matches!(family, "rust" | "custom" | "python" | "bash" | "perl") {
+        let mut manifest = serde_json::to_value(&request.manifest)
+            .map_err(|error| INVALID_REQUEST.error(error.to_string()))?;
+        let exports = manifest["exports"]
+            .as_array_mut()
+            .ok_or_else(|| INVALID_REQUEST.error("exports must be an array"))?;
+        exports
+            .retain(|export| !declared.contains_key(export["name"].as_str().unwrap_or_default()));
+        if !exports.is_empty() {
+            let native_request = PackageSchemaRequest {
+                manifest: manifest.into(),
+                sources: request.sources.clone(),
+            };
+            let response = run_python_schema(&native_request, token, Some(family))?;
+            inferred = serde_json::from_value(
                 serde_json::to_value(response)
                     .map_err(|error| INVALID_OUTPUT.error(error.to_string()))?,
             )
-            .map_err(|error| INVALID_OUTPUT.error(error.to_string()))?
-        } else {
-            Vec::new()
-        };
-        return contracts::regenerate(
-            request,
-            family,
-            &schema_budget::SchemaBudget::new(token),
-            &inferred,
-        );
+            .map_err(|error| INVALID_OUTPUT.error(error.to_string()))?;
+        }
     }
-    run_python_schema(request, token, None)
+    contracts::regenerate(request, family, &budget, &inferred)
 }
 
 fn run_python_schema(
@@ -105,7 +123,7 @@ sys.path.insert(0, sys.argv[1])
 request = json.loads(Path(sys.argv[1], 'input.json').read_text())
 try:
     if sys.argv[2]:
-        from runinator_sdk.native_source import infer
+        from runinator_sdk.native_annotations import infer
         result = {'manifest': infer(request['sources'], request['manifest'], sys.argv[2])}
     else:
         from runinator_sdk.source import describe_source
@@ -141,7 +159,7 @@ print(json.dumps(result, allow_nan=False))
     let response: Value =
         serde_json::from_str(stdout).map_err(|error| INVALID_OUTPUT.error(error.to_string()))?;
     if let Some(error) = response.get("error") {
-        return Err(INVALID_REQUEST.error(format!("Python schema: {error}")));
+        return Err(INVALID_REQUEST.error(format!("source schema: {error}")));
     }
     response
         .get("manifest")

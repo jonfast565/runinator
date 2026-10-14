@@ -17,8 +17,10 @@ import {
   startMission,
 } from "../../../core/services";
 import type { MissionEffectActivity, StartMissionInput } from "../../../core/services";
+import { isNetworkError, useAppStore } from "./app";
 
 export const useMissionsStore = defineStore("missions", () => {
+  const app = useAppStore();
   const missionPipelines = ref<Pipeline[]>([]);
   const missions = ref<OrchestrationBinding[]>([]);
   const selectedId = ref<string | null>(null);
@@ -30,6 +32,7 @@ export const useMissionsStore = defineStore("missions", () => {
   const detailLoading = ref(false);
   const error = ref<string | null>(null);
   let selectionVersion = 0;
+  let refreshVersion = 0;
 
   function clearSelection(): void {
     selectionVersion += 1;
@@ -42,11 +45,18 @@ export const useMissionsStore = defineStore("missions", () => {
   }
 
   async function refresh(): Promise<void> {
+    const requestVersion = ++refreshVersion;
     loading.value = true;
     error.value = null;
 
     try {
       const [pipelines, bindings] = await Promise.all([fetchMissionPipelines(), fetchMissions()]);
+
+      if (requestVersion !== refreshVersion) {
+        return;
+      }
+
+      app.markBackendReachable();
       missionPipelines.value = pipelines;
       missions.value = bindings;
 
@@ -58,9 +68,20 @@ export const useMissionsStore = defineStore("missions", () => {
         clearSelection();
       }
     } catch (cause) {
-      error.value = errorMessage(cause);
+      if (requestVersion !== refreshVersion) {
+        return;
+      }
+
+      if (isNetworkError(cause)) {
+        app.markBackendUnreachable();
+        error.value = "Cannot reach Runinator. Tasks will refresh when the connection returns.";
+      } else {
+        error.value = errorMessage(cause);
+      }
     } finally {
-      loading.value = false;
+      if (requestVersion === refreshVersion) {
+        loading.value = false;
+      }
     }
   }
 

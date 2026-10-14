@@ -61,9 +61,9 @@ def code_matches(pattern, text, flags=0):
 class NativeTypes:
     def __init__(self, family, sources):
         self.family, self.records, self.aliases, self.cache, self.resolving = family, {}, {}, {}, set()
-        extensions = {"node": (".ts", ".js", ".mjs"), "go": (".go",), "swift": (".swift",),
-                      "csharp": (".cs",), "fsharp": (".fs",), "vbnet": (".vb",),
-                      "c": (".c", ".h"), "cpp": (".cpp", ".hpp", ".h")}
+        extensions = {"node": (".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"), "go": (".go",), "swift": (".swift",),
+                      "csharp": (".cs",), "fsharp": (".fs", ".fsx"), "vbnet": (".vb",),
+                      "c": (".c", ".h"), "cpp": (".cpp", ".cc", ".cxx", ".hpp", ".h")}
         self.originals = sources
         self.files = {name: clean(text) for name, text in sources.items()
                       if name.endswith(extensions.get(family, ())) and not name.startswith((".runinator-sdk/", "runinator_sdk/"))}
@@ -235,7 +235,7 @@ class NativeTypes:
             return {"type":"array","items":self.ty(inner)}
         generic=re.fullmatch(r"([\w.:]+)\s*<(.+)>",text)
         if generic:
-            name,args=generic[1].split(".")[-1],split(generic[2])
+            name,args=generic[1].split(".")[-1].split("::")[-1],split(generic[2])
             if name in ("Promise","Task","ValueTask","Optional") and len(args)==1:
                 return self.ty(args[0]) if name!="Optional" else {"type":"union","variants":[self.ty(args[0]),{"type":"null"}]}
             if name in ("Array","List","IReadOnlyList","IEnumerable","vector") and len(args)==1:
@@ -276,7 +276,7 @@ class NativeTypes:
         declarations=[]
         if self.family == "node":
             for path, original in self.originals.items():
-                if path not in self.files or path.endswith(".ts"): continue
+                if path not in self.files or path.endswith((".ts", ".mts", ".cts")): continue
                 pattern = r"/\*\*([\s\S]*?)\*/\s*(?:export\s+)?(?:async\s+)?function\s+(\w+)\s*\(([^)]*)\)"
                 for match in re.finditer(pattern, original):
                     doc, name, unused = match.groups()
@@ -301,7 +301,10 @@ class NativeTypes:
                     output,name,params=match.groups()
                 else:
                     name,params,output=match.groups()
-                candidates=[item for item in exports if item["handler"].replace("::",".").rsplit(".",1)[-1]==name or item["handler"]==name]
+                candidates=[item for item in exports if item["handler"].replace("::",".").rsplit(".",1)[-1]==name or item["handler"]==name or item["handler"] == path and item["name"] == name]
+                if self.family == "node":
+                    module = path.rsplit(".", 1)[0].replace("/", ".")
+                    candidates = [item for item in candidates if "." not in item["handler"] or item["handler"] == path or item["handler"].replace("::", ".") == module + "." + name]
                 before=self.originals[path][max(0,match.start()-256):match.start()]
                 original_line="@runinator-export" in before and "}" not in before.split("@runinator-export")[-1]
                 if not candidates and not original_line: continue

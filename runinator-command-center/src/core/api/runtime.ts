@@ -1,3 +1,5 @@
+import { normalizeNetworkError } from "../utils/network-error";
+
 export interface CommandRuntime {
   isTauri(): boolean;
   invoke<T>(name: string, args?: Record<string, unknown>): Promise<T>;
@@ -102,11 +104,19 @@ export function assertTransportSafe(
 export function createCommandSession(resolveRuntime: () => CommandRuntime) {
   let unauthorizedHandler: (() => Promise<boolean>) | null = null;
 
+  async function invoke<T>(name: string, args?: Record<string, unknown>): Promise<T> {
+    try {
+      return await resolveRuntime().invoke<T>(name, args);
+    } catch (error) {
+      throw normalizeNetworkError(error);
+    }
+  }
+
   async function command<T>(name: string, args?: Record<string, unknown>) {
     assertTransportSafe(args, "args", new WeakSet(), 0);
 
     try {
-      return await resolveRuntime().invoke<T>(name, args);
+      return await invoke<T>(name, args);
     } catch (error) {
       if (
         unauthorizedHandler &&
@@ -118,7 +128,7 @@ export function createCommandSession(resolveRuntime: () => CommandRuntime) {
         const recovered = await unauthorizedHandler();
 
         if (recovered) {
-          return resolveRuntime().invoke<T>(name, args);
+          return invoke<T>(name, args);
         }
       }
 

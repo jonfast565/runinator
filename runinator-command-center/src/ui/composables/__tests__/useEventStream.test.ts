@@ -7,6 +7,7 @@ import { authService } from "../../../core/services";
 import { useAppStore } from "../../../ui/adapters/pinia/app";
 import { useAuthStore } from "../../../ui/adapters/pinia/auth";
 import { useResourcesStore } from "../../../ui/adapters/pinia/resources";
+import { useMissionsStore } from "../../../ui/adapters/pinia/missions";
 
 class MockWebSocket {
   static sockets: MockWebSocket[] = [];
@@ -71,6 +72,24 @@ describe("useEventStream", () => {
     MockWebSocket.sockets[0].readyState = MockWebSocket.OPEN;
     MockWebSocket.sockets[0].onopen?.();
     expect(MockWebSocket.sockets[0].close).toHaveBeenCalledTimes(1);
+    scope.stop();
+  });
+
+  it("refreshes Tasks when the backend reconnects", async () => {
+    const app = useAppStore();
+    app.setServiceUrl("http://127.0.0.1:8080/");
+    app.activeTab = "Missions";
+    app.markBackendUnreachable();
+    const refresh = vi.spyOn(useMissionsStore(), "refresh").mockResolvedValue();
+    const scope = effectScope();
+    scope.run(() => {
+      useEventStream();
+    });
+    await nextTick();
+    MockWebSocket.sockets[0].readyState = MockWebSocket.OPEN;
+    MockWebSocket.sockets[0].onopen?.();
+    expect(app.backendReachable).toBe(true);
+    expect(refresh).toHaveBeenCalledOnce();
     scope.stop();
   });
 

@@ -151,7 +151,7 @@ for app in "${apps[@]}"; do
   cat > "$config_path" <<EOF
 name = "$binary"
 product-name = "$product_name"
-version = "${RUNINATOR_VERSION:-0.60.1092}"
+version = "${RUNINATOR_VERSION:-0.60.1093}"
 identifier = "$identifier"
 description = "$description"
 formats = ["app"]

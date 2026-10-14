@@ -8,6 +8,7 @@ import { usePipelineRunsStore } from "../../ui/adapters/pinia/pipeline-runs";
 import { useResourcesStore } from "../../ui/adapters/pinia/resources";
 import { useWorkflowsStore } from "../../ui/adapters/pinia/workflows";
 import { useOrchestrationsStore } from "../../ui/adapters/pinia/orchestrations";
+import { useMissionsStore } from "../../ui/adapters/pinia/missions";
 import { createEventStreamRouter } from "../../core/realtime/event-router";
 import { EventStreamClient } from "../../core/realtime/event-stream-client";
 
@@ -19,6 +20,7 @@ export function useEventStream() {
   const schedules = useSchedulesStore();
   const pipelineRuns = usePipelineRunsStore();
   const orchestrations = useOrchestrationsStore();
+  const missions = useMissionsStore();
   const auth = useAuthStore();
   const executionProfiles = useExecutionProfilesStore();
 
@@ -41,6 +43,10 @@ export function useEventStream() {
   }
 
   function refreshActiveState() {
+    if (app.activeTab === "Missions") {
+      void missions.refresh();
+    }
+
     if (app.activeTab === "Workflows" && !workflows.isDirty) {
       void workflows.refreshWorkflows();
     }
@@ -138,6 +144,11 @@ export function useEventStream() {
     getServiceKnown: () => app.serviceKnown,
     onStateChange: (state) => {
       app.setEventStreamState(state);
+
+      if (state === "connected") {
+        app.markBackendReachable();
+        refreshActiveState();
+      }
     },
     onFallbackTick: refreshActiveState,
     router,

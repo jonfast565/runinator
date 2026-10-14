@@ -105,10 +105,14 @@ services through json-c; they require its development files and pkg-config. Bash
 Default container preparation installs SDK prerequisites. Native hosts supply their own language
 and linker tools.
 
-Python/Rust types and the supported concrete signatures in JavaScript/TypeScript, Go, Swift, C/C++,
-and .NET regenerate schemas passively. Use explicit source contracts for custom codecs, macros,
-recursive or unresolved types, and the other language bindings. Package-root `runinator-api.*`
-contracts remain authoritative. Publication never executes authored code or installs dependencies.
+Native types regenerate schemas passively, including JavaScript JSDoc and Ruby RBS annotations.
+SDK selection is independent of schema analysis: Packages also analyzes typed source without an
+SDK runtime setting. Concrete signatures and records are supported in Python, Rust,
+JavaScript/TypeScript, Go, Swift, C/C++, C#, F#, VB.NET, PHP, Ruby, Haskell, OCaml, Erlang,
+PowerShell, Ada, Fortran, COBOL, and Common Lisp. Bash and Perl have no native parameter/result
+types; opaque JSON handlers in those languages still need an explicit wire contract. Custom codecs,
+macros, recursive or unresolved types also require explicit contracts. Package-root `runinator-api.*`
+files remain authoritative. Publication never executes authored code or installs dependencies.
 SDK publication through CLI and Command Center regenerates the contract and supplies trusted SDK
 sources. `describe --write` refreshes the local manifest before local tests after API edits.
 Preparation stages multi-file projects into the cache and writes generated/compiled output there.
@@ -365,8 +369,48 @@ ambiguous names, custom serialization, and data-carrying enums require explicit 
 Non-null Serde defaults on an expanded input record require a source contract with literal
 default values. Schema analysis neither compiles Rust nor expands procedural macros.
 
-All 22 languages support source comment contracts, including full-context JSON entry points and
-retained Rust built-ins. Declare the public wire API next to its implementation:
+For other languages, name the callable in the manifest's exports and use its native type syntax.
+A single concrete input record expands into parameters; a concrete return record expands into
+results, and scalar returns use `result`. For example, this TypeScript API needs no JSON schema
+comment:
+
+```typescript
+interface GreetingInput { name: string; count?: number; }
+interface GreetingOutput { message: string; }
+export function greet(input: GreetingInput): GreetingOutput {
+  return { message: `Hello ${input.name}` };
+}
+```
+
+The analyzer reads concrete declarations in the archive; it does not resolve installed imports or
+run a compiler. Keep records and aliases in the supplied source files. Supported language forms:
+
+| Language | Signature and record declarations |
+| --- | --- |
+| JavaScript/TypeScript | Typed functions, interfaces, type aliases; standard JSDoc `@param`, `@returns`, `@typedef`, `@property` for JavaScript |
+| Go | Functions, structs, JSON field tags, slices, string-keyed maps, `(Output, error)` returns |
+| Swift | Functions and concrete Codable structs with default field names |
+| C / C++ | Functions and concrete named structs; scalar/string/container types |
+| C# / F# / VB.NET | Typed functions/methods and concrete records/properties; task returns |
+| PHP | Named typed functions and public typed record properties |
+| Ruby | Standard `.rbs` method signatures and record type aliases |
+| Haskell | `::` signatures and named record declarations; `IO` returns |
+| OCaml | Annotated `let` arguments/results and named record declarations |
+| Erlang | `-spec`, `-type` aliases, binary-keyed map records, lists |
+| PowerShell | Typed `param` declarations, `OutputType`, typed class properties |
+| Ada | Function signatures, records and concrete scalar subtypes |
+| Fortran | Function arguments/results with declared types and derived records |
+| COBOL | Flat level-01 linkage groups with level-05 PICTURE fields and procedure USING/RETURNING declarations |
+| Common Lisp | `declaim`/`ftype`, `defstruct` slots with native `:type` declarations |
+
+This describes the wire API; the language SDK or authored codec must serialize those same names
+and shapes. Signature analysis does not add argument binding or generate a serializer. For bindings
+that use checked JSON records, wrap the typed callable with the SDK's existing decode/encode path.
+Custom serializers and unsupported declarations stop publication instead of reusing old schemas.
+Keep explicit wire contracts for opaque JSON entry points or intentional custom serialization.
+
+All 22 languages support explicit source comment contracts, including full-context JSON entry
+points and retained Rust built-ins. A contract overrides inference for its named callable:
 
 ```javascript
 // @runinator
@@ -392,7 +436,9 @@ shorthand maps. New exports require a handler. Removing a source declaration rem
 from the new version. Contracts do not change a runtime's handler or JSON invocation convention.
 
 For a large archive, put the complete public API in a package-root `runinator-api.<source extension>`
-file. This file is authoritative: dependency sources and deleted exports cannot restore old contracts.
+file. It may contain native typed declarations or explicit wire contracts. This file is authoritative:
+dependency sources and deleted exports cannot restore old contracts. Put the types it needs in that
+root API file too.
 The five retained Rust built-ins use `runinator-api.rs` because their entry points dispatch JSON
 through provider traits. Edit that source contract when changing their API. Other language packages
 use these explicit source contracts rather than native signature inference; no additional SDK is

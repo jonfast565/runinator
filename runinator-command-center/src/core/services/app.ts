@@ -1,6 +1,8 @@
 import { defaultServiceTimers, type ServiceTimers, type TimerHandle } from "./service-timers";
 import { browserPreferences, type PreferenceStorage } from "./preference-storage";
 import { defaultApi, type AppApi } from "../api/ports/app";
+import { isNetworkError } from "../utils/network-error";
+export { isNetworkError } from "../utils/network-error";
 
 import type { AppTab } from "../navigation/app";
 import { readSidebarCollapsed, readStoredDefaultTab, tabs } from "../navigation/nav-config";
@@ -60,20 +62,6 @@ const TOAST_TIMEOUTS: Record<ToastKind, number | null> = {
 
 const MAX_TOASTS = 4;
 const SIDEBAR_COLLAPSED_KEY = "command-center.sidebar.collapsed";
-
-export function isNetworkError(error: unknown): boolean {
-  if (error instanceof TypeError) {
-    return true;
-  }
-
-  const message = String((error as { message?: unknown }).message ?? error).toLowerCase();
-  return (
-    message.includes("failed to fetch") ||
-    message.includes("load failed") ||
-    message.includes("networkerror") ||
-    message.includes("network request failed")
-  );
-}
 
 export function createAppService(
   api: AppApi = defaultApi,

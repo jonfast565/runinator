@@ -6,6 +6,9 @@ const sourceExtensions = new Set([
   "js",
   "mjs",
   "cjs",
+  "ts",
+  "mts",
+  "cts",
   "sh",
   "bash",
   "lisp",
@@ -22,6 +25,8 @@ const sourceExtensions = new Set([
   "for",
   "f90",
   "f95",
+  "f03",
+  "f08",
   "adb",
   "ads",
   "hs",
@@ -29,7 +34,9 @@ const sourceExtensions = new Set([
   "mli",
   "erl",
   "hrl",
+  "escript",
   "rb",
+  "rbs",
   "pl",
   "pm",
   "php",
@@ -50,6 +57,7 @@ const generatedDirectories = new Set([
   ".venv",
   "venv",
   "obj",
+  ".runinator-sdk",
 ]);
 
 // A package-root API file declares the complete public surface of a large source archive.

@@ -22,35 +22,8 @@ pub(super) fn regenerate(
         .and_then(Json::as_array)
         .cloned()
         .unwrap_or_default();
-    let mut declarations = BTreeMap::new();
-    // A root API declaration scopes large multi-crate archives to this package's public API.
-    let roots: Vec<_> = request
-        .sources
-        .iter()
-        .filter(|(path, _)| path.starts_with("runinator-api.") && !path.contains('/'))
-        .collect();
-    let explicit_root = !roots.is_empty();
-    let files: Vec<_> = if roots.is_empty() {
-        request.sources.iter().collect()
-    } else {
-        roots
-    };
-    for (path, text) in files {
-        budget.check().map_err(invalid)?;
-        for declaration in
-            declarations_in(text).map_err(|error| invalid(format!("{path}: {error}")))?
-        {
-            let name = declaration
-                .get("name")
-                .and_then(Json::as_str)
-                .ok_or_else(|| invalid("source contract requires name"))?
-                .to_owned();
-            if declarations.insert(name.clone(), declaration).is_some() {
-                return Err(invalid(format!("duplicate source contract {name}")));
-            }
-        }
-    }
-    if family == "rust" && !explicit_root {
+    let mut declarations = source_declarations(request, budget)?;
+    if family == "rust" {
         let missing: Vec<_> = old
             .iter()
             .filter(|export| {
@@ -68,19 +41,21 @@ pub(super) fn regenerate(
             declarations.entry(name).or_insert(declaration);
         }
     }
-    if !explicit_root {
-        for declaration in inferred {
-            let name = declaration["name"]
-                .as_str()
-                .ok_or_else(|| invalid("native export has no name"))?;
-            declarations
-                .entry(name.to_owned())
-                .or_insert_with(|| declaration.clone());
+    let mut native_names = BTreeSet::new();
+    for declaration in inferred {
+        let name = declaration["name"]
+            .as_str()
+            .ok_or_else(|| invalid("native export has no name"))?;
+        if !native_names.insert(name) {
+            return Err(invalid(format!("ambiguous native export {name}")));
         }
+        declarations
+            .entry(name.to_owned())
+            .or_insert_with(|| declaration.clone());
     }
     if declarations.is_empty() {
         return Err(invalid(
-            "no source contracts found; declare @runinator contracts or typed Rust exports",
+            "no native signatures found; add concrete language types (JavaScript: JSDoc; Ruby: RBS) or an explicit wire contract for opaque JSON handlers; Bash and Perl have no native parameter/result types",
         ));
     }
     let mut exports = Vec::new();
@@ -179,6 +154,29 @@ pub(super) fn regenerate(
 
 fn invalid(error: impl std::fmt::Display) -> SendableError {
     INVALID_REQUEST.error(format!("source schema: {error}"))
+}
+
+pub(super) fn source_declarations(
+    request: &PackageSchemaRequest,
+    budget: &super::schema_budget::SchemaBudget,
+) -> Result<BTreeMap<String, Json>, SendableError> {
+    let mut declarations = BTreeMap::new();
+    for (path, text) in &request.sources {
+        budget.check().map_err(invalid)?;
+        for declaration in
+            declarations_in(text).map_err(|error| invalid(format!("{path}: {error}")))?
+        {
+            let name = declaration
+                .get("name")
+                .and_then(Json::as_str)
+                .ok_or_else(|| invalid("source contract requires name"))?
+                .to_owned();
+            if declarations.insert(name.clone(), declaration).is_some() {
+                return Err(invalid(format!("duplicate source contract {name}")));
+            }
+        }
+    }
+    Ok(declarations)
 }
 
 fn comment(line: &str) -> Option<&str> {

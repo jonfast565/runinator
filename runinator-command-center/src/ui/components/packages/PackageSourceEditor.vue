@@ -108,7 +108,7 @@
                 >
               </div>
               <p v-if="managedSdk" class="hint m-0">
-                The Python SDK is managed by Runinator and refreshed when publishing.
+                The language SDK is managed by Runinator and refreshed when publishing.
               </p>
               <CodeEditor
                 v-if="selectedFile.text !== null"
