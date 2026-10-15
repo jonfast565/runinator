@@ -83,7 +83,7 @@ function statusClass(runId: string): string {
     status === "sleeping" ||
     status === "debug_paused"
   ) {
-    return "bg-accent shadow-[0_0_0_2px_rgba(37,99,235,0.18)]";
+    return "bg-accent";
   }
 
   return "bg-border-strong";

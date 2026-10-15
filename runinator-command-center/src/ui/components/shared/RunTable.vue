@@ -234,11 +234,11 @@ function shortId(value: string): string {
 
 .run-table-title {
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .run-table-meta {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 </style>

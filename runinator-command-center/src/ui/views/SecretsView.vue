@@ -100,19 +100,17 @@
           <template v-else>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label class="mb-1 block text-[11px] tracking-wide text-fg-muted uppercase"
+                <label class="mb-1 block text-xs tracking-wide text-fg-muted uppercase"
                   >Scope</label
                 >
                 <div>{{ selected.scope }}</div>
               </div>
               <div>
-                <label class="mb-1 block text-[11px] tracking-wide text-fg-muted uppercase"
-                  >Name</label
-                >
+                <label class="mb-1 block text-xs tracking-wide text-fg-muted uppercase">Name</label>
                 <div>{{ selected.name }}</div>
               </div>
               <div>
-                <label class="mb-1 block text-[11px] tracking-wide text-fg-muted uppercase"
+                <label class="mb-1 block text-xs tracking-wide text-fg-muted uppercase"
                   >Reference</label
                 >
                 <code class="break-words font-mono text-xs">{{
@@ -120,14 +118,12 @@
                 }}</code>
               </div>
               <div>
-                <label class="mb-1 block text-[11px] tracking-wide text-fg-muted uppercase"
-                  >Kind</label
-                >
+                <label class="mb-1 block text-xs tracking-wide text-fg-muted uppercase">Kind</label>
                 <div>{{ selected.kind }}</div>
               </div>
             </div>
             <div class="flex min-h-0 flex-1 flex-col">
-              <label class="mb-1 text-[11px] tracking-wide text-fg-muted uppercase">Value</label>
+              <label class="mb-1 text-xs tracking-wide text-fg-muted uppercase">Value</label>
               <pre
                 v-if="isConfig"
                 class="m-0 min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-surface-sunken p-3 font-mono text-xs"

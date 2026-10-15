@@ -5,9 +5,7 @@
         <h4 class="m-0 text-sm font-semibold">{{ title }}</h4>
         <p class="m-0 mt-0.5 text-xs text-fg-muted">{{ description }}</p>
       </div>
-      <span class="rounded-full bg-accent-soft px-2 py-1 text-[11px] text-accent">{{
-        summary
-      }}</span>
+      <span class="bg-accent-soft px-2 py-1 text-xs text-accent">{{ summary }}</span>
     </div>
 
     <div class="mb-4 grid grid-cols-2 gap-1.5 rounded-md bg-surface p-1.5 sm:grid-cols-4">
@@ -18,7 +16,7 @@
         class="rounded px-3 py-2 text-xs font-medium transition"
         :class="
           modelValue.recurrence.kind === option.kind
-            ? 'bg-accent text-white shadow-sm'
+            ? 'bg-accent text-white'
             : 'text-fg-muted hover:bg-surface-hover'
         "
         @click="setKind(option.kind)"
@@ -52,7 +50,7 @@
               v-for="day in SCHEDULE_WEEKDAYS"
               :key="day.value"
               type="button"
-              class="min-w-10 rounded-full border px-2.5 py-1 text-xs"
+              class="min-w-10 border px-2.5 py-1 text-xs"
               :class="
                 modelValue.recurrence.days.includes(day.value)
                   ? 'border-accent bg-accent-soft text-accent'
@@ -170,12 +168,10 @@
     </p>
     <div v-else class="mt-4 border-t border-border pt-3">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted"
-          >Upcoming</span
-        >
+        <span class="text-xs font-medium uppercase tracking-wide text-fg-muted">Upcoming</span>
         <span
           v-if="modelValue.recurrence.kind === 'cron' && modelValue.timezone !== 'UTC'"
-          class="text-[11px] text-fg-muted"
+          class="text-xs text-fg-muted"
           >Saved schedule uses {{ modelValue.timezone }}</span
         >
       </div>
@@ -370,15 +366,15 @@ function pad(value: number) {
   flex-direction: column;
   gap: 0.25rem;
   min-width: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   color: var(--color-fg-muted);
 }
 .schedule-field small {
-  font-size: 0.68rem;
+  font-size: var(--text-label);
   color: var(--color-fg-muted);
 }
 .schedule-field textarea {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   resize: vertical;
 }
 .schedule-preview-item {
@@ -386,19 +382,19 @@ function pad(value: number) {
   gap: 0.15rem;
   padding: 0.55rem 0.65rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.375rem;
+  border-radius: 0;
   background: var(--color-surface);
 }
 .schedule-preview-item span {
   color: var(--color-fg-muted);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 .schedule-preview-item strong {
   color: var(--color-fg);
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 </style>

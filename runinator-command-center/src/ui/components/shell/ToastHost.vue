@@ -27,7 +27,7 @@
           ></span>
           <Icon v-else :name="iconFor(toast.kind)" :size="15" />
         </span>
-        <span class="min-w-0 flex-1 break-words pl-0.5 text-[13px] font-medium leading-snug">{{
+        <span class="min-w-0 flex-1 break-words pl-0.5 text-base font-medium leading-snug">{{
           toast.text
         }}</span>
         <button

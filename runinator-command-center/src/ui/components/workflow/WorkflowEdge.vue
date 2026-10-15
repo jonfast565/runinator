@@ -423,7 +423,7 @@ onBeforeUnmount(stopDragging);
   height: 24px;
   place-items: center;
   border: 1px solid var(--border-strong);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--surface);
   color: var(--text-muted);
   box-shadow: var(--shadow-control);

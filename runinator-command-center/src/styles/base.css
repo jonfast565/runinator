@@ -1,72 +1,84 @@
+/*
+ * Design tokens. The system is deliberately small:
+ *   - one superfamily (IBM Plex Sans + Mono), five sizes, three weights;
+ *   - square geometry: containers and controls have no radius, only points (status dots, graph
+ *     handles, spinners, avatars) are circles;
+ *   - structure from 1px hairlines, never decorative shadows. only floating layers (menus,
+ *     toasts, modals) are elevated;
+ *   - a neutral grey ramp, one ink-blue accent, and muted status tones. --accent-pulse is reserved
+ *     for "live right now".
+ * components consume these tokens (or their Tailwind mappings); literal sizes, radii, weights and
+ * colors in components are drift.
+ */
 :root {
   color-scheme: light;
 
   /* surfaces */
-  --surface-app: #e9eef4;
+  --surface-app: #f2f2f0;
   --surface: #ffffff;
-  --surface-subtle: #f8fafc;
-  --surface-sunken: #f7f9fb;
-  --surface-muted: #eef2f6;
-  --surface-hover: #f1f5fb;
-  --surface-overlay: rgba(255, 255, 255, 0.9);
+  --surface-subtle: #f9f9f8;
+  --surface-sunken: #f6f6f4;
+  --surface-muted: #ebebe8;
+  --surface-hover: #f0f0ee;
+  --surface-overlay: rgba(255, 255, 255, 0.94);
 
-  /* inverse surfaces. graphite with a faint violet undertone, tying them to --accent. */
-  --surface-inverse: #14121c;
-  --surface-inverse-hover: #201c2d;
-  --surface-inverse-accent: #2c2542;
-  --text-inverse: #f6f4fb;
-  --text-inverse-muted: #d3cfe0;
-  --text-inverse-faint: #837c96;
+  /* inverse surfaces (terminals, tooltips, intentionally dark panels). */
+  --surface-inverse: #161616;
+  --surface-inverse-hover: #262626;
+  --surface-inverse-accent: #1c2a44;
+  --text-inverse: #f4f4f4;
+  --text-inverse-muted: #c6c6c6;
+  --text-inverse-faint: #8d8d8d;
 
   /* text */
-  --text: #17202a;
-  --text-subtle: #4b5663;
-  --text-muted: #66717e;
-  --text-faint: #97a1ad;
+  --text: #161616;
+  --text-subtle: #393939;
+  --text-muted: #6f6f6f;
+  --text-faint: #a3a3a0;
 
   /* borders */
-  --border: #d4dde7;
-  --border-strong: #c4ccd6;
-  --border-subtle: #e5ebf1;
-  --border-faint: #edf1f5;
-  --border-hover: #7b8794;
+  --border: #d6d6d3;
+  --border-strong: #b9b9b5;
+  --border-subtle: #e4e4e1;
+  --border-faint: #ececea;
+  --border-hover: #6f6f6f;
 
-  /* brand / accent. signal-violet: distinct from success/danger/warning/info/pulse so it reads as "brand", not status. */
-  --accent: #5b45e6;
-  --accent-hover: #4934c9;
-  --accent-soft: #f1eefe;
-  --accent-text: #4934c9;
-  --accent-ring: rgba(91, 69, 230, 0.16);
+  /* accent: a single ink blue. used for primary actions, selection and focus only. */
+  --accent: #1d4fd8;
+  --accent-hover: #173fae;
+  --accent-soft: #eaf0fd;
+  --accent-text: #173fae;
+  --accent-ring: rgba(29, 79, 216, 0.28);
 
   /* reserved for "this is happening right now": live streams, running runs, connected replicas.
      a pulse always means live, not clickable, so it stays distinct from --accent. */
-  --accent-pulse: #11c7b9;
-  --accent-pulse-soft: rgba(17, 199, 185, 0.35);
+  --accent-pulse: #0f9f94;
+  --accent-pulse-soft: rgba(15, 159, 148, 0.3);
 
   /* status: solid action colors */
-  --danger-solid: #d6402b;
-  --danger-solid-hover: #b73522;
-  --warn-solid: #d68d2b;
-  --warn-solid-hover: #b87521;
+  --danger-solid: #c4321f;
+  --danger-solid-hover: #a3291a;
+  --warn-solid: #b9740f;
+  --warn-solid-hover: #9a600c;
 
   /* status: tonal badge colors */
-  --success-fg: #1f6f49;
-  --success-bg: #dff5e7;
-  --danger-fg: #a33a2f;
-  --danger-bg: #fde2df;
-  --warning-fg: #84620d;
-  --warning-bg: #fff2cc;
-  --info-fg: #1d5b9f;
-  --info-bg: #e1efff;
+  --success-fg: #1c6b3f;
+  --success-bg: #e3f2e8;
+  --danger-fg: #a52a1c;
+  --danger-bg: #fbe6e3;
+  --warning-fg: #7d5806;
+  --warning-bg: #fbf0d4;
+  --info-fg: #1d4fa0;
+  --info-bg: #e5eefb;
 
   /* workflow */
-  --workflow-canvas-bg: #f8fafc;
-  --workflow-menu-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
-  --workflow-node-bg: #f8fafc;
-  --workflow-node-border: #34495e;
-  --workflow-node-text: #2c3e50;
+  --workflow-canvas-bg: #f9f9f8;
+  --workflow-menu-shadow: var(--shadow-menu);
+  --workflow-node-bg: #ffffff;
+  --workflow-node-border: #393939;
+  --workflow-node-text: #161616;
 
-  /* spacing scale (use instead of ad-hoc px paddings/gaps to keep rhythm consistent) */
+  /* spacing: a 4px grid (use instead of ad-hoc px paddings/gaps to keep rhythm consistent) */
   --space-1: 4px;
   --space-2: 6px;
   --space-3: 8px;
@@ -74,32 +86,57 @@
   --space-5: 16px;
   --space-6: 24px;
 
-  /* radii */
-  --radius-sm: 4px;
-  --radius: 6px;
-  --radius-lg: 8px;
-  --radius-pill: 999px;
+  /* geometry. square by design; the radius tokens remain so components keep one switch. */
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+  --radius-round: 50%;
+  --control-height: 28px;
+  --control-height-sm: 24px;
 
-  /* elevation */
-  --shadow-modal: 0 16px 40px rgba(23, 32, 42, 0.28);
-  --shadow-toast: 0 10px 28px rgba(23, 32, 42, 0.18);
-  --shadow-panel: 0 1px 2px rgba(23, 32, 42, 0.04);
-  --shadow-control: 0 1px 2px rgba(23, 32, 42, 0.12);
+  /* elevation: floating layers only. */
+  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.28);
+  --shadow-menu: 0 8px 20px -6px rgba(0, 0, 0, 0.2);
+  --shadow-toast: var(--shadow-menu);
+  --shadow-panel: none;
+  --shadow-control: none;
 
   /* scrollbars. tinted from the text color rather than a fixed grey, so a thumb reads as "this
      surface, dimmed" over whatever it happens to sit on. */
-  --scrollbar-thumb: rgba(23, 32, 42, 0.2);
-  --scrollbar-thumb-hover: rgba(23, 32, 42, 0.38);
+  --scrollbar-thumb: rgba(22, 22, 22, 0.2);
+  --scrollbar-thumb-hover: rgba(22, 22, 22, 0.4);
 
-  /* typography */
+  /* typography: five sizes, three weights, one tracking for uppercase labels. */
   --font-sans:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+    "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+  --text-label: 11px; /* uppercase labels, badges, counters, canvas annotations */
+  --text-small: 12px; /* metadata, tables, dense controls, code */
+  --text-body: 13px; /* default UI text */
+  --text-heading: 15px; /* section and panel headings */
+  --text-title: 20px; /* page titles, empty-state headlines */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --tracking-label: 0.06em;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+
+  /* motion: color only. */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --duration: 120ms;
 
   color: var(--text);
   background: var(--surface-app);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+  font-feature-settings: "zero" 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 /* dark vars applied when data-theme="dark" (set by displayPreferences store; "system" follows the OS via JS). */
@@ -107,79 +144,74 @@
   color-scheme: dark;
 
   /* surfaces */
-  --surface-app: #0f141b;
-  --surface: #151c24;
-  --surface-subtle: #1b2530;
-  --surface-sunken: #101720;
-  --surface-muted: #263241;
-  --surface-hover: #223044;
-  --surface-overlay: rgba(15, 20, 27, 0.88);
+  --surface-app: #0e0e0e;
+  --surface: #161616;
+  --surface-subtle: #1c1c1c;
+  --surface-sunken: #121212;
+  --surface-muted: #262626;
+  --surface-hover: #222222;
+  --surface-overlay: rgba(22, 22, 22, 0.94);
 
   /* inverse surfaces */
-  --surface-inverse: #0c0a12;
-  --surface-inverse-hover: #17131f;
-  --surface-inverse-accent: #211b33;
-  --text-inverse: #f4f2fa;
-  --text-inverse-muted: #c9c3d8;
-  --text-inverse-faint: #6b6480;
+  --surface-inverse: #0a0a0a;
+  --surface-inverse-hover: #1f1f1f;
+  --surface-inverse-accent: #16233d;
+  --text-inverse: #f4f4f4;
+  --text-inverse-muted: #c6c6c6;
+  --text-inverse-faint: #7a7a7a;
 
   /* text */
-  --text: #e6ebf2;
-  --text-subtle: #bcc7d4;
-  --text-muted: #92a0af;
-  --text-faint: #697789;
+  --text: #ececec;
+  --text-subtle: #c6c6c6;
+  --text-muted: #949494;
+  --text-faint: #6a6a6a;
 
   /* borders */
-  --border: #2c3948;
-  --border-strong: #405064;
-  --border-subtle: #253140;
-  --border-faint: #1d2733;
-  --border-hover: #6f8198;
+  --border: #333333;
+  --border-strong: #474747;
+  --border-subtle: #2a2a2a;
+  --border-faint: #222222;
+  --border-hover: #8d8d8d;
 
-  /* brand / accent. lighter signal-violet for dark-on-dark contrast. */
-  --accent: #a897ff;
-  --accent-hover: #bcaeff;
-  --accent-soft: #221c4a;
-  --accent-text: #cabfff;
-  --accent-ring: rgba(168, 151, 255, 0.24);
+  /* accent: lighter ink blue for dark-on-dark contrast. */
+  --accent: #5b8cff;
+  --accent-hover: #7aa2ff;
+  --accent-soft: #15213a;
+  --accent-text: #8fb1ff;
+  --accent-ring: rgba(91, 140, 255, 0.36);
 
-  /* reserved for "this is happening right now": live streams, running runs, connected replicas.
-     a pulse always means live, not clickable, so it stays distinct from --accent. */
-  --accent-pulse: #2de0d1;
-  --accent-pulse-soft: rgba(45, 224, 209, 0.35);
+  --accent-pulse: #2cc9bb;
+  --accent-pulse-soft: rgba(44, 201, 187, 0.3);
 
   /* status: solid action colors */
-  --danger-solid: #e45a48;
-  --danger-solid-hover: #f07160;
-  --warn-solid: #d79a36;
-  --warn-solid-hover: #e4ad55;
+  --danger-solid: #da4b38;
+  --danger-solid-hover: #e86654;
+  --warn-solid: #c98a2a;
+  --warn-solid-hover: #dba24a;
 
   /* status: tonal badge colors */
-  --success-fg: #74d99f;
-  --success-bg: #123322;
-  --danger-fg: #ff9b91;
-  --danger-bg: #3a1818;
-  --warning-fg: #f1c86d;
-  --warning-bg: #33260f;
-  --info-fg: #9ac9ff;
-  --info-bg: #132b43;
+  --success-fg: #6fcf97;
+  --success-bg: #12261a;
+  --danger-fg: #ff8f80;
+  --danger-bg: #2e1512;
+  --warning-fg: #e8c06a;
+  --warning-bg: #2a210d;
+  --info-fg: #8fb7f5;
+  --info-bg: #13213a;
 
   /* workflow */
-  --workflow-canvas-bg: #111923;
-  --workflow-menu-shadow: 0 14px 30px rgba(0, 0, 0, 0.42);
-  --workflow-node-bg: #1a2530;
-  --workflow-node-border: #52657a;
-  --workflow-node-text: #e1e7ef;
+  --workflow-canvas-bg: #121212;
+  --workflow-node-bg: #1c1c1c;
+  --workflow-node-border: #6a6a6a;
+  --workflow-node-text: #ececec;
 
   /* elevation */
-  --shadow-modal: 0 18px 48px rgba(0, 0, 0, 0.58);
-  --shadow-toast: 0 12px 30px rgba(0, 0, 0, 0.42);
-  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.36);
+  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
+  --shadow-menu: 0 8px 20px -6px rgba(0, 0, 0, 0.6);
 
   /* scrollbars */
-  --scrollbar-thumb: rgba(230, 235, 242, 0.18);
-  --scrollbar-thumb-hover: rgba(230, 235, 242, 0.34);
+  --scrollbar-thumb: rgba(236, 236, 236, 0.18);
+  --scrollbar-thumb-hover: rgba(236, 236, 236, 0.36);
 }
 
 * {
@@ -209,7 +241,7 @@
 
 ::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   background-color: var(--scrollbar-thumb);
   background-clip: content-box;
 }
@@ -252,9 +284,13 @@ body,
     border: 1px solid var(--border-strong);
     background: var(--surface);
     color: var(--text);
-    border-radius: var(--radius);
-    padding: 6px 10px;
+    border-radius: 0;
+    padding: 5px 10px;
     cursor: pointer;
+    transition:
+      border-color var(--duration) var(--ease),
+      background-color var(--duration) var(--ease),
+      color var(--duration) var(--ease);
   }
 
   button:hover:not(:disabled) {
@@ -272,16 +308,29 @@ body,
   textarea {
     width: 100%;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    padding: 6px 8px;
+    border-radius: 0;
+    padding: 5px 8px;
     background: var(--surface);
     color: var(--text);
+    transition: border-color var(--duration) var(--ease);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-faint);
+  }
+
+  input:hover:not(:disabled):not(:focus),
+  select:hover:not(:disabled):not(:focus),
+  textarea:hover:not(:disabled):not(:focus) {
+    border-color: var(--border-hover);
   }
 
   input[type="checkbox"],
   input[type="radio"] {
     width: auto;
     padding: 0;
+    accent-color: var(--accent);
   }
 
   input:focus,
@@ -289,15 +338,48 @@ body,
   textarea:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-ring);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-tight);
+    letter-spacing: normal;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
   }
 
   textarea {
     min-height: 86px;
     resize: vertical;
     font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1.45;
+    font-size: var(--text-small);
+    line-height: var(--leading-normal);
   }
 }
 

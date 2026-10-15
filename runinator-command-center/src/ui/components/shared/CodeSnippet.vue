@@ -21,9 +21,9 @@ const tokens = computed(() => codeSnippetTokens(props.source, props.language));
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.375rem;
+  border-radius: 0;
   background: var(--color-surface-subtle);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.8;
   white-space: pre;
   tab-size: 4;
@@ -32,7 +32,7 @@ const tokens = computed(() => codeSnippetTokens(props.source, props.language));
 .code-snippet :deep(.tok-keyword),
 .code-snippet :deep(.tok-meta) {
   color: var(--color-accent-text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .code-snippet :deep(.tok-typeName),
 .code-snippet :deep(.tok-className),

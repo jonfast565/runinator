@@ -1012,10 +1012,10 @@ watch(activeOrgId, () => void refresh());
   align-items: center;
   gap: 0.3rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0.12rem 0.45rem;
   background: var(--color-surface-subtle);
-  font-size: 0.72rem;
+  font-size: var(--text-label);
 }
 :deep(.execution-profiles-table) {
   min-width: 54rem;
@@ -1043,7 +1043,7 @@ watch(activeOrgId, () => void refresh());
   height: 0.5rem;
   flex: 0 0 auto;
   margin-top: 0.3rem;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 .profile-health-heading {
   display: flex;
@@ -1052,19 +1052,19 @@ watch(activeOrgId, () => void refresh());
 }
 .profile-health-heading span {
   color: var(--color-fg-muted);
-  font-size: 0.7rem;
+  font-size: var(--text-label);
 }
 .profile-health-dot.is-healthy {
   background: var(--color-success-fg);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success-fg) 14%, transparent);
+  box-shadow: none;
 }
 .profile-health-dot.is-warning {
   background: var(--color-warning-fg);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning-fg) 14%, transparent);
+  box-shadow: none;
 }
 .profile-health-dot.is-error {
   background: var(--color-danger-fg);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger-fg) 14%, transparent);
+  box-shadow: none;
 }
 .profile-health-dot.is-muted {
   background: var(--color-fg-muted);
@@ -1072,7 +1072,7 @@ watch(activeOrgId, () => void refresh());
 .collection-status-details {
   margin-top: 0.45rem;
   color: var(--color-fg-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-label);
 }
 .collection-status-details summary {
   width: fit-content;
@@ -1091,7 +1091,7 @@ watch(activeOrgId, () => void refresh());
 }
 .collection-status-grid > div {
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.4rem;
+  border-radius: 0;
   padding: 0.4rem;
   background: var(--color-surface-subtle);
 }
@@ -1102,7 +1102,7 @@ watch(activeOrgId, () => void refresh());
 .collection-status-grid strong,
 .collection-agents strong {
   color: var(--color-fg);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .collection-agents {
   display: grid;
@@ -1113,7 +1113,7 @@ watch(activeOrgId, () => void refresh());
 }
 .collection-agents > div {
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.4rem;
+  border-radius: 0;
   padding: 0.4rem;
   background: var(--color-surface-subtle);
 }
@@ -1125,14 +1125,14 @@ watch(activeOrgId, () => void refresh());
 }
 .publication-revision {
   color: var(--color-fg);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 .publication-digest {
   max-width: 100%;
   overflow: hidden;
   color: var(--color-fg-muted);
-  font-size: 0.68rem;
+  font-size: var(--text-label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1176,7 +1176,7 @@ watch(activeOrgId, () => void refresh());
   justify-content: flex-start;
   background: var(--color-surface-subtle);
   padding: 0.6rem;
-  border-radius: 0.5rem;
+  border-radius: 0;
 }
 .tabs {
   display: flex;
@@ -1205,7 +1205,7 @@ watch(activeOrgId, () => void refresh());
 }
 .section header p,
 .source-head p {
-  font-size: 0.78rem;
+  font-size: var(--text-label);
   color: var(--color-fg-muted);
 }
 .token-input {
@@ -1215,7 +1215,7 @@ watch(activeOrgId, () => void refresh());
   gap: 0.4rem;
   flex-wrap: wrap;
   border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
+  border-radius: 0;
   padding: 0.35rem;
 }
 .token-input input {
@@ -1228,7 +1228,7 @@ watch(activeOrgId, () => void refresh());
   display: flex !important;
   gap: 0.65rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.5rem;
+  border-radius: 0;
   padding: 0.75rem;
 }
 .toggle span {
@@ -1241,7 +1241,7 @@ watch(activeOrgId, () => void refresh());
   display: grid;
   gap: 0.75rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.5rem;
+  border-radius: 0;
   padding: 0.75rem;
   background: var(--color-surface-subtle);
 }
@@ -1255,7 +1255,7 @@ watch(activeOrgId, () => void refresh());
   align-items: start;
   gap: 0.5rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.5rem;
+  border-radius: 0;
   padding: 0.6rem;
 }
 .env-row > button {
@@ -1265,7 +1265,7 @@ watch(activeOrgId, () => void refresh());
   padding: 1rem;
   text-align: center;
   border: 1px dashed var(--color-border);
-  border-radius: 0.5rem;
+  border-radius: 0;
   color: var(--color-fg-muted);
 }
 </style>

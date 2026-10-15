@@ -265,7 +265,7 @@
               <LoadingSpinner v-if="scaling" size="sm" label="Scaling org nodes" />
               <span>{{ scaling ? "Scaling…" : "Set desired" }}</span>
             </button>
-            <span class="pb-1.5 text-[13px] text-fg-muted">
+            <span class="pb-1.5 text-base text-fg-muted">
               ≈ {{ fmtCents(scaleDesired * rate(scaleBackend, scaleKind) * HOURS_PER_MONTH) }}/mo
             </span>
           </form>

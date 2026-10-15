@@ -65,7 +65,7 @@
 
 .workflow-list table,
 .inspector-panel table {
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workflow-inspector {
@@ -111,20 +111,20 @@
   min-width: 220px;
   flex: 1;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   gap: 2px;
 }
 
 .workflow-title strong {
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 .workflow-toolbar label {
   display: grid;
   min-width: 92px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   gap: 3px;
 }
 
@@ -146,7 +146,7 @@
 
 .workflow-palette button {
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workflow-graph-pane,
@@ -225,7 +225,7 @@
 .workflow-command-issues {
   overflow: hidden;
   color: var(--danger-fg);
-  font-size: 12px;
+  font-size: var(--text-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -239,7 +239,7 @@
   overflow: auto;
   border-top: 1px solid var(--border-subtle);
   background: var(--surface-subtle);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workflow-issues-header {
@@ -254,14 +254,14 @@
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface-sunken);
   color: var(--text-subtle);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .workflow-issues-summary {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 2px 8px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .workflow-issues-summary.clean {
@@ -282,7 +282,7 @@
 .workflow-issues-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workflow-issues-table th,
@@ -298,7 +298,7 @@
   top: 33px;
   background: var(--surface-sunken);
   color: var(--text-subtle);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 .workflow-issues-table tbody tr {
@@ -310,11 +310,11 @@
 }
 
 .workflow-issues-table tbody tr.error {
-  box-shadow: inset 3px 0 #dc2626;
+  box-shadow: inset 3px 0 var(--danger-solid);
 }
 
 .workflow-issues-table tbody tr.warning {
-  box-shadow: inset 3px 0 #d97706;
+  box-shadow: inset 3px 0 var(--warn-solid);
 }
 
 .workflow-issue-node-cell {
@@ -326,7 +326,7 @@
 .workflow-issue-severity {
   display: inline-block;
   min-width: 52px;
-  border-radius: 4px;
+  border-radius: 0;
   padding: 1px 5px;
   text-align: center;
   text-transform: capitalize;
@@ -364,7 +364,7 @@
 
 .workflow-edge-popover strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workflow-edge-popover button {
@@ -382,12 +382,12 @@
 
 .workflow-edge-popover small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .workflow-edge-insert-popover > .hint {
   margin: -2px 0 2px;
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .workflow-edge-insert-popover button {
@@ -405,7 +405,7 @@
   display: grid;
   gap: 4px;
   color: var(--text-subtle);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workflow-edge-anchor-control {
@@ -462,7 +462,7 @@
   border-radius: var(--radius);
   background: var(--warning-bg);
   color: var(--warning-fg);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workflow-rexrap-error-icon {
@@ -494,12 +494,12 @@
 
 .workflow-run-graph-header h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 .workflow-run-graph-header span {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .vue-flow__node {
@@ -509,7 +509,7 @@
   background: var(--workflow-node-bg);
   color: var(--workflow-node-text);
   white-space: pre-line;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .vue-flow__node.selected {
@@ -522,11 +522,11 @@
   position: absolute;
   padding: 1px 6px;
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--surface);
   box-shadow: var(--shadow-control);
   color: var(--text-subtle);
-  font-size: 10px;
+  font-size: var(--text-label);
   line-height: 1.5;
   white-space: nowrap;
   user-select: none;
@@ -618,7 +618,7 @@
 .step-editor label {
   display: grid;
   color: var(--text-subtle);
-  font-size: 12px;
+  font-size: var(--text-small);
   gap: 4px;
 }
 
@@ -633,7 +633,7 @@
 .step-editor h3 {
   margin: 0;
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 /* mobile: relax desktop min-widths so the canvas + toolbar fit a phone, and give the
@@ -702,8 +702,8 @@
   border-bottom: 2px solid transparent;
   background: none;
   color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 
@@ -777,7 +777,7 @@
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--surface-muted);
 }
 
@@ -798,8 +798,8 @@
 }
 
 .step-detail-titles .interrupt-workflow-name {
-  font-size: 14px;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
   line-height: 1.25;
 }
 
@@ -826,12 +826,12 @@
 
 .interrupt-request-explainer strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .interrupt-request-explainer span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 
@@ -847,15 +847,15 @@
 .interrupt-request-section legend {
   padding: 0;
   color: var(--text);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 
 .interrupt-request-section > p,
 .interrupt-request-payload > p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 
@@ -901,18 +901,18 @@
 
 .interrupt-request-option strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .interrupt-request-option span span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.4;
 }
 
 .interrupt-request-option code {
   color: var(--text-faint);
-  font-size: 10px;
+  font-size: var(--text-label);
   overflow-wrap: anywhere;
 }
 
@@ -927,14 +927,14 @@
 
 .interrupt-request-payload summary {
   color: var(--text);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 
 .interrupt-request-payload summary span {
   color: var(--text-faint);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .interrupt-request-payload .editor-shell--tall {
@@ -949,12 +949,12 @@
   border-radius: var(--radius-sm);
   background: var(--success-bg);
   color: var(--success-fg);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 
 .interrupt-request-summary strong {
-  font-weight: 750;
+  font-weight: var(--weight-semibold);
 }
 
 @media (max-width: 560px) {
@@ -1016,7 +1016,7 @@
 
 .interrupt-overview strong {
   color: var(--text);
-  font-size: 16px;
+  font-size: var(--text-heading);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -1026,9 +1026,9 @@
 }
 
 .interrupt-overview span {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.035em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -1049,7 +1049,7 @@
   min-width: 0;
   gap: 4px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .interrupt-create-row > label {
@@ -1080,18 +1080,18 @@
   gap: 3px;
   padding: 8px 9px;
   border-left: 3px solid var(--accent);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0;
   background: var(--surface);
 }
 
 .interrupt-source-preview strong {
   color: var(--text);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .interrupt-source-preview span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 
@@ -1110,7 +1110,7 @@
   min-width: 0;
   gap: 3px;
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .interrupt-empty-state span {
@@ -1125,7 +1125,7 @@
   height: 36px;
   flex: 0 0 36px;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--accent-soft);
   color: var(--accent-text) !important;
 }
@@ -1139,7 +1139,7 @@
 .interrupt-list-tools > span {
   flex: 0 0 auto;
   color: var(--text-faint);
-  font-size: 10px;
+  font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1151,7 +1151,7 @@
   gap: 6px;
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--surface);
   color: var(--text-faint);
 }
@@ -1188,7 +1188,7 @@
 }
 
 .interrupt-unassigned-issues strong {
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .interrupt-unassigned-issues button {
@@ -1197,7 +1197,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.4;
   text-align: left;
   text-decoration: underline;
@@ -1215,9 +1215,9 @@
   overflow: hidden;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--surface);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  box-shadow: none;
 }
 
 .interrupt-handler-card.is-attention {
@@ -1257,7 +1257,7 @@
   height: 30px;
   flex: 0 0 30px;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--accent-soft);
   color: var(--accent-text);
 }
@@ -1274,14 +1274,14 @@
 
 .interrupt-handler-source {
   color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
 }
 
 .interrupt-handler-card code {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
   text-overflow: ellipsis;
 }
 
@@ -1291,17 +1291,17 @@
   align-items: center;
   gap: 5px;
   padding: 2px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-muted);
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .interrupt-handler-state > span {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--text-faint);
 }
 
@@ -1329,22 +1329,21 @@
   align-items: center;
   gap: 5px;
   padding: 8px;
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--surface-subtle);
 }
 
 .interrupt-handler-route strong {
   color: var(--text);
-  font-size: 10px;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
 .interrupt-route-node {
   color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.025em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -1369,7 +1368,7 @@
 .interrupt-handler-description {
   margin: -3px 0 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 
@@ -1384,11 +1383,11 @@
   gap: 5px;
   padding: 7px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--danger-bg);
   color: var(--danger-fg, var(--text));
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
@@ -1441,12 +1440,12 @@
 
 .interrupt-no-results strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .interrupt-no-results span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 @container (max-width: 280px) {
@@ -1505,7 +1504,7 @@
   flex: 1 1 140px;
   gap: 3px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .header-actions {
@@ -1519,7 +1518,7 @@
   display: grid;
   gap: 3px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .region-chips {
@@ -1532,18 +1531,18 @@
 
 .region-label {
   color: var(--text-subtle);
-  font-size: 11px;
+  font-size: var(--text-label);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-label);
 }
 
 .region-chip {
   padding: 1px 7px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   cursor: pointer;
 }
 

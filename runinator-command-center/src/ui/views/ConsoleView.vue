@@ -15,12 +15,12 @@
           <div class="panel-toolbar m-0 px-3 pt-3">
             <div class="flex items-center gap-2">
               <h2 class="m-0 text-base font-semibold text-fg">Console</h2>
-              <code v-if="notebook.activeSession" class="text-[11px] text-fg-muted">{{
+              <code v-if="notebook.activeSession" class="text-xs text-fg-muted">{{
                 notebook.activeSession.name
               }}</code>
               <code
                 v-if="notebook.activeSession"
-                class="text-[10px] text-fg-muted"
+                class="text-xs text-fg-muted"
                 title="Console session ID"
               >
                 {{ notebook.activeSession.id }}
@@ -120,8 +120,8 @@
             </thead>
             <tbody>
               <tr v-for="binding in notebook.bindings" :key="binding.id">
-                <td class="font-mono text-[12px]">{{ binding.name }}</td>
-                <td class="font-mono text-[11px]">{{ preview(binding.value) }}</td>
+                <td class="font-mono text-sm">{{ binding.name }}</td>
+                <td class="font-mono text-xs">{{ preview(binding.value) }}</td>
               </tr>
             </tbody>
           </DataTable>

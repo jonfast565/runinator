@@ -67,12 +67,12 @@
                 />
                 <span>Server</span>
                 <span
-                  class="ml-auto rounded-[10px] border border-border bg-surface-muted px-1.5 py-px text-[0.74rem] text-fg-muted"
+                  class="ml-auto rounded-none border border-border bg-surface-muted px-1.5 py-px text-xs text-fg-muted"
                   >{{ settings.serverCatalog.length + settings.runtimeCatalog.length }}</span
                 >
               </button>
               <ul v-show="serverOpen" class="m-0 flex list-none flex-col gap-0.5 py-0 pl-[18px]">
-                <li v-if="!serverSections.length" class="px-2 py-1.5 text-[0.84rem] text-fg-muted">
+                <li v-if="!serverSections.length" class="px-2 py-1.5 text-sm text-fg-muted">
                   Nothing loaded yet.
                 </li>
                 <li v-for="section in serverSections" :key="section">
@@ -106,7 +106,7 @@
                 />
                 <span>Foreign Languages</span>
                 <span
-                  class="ml-auto rounded-[10px] border border-border bg-surface-muted px-1.5 py-px text-[0.74rem] text-fg-muted"
+                  class="ml-auto rounded-none border border-border bg-surface-muted px-1.5 py-px text-xs text-fg-muted"
                   >{{ settings.languages.length }}</span
                 >
               </button>
@@ -123,9 +123,7 @@
                     @click="selectLanguage(runtime.language)"
                   >
                     <span class="min-w-0 truncate">{{ runtime.label }}</span>
-                    <span class="shrink-0 text-[0.76rem] text-fg-muted">{{
-                      runtime.language
-                    }}</span>
+                    <span class="shrink-0 text-xs text-fg-muted">{{ runtime.language }}</span>
                   </button>
                 </li>
               </ul>
@@ -313,7 +311,7 @@
               >
                 <span class="flex flex-col gap-0.5">
                   <span class="font-semibold">System timeline events</span>
-                  <span class="text-[0.84rem] text-fg-muted">
+                  <span class="text-sm text-fg-muted">
                     Show workspace lifecycle activity alongside authored workflow steps.
                   </span>
                 </span>
@@ -361,7 +359,7 @@
                 class="grid gap-1.5 rounded-lg border border-border p-4"
               >
                 <span class="font-semibold text-fg">{{ definition.label }}</span>
-                <span class="text-[0.84rem] text-fg-muted">{{ definition.description }}</span>
+                <span class="text-sm text-fg-muted">{{ definition.description }}</span>
                 <input
                   v-if="definition.kind === 'boolean'"
                   type="checkbox"
@@ -388,7 +386,7 @@
                     )
                   "
                 />
-                <span v-if="definition.kind !== 'boolean'" class="text-[0.78rem] text-fg-muted">
+                <span v-if="definition.kind !== 'boolean'" class="text-xs text-fg-muted">
                   Usual {{ definition.usual_minimum.toLocaleString() }}–{{
                     definition.usual_maximum.toLocaleString()
                   }}
@@ -403,11 +401,11 @@
                 class="grid gap-1.5 rounded-lg border border-border p-4"
               >
                 <span class="font-semibold text-fg">{{ definition.label }}</span>
-                <span class="text-[0.84rem] text-fg-muted">{{ definition.description }}</span>
+                <span class="text-sm text-fg-muted">{{ definition.description }}</span>
                 <code class="rounded bg-surface-muted px-2 py-1.5 text-sm break-all">{{
                   definition.value
                 }}</code>
-                <span class="text-[0.78rem] text-fg-muted"
+                <span class="text-xs text-fg-muted"
                   >Source: {{ definition.source
                   }}<template v-if="definition.restart_required">
                     · restart required to change</template
@@ -455,19 +453,19 @@
                 <div>
                   <h3 class="m-0 text-sm font-semibold text-fg">{{ activeLanguage.label }}</h3>
                   <p class="mt-1 mb-0 flex flex-wrap gap-2 text-fg-muted">
-                    <span class="text-[0.84rem] text-fg-muted">{{ activeLanguage.language }}</span>
-                    <span v-if="activeLanguage.aliases.length" class="text-[0.84rem] text-fg-muted"
+                    <span class="text-sm text-fg-muted">{{ activeLanguage.language }}</span>
+                    <span v-if="activeLanguage.aliases.length" class="text-sm text-fg-muted"
                       >aliases: {{ activeLanguage.aliases.join(", ") }}</span
                     >
                   </p>
                 </div>
                 <span
-                  class="rounded-md border border-border bg-surface-muted px-2 py-1.5 text-[0.84rem] whitespace-nowrap text-fg-muted"
+                  class="rounded-md border border-border bg-surface-muted px-2 py-1.5 text-sm whitespace-nowrap text-fg-muted"
                   >{{ activeLanguage.defaultImage }}</span
                 >
               </header>
               <label class="grid gap-1.5">
-                <span class="text-[0.84rem] font-semibold text-fg-muted">Execution</span>
+                <span class="text-sm font-semibold text-fg-muted">Execution</span>
                 <select
                   :value="activeLanguage.execution"
                   @change="onLanguageField('execution', $event)"
@@ -484,7 +482,7 @@
                 </span>
               </label>
               <label class="grid gap-1.5">
-                <span class="text-[0.84rem] font-semibold text-fg-muted"
+                <span class="text-sm font-semibold text-fg-muted"
                   >Container image (optional for host)</span
                 >
                 <input
@@ -495,7 +493,7 @@
               </label>
               <div class="grid gap-3 md:grid-cols-2">
                 <label class="grid gap-1.5">
-                  <span class="text-[0.84rem] font-semibold text-fg-muted">Executable</span>
+                  <span class="text-sm font-semibold text-fg-muted">Executable</span>
                   <input
                     :value="activeLanguage.executable"
                     required
@@ -504,7 +502,7 @@
                   />
                 </label>
                 <label class="grid gap-1.5">
-                  <span class="text-[0.84rem] font-semibold text-fg-muted">Environment</span>
+                  <span class="text-sm font-semibold text-fg-muted">Environment</span>
                   <textarea
                     :value="activeLanguage.environment_text"
                     class="min-h-[84px] resize-y font-mono"
@@ -514,7 +512,7 @@
                   />
                 </label>
                 <label class="grid gap-1.5">
-                  <span class="text-[0.84rem] font-semibold text-fg-muted">Build arguments</span>
+                  <span class="text-sm font-semibold text-fg-muted">Build arguments</span>
                   <textarea
                     :value="activeLanguage.build_args_text"
                     class="min-h-[84px] resize-y font-mono"
@@ -524,7 +522,7 @@
                   />
                 </label>
                 <label class="grid gap-1.5">
-                  <span class="text-[0.84rem] font-semibold text-fg-muted">Run arguments</span>
+                  <span class="text-sm font-semibold text-fg-muted">Run arguments</span>
                   <textarea
                     :value="activeLanguage.run_args_text"
                     class="min-h-[84px] resize-y font-mono"
@@ -535,14 +533,10 @@
                 </label>
               </div>
               <fieldset class="grid gap-3 rounded-md border border-border p-3">
-                <legend class="px-1 text-[0.84rem] font-semibold text-fg-muted">
-                  Resource limits
-                </legend>
+                <legend class="px-1 text-sm font-semibold text-fg-muted">Resource limits</legend>
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <label v-for="limit in languageLimits" :key="limit.field" class="grid gap-1.5">
-                    <span class="text-[0.84rem] font-semibold text-fg-muted">{{
-                      limit.label
-                    }}</span>
+                    <span class="text-sm font-semibold text-fg-muted">{{ limit.label }}</span>
                     <input
                       :value="activeLanguage[limit.field]"
                       type="number"
@@ -564,7 +558,7 @@
                 class="flex items-center justify-between gap-3 max-md:flex-col max-md:items-stretch"
               >
                 <span
-                  class="rounded-md border border-border bg-surface-muted px-2 py-1.5 text-[0.84rem] whitespace-nowrap text-fg-muted"
+                  class="rounded-md border border-border bg-surface-muted px-2 py-1.5 text-sm whitespace-nowrap text-fg-muted"
                   >config.foreign_languages.{{ activeLanguage.language }}</span
                 >
                 <button class="btn btn-primary max-md:w-full max-md:justify-center" type="submit">

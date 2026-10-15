@@ -756,7 +756,7 @@ const FlowBoard = defineComponent({
   color: var(--fg-muted);
   padding: 9px 13px;
   cursor: pointer;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   transition:
     color 160ms ease,
     border-color 160ms ease,
@@ -777,22 +777,22 @@ const FlowBoard = defineComponent({
   gap: 10px;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--surface-subtle);
 }
 .control-strip label {
   display: grid;
   gap: 4px;
   color: var(--fg-muted);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 .dwell-control {
   display: flex;
   align-items: center;
   gap: 5px;
   color: var(--fg-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 .dwell-control input {
@@ -816,9 +816,9 @@ const FlowBoard = defineComponent({
   justify-content: space-between;
   padding: 0 3px 7px;
   color: var(--fg-muted);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 :deep(.lane-title) {
@@ -831,21 +831,21 @@ const FlowBoard = defineComponent({
   width: 7px;
   height: 7px;
   flex: 0 0 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: none;
 }
 :deep(.lane-held .lane-title i) {
   background: var(--warning-fg);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning-fg) 14%, transparent);
+  box-shadow: none;
 }
 :deep(.lane-applied .lane-title i) {
   background: var(--success-fg);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success-fg) 14%, transparent);
+  box-shadow: none;
 }
 :deep(.lane-dropped .lane-title i) {
   background: var(--danger-fg);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger-fg) 14%, transparent);
+  box-shadow: none;
 }
 :deep(.lane-header strong) {
   display: inline-grid;
@@ -857,29 +857,20 @@ const FlowBoard = defineComponent({
   background: var(--surface);
   padding: 0 6px;
   color: var(--fg);
-  font-size: 10px;
+  font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
 }
 :deep(.lane-track) {
   position: relative;
   min-height: 184px;
   border: 1px solid var(--border-subtle);
-  border-radius: 13px;
+  border-radius: 0;
   padding: 8px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface-subtle) 78%, var(--surface)) 0%,
-    var(--surface) 100%
-  );
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.36);
+  background: var(--surface);
 }
 :deep(.flow-board-broker .lane-track) {
   border-color: color-mix(in srgb, var(--accent) 14%, var(--border-subtle));
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent-soft) 42%, var(--surface)) 0%,
-    var(--surface) 68%
-  );
+  background: var(--surface);
 }
 :deep(.flow-connector) {
   position: absolute;
@@ -888,7 +879,7 @@ const FlowBoard = defineComponent({
   right: -13px;
   width: 14px;
   height: 2px;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--border-strong);
 }
 :deep(.flow-connector::after) {
@@ -917,26 +908,20 @@ const FlowBoard = defineComponent({
   overflow: hidden;
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
-  border-radius: 9px;
+  border-radius: 0;
   background: var(--surface);
   padding: 9px;
-  box-shadow:
-    0 1px 2px rgb(15 23 42 / 0.06),
-    0 5px 12px rgb(15 23 42 / 0.035);
+  box-shadow: none;
   outline: none;
   transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
+    border-color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease);
 }
 :deep(.message-card:hover),
 :deep(.message-card:focus-visible) {
   border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
   border-left-color: var(--accent);
-  box-shadow:
-    0 0 0 3px var(--accent-ring),
-    0 9px 18px rgb(15 23 42 / 0.09);
-  transform: translateY(-2px);
+  background: var(--surface-hover);
 }
 :deep(.lane-held .message-card) {
   border-left-color: var(--warning-fg);
@@ -963,8 +948,8 @@ const FlowBoard = defineComponent({
   flex: 0 0 auto;
   color: var(--accent-text);
   font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 750;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 :deep(.card-top strong) {
   min-width: 0;
@@ -972,7 +957,7 @@ const FlowBoard = defineComponent({
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 :deep(.object-fields) {
   display: grid;
@@ -983,16 +968,15 @@ const FlowBoard = defineComponent({
 :deep(.object-field) {
   min-width: 0;
   border: 1px solid var(--border-faint);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--surface-subtle);
   padding: 4px 5px;
 }
 :deep(.object-field dt) {
   color: var(--fg-faint);
-  font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   line-height: 1.2;
   text-transform: uppercase;
 }
@@ -1002,8 +986,8 @@ const FlowBoard = defineComponent({
   margin: 2px 0 0;
   color: var(--fg-subtle);
   font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1011,7 +995,7 @@ const FlowBoard = defineComponent({
 :deep(.card-meta) {
   margin-top: 5px;
   color: var(--fg-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 :deep(.card-meta span) {
   min-width: 0;
@@ -1025,9 +1009,9 @@ const FlowBoard = defineComponent({
   background: var(--surface-muted);
   padding: 2px 6px;
   color: var(--fg-muted);
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.03em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 :deep(.status-held) {
@@ -1051,11 +1035,11 @@ const FlowBoard = defineComponent({
 }
 :deep(.mini-action) {
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   background: transparent;
   color: var(--fg);
   padding: 3px 7px;
-  font-size: 10px;
+  font-size: var(--text-label);
   cursor: pointer;
   transition:
     border-color 160ms ease,
@@ -1085,7 +1069,7 @@ const FlowBoard = defineComponent({
   border-left: 1px solid var(--border);
   background: var(--surface);
   padding: 20px;
-  box-shadow: -16px 0 38px rgb(15 23 42 / 0.18);
+  box-shadow: var(--shadow-modal);
 }
 .drawer-heading {
   display: flex;
@@ -1096,7 +1080,7 @@ const FlowBoard = defineComponent({
 .drawer-heading h3 {
   max-width: 330px;
   overflow: hidden;
-  font-size: 17px;
+  font-size: var(--text-heading);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1108,7 +1092,7 @@ const FlowBoard = defineComponent({
   margin-top: 14px;
   padding: 8px 9px;
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--surface-subtle);
 }
 .drawer-state {
@@ -1116,9 +1100,9 @@ const FlowBoard = defineComponent({
   background: var(--surface-muted);
   padding: 3px 7px;
   color: var(--fg-muted);
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.04em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 .drawer-state-held {
@@ -1148,13 +1132,14 @@ const FlowBoard = defineComponent({
 }
 .detail-grid span {
   color: var(--fg-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 .detail-grid strong {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .message-drawer .detail-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1164,26 +1149,26 @@ const FlowBoard = defineComponent({
   min-width: 0;
   padding: 7px;
   border: 1px solid var(--border-faint);
-  border-radius: 7px;
+  border-radius: 0;
   background: var(--surface-subtle);
 }
 .message-drawer .detail-grid strong {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 .drawer-details {
   margin-top: 14px;
   border: 1px solid var(--border-subtle);
-  border-radius: 9px;
+  border-radius: 0;
   background: var(--surface-subtle);
 }
 .drawer-details summary {
   cursor: pointer;
   padding: 9px 10px;
   color: var(--fg);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 .drawer-details pre {
   max-height: min(38dvh, 360px);
@@ -1193,7 +1178,7 @@ const FlowBoard = defineComponent({
   background: var(--surface-sunken);
   padding: 11px;
   color: var(--fg-subtle);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.5;
 }
 .drawer-enter-active,

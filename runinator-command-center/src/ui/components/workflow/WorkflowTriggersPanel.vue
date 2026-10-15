@@ -575,20 +575,20 @@ watch(
   min-width: 22px;
   height: 22px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-subtle);
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 .trigger-picker {
   display: grid;
   gap: 14px;
   padding: 16px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border-subtle));
-  border-radius: calc(var(--radius) + 2px);
+  border-radius: 0;
   background: color-mix(in srgb, var(--accent-soft) 18%, var(--surface));
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: none;
 }
 .trigger-picker-heading {
   display: flex;
@@ -601,13 +601,13 @@ watch(
   margin: 0;
 }
 .trigger-picker-heading h4 {
-  font-size: 13px;
+  font-size: var(--text-body);
   color: var(--text);
 }
 .trigger-picker-heading p {
   margin-top: 3px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 .trigger-kind-grid {
   display: grid;
@@ -644,7 +644,7 @@ watch(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -659,11 +659,11 @@ watch(
 }
 .trigger-kind-copy strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .trigger-kind-copy small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.35;
 }
 .trigger-callout {
@@ -678,7 +678,7 @@ watch(
   gap: 14px;
   padding: 18px;
   border: 1px dashed var(--border-strong);
-  border-radius: calc(var(--radius) + 2px);
+  border-radius: 0;
   background: var(--surface-subtle);
 }
 .trigger-empty-icon {
@@ -691,13 +691,13 @@ watch(
 }
 .trigger-empty-state h4 {
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 .trigger-empty-state p {
   max-width: 560px;
   margin-top: 4px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 .trigger-card-list {
@@ -719,7 +719,7 @@ watch(
 }
 .trigger-card:hover {
   border-color: var(--border-strong);
-  box-shadow: 0 4px 18px color-mix(in srgb, var(--text) 5%, transparent);
+  box-shadow: none;
 }
 .trigger-card.is-disabled {
   background: var(--surface-subtle);
@@ -744,20 +744,20 @@ watch(
 }
 .trigger-card-title strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .trigger-card-summary {
   margin: 0;
   overflow: hidden;
   color: var(--text-subtle);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .trigger-card-meta {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--text-label);
 }
 .trigger-card-meta span {
   display: inline-flex;
@@ -793,8 +793,8 @@ watch(
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 .trigger-back-button:hover {
@@ -814,12 +814,12 @@ watch(
   margin: 0;
 }
 .trigger-editor-heading h3 {
-  font-size: 16px;
+  font-size: var(--text-heading);
 }
 .trigger-editor-heading p:last-child {
   margin-top: 3px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 .trigger-editor-topline {
   display: grid;
@@ -832,12 +832,12 @@ watch(
 }
 .trigger-type-field > span {
   color: var(--text-subtle);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 .trigger-type-field small {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--text-label);
 }
 .trigger-status-control {
   display: flex;
@@ -856,11 +856,11 @@ watch(
 }
 .trigger-status-copy strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .trigger-status-copy small {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--text-label);
   line-height: 1.35;
 }
 .switch {
@@ -878,7 +878,7 @@ watch(
 }
 .switch > span {
   width: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--border-strong);
   transition: background 120ms ease;
 }
@@ -888,9 +888,9 @@ watch(
   left: 3px;
   width: 14px;
   height: 14px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: white;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  box-shadow: none;
   content: "";
   transition: transform 120ms ease;
 }
@@ -920,11 +920,11 @@ watch(
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 .trigger-step-heading h4,
 .trigger-step-heading p {
@@ -932,19 +932,19 @@ watch(
 }
 .trigger-step-heading h4 {
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 .trigger-step-heading h4 em {
   margin-left: 5px;
   color: var(--text-faint);
-  font-size: 10px;
+  font-size: var(--text-label);
   font-style: normal;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .trigger-step-heading p {
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 .trigger-fields-card {
   padding: 14px;
@@ -964,8 +964,8 @@ watch(
   gap: 8px;
   width: fit-content;
   color: var(--text-subtle);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 .trigger-ready-state {
   display: grid;
@@ -983,18 +983,18 @@ watch(
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--success-bg);
   color: var(--success-fg);
 }
 .trigger-ready-state strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .trigger-ready-state p {
   margin: 2px 0 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 .trigger-advanced {
   overflow: hidden;
@@ -1019,12 +1019,12 @@ watch(
   align-items: center;
   gap: 7px;
   color: var(--text-subtle);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 .trigger-advanced > summary small {
   color: var(--text-faint);
-  font-size: 10.5px;
+  font-size: var(--text-label);
 }
 .trigger-advanced[open] > summary {
   border-bottom: 1px solid var(--border-subtle);
@@ -1054,12 +1054,12 @@ watch(
   margin: 0;
 }
 .trigger-window-heading h4 {
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .trigger-window-heading p,
 .trigger-window-heading > span {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--text-label);
 }
 .trigger-window-heading > span {
   display: none;
@@ -1070,8 +1070,8 @@ watch(
 }
 .trigger-window > label > span {
   color: var(--text-subtle);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 .trigger-json-grid {
   display: grid;
@@ -1085,7 +1085,7 @@ watch(
 }
 .trigger-json-grid .form-field > small {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--text-label);
 }
 .trigger-editor-actions {
   display: flex;

@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .workflow-terminal-toolbar {
@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
   gap: 12px;
   padding: 7px 10px;
   border-bottom: 1px solid rgba(230, 235, 242, 0.12);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .workflow-terminal-toolbar div {
@@ -148,6 +148,6 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--border-subtle);
   background: var(--warning-bg);
   color: var(--warning-fg);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 </style>

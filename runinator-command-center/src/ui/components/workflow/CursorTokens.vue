@@ -133,7 +133,7 @@ function select(cursorId: string) {
     content: "";
     position: absolute;
     inset: -1.1rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-pill);
   }
 }
 
@@ -184,16 +184,16 @@ function select(cursorId: string) {
 .cursor-token-dot {
   position: absolute;
   inset: 0;
-  border-radius: 9999px;
+  border-radius: var(--radius-round);
   border: 1px solid var(--surface, #111827);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 45%);
+  box-shadow: none;
 }
 
 /* the running halo: a branch the reducer is still driving breathes, a parked one is still. */
 .cursor-token-halo {
   position: absolute;
   inset: -0.15rem;
-  border-radius: 9999px;
+  border-radius: var(--radius-round);
   opacity: 0.35;
   animation: cursor-breathe 1.6s ease-in-out infinite;
 }
@@ -224,7 +224,7 @@ function select(cursorId: string) {
 .cursor-token-land {
   position: absolute;
   inset: -0.1rem;
-  border-radius: 9999px;
+  border-radius: var(--radius-round);
   border: 1.5px solid transparent;
   opacity: 0;
   animation-duration: 420ms;

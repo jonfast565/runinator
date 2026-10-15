@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center gap-1 px-3 py-1 font-mono text-[11px]">
+  <div class="flex items-center gap-1 px-3 py-1 font-mono text-xs">
     <span class="bg-fg-inverse px-2 font-semibold text-inverse">runinator</span>
     <span class="ml-1 font-semibold text-accent-pulse">{{ session }}</span>
     <span class="text-fg-inverse-faint">·</span>

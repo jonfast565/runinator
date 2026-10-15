@@ -76,7 +76,7 @@ dialog {
   color: var(--text);
   background: var(--surface, #171b24);
   border: 1px solid var(--border-subtle, #4b5563);
-  border-radius: 12px;
+  border-radius: 0;
   padding: 24px;
   width: min(760px, calc(100vw - 32px));
   max-height: 85vh;
@@ -86,7 +86,7 @@ dialog::backdrop {
   background: #0009;
 }
 h2 {
-  font-size: 1.25rem;
+  font-size: var(--text-heading);
 }
 h3 {
   margin-top: 20px;
@@ -106,7 +106,7 @@ pre,
 code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 details {
   margin-top: 12px;

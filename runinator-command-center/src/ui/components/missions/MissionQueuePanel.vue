@@ -149,14 +149,14 @@ function relativeDate(value: string): string {
   align-items: center;
   gap: 0.4rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.5rem;
+  border-radius: 0;
   padding: 0.35rem 0.5rem;
   color: var(--color-fg-muted);
   background: var(--color-bg-subtle);
 }
 .mission-search:focus-within {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 16%, transparent);
+  box-shadow: none;
 }
 .mission-search input {
   width: 100%;
@@ -164,7 +164,7 @@ function relativeDate(value: string): string {
   outline: 0;
   color: var(--color-fg);
   background: transparent;
-  font-size: 0.8rem;
+  font-size: var(--text-label);
 }
 .mission-filter-row {
   display: flex;
@@ -178,15 +178,15 @@ function relativeDate(value: string): string {
   align-items: center;
   gap: 0.3rem;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0.25rem 0.45rem;
   color: var(--color-fg-muted);
   background: transparent;
-  font-size: 0.72rem;
+  font-size: var(--text-label);
 }
 .mission-filter span:last-child {
   min-width: 1rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0.05rem 0.25rem;
   color: inherit;
   background: var(--color-bg-subtle);
@@ -210,7 +210,7 @@ function relativeDate(value: string): string {
   align-items: center;
   gap: 0.6rem;
   border: 1px solid transparent;
-  border-radius: 0.55rem;
+  border-radius: 0;
   padding: 0.65rem;
   color: inherit;
   background: transparent;
@@ -230,14 +230,14 @@ function relativeDate(value: string): string {
 .mission-state {
   width: 0.5rem;
   height: 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: var(--color-fg-muted);
   flex: none;
 }
 .mission-state.is-running,
 .mission-state.is-pending {
   background: var(--color-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 17%, transparent);
+  box-shadow: none;
 }
 .mission-state.is-completed {
   background: var(--color-success-fg);
@@ -253,7 +253,7 @@ function relativeDate(value: string): string {
 .mission-status {
   flex: none;
   color: var(--color-fg-muted);
-  font-size: 0.7rem;
+  font-size: var(--text-label);
   text-transform: capitalize;
 }
 .mission-status.is-running,

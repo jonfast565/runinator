@@ -226,15 +226,15 @@ function fieldError(name: CronFieldName): string | null {
   gap: 1rem;
   padding: 0.65rem 0.75rem;
   color: var(--text-subtle);
-  font-size: 0.75rem;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 
 .cron-fine-tune > summary code {
   color: var(--text-muted);
-  font-size: 0.7rem;
-  font-weight: 500;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
 }
 
 .cron-fine-tune[open] > summary {
@@ -260,8 +260,8 @@ function fieldError(name: CronFieldName): string | null {
 .cron-raw > span,
 .cron-preset > span {
   color: var(--text-subtle);
-  font-size: 0.75rem;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .cron-field-control {
@@ -271,7 +271,7 @@ function fieldError(name: CronFieldName): string | null {
 }
 
 .cron-field-pick {
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 
 .cron-field input.invalid {
@@ -281,7 +281,7 @@ function fieldError(name: CronFieldName): string | null {
 .cron-field-error,
 .cron-error {
   color: var(--color-danger-fg, #d33);
-  font-size: 0.72rem;
+  font-size: var(--text-label);
 }
 
 .cron-summary {
@@ -291,12 +291,12 @@ function fieldError(name: CronFieldName): string | null {
 }
 
 .cron-expression {
-  font-size: 0.85rem;
+  font-size: var(--text-small);
 }
 
 .cron-description {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--text-label);
 }
 
 .cron-description.muted {
@@ -306,7 +306,7 @@ function fieldError(name: CronFieldName): string | null {
 .cron-next {
   margin: 0;
   padding-left: 1rem;
-  font-size: 0.72rem;
+  font-size: var(--text-label);
   opacity: 0.8;
 }
 

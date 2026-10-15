@@ -207,8 +207,7 @@
                     >
                       Overview
                     </button>
-                    <span
-                      class="mt-2 text-[10px] font-semibold uppercase tracking-wide text-fg-muted"
+                    <span class="mt-2 text-xs font-medium uppercase tracking-wide text-fg-muted"
                       >Functions</span
                     >
                     <button
@@ -622,7 +621,7 @@ onBeforeUnmount(() => {
 .package-documentation::-webkit-scrollbar-thumb {
   background: var(--color-fg-muted);
   border: 3px solid var(--color-surface);
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .api-shell {
@@ -645,7 +644,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   padding: 0.25rem 0;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   color: var(--color-fg-subtle);
   text-align: left;
   overflow-wrap: anywhere;
@@ -655,7 +654,7 @@ onBeforeUnmount(() => {
   color: var(--color-accent-text);
 }
 .api-index-link[aria-current="page"] {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 @container (min-width: 560px) {
   .api-layout {

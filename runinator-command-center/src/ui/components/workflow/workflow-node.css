@@ -6,7 +6,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: 0;
   border: 1px solid transparent;
   transition: all 0.2s ease;
 }
@@ -49,10 +49,10 @@
   max-width: 72px;
   overflow: hidden;
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--accent-soft);
   color: var(--text-subtle);
-  font-size: 9px;
+  font-size: var(--text-label);
   opacity: 0;
   pointer-events: none;
   text-overflow: ellipsis;
@@ -72,11 +72,11 @@
   height: 16px;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--warn-solid);
   color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .node-validation-badge.error {
@@ -86,11 +86,11 @@
 .node-interrupt-badge {
   padding: 0 6px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text-subtle);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
@@ -98,11 +98,7 @@
    applied alongside the status class so a live run still colours the node by status. */
 :global(.vue-flow__node.node-interrupt-region) .workflow-node {
   border-left: 3px solid var(--accent);
-  background-image: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--accent) 8%, transparent),
-    transparent 60%
-  );
+  background-color: color-mix(in srgb, var(--accent) 5%, var(--workflow-node-bg));
 }
 
 :global(.vue-flow__node.node-interrupt-disabled) .workflow-node {
@@ -117,11 +113,11 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border-strong);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--surface);
   color: var(--text-subtle);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -139,7 +135,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 3px 5px;
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .node-inline-actions {
@@ -151,7 +147,7 @@
 
 .node-icon-btn {
   padding: 2px 5px;
-  font-size: 10px;
+  font-size: var(--text-label);
   pointer-events: all;
 }
 
@@ -166,7 +162,8 @@
   justify-content: space-between;
   gap: 6px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -211,7 +208,7 @@
   background: var(--surface);
   box-shadow: var(--workflow-menu-shadow);
   color: var(--text-subtle);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.4;
   text-align: left;
   text-transform: none;
@@ -248,7 +245,7 @@
   max-width: 100%;
   overflow: hidden;
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -259,7 +256,7 @@
   max-width: 100%;
   overflow: hidden;
   color: var(--text-subtle);
-  font-size: 11px;
+  font-size: var(--text-label);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -274,10 +271,10 @@
   margin-top: 4px;
   padding: 5px 6px;
   border: 1px solid var(--info-bg);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--info-bg);
   color: var(--info-fg);
-  font-size: 10px;
+  font-size: var(--text-label);
   text-align: left;
   box-sizing: border-box;
 }
@@ -287,11 +284,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
 .node-gate-kind {
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 .node-gate-status {
@@ -309,7 +307,7 @@
 .node-sheen {
   position: absolute;
   inset: 0;
-  border-radius: 4px;
+  border-radius: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
@@ -357,7 +355,7 @@
   height: 12px;
   border: 2px solid var(--border-subtle);
   border-top-color: var(--accent);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   animation: spin 1s linear infinite;
 }
 
@@ -377,7 +375,7 @@
 
 .node-input-error {
   color: var(--danger-fg);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .node-gate-form {
@@ -394,16 +392,16 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 3px 5px;
-  font-size: 11px;
+  font-size: var(--text-label);
   background: var(--surface);
 }
 
 .node-btn {
-  font-size: 10px;
+  font-size: var(--text-label);
   padding: 2px 6px;
   cursor: pointer;
   border: none;
-  border-radius: 3px;
+  border-radius: 0;
   pointer-events: all;
 }
 
@@ -437,7 +435,7 @@
   color: var(--color-accent, #60a5fa);
   background: var(--color-surface, #111827);
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   opacity: 0;
   cursor: pointer;
   transition:
@@ -462,14 +460,14 @@
   color: var(--color-danger-fg, #fecaca);
   background: color-mix(in srgb, var(--color-danger, #ef4444) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-danger, #ef4444) 45%, transparent);
-  border-radius: 0.4rem;
-  font-size: 0.75rem;
+  border-radius: 0;
+  font-size: var(--text-label);
 }
 
 .breakpoint-dot {
   width: 9px;
   height: 9px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--danger-solid);
   border: 1px solid var(--surface);
   box-shadow: 0 0 0 1px var(--danger-solid);
@@ -482,7 +480,7 @@
   padding: 0;
   place-items: center;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   cursor: pointer;
   pointer-events: all;
@@ -492,7 +490,7 @@
   width: 9px;
   height: 9px;
   border: 2px solid var(--danger-solid);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--surface);
   transition:
     transform 120ms ease,
@@ -519,7 +517,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border-strong);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--surface);
   color: var(--text-subtle);
   z-index: 2;
@@ -535,7 +533,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--info-fg);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--info-bg);
   color: var(--info-fg);
   z-index: 2;

@@ -92,10 +92,10 @@ function continueOne(cursorId: string) {
   align-items: center;
   gap: 0.375rem;
   padding: 0.25rem 0.375rem;
-  border-radius: 0.25rem;
+  border-radius: 0;
   border: 1px solid transparent;
   cursor: pointer;
-  font-size: 0.7rem;
+  font-size: var(--text-label);
 }
 
 .cursor-row:hover {
@@ -110,12 +110,12 @@ function continueOne(cursorId: string) {
 .cursor-swatch {
   width: 0.5rem;
   height: 0.5rem;
-  border-radius: 9999px;
+  border-radius: var(--radius-round);
   flex: none;
 }
 
 .cursor-label {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   max-width: 9rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -133,8 +133,8 @@ function continueOne(cursorId: string) {
 /* an armed node is the one place a "what if" branch reaches the outside world; make it read as a
    live state rather than another idle button. */
 .btn.is-armed {
-  border-color: var(--danger, #ef4444);
-  color: var(--danger, #ef4444);
+  border-color: var(--danger-fg);
+  color: var(--danger-fg);
 }
 
 .cursor-state.is-paused {

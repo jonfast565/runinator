@@ -1,6 +1,6 @@
 <template>
   <fieldset class="grid min-w-0 gap-3">
-    <legend class="text-[0.84rem] font-semibold text-fg-muted">Preparation commands</legend>
+    <legend class="text-sm font-semibold text-fg-muted">Preparation commands</legend>
     <p class="text-sm text-fg-muted">
       Commands run in order when the environment is first prepared.
     </p>

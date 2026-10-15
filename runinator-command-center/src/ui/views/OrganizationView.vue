@@ -10,7 +10,7 @@
               <Icon name="shield" :size="21" />
             </div>
             <div class="min-w-0">
-              <p class="m-0 text-[11px] font-semibold tracking-[0.08em] text-fg-muted uppercase">
+              <p class="m-0 text-xs font-medium tracking-wide text-fg-muted uppercase">
                 Active organization
               </p>
               <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-2">
@@ -28,7 +28,7 @@
             </div>
           </div>
           <div v-else>
-            <p class="m-0 text-[11px] font-semibold tracking-[0.08em] text-fg-muted uppercase">
+            <p class="m-0 text-xs font-medium tracking-wide text-fg-muted uppercase">
               Organization workspace
             </p>
             <h2 class="mt-0.5 text-lg font-semibold text-fg">Choose an organization</h2>
@@ -352,7 +352,7 @@
                 <td>
                   <div class="flex min-w-0 items-center gap-2.5">
                     <span
-                      class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[11px] font-bold text-accent-text"
+                      class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent-text"
                     >
                       {{ initials(userLabel(member.user_id)) }}
                     </span>
@@ -362,7 +362,7 @@
                       </strong>
                       <span
                         v-if="isResolvedUser(member.user_id)"
-                        class="block truncate font-mono text-[11px] text-fg-muted"
+                        class="block truncate font-mono text-xs text-fg-muted"
                       >
                         {{ member.user_id }}
                       </span>
@@ -525,9 +525,7 @@
                   class="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-border-subtle pb-2.5"
                 >
                   <div>
-                    <p
-                      class="m-0 text-[11px] font-semibold tracking-[0.08em] text-fg-muted uppercase"
-                    >
+                    <p class="m-0 text-xs font-medium tracking-wide text-fg-muted uppercase">
                       Team
                     </p>
                     <h3 class="mt-0.5 text-base font-semibold text-fg">{{ selectedTeamName }}</h3>
@@ -556,7 +554,7 @@
                     class="flex items-center gap-2 rounded-md border border-border-subtle bg-surface px-2.5 py-2"
                   >
                     <span
-                      class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[10px] font-bold text-accent-text"
+                      class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent-text"
                     >
                       {{ initials(user.username) }}
                     </span>
@@ -617,7 +615,7 @@
         class="panel shrink-0 gap-3 border border-danger-fg/30 bg-danger-bg/30"
       >
         <header>
-          <p class="m-0 text-[11px] font-semibold tracking-[0.08em] text-danger-fg uppercase">
+          <p class="m-0 text-xs font-medium tracking-wide text-danger-fg uppercase">
             Platform administration
           </p>
           <h2 class="mt-0.5 text-base font-semibold text-fg">Delete organization</h2>

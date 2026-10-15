@@ -71,7 +71,7 @@
             <tr v-for="file in filteredFiles" :key="file.descriptor.id">
               <td :title="file.descriptor.path">
                 <div class="entity-banner-content">
-                  <span class="entity-banner-title font-mono text-[12px]">
+                  <span class="entity-banner-title font-mono text-sm">
                     {{ file.descriptor.path }}
                   </span>
                   <span class="entity-banner-meta">

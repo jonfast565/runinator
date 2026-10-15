@@ -133,7 +133,7 @@
                 <td v-if="endpoint === 'approvals'" class="col-low whitespace-nowrap">
                   <template v-if="resourcesStore.isResolved(record)">
                     {{ record.resolved_by ?? "—" }}
-                    <span v-if="record.resolved_at" class="block text-[11px] text-fg-muted">{{
+                    <span v-if="record.resolved_at" class="block text-xs text-fg-muted">{{
                       formatDate(record.resolved_at as string | null | undefined)
                     }}</span>
                   </template>

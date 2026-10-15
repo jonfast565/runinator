@@ -92,7 +92,7 @@
                 <option value="admin">Admin</option>
               </select></label
             >
-            <label class="inline-flex items-center gap-1.5 text-[13px] text-fg">
+            <label class="inline-flex items-center gap-1.5 text-base text-fg">
               <input
                 v-model="permissions.userDraft.disabled"
                 type="checkbox"

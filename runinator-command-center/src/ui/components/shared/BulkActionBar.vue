@@ -5,7 +5,7 @@
     role="region"
     :aria-label="`${String(count)} ${noun}${count === 1 ? '' : 's'} selected`"
   >
-    <span class="text-[13px] font-semibold text-accent-text">
+    <span class="text-base font-semibold text-accent-text">
       {{ count }} {{ count === 1 ? noun : `${noun}s` }} selected
     </span>
     <div class="flex flex-1 flex-wrap items-center justify-end gap-2">

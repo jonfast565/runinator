@@ -131,7 +131,7 @@
             ><span>Expires At</span
             ><input v-model="permissions.apiKeyDraft.expires_at" type="datetime-local"
           /></label>
-          <label class="inline-flex items-center gap-1.5 text-[13px] text-fg"
+          <label class="inline-flex items-center gap-1.5 text-base text-fg"
             ><input v-model="permissions.apiKeyDraft.disabled" type="checkbox" /><span
               >Disabled</span
             ></label

@@ -250,7 +250,7 @@
                     <StatusBadge :status="binding.status" />
                   </span>
                   <span class="mt-1 block truncate text-xs text-fg-muted">{{ binding.scope }}</span>
-                  <span class="mt-2 flex gap-2 text-[11px] text-fg-muted">
+                  <span class="mt-2 flex gap-2 text-xs text-fg-muted">
                     <span>Generation {{ binding.generation }}</span>
                     <span>Epoch {{ binding.current_epoch }}</span>
                     <span v-if="binding.current_phase">{{ binding.current_phase }}</span>
@@ -838,7 +838,7 @@
                         :title="entry.healthy && !entry.error ? 'Healthy' : 'Unavailable'"
                       />
                     </div>
-                    <p class="mt-0.5 truncate text-[11px] text-fg-muted">
+                    <p class="mt-0.5 truncate text-xs text-fg-muted">
                       v{{ entry.metadata.version }} · {{ entry.origin }}
                     </p>
                     <p v-if="entry.error" class="mt-1 text-xs text-danger-fg">{{ entry.error }}</p>
@@ -2954,12 +2954,12 @@ onMounted(() => {
   background: var(--surface-subtle);
   padding: var(--space-3);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .action-impact strong {
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .action-impact.is-danger {
@@ -2990,14 +2990,14 @@ onMounted(() => {
 .orchestration-definition-toolbar h2 {
   margin: 3px 0 0;
   color: var(--text);
-  font-size: 16px;
+  font-size: var(--text-heading);
 }
 
 .orchestration-definition-toolbar p:not(.adapter-eyebrow) {
   max-width: 680px;
   margin: 5px 0 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .orchestration-definition-panel {
@@ -3027,7 +3027,7 @@ onMounted(() => {
   max-width: 560px;
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -3038,7 +3038,7 @@ onMounted(() => {
   background: var(--danger-bg);
   padding: var(--space-3);
   color: var(--danger-fg);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .orchestration-filters {
@@ -3052,8 +3052,8 @@ onMounted(() => {
   display: grid;
   gap: 4px;
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .orchestration-filter-primary {
@@ -3109,8 +3109,8 @@ onMounted(() => {
   background: var(--surface);
   padding: 0 10px;
   color: var(--text-subtle);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 
 .orchestration-advanced-filters > summary::-webkit-details-marker {
@@ -3140,7 +3140,7 @@ onMounted(() => {
 .orchestration-result-count {
   align-self: center;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
@@ -3161,7 +3161,7 @@ onMounted(() => {
 .orchestration-list-heading h3 {
   margin: 3px 0 0;
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 .orchestration-list-items {
@@ -3255,13 +3255,7 @@ onMounted(() => {
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(
-      circle at top right,
-      color-mix(in srgb, var(--accent) 12%, transparent),
-      transparent 42%
-    ),
-    var(--surface);
+  background: var(--surface);
   padding: var(--space-5);
 }
 
@@ -3311,7 +3305,7 @@ onMounted(() => {
   background: transparent;
   padding: 10px var(--space-3);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .orchestration-tabs button:hover {
@@ -3331,7 +3325,7 @@ onMounted(() => {
 
 .orchestration-tabs button.is-active {
   color: var(--accent-text);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 .orchestration-tabs button.is-active::after {
@@ -3344,7 +3338,7 @@ onMounted(() => {
   background: var(--surface-muted);
   padding: 1px 5px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--text-label);
   text-align: center;
 }
 
@@ -3371,13 +3365,13 @@ onMounted(() => {
 .orchestration-section-heading h3 {
   margin: 3px 0 0;
   color: var(--text);
-  font-size: 15px;
+  font-size: var(--text-heading);
 }
 
 .orchestration-section-heading p:not(.adapter-eyebrow) {
   margin: 3px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .orchestration-timeline {
@@ -3410,7 +3404,7 @@ onMounted(() => {
   width: 31px;
   height: 31px;
   border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--accent-soft);
   color: var(--accent-text);
 }
@@ -3429,7 +3423,7 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: var(--space-3);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .orchestration-event-summary strong {
@@ -3459,14 +3453,14 @@ onMounted(() => {
 
 .orchestration-data-card span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .orchestration-data-card strong {
   overflow-wrap: anywhere;
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .budget-list,
@@ -3479,14 +3473,14 @@ onMounted(() => {
 .command-card p {
   margin: 3px 0 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .budget-card > div > span {
   color: var(--text-subtle);
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 
 .budget-track {
@@ -3507,7 +3501,7 @@ onMounted(() => {
   overflow-wrap: anywhere;
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .orchestration-raw-record {
@@ -3519,7 +3513,7 @@ onMounted(() => {
   background: var(--surface-sunken);
   padding: var(--space-3);
   color: var(--text-subtle);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .adapter-form {
@@ -3556,26 +3550,26 @@ onMounted(() => {
   justify-content: center;
   width: 25px;
   height: 25px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--accent-soft);
   color: var(--accent-text);
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .adapter-form-section-heading h3,
 .adapter-form-provider h3 {
   margin: 0;
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 .adapter-form-section-heading p,
 .adapter-form-provider p {
   margin: 3px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -3617,7 +3611,7 @@ onMounted(() => {
 .adapter-transport-option strong {
   display: block;
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .adapter-kind-option small,
@@ -3625,7 +3619,7 @@ onMounted(() => {
   display: block;
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.35;
 }
 
@@ -3647,7 +3641,7 @@ onMounted(() => {
 .adapter-kind-summary p {
   margin: 2px 0 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .adapter-form-field {
@@ -3656,14 +3650,14 @@ onMounted(() => {
   gap: 5px;
   min-width: 0;
   color: var(--text);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 
 .adapter-form-field > small {
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 400;
+  font-size: var(--text-label);
+  font-weight: var(--weight-regular);
   line-height: 1.4;
 }
 
@@ -3700,8 +3694,8 @@ onMounted(() => {
   background: var(--surface-subtle);
   padding: 0 10px;
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
 }
 
 .adapter-advanced-identity {
@@ -3731,13 +3725,13 @@ onMounted(() => {
 
 .adapter-advanced-identity > summary strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .adapter-advanced-identity > summary small {
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .adapter-advanced-identity > .typed-value-editor,
@@ -3756,7 +3750,7 @@ onMounted(() => {
   justify-content: space-between;
   gap: var(--space-3);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .adapter-readonly-values strong {
@@ -3793,7 +3787,7 @@ onMounted(() => {
   align-items: center;
   gap: var(--space-2);
   color: var(--success-fg);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .adapter-form-review span.is-pending {
@@ -3806,7 +3800,7 @@ onMounted(() => {
   margin: var(--space-2) 0 0;
   padding-left: 18px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 
@@ -3815,7 +3809,7 @@ onMounted(() => {
   margin: 0;
   border-radius: var(--radius);
   padding: var(--space-3);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 
@@ -3868,9 +3862,9 @@ onMounted(() => {
 .adapter-eyebrow {
   margin: 0;
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   line-height: 1.2;
   text-transform: uppercase;
 }
@@ -3888,8 +3882,8 @@ onMounted(() => {
   background: var(--surface-subtle);
   color: var(--text-subtle);
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3945,9 +3939,9 @@ onMounted(() => {
   background: var(--surface-sunken);
   color: var(--accent-text);
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
 }
 
 .adapter-mark {
@@ -3991,30 +3985,30 @@ onMounted(() => {
   width: 24px;
   height: 24px;
   border-radius: var(--radius-sm);
-  font-size: 9px;
+  font-size: var(--text-label);
 }
 
 .adapter-health-dot {
   width: 7px;
   height: 7px;
   flex: 0 0 auto;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 .adapter-health-dot.is-healthy {
   background: var(--success-fg);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success-fg) 14%, transparent);
+  box-shadow: none;
 }
 
 .adapter-health-dot.is-error {
   background: var(--danger-fg);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger-fg) 14%, transparent);
+  box-shadow: none;
 }
 
 .adapter-host-details,
 .adapter-raw-details {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .adapter-host-details summary,
@@ -4034,7 +4028,7 @@ onMounted(() => {
   content: "›";
   margin-right: 5px;
   color: var(--accent-text);
-  font-size: 15px;
+  font-size: var(--text-heading);
   line-height: 0.7;
   transition: transform 150ms ease;
 }
@@ -4055,7 +4049,7 @@ onMounted(() => {
   padding: var(--space-3);
   color: var(--text-subtle);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.55;
 }
 
@@ -4070,13 +4064,7 @@ onMounted(() => {
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(
-      circle at top right,
-      color-mix(in srgb, var(--accent) 12%, transparent),
-      transparent 42%
-    ),
-    var(--surface);
+  background: var(--surface);
   padding: var(--space-5);
 }
 
@@ -4092,7 +4080,7 @@ onMounted(() => {
   height: 42px;
   border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
   background: var(--accent-soft);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .adapter-actions {
@@ -4149,12 +4137,12 @@ onMounted(() => {
 
 .adapter-poll-grid span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .adapter-poll-grid strong {
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-body);
   line-height: 1.35;
 }
 
@@ -4164,7 +4152,7 @@ onMounted(() => {
   background: var(--danger-bg);
   padding: var(--space-3);
   color: var(--danger-fg);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .adapter-poll-error p {
@@ -4181,7 +4169,7 @@ onMounted(() => {
   background: var(--warning-bg);
   padding: var(--space-3);
   color: var(--warning-fg);
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -4206,8 +4194,8 @@ onMounted(() => {
 .adapter-tab-heading h3 {
   margin: 0;
   color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
 }
 
 .adapter-chip-list,
@@ -4226,7 +4214,7 @@ onMounted(() => {
   background: var(--surface-subtle);
   padding: 2px 7px;
   color: var(--text-subtle);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.4;
 }
 
@@ -4235,7 +4223,7 @@ onMounted(() => {
   overflow: hidden;
   color: var(--text-subtle);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -4264,7 +4252,7 @@ onMounted(() => {
   display: block;
   margin-top: 2px;
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .adapter-setup ol {
@@ -4274,7 +4262,7 @@ onMounted(() => {
   border-top: 1px solid var(--border-subtle);
   padding: var(--space-3) var(--space-5) var(--space-4) 32px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -4300,7 +4288,7 @@ onMounted(() => {
   background: transparent;
   padding: 10px var(--space-3);
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .adapter-tabs button:hover {
@@ -4320,7 +4308,7 @@ onMounted(() => {
 
 .adapter-tabs button.is-active {
   color: var(--accent-text);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 .adapter-tabs button.is-active::after {
@@ -4359,8 +4347,8 @@ onMounted(() => {
 .adapter-preview-card h4 {
   margin: 0;
   color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
 }
 
 .adapter-config-card dl {
@@ -4383,7 +4371,7 @@ onMounted(() => {
 
 .adapter-config-card dt {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .adapter-config-card dd {
@@ -4391,7 +4379,7 @@ onMounted(() => {
   overflow-wrap: anywhere;
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 
@@ -4427,7 +4415,7 @@ onMounted(() => {
 .adapter-route-preview p {
   margin: 4px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -4436,7 +4424,7 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: var(--space-2);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .adapter-revision-meta span {
@@ -4456,14 +4444,14 @@ onMounted(() => {
   gap: var(--space-1);
   min-width: 0;
   color: var(--text);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 
 .adapter-test-inputs small {
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 400;
+  font-size: var(--text-label);
+  font-weight: var(--weight-regular);
 }
 
 .adapter-test-inputs textarea {
@@ -4500,13 +4488,13 @@ onMounted(() => {
 
 .adapter-test-summary strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .adapter-test-summary p {
   margin: 2px 0 0;
   color: currentColor;
-  font-size: 12px;
+  font-size: var(--text-small);
   opacity: 0.86;
 }
 
@@ -4517,7 +4505,7 @@ onMounted(() => {
   margin: 0;
   border-radius: var(--radius);
   padding: var(--space-3) var(--space-3) var(--space-3) 28px;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .adapter-test-errors {

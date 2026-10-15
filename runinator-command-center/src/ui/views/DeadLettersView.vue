@@ -40,7 +40,7 @@
       />
 
       <div v-else class="table-scroll min-h-0 flex-1">
-        <DataTable bare table-class="w-full border-collapse text-[13px]">
+        <DataTable bare table-class="w-full border-collapse text-base">
           <thead>
             <tr>
               <th>Time</th>

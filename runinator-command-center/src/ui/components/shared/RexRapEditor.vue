@@ -4,7 +4,7 @@
       <span>{{ title }}</span>
       <div class="inline-flex min-w-0 items-center gap-2">
         <span
-          class="rounded-pill px-1.5 py-0.5 text-[11px] font-bold"
+          class="rounded-pill px-1.5 py-0.5 text-xs font-bold"
           :class="diagnosticSummaryClass"
           >{{ diagnosticSummary }}</span
         >

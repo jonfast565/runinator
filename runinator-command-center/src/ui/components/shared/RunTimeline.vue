@@ -5,7 +5,7 @@
       v-if="failure"
       class="overflow-hidden rounded-lg border border-danger-bg bg-danger-bg p-2.5 shadow-panel"
     >
-      <div class="flex items-center gap-2 text-[13px] font-semibold text-danger-fg">
+      <div class="flex items-center gap-2 text-base font-semibold text-danger-fg">
         <span
           class="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-surface text-danger-fg"
         >
@@ -23,7 +23,7 @@
         <button
           v-if="failure.message"
           type="button"
-          class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[5px] border border-danger-fg bg-surface px-2 py-[3px] text-[11px] font-semibold text-danger-fg transition-[background,border-color] duration-100 hover:border-danger hover:bg-surface-hover"
+          class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-none border border-danger-fg bg-surface px-2 py-[3px] text-xs font-semibold text-danger-fg transition-[background,border-color] duration-100 hover:border-danger hover:bg-surface-hover"
           :title="copied ? 'Copied' : 'Copy error'"
           @click="copyFailure"
         >
@@ -33,7 +33,7 @@
       </div>
       <pre
         v-if="failure.message"
-        class="mt-2 max-h-[180px] overflow-auto rounded-md border border-danger-fg bg-surface p-2 font-mono text-[11px] leading-[1.55] break-words whitespace-pre-wrap text-danger-fg"
+        class="mt-2 max-h-[180px] overflow-auto rounded-md border border-danger-fg bg-surface p-2 font-mono text-xs leading-[1.55] break-words whitespace-pre-wrap text-danger-fg"
         >{{ failure.message }}</pre>
     </div>
 
@@ -43,7 +43,7 @@
         v-for="option in filterOptions"
         :key="option.id"
         type="button"
-        class="cursor-pointer rounded-pill border border-border-strong bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-fg-subtle"
+        class="cursor-pointer rounded-pill border border-border-strong bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-fg-subtle"
         :class="
           filter === option.id
             ? 'border-accent bg-accent-soft text-accent-text [&_.rt-filter-count]:text-accent-text'
@@ -56,14 +56,14 @@
       </button>
       <span
         v-if="categoryOptions.length"
-        class="ml-1 self-center text-[10px] font-semibold tracking-wide text-fg-faint uppercase"
+        class="ml-1 self-center text-xs font-medium tracking-wide text-fg-faint uppercase"
         >Categories</span
       >
       <button
         v-for="category in categoryOptions"
         :key="category.id"
         type="button"
-        class="cursor-pointer rounded-pill border border-border-strong bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-fg-subtle"
+        class="cursor-pointer rounded-pill border border-border-strong bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-fg-subtle"
         :class="
           category.visible
             ? 'border-accent bg-accent-soft text-accent-text [&_.rt-filter-count]:text-accent-text'
@@ -80,7 +80,7 @@
       </button>
     </div>
 
-    <div v-if="!detail" class="px-0 py-2.5 text-[13px] text-fg-muted">No run selected.</div>
+    <div v-if="!detail" class="px-0 py-2.5 text-base text-fg-muted">No run selected.</div>
     <ol
       v-else-if="visibleNodes.length"
       ref="listEl"
@@ -111,37 +111,37 @@
               node.node_id
             }}</span>
             <span
-              class="rounded-pill border border-border-strong bg-surface px-1.5 py-px text-[9px] leading-[14px] font-semibold tracking-wide whitespace-nowrap text-fg-subtle uppercase"
+              class="rounded-pill border border-border-strong bg-surface px-1.5 py-px text-xs leading-[14px] font-medium tracking-wide whitespace-nowrap text-fg-subtle uppercase"
               :title="timelineEventCategory(node).title"
               >{{ timelineEventCategory(node).label }}</span
             >
             <span
               v-for="tag in timelineProvenanceTags(node)"
               :key="tag.id"
-              class="rounded-pill border border-border-subtle bg-surface-subtle px-1.5 py-px text-[9px] leading-[14px] font-semibold tracking-wide whitespace-nowrap text-fg-faint uppercase"
+              class="rounded-pill border border-border-subtle bg-surface-subtle px-1.5 py-px text-xs leading-[14px] font-medium tracking-wide whitespace-nowrap text-fg-faint uppercase"
               :title="tag.title"
               >{{ tag.label }}</span
             >
             <span
               v-if="executionOrdinal(node) > 1"
-              class="inline-grid size-[18px] min-w-[18px] items-center justify-center rounded-full border border-border-strong bg-surface text-[11px] leading-none font-bold font-tabular text-fg-subtle"
+              class="inline-grid size-[18px] min-w-[18px] items-center justify-center rounded-full border border-border-strong bg-surface text-xs leading-none font-bold font-tabular text-fg-subtle"
               :title="`Execution ${executionOrdinal(node)}`"
               >{{ executionOrdinal(node) }}</span
             >
             <span
               v-if="node.attempt > 1"
-              class="rounded-pill bg-warning-bg px-[7px] text-[11px] font-semibold text-warning-fg"
+              class="rounded-pill bg-warning-bg px-[7px] text-xs font-semibold text-warning-fg"
               title="Attempts"
               >↻ {{ node.attempt }}</span
             >
             <span
               v-if="isActive(node)"
-              class="rounded-pill bg-accent-soft px-[7px] text-[11px] font-semibold text-accent-text"
+              class="rounded-pill bg-accent-soft px-[7px] text-xs font-semibold text-accent-text"
               >active</span
             >
             <span
               v-if="stepTimestamp(node)"
-              class="max-w-[210px] overflow-hidden text-[11px] font-tabular text-ellipsis whitespace-nowrap text-fg-faint"
+              class="max-w-[210px] overflow-hidden text-xs font-tabular text-ellipsis whitespace-nowrap text-fg-faint"
               :title="
                 node.started_at ? 'Started ' + stepTimestamp(node) : 'Queued ' + stepTimestamp(node)
               "
@@ -150,19 +150,19 @@
             <span class="flex-1"></span>
             <span
               v-if="nodeTiming(node)"
-              class="text-[11px] font-tabular text-fg-muted"
+              class="text-xs font-tabular text-fg-muted"
               :class="{ 'font-semibold text-accent-text': isRunningNode(node) }"
               >{{ nodeTiming(node) }}</span
             >
             <span
-              class="text-[11px] text-fg-faint transition-transform duration-[120ms]"
+              class="text-xs text-fg-faint transition-transform duration-[120ms]"
               :class="{ 'rotate-90': expandedId === node.id }"
               >▸</span
             >
           </button>
           <div
             v-if="previewOf(node)"
-            class="mx-1.5 mt-0.5 overflow-hidden font-mono text-[11px] leading-[1.4] text-ellipsis whitespace-nowrap text-fg-subtle"
+            class="mx-1.5 mt-0.5 overflow-hidden font-mono text-xs leading-[1.4] text-ellipsis whitespace-nowrap text-fg-subtle"
           >
             {{ previewOf(node) }}
           </div>
@@ -176,36 +176,36 @@
           >
             <!-- failed-node errors are surfaced once in the failure banner above; only show informational messages here. -->
             <template v-if="node.message && !isFailedNode(node)">
-              <div class="mb-0.5 text-[10px] tracking-wide text-fg-muted uppercase">Message</div>
+              <div class="mb-0.5 text-xs tracking-wide text-fg-muted uppercase">Message</div>
               <div class="text-xs break-words whitespace-pre-wrap text-fg-subtle">
                 {{ formatErrorMessage(node.message) }}
               </div>
             </template>
             <template v-if="outputText(node)">
               <div
-                class="mb-0.5 text-[10px] tracking-wide text-fg-muted uppercase"
+                class="mb-0.5 text-xs tracking-wide text-fg-muted uppercase"
                 :class="{ 'mt-2': node.message && !isFailedNode(node) }"
               >
                 Output
               </div>
               <pre
-                class="m-0 max-h-[200px] overflow-auto rounded border border-border-subtle bg-surface-sunken p-2 font-mono text-[11px] leading-[1.45] break-words whitespace-pre-wrap"
+                class="m-0 max-h-[200px] overflow-auto rounded border border-border-subtle bg-surface-sunken p-2 font-mono text-xs leading-[1.45] break-words whitespace-pre-wrap"
                 >{{ outputText(node) }}</pre>
             </template>
             <div
-              class="mb-0.5 text-[10px] tracking-wide text-fg-muted uppercase"
+              class="mb-0.5 text-xs tracking-wide text-fg-muted uppercase"
               :class="{ 'mt-2': (node.message && !isFailedNode(node)) || outputText(node) }"
             >
               Logs
             </div>
             <pre
-              class="m-0 max-h-[200px] overflow-auto rounded border border-border-subtle bg-surface-sunken p-2 font-mono text-[11px] leading-[1.45] break-words whitespace-pre-wrap"
+              class="m-0 max-h-[200px] overflow-auto rounded border border-border-subtle bg-surface-sunken p-2 font-mono text-xs leading-[1.45] break-words whitespace-pre-wrap"
               >{{ logState(node) }}</pre>
           </div>
         </div>
       </li>
     </ol>
-    <div v-else class="px-0 py-2.5 text-[13px] text-fg-muted">
+    <div v-else class="px-0 py-2.5 text-base text-fg-muted">
       {{ emptyMessage }}
     </div>
   </div>

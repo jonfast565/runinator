@@ -392,7 +392,7 @@ function parseAdditionalParameters(): JsonRecord {
   display: grid;
   gap: 0.6rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.7rem;
+  border-radius: 0;
   padding: 0.85rem;
   background: var(--color-bg-subtle);
 }
@@ -409,21 +409,21 @@ function parseAdditionalParameters(): JsonRecord {
 }
 .mission-recipe-summary strong {
   color: var(--color-fg);
-  font-size: 0.78rem;
+  font-size: var(--text-label);
 }
 .mission-recipe-summary p {
   margin: 0.15rem 0 0;
   color: var(--color-fg-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-label);
   line-height: 1.4;
 }
 .mission-recipe-summary > span {
   flex: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0.2rem 0.5rem;
   color: var(--color-fg-muted);
   background: var(--color-bg-subtle);
-  font-size: 0.68rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 .mission-boolean-field {
@@ -444,21 +444,21 @@ function parseAdditionalParameters(): JsonRecord {
 .mission-start-kicker {
   margin: 0;
   color: var(--color-accent-text);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 .mission-start-section h3 {
   margin: 0.12rem 0 0;
   color: var(--color-fg);
-  font-size: 0.9rem;
+  font-size: var(--text-body);
 }
 .mission-start-help,
 .mission-advanced p {
   margin: 0;
   color: var(--color-fg-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 .mission-source-grid {
@@ -470,14 +470,14 @@ function parseAdditionalParameters(): JsonRecord {
   display: grid;
   gap: 0.6rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.7rem;
+  border-radius: 0;
   padding: 0.7rem 0.85rem;
 }
 .mission-advanced summary {
   cursor: pointer;
   color: var(--color-fg);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 .mission-advanced[open] summary {
   margin-bottom: 0.1rem;

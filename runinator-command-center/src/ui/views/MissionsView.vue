@@ -39,9 +39,7 @@
         aria-labelledby="first-task-heading"
       >
         <div>
-          <p class="m-0 text-xs font-semibold tracking-wide text-accent-text uppercase">
-            First task
-          </p>
+          <p class="m-0 text-xs font-medium tracking-wide text-accent-text uppercase">First task</p>
           <h2 id="first-task-heading" class="mt-1 mb-0 text-lg font-semibold text-fg">
             Put one recurring job on autopilot
           </h2>
@@ -791,11 +789,11 @@ onBeforeUnmount(() => {
 .mission-page-error,
 .mission-page-notice {
   margin: 0.8rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--text-label);
 }
 .mission-page-error {
   border: 1px solid var(--color-danger-fg);
-  border-radius: 0.55rem;
+  border-radius: 0;
   padding: 0.6rem 0.7rem;
   color: var(--color-danger-fg);
   background: var(--color-danger-bg);
@@ -814,26 +812,26 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 0.2rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.65rem;
+  border-radius: 0;
   padding: 0.7rem 0.8rem;
   background: var(--color-bg-subtle);
 }
 .mission-summary span,
 .mission-summary small {
   color: var(--color-fg-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-label);
 }
 .mission-summary strong {
   color: var(--color-fg);
-  font-size: 1.2rem;
+  font-size: var(--text-heading);
   line-height: 1.1;
 }
 .status-chip {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0.2rem 0.55rem;
   color: var(--color-fg-muted);
   background: var(--color-bg-subtle);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   text-transform: capitalize;
 }
 .status-chip.is-running,
@@ -861,7 +859,7 @@ onBeforeUnmount(() => {
 }
 .mission-detail-description {
   margin: 0.75rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 .mission-metrics {
   display: grid;
@@ -871,19 +869,19 @@ onBeforeUnmount(() => {
 }
 .mission-metrics div {
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.55rem;
+  border-radius: 0;
   padding: 0.55rem 0.65rem;
 }
 .mission-metrics dt {
   color: var(--color-fg-muted);
-  font-size: 0.7rem;
+  font-size: var(--text-label);
 }
 .mission-metrics dd {
   margin: 0.15rem 0 0;
   overflow-wrap: anywhere;
   color: var(--color-fg);
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 .mission-detail-grid {
   display: grid;
@@ -905,18 +903,18 @@ onBeforeUnmount(() => {
 .section-label h3 {
   margin: 0;
   color: var(--color-fg);
-  font-size: 0.8rem;
+  font-size: var(--text-label);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-label);
 }
 .section-label > span {
   flex: none;
   color: var(--color-fg-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-label);
 }
 .mission-section-description {
   margin: 0.2rem 0 0;
-  font-size: 0.72rem;
+  font-size: var(--text-label);
 }
 .mission-events {
   margin: 0.65rem 0 0;
@@ -931,7 +929,7 @@ onBeforeUnmount(() => {
 }
 .mission-events li.is-current {
   margin: 0 -0.35rem;
-  border-radius: 0.45rem;
+  border-radius: 0;
   padding: 0.35rem;
   background: var(--color-accent-soft);
 }
@@ -939,7 +937,7 @@ onBeforeUnmount(() => {
   width: 0.5rem;
   height: 0.5rem;
   margin-top: 0.3rem;
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: var(--color-fg-muted);
 }
 .event-dot.is-running,
@@ -964,7 +962,7 @@ onBeforeUnmount(() => {
 .mission-event-heading strong {
   overflow: hidden;
   color: var(--color-fg);
-  font-size: 0.78rem;
+  font-size: var(--text-label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -975,7 +973,7 @@ onBeforeUnmount(() => {
   margin: 0.15rem 0 0;
   overflow-wrap: anywhere;
   color: var(--color-fg-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-label);
 }
 .mission-event-heading span {
   flex: none;
@@ -989,21 +987,21 @@ onBeforeUnmount(() => {
 }
 .harness-card {
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.55rem;
+  border-radius: 0;
   padding: 0.7rem;
 }
 .harness-kicker {
   margin: 0;
   color: var(--color-fg-muted);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 .harness-card strong {
   color: var(--color-fg);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 .harness-events {
   display: grid;
@@ -1012,7 +1010,7 @@ onBeforeUnmount(() => {
   padding: 0;
   color: var(--color-fg-muted);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--text-label);
   list-style: none;
 }
 .harness-events li {
@@ -1032,7 +1030,7 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 0.3rem;
   color: var(--color-fg-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 .mission-intent {
   display: grid;
@@ -1050,11 +1048,11 @@ onBeforeUnmount(() => {
 }
 .intent-option {
   border: 1px solid var(--color-border-subtle);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0.35rem 0.55rem;
   color: var(--color-fg-muted);
   background: var(--color-bg-subtle);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 .intent-option:hover,
 .intent-option.is-selected {

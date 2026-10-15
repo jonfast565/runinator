@@ -887,7 +887,7 @@ onBeforeUnmount(() => {
   background: var(--danger-bg);
   padding: 8px 10px;
   color: var(--danger-fg);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workspace-import-form {
@@ -899,8 +899,8 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 5px;
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .workspace-import-form input {
@@ -916,13 +916,13 @@ onBeforeUnmount(() => {
 .workspace-import-hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workspace-import-error {
   margin: 0;
   color: var(--danger-fg);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workspace-browser,
@@ -958,15 +958,15 @@ onBeforeUnmount(() => {
 }
 
 .workspace-browser-heading h2 {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
 }
 
 .workspace-browser-heading p,
 .workspace-hero p {
   margin: 2px 0 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .workspace-list {
@@ -1025,7 +1025,7 @@ onBeforeUnmount(() => {
 .workspace-card-icon {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .workspace-card-copy {
@@ -1042,13 +1042,13 @@ onBeforeUnmount(() => {
 
 .workspace-card-copy strong {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .workspace-card-copy span {
   margin-top: 3px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .workspace-card-meta {
@@ -1063,8 +1063,8 @@ onBeforeUnmount(() => {
   background: var(--surface-muted);
   padding: 2px 6px;
   font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .workspace-card.is-selected .workspace-version-pill {
@@ -1080,7 +1080,7 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--border-subtle);
   padding: 8px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .workspace-detail {
@@ -1101,7 +1101,7 @@ onBeforeUnmount(() => {
 .workspace-hero-mark {
   width: 44px;
   height: 44px;
-  border-radius: 11px;
+  border-radius: 0;
   background: var(--accent-soft);
 }
 
@@ -1122,8 +1122,8 @@ onBeforeUnmount(() => {
 .workspace-title-row h2 {
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1147,9 +1147,9 @@ onBeforeUnmount(() => {
   min-width: min(340px, 100%);
   gap: 4px;
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -1160,13 +1160,13 @@ onBeforeUnmount(() => {
   background: var(--surface);
   padding: 7px 9px;
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
   text-transform: none;
 }
 
 .workspace-version-nav {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .workspace-version-split {
@@ -1212,17 +1212,17 @@ onBeforeUnmount(() => {
 .workspace-run-context span {
   margin-bottom: 3px;
   color: var(--text-muted);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
 .workspace-run-context strong {
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1257,8 +1257,8 @@ onBeforeUnmount(() => {
   background: transparent;
   padding: 7px 10px;
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .workspace-tabs button:hover {
@@ -1277,7 +1277,7 @@ onBeforeUnmount(() => {
   background: var(--surface-muted);
   padding: 1px 5px;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: var(--text-label);
 }
 
 .workspace-tab-panel {
@@ -1318,13 +1318,13 @@ onBeforeUnmount(() => {
   background: transparent;
   padding: 7px 0;
   color: var(--text);
-  font-size: 11px;
+  font-size: var(--text-label);
   outline: none;
 }
 
 .workspace-file-toolbar > span {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .workspace-files-table-wrap {
@@ -1335,7 +1335,7 @@ onBeforeUnmount(() => {
 .workspace-files-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .workspace-files-table th {
@@ -1344,9 +1344,9 @@ onBeforeUnmount(() => {
   z-index: 1;
   background: var(--surface);
   color: var(--text-muted);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-align: left;
   text-transform: uppercase;
 }
@@ -1386,21 +1386,21 @@ onBeforeUnmount(() => {
   max-width: 52ch;
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .workspace-file-path small {
   max-width: 60ch;
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: var(--text-label);
 }
 
 .workspace-files-table code {
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--text-label);
 }
 
 .workspace-results {
@@ -1412,7 +1412,7 @@ onBeforeUnmount(() => {
   overflow: auto;
   color: var(--text-subtle);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--text-label);
   line-height: 1.6;
 }
 

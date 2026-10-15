@@ -1,6 +1,6 @@
 <template>
   <form class="flex flex-col gap-3" @submit.prevent="save">
-    <label class="flex flex-col gap-1 text-[13px]">
+    <label class="flex flex-col gap-1 text-base">
       <span>On step failure</span>
       <select v-model="onStepFailure">
         <option value="halt">Halt the pipeline (new links fire on success)</option>
@@ -9,12 +9,12 @@
     </label>
 
     <div class="grid grid-cols-2 gap-2 border-t border-border-subtle pt-3">
-      <label class="flex flex-col gap-1 text-[13px]">
+      <label class="flex flex-col gap-1 text-base">
         <span>Max concurrent pipeline runs</span>
         <input v-model.number="maxConcurrentRuns" type="number" min="0" step="1" required />
         <small class="text-fg-muted">0 means unlimited.</small>
       </label>
-      <label class="flex flex-col gap-1 text-[13px]">
+      <label class="flex flex-col gap-1 text-base">
         <span>At capacity</span>
         <select v-model="onConflict">
           <option value="allow">Allow</option>
@@ -25,12 +25,12 @@
       </label>
     </div>
 
-    <label class="flex flex-row items-center gap-2 text-[13px]">
+    <label class="flex flex-row items-center gap-2 text-base">
       <input v-model="linksEnabled" type="checkbox" />
       <span>New links enabled by default</span>
     </label>
 
-    <label class="flex flex-col gap-1 text-[13px]">
+    <label class="flex flex-col gap-1 text-base">
       <span>Default member failure mode</span>
       <select v-model="defaultFailureMode">
         <option value="stop">Stop &mdash; halt the pipeline, fire no onward links</option>
@@ -46,18 +46,18 @@
       </p>
     </label>
 
-    <label class="flex flex-col gap-1 text-[13px]">
+    <label class="flex flex-col gap-1 text-base">
       <span>Max chain depth</span>
       <input v-model="maxChainDepth" type="number" min="1" step="1" placeholder="default (32)" />
     </label>
 
-    <div class="flex flex-col gap-1 text-[13px]">
+    <div class="flex flex-col gap-1 text-base">
       <span>Default parameters</span>
       <JsonEditor v-model="parametersText" title="Parameters" />
       <p v-if="parametersError" class="error m-0 text-xs">{{ parametersError }}</p>
     </div>
 
-    <div class="flex flex-col gap-1 text-[13px]">
+    <div class="flex flex-col gap-1 text-base">
       <span>Durable workspace</span>
       <JsonEditor v-model="workspaceText" title="Workspace binding" />
       <p class="text-xs text-fg-muted">

@@ -173,13 +173,13 @@
                 class="grid gap-0.5 rounded-md border border-border-subtle bg-surface-subtle px-2.5 py-2"
               >
                 <dt class="text-xs text-fg-muted">Run</dt>
-                <dd class="m-0 text-[13px] text-fg">#{{ store.detail.run.id }}</dd>
+                <dd class="m-0 text-base text-fg">#{{ store.detail.run.id }}</dd>
               </div>
               <div
                 class="grid gap-0.5 rounded-md border border-border-subtle bg-surface-subtle px-2.5 py-2"
               >
                 <dt class="text-xs text-fg-muted">Source</dt>
-                <dd class="m-0 text-[13px] text-fg">
+                <dd class="m-0 text-base text-fg">
                   {{ store.detail.run.trigger_source_kind ?? "-" }}
                 </dd>
               </div>
@@ -187,7 +187,7 @@
                 class="grid gap-0.5 rounded-md border border-border-subtle bg-surface-subtle px-2.5 py-2"
               >
                 <dt class="text-xs text-fg-muted">Started</dt>
-                <dd class="m-0 text-[13px] text-fg">
+                <dd class="m-0 text-base text-fg">
                   {{ formatDate(store.detail.run.started_at) }}
                 </dd>
               </div>
@@ -195,7 +195,7 @@
                 class="grid gap-0.5 rounded-md border border-border-subtle bg-surface-subtle px-2.5 py-2"
               >
                 <dt class="text-xs text-fg-muted">Finished</dt>
-                <dd class="m-0 text-[13px] text-fg">
+                <dd class="m-0 text-base text-fg">
                   {{ formatDate(store.detail.run.finished_at) }}
                 </dd>
               </div>
@@ -204,10 +204,10 @@
                 class="grid gap-0.5 rounded-md border border-border-subtle bg-surface-subtle px-2.5 py-2"
               >
                 <dt class="text-xs text-fg-muted">Starting member</dt>
-                <dd class="m-0 text-[13px] text-fg">{{ store.detail.run.start_member }}</dd>
+                <dd class="m-0 text-base text-fg">{{ store.detail.run.start_member }}</dd>
               </div>
             </dl>
-            <p v-if="store.detail.run.message" class="m-0 text-[13px] text-fg-muted">
+            <p v-if="store.detail.run.message" class="m-0 text-base text-fg-muted">
               {{ store.detail.run.message }}
             </p>
 
@@ -308,7 +308,7 @@
               <h3 class="m-0 text-sm font-semibold text-warning-fg">
                 Awaiting a decision (Inquire)
               </h3>
-              <p class="m-0 text-[13px] text-warning-fg">
+              <p class="m-0 text-base text-warning-fg">
                 <strong>{{ memberName(pendingInquiry.workflow_id) }}</strong> failed. Continue to
                 fire its onward chain links and resume the pipeline, or abort to fail the pipeline
                 run now.

@@ -113,13 +113,13 @@
                 <span>{{ clientLabel(session.user_agent) }}</span>
                 <span
                   v-if="session.current"
-                  class="rounded-pill bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent-text"
+                  class="rounded-pill bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-text"
                   >Current</span
                 >
               </div>
               <div
                 v-if="session.user_agent"
-                class="max-w-[360px] truncate text-[10px] text-fg-faint"
+                class="max-w-[360px] truncate text-xs text-fg-faint"
                 :title="session.user_agent"
               >
                 {{ session.user_agent }}

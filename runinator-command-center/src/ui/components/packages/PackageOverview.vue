@@ -18,7 +18,7 @@
           >
             {{ action.function_name }}
           </button>
-          <span class="ml-3 text-[11px] text-fg-muted">{{ action.pure ? "pure" : "effect" }}</span>
+          <span class="ml-3 text-xs text-fg-muted">{{ action.pure ? "pure" : "effect" }}</span>
           <p class="mt-1 mb-0 text-sm leading-relaxed text-fg-subtle">
             {{ action.description || "No description provided." }}
           </p>

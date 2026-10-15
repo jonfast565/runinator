@@ -44,7 +44,7 @@
       >
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">{{
+            <span class="text-xs font-medium uppercase tracking-wide text-fg-muted">{{
               capability.area
             }}</span>
             <h2 class="mt-1 mb-0 text-base font-semibold text-fg">{{ capability.label }}</h2>

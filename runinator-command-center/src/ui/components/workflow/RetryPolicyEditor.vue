@@ -119,7 +119,7 @@ function setJitter(value: boolean) {
 
 .retry-summary {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--text-label);
 }
 
 .retry-schedule {
@@ -136,14 +136,14 @@ function setJitter(value: boolean) {
   gap: 0.35rem;
   align-items: baseline;
   border: 1px solid var(--color-border, #3334);
-  border-radius: 0.4rem;
+  border-radius: 0;
   padding: 0.15rem 0.45rem;
-  font-size: 0.72rem;
+  font-size: var(--text-label);
 }
 
 .retry-window {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: var(--text-label);
   opacity: 0.75;
 }
 </style>

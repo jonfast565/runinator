@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-fg-muted);
   cursor: help;
@@ -192,12 +192,12 @@ onBeforeUnmount(() => {
   width: min(24rem, calc(100vw - 1rem));
   padding: 0.8rem 0.9rem;
   border: 1px solid var(--color-border-strong);
-  border-radius: 0.55rem;
+  border-radius: 0;
   background: var(--color-surface);
   color: var(--color-fg);
   box-shadow: var(--shadow-modal);
-  font-size: 1rem;
-  font-weight: 400;
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
   line-height: 1.5;
   text-align: left;
   white-space: normal;

@@ -118,7 +118,7 @@ const terms = [
   margin: 0;
   padding-left: 1.4rem;
   color: var(--color-fg);
-  font-size: 0.85rem;
+  font-size: var(--text-small);
 }
 .orchestration-info-diagram {
   display: flex;
@@ -126,18 +126,18 @@ const terms = [
   align-items: center;
   gap: 0.5rem;
   border: 1px solid var(--color-border);
-  border-radius: 0.65rem;
+  border-radius: 0;
   padding: 0.85rem;
   background: var(--color-bg-subtle);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 .orchestration-info-terms {
   display: grid;
   gap: 0;
   margin: 0;
   border: 1px solid var(--color-border);
-  border-radius: 0.65rem;
+  border-radius: 0;
   overflow: hidden;
 }
 .orchestration-info-terms div {
@@ -151,7 +151,7 @@ const terms = [
   border-bottom: 0;
 }
 .orchestration-info-terms dt {
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 .orchestration-info-terms dd {
   margin: 0;

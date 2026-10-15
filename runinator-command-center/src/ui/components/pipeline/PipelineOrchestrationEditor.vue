@@ -2142,8 +2142,8 @@ function renderSource(): string {
 .orchestration-section-heading h3 {
   margin: 2px 0 0;
   color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
 }
 
 .orchestration-status-metrics {
@@ -2159,7 +2159,7 @@ function renderSource(): string {
   background: color-mix(in srgb, var(--surface) 76%, transparent);
   padding: 3px 8px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .orchestration-status-metrics strong {
@@ -2172,16 +2172,16 @@ function renderSource(): string {
 .orchestration-disable-confirm p {
   margin: 4px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
 .orchestration-eyebrow {
   margin: 0;
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -2194,7 +2194,7 @@ function renderSource(): string {
 .orchestration-errors strong,
 .orchestration-disable-confirm strong {
   color: var(--danger-fg);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .orchestration-workbench {
@@ -2202,7 +2202,7 @@ function renderSource(): string {
   grid-template-columns: minmax(190px, 230px) minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--border-subtle);
-  border-radius: calc(var(--radius) + 2px);
+  border-radius: 0;
   background: var(--surface);
 }
 
@@ -2251,11 +2251,11 @@ function renderSource(): string {
   width: 26px;
   height: 26px;
   border: 1px solid var(--border-subtle);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--surface);
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .is-active .orchestration-step-number {
@@ -2271,13 +2271,13 @@ function renderSource(): string {
 
 .orchestration-step-copy strong {
   color: inherit;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .orchestration-step-copy small {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2298,7 +2298,7 @@ function renderSource(): string {
 .orchestration-stage-header h2 {
   margin: 2px 0 0;
   color: var(--text);
-  font-size: 20px;
+  font-size: var(--text-title);
   line-height: 1.2;
 }
 
@@ -2306,7 +2306,7 @@ function renderSource(): string {
   max-width: 720px;
   margin: 6px 0 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-body);
   line-height: 1.5;
 }
 
@@ -2316,7 +2316,7 @@ function renderSource(): string {
   background: var(--danger-bg);
   padding: var(--space-3);
   color: var(--danger-fg);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .orchestration-inline-errors ul {
@@ -2335,8 +2335,8 @@ function renderSource(): string {
   border-radius: var(--radius-pill);
   background: var(--danger-bg);
   color: var(--danger-fg);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .orchestration-section-heading,
@@ -2358,7 +2358,7 @@ function renderSource(): string {
   border-radius: var(--radius);
   background: var(--surface);
   padding: var(--space-4);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 5%, transparent);
+  box-shadow: none;
 }
 
 .orchestration-card-heading {
@@ -2368,7 +2368,7 @@ function renderSource(): string {
 
 .orchestration-card-heading strong {
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .orchestration-scope-card {
@@ -2384,13 +2384,13 @@ function renderSource(): string {
 
 .orchestration-scope-card strong {
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .orchestration-scope-card p {
   margin: 3px 0 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .orchestration-field {
@@ -2399,14 +2399,14 @@ function renderSource(): string {
   gap: 5px;
   min-width: 0;
   color: var(--text);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .orchestration-field > small {
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 400;
+  font-size: var(--text-label);
+  font-weight: var(--weight-regular);
   line-height: 1.35;
 }
 
@@ -2435,8 +2435,8 @@ function renderSource(): string {
   padding: 10px 12px;
   color: var(--text);
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
   list-style: none;
 }
 
@@ -2447,7 +2447,7 @@ function renderSource(): string {
 .orchestration-details > summary::before {
   content: "+";
   color: var(--text-muted);
-  font-size: 15px;
+  font-size: var(--text-heading);
   line-height: 1;
 }
 
@@ -2461,8 +2461,8 @@ function renderSource(): string {
 
 .orchestration-details > summary small {
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 400;
+  font-size: var(--text-label);
+  font-weight: var(--weight-regular);
 }
 
 .orchestration-details > div,
@@ -2482,8 +2482,8 @@ function renderSource(): string {
 .predicate-prefix,
 .budget-builder > span {
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .intent-primary-grid {
@@ -2503,7 +2503,7 @@ function renderSource(): string {
   background: var(--surface-subtle);
   padding: 4px 8px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .intent-usage span.is-used {
@@ -2538,8 +2538,8 @@ function renderSource(): string {
   background: var(--surface-subtle);
   padding: 0 9px;
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 500;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
 }
 
 .orchestration-check {
@@ -2547,7 +2547,7 @@ function renderSource(): string {
   align-items: flex-start;
   gap: 9px;
   color: var(--text);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .orchestration-check input {
@@ -2561,8 +2561,8 @@ function renderSource(): string {
 
 .orchestration-check small {
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 400;
+  font-size: var(--text-label);
+  font-weight: var(--weight-regular);
 }
 
 .budget-builder {
@@ -2594,7 +2594,7 @@ function renderSource(): string {
   background: color-mix(in srgb, var(--success-bg) 58%, var(--surface));
   padding: var(--space-2) var(--space-3);
   color: var(--success-fg);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .policy-library,
@@ -2620,14 +2620,14 @@ function renderSource(): string {
 .assignment-library h4 {
   margin: 0;
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .policy-library > header p,
 .assignment-library > header p {
   margin: 3px 0 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .policy-empty {
@@ -2635,7 +2635,7 @@ function renderSource(): string {
   border-top: 1px dashed var(--border-subtle);
   padding: var(--space-4);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .profile-card,
@@ -2662,7 +2662,7 @@ function renderSource(): string {
   background: var(--surface-subtle);
   padding: 4px 8px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
@@ -2707,12 +2707,12 @@ function renderSource(): string {
 .assignment-profile-heading strong,
 .unassigned-row > strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .assignment-profile-heading small {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .policy-tag-list {
@@ -2721,7 +2721,7 @@ function renderSource(): string {
   justify-content: flex-end;
   gap: 6px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .policy-tag {
@@ -2733,8 +2733,8 @@ function renderSource(): string {
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
   padding: 4px 7px;
   color: var(--accent-text);
-  font-size: 10px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 button.policy-tag {
@@ -2757,8 +2757,8 @@ button.policy-tag:hover {
   padding: 8px 10px;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 10px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .assignment-picker > div {
@@ -2778,7 +2778,7 @@ button.policy-tag:hover {
   background: var(--surface);
   padding: 8px;
   color: var(--text);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .assignment-picker label input {
@@ -2789,7 +2789,7 @@ button.policy-tag:hover {
 .assignment-picker label small {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: var(--text-label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2830,12 +2830,12 @@ button.policy-tag:hover {
 
 .review-summary strong {
   color: var(--text);
-  font-size: 18px;
+  font-size: var(--text-title);
 }
 
 .review-summary span {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .policy-preview {
@@ -2847,7 +2847,7 @@ button.policy-tag:hover {
   background: var(--surface-raised);
   padding: var(--space-4);
   color: var(--text);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.55;
 }
 

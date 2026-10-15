@@ -1,15 +1,11 @@
 <template>
   <button
     v-if="showAt === 'tablet' ? isTablet : isMobile"
-    class="group mb-2 inline-flex w-full items-center gap-1 rounded-md border border-border bg-surface-subtle px-2.5 py-2 text-[13px] font-semibold text-accent-text transition-[background-color,border-color,transform] duration-150 ease-out hover:border-border-hover hover:bg-surface-hover active:scale-[0.99]"
+    class="group mb-2 inline-flex w-full items-center gap-1 rounded-md border border-border bg-surface-subtle px-2.5 py-2 text-base font-semibold text-accent-text transition-[background-color,border-color,transform] duration-150 ease-out hover:border-border-hover hover:bg-surface-hover"
     type="button"
     @click="emit('back')"
   >
-    <Icon
-      name="chevron-left"
-      :size="16"
-      class="transition-transform duration-150 ease-out group-hover:-translate-x-0.5"
-    />
+    <Icon name="chevron-left" :size="16" class="transition-transform duration-150 ease-out" />
     <span>{{ label }}</span>
   </button>
 </template>

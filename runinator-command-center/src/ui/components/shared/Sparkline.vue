@@ -1,7 +1,7 @@
 <template>
   <div class="rounded-md border border-border bg-surface-sunken px-2.5 py-2">
     <div class="mb-1 flex items-baseline justify-between gap-2">
-      <span class="text-[11px] tracking-wide text-fg-muted uppercase">{{ label }}</span>
+      <span class="text-xs tracking-wide text-fg-muted uppercase">{{ label }}</span>
       <span class="font-mono text-xs font-semibold">{{ latestLabel }}</span>
     </div>
     <svg
@@ -17,11 +17,8 @@
         :style="{ stroke: color }"
       />
     </svg>
-    <div v-else class="py-2.5 text-[11px] text-fg-muted">no samples yet</div>
-    <div
-      v-if="points.length > 1"
-      class="mt-1 flex justify-between font-mono text-[10px] text-fg-muted"
-    >
+    <div v-else class="py-2.5 text-xs text-fg-muted">no samples yet</div>
+    <div v-if="points.length > 1" class="mt-1 flex justify-between font-mono text-xs text-fg-muted">
       <span>min {{ formatValue(minimum) }}</span>
       <span>max {{ formatValue(maximum) }}</span>
     </div>

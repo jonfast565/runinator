@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="message"
-    class="flex items-center gap-2.5 border-b border-warning/50 bg-warning-bg px-3.5 py-2 text-[13px] font-medium text-warning-fg"
+    class="flex items-center gap-2.5 border-b border-warning/50 bg-warning-bg px-3.5 py-2 text-base font-medium text-warning-fg"
     role="status"
   >
     <Icon name="alert" :size="15" />

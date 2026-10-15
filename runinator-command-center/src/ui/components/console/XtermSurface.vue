@@ -28,7 +28,7 @@ let observer: ResizeObserver | null = null;
 let rendered = "";
 
 const terminalFontFamily =
-  "'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace";
+  "'IBM Plex Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace";
 
 function render(content: string) {
   const instance = terminal;
@@ -69,7 +69,7 @@ onMounted(async () => {
   // xterm draws to a canvas and measures its glyphs when opened. Wait for the bundled face so it
   // never locks its grid to the fallback metrics while the font is still downloading.
   try {
-    await document.fonts.load('12px "JetBrains Mono"');
+    await document.fonts.load('12px "IBM Plex Mono"');
   } catch {
     // A browser may decline a local webfont; xterm's explicit fallback stack remains usable.
   }

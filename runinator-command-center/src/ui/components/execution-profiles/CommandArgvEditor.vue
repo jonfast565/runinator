@@ -203,7 +203,7 @@ function removeEnvironment(index: number) {
 <style scoped>
 .command-editor {
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.5rem;
+  border-radius: 0;
   padding: 0.75rem;
 }
 </style>

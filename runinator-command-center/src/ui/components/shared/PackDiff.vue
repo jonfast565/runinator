@@ -2,7 +2,7 @@
   <div class="flex min-w-0 flex-col gap-2">
     <div class="flex flex-wrap gap-1.5">
       <span
-        class="rounded-pill px-2 py-0.5 text-[11px] font-bold"
+        class="rounded-pill px-2 py-0.5 text-xs font-bold"
         :class="overwrites ? 'bg-warning-bg text-warning-fg' : 'bg-success-bg text-success-fg'"
       >
         {{
@@ -11,17 +11,17 @@
             : "No overwrites"
         }}
       </span>
-      <span class="rounded-pill bg-surface-muted px-2 py-0.5 text-[11px] font-bold text-fg-subtle"
+      <span class="rounded-pill bg-surface-muted px-2 py-0.5 text-xs font-bold text-fg-subtle"
         >{{ workflowRows.length }} workflow{{ workflowRows.length === 1 ? "" : "s" }}</span
       >
       <span
         v-if="triggerRows.length"
-        class="rounded-pill bg-surface-muted px-2 py-0.5 text-[11px] font-bold text-fg-subtle"
+        class="rounded-pill bg-surface-muted px-2 py-0.5 text-xs font-bold text-fg-subtle"
         >{{ triggerRows.length }} trigger{{ triggerRows.length === 1 ? "" : "s" }}</span
       >
       <span
         v-if="settingRows.length"
-        class="rounded-pill bg-surface-muted px-2 py-0.5 text-[11px] font-bold text-fg-subtle"
+        class="rounded-pill bg-surface-muted px-2 py-0.5 text-xs font-bold text-fg-subtle"
         >{{ settingRows.length }} setting{{ settingRows.length === 1 ? "" : "s" }}</span
       >
     </div>
@@ -38,7 +38,7 @@
             class="flex min-w-0 items-center gap-2 text-xs"
           >
             <span
-              class="min-w-16 shrink-0 rounded px-1.5 py-px text-center text-[10px] font-bold tracking-wide uppercase"
+              class="min-w-16 shrink-0 rounded px-1.5 py-px text-center text-xs font-medium tracking-wide uppercase"
               :class="tagClass(row.status)"
               >{{ statusLabel(row.status) }}</span
             >
@@ -62,7 +62,7 @@
             class="flex min-w-0 items-center gap-2 text-xs"
           >
             <span
-              class="min-w-16 shrink-0 rounded px-1.5 py-px text-center text-[10px] font-bold tracking-wide uppercase"
+              class="min-w-16 shrink-0 rounded px-1.5 py-px text-center text-xs font-medium tracking-wide uppercase"
               :class="tagClass(row.status)"
               >{{ statusLabel(row.status) }}</span
             >
@@ -81,7 +81,7 @@
             class="flex min-w-0 items-center gap-2 text-xs"
           >
             <span
-              class="min-w-16 shrink-0 rounded px-1.5 py-px text-center text-[10px] font-bold tracking-wide uppercase"
+              class="min-w-16 shrink-0 rounded px-1.5 py-px text-center text-xs font-medium tracking-wide uppercase"
               :class="tagClass(row.status)"
               >{{ statusLabel(row.status) }}</span
             >

@@ -372,7 +372,7 @@ watch(() => props.workflowId, refresh, { immediate: true });
   gap: 0;
   padding: 0;
   border: 1px solid var(--border-subtle);
-  border-radius: calc(var(--radius) + 2px);
+  border-radius: 0;
   background: var(--surface-subtle);
 }
 .revisions-section.is-open {
@@ -404,7 +404,7 @@ watch(() => props.workflowId, refresh, { immediate: true });
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--surface);
   color: var(--text-muted);
 }
@@ -424,12 +424,12 @@ watch(() => props.workflowId, refresh, { immediate: true });
 }
 .revisions-title-line strong {
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 .revisions-heading-copy small {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--text-label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -440,11 +440,11 @@ watch(() => props.workflowId, refresh, { immediate: true });
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-muted);
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 .revisions-chevron {
   color: var(--text-faint);
@@ -486,7 +486,7 @@ watch(() => props.workflowId, refresh, { immediate: true });
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -496,11 +496,11 @@ watch(() => props.workflowId, refresh, { immediate: true });
 }
 .revision-compare-heading strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .revision-compare-heading small {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--text-label);
 }
 .revision-compare-fields {
   display: grid;
@@ -515,8 +515,8 @@ watch(() => props.workflowId, refresh, { immediate: true });
 }
 .revision-compare-fields label > span {
   color: var(--text-subtle);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 .revision-compare-arrow {
   display: inline-flex;
@@ -529,7 +529,7 @@ watch(() => props.workflowId, refresh, { immediate: true });
 .revision-compare-hint {
   margin: 0;
   color: var(--warning-fg);
-  font-size: 10.5px;
+  font-size: var(--text-label);
 }
 .revision-list {
   display: grid;
@@ -558,14 +558,14 @@ watch(() => props.workflowId, refresh, { immediate: true });
 }
 .revision-number span {
   color: var(--text-faint);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 .revision-number strong {
   color: var(--text);
-  font-size: 19px;
+  font-size: var(--text-title);
   line-height: 1;
 }
 .revision-card-content {
@@ -581,7 +581,7 @@ watch(() => props.workflowId, refresh, { immediate: true });
 }
 .revision-card-title > strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .current-tag,
 .source-tag {
@@ -589,9 +589,9 @@ watch(() => props.workflowId, refresh, { immediate: true });
   align-items: center;
   min-height: 19px;
   padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 9px;
-  font-weight: 700;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 .current-tag {
   background: var(--success-bg);
@@ -609,7 +609,7 @@ watch(() => props.workflowId, refresh, { immediate: true });
 .revision-note {
   margin: 0;
   color: var(--text-subtle);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 .revision-meta {
   display: flex;
@@ -617,7 +617,7 @@ watch(() => props.workflowId, refresh, { immediate: true });
   align-items: center;
   gap: 10px;
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--text-label);
 }
 .revision-meta span {
   display: inline-flex;
@@ -630,7 +630,7 @@ watch(() => props.workflowId, refresh, { immediate: true });
 }
 .revision-current-label {
   color: var(--text-faint);
-  font-size: 10.5px;
+  font-size: var(--text-label);
 }
 @media (max-width: 640px) {
   .revision-compare-fields {

@@ -64,11 +64,11 @@ const failureModeLabel: Record<PipelineMemberFailureMode, string> = {
   min-width: 150px;
   max-width: 220px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: 0;
   border: 1px solid var(--border, #d0d5dd);
   background: var(--surface, #ffffff);
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 .pipeline-node-disabled {
@@ -77,7 +77,7 @@ const failureModeLabel: Record<PipelineMemberFailureMode, string> = {
 }
 
 .pipeline-node-title {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text, #101828);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -92,9 +92,9 @@ const failureModeLabel: Record<PipelineMemberFailureMode, string> = {
 }
 
 .pipeline-node-badge {
-  font-size: 11px;
+  font-size: var(--text-label);
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-muted, #f2f4f7);
   color: var(--text-muted, #475467);
 }
@@ -110,7 +110,7 @@ const failureModeLabel: Record<PipelineMemberFailureMode, string> = {
 }
 
 .pipeline-node-badge-status {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .pipeline-node-message {
   margin-top: 6px;
@@ -119,7 +119,7 @@ const failureModeLabel: Record<PipelineMemberFailureMode, string> = {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--danger-fg, #b42318);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .pipeline-handle {

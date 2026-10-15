@@ -19,7 +19,7 @@
         loading
           ? 'font-medium text-fg-muted'
           : compact
-            ? 'text-[13px] font-semibold text-fg'
+            ? 'text-base font-semibold text-fg'
             : 'font-semibold text-fg'
       "
     >

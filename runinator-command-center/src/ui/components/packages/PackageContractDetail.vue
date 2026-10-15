@@ -1,5 +1,5 @@
 <template>
-  <div class="grid min-w-0 gap-3 [&_code]:font-mono [&_code]:text-[11px]">
+  <div class="grid min-w-0 gap-3 [&_code]:font-mono [&_code]:text-xs">
     <template v-if="currentAction && currentProvider">
       <div class="flex flex-wrap items-center gap-1 text-xs text-fg-muted">
         <button
@@ -19,10 +19,7 @@
             <span class="font-mono text-fg-muted">fn</span>
             {{ currentAction.function_name }}
           </h2>
-          <p
-            v-if="currentAction.description"
-            class="mt-1 mb-0 max-w-4xl text-[13px] text-fg-subtle"
-          >
+          <p v-if="currentAction.description" class="mt-1 mb-0 max-w-4xl text-base text-fg-subtle">
             {{ currentAction.description }}
           </p>
         </div>
@@ -158,7 +155,7 @@
             </p>
             <div class="mt-2 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2 text-xs">
               <div class="min-w-0">
-                <span class="block text-[10px] font-semibold uppercase tracking-wide text-fg-muted"
+                <span class="block text-xs font-medium uppercase tracking-wide text-fg-muted"
                   >Type</span
                 >
                 <code class="mt-0.5 block break-words whitespace-normal">{{
@@ -169,7 +166,7 @@
                 v-if="param.default_value !== undefined && param.default_value !== null"
                 class="min-w-0"
               >
-                <span class="block text-[10px] font-semibold uppercase tracking-wide text-fg-muted"
+                <span class="block text-xs font-medium uppercase tracking-wide text-fg-muted"
                   >Default</span
                 >
                 <code class="mt-0.5 block break-words whitespace-normal">{{
@@ -206,7 +203,7 @@
               {{ result.description || result.label }}
             </p>
             <div class="mt-2 text-xs">
-              <span class="block text-[10px] font-semibold uppercase tracking-wide text-fg-muted"
+              <span class="block text-xs font-medium uppercase tracking-wide text-fg-muted"
                 >Type</span
               >
               <code class="mt-0.5 block break-words whitespace-normal">{{
@@ -335,8 +332,8 @@ function shortJson(value: unknown): string {
   margin: 0 0 0.75rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--color-border);
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
   scroll-margin-top: 1rem;
 }
 </style>

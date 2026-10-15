@@ -9,7 +9,7 @@
       @click="toggle"
     >
       <span
-        class="inline-flex size-[22px] items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white"
+        class="inline-flex size-[22px] items-center justify-center rounded-full bg-accent text-xs font-semibold text-white"
         aria-hidden="true"
         >{{ initials }}</span
       >
@@ -30,7 +30,7 @@
         role="menu"
       >
         <div class="flex flex-col gap-0.5 border-b border-border-subtle px-2 pt-2 pb-2.5">
-          <span class="text-[13px] font-semibold text-fg">{{ username }}</span>
+          <span class="text-base font-semibold text-fg">{{ username }}</span>
           <span
             v-if="email"
             class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-fg-muted"
@@ -38,7 +38,7 @@
           >
           <span
             v-if="isAdmin"
-            class="mt-1 self-start rounded-pill bg-accent-soft px-1.5 py-px text-[10px] font-semibold tracking-[0.04em] text-accent-text uppercase"
+            class="mt-1 self-start rounded-pill bg-accent-soft px-1.5 py-px text-xs font-medium tracking-wide text-accent-text uppercase"
             >Admin</span
           >
         </div>
@@ -61,7 +61,7 @@
           <span>Sign out</span>
         </button>
         <div
-          class="mt-1 border-t border-border-subtle px-2 pt-2 pb-1 font-mono text-[10px] tracking-[0.04em] text-fg-faint"
+          class="mt-1 border-t border-border-subtle px-2 pt-2 pb-1 font-mono text-xs tracking-wide text-fg-faint"
           :title="buildTitle"
         >
           {{ buildLabel }}

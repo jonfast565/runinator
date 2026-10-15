@@ -20,7 +20,7 @@
         <span>Step</span>
       </button>
     </div>
-    <div class="flex flex-wrap items-center gap-2 text-[11px] text-fg-subtle">
+    <div class="flex flex-wrap items-center gap-2 text-xs text-fg-subtle">
       <span>
         Click the red circle on any graph node to set or remove a breakpoint.
         {{ breakpointSummary }}

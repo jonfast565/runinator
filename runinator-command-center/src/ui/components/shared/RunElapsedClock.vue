@@ -156,7 +156,7 @@ watch(
 }
 text {
   fill: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
   text-anchor: middle;
   font-family: inherit;
 }
@@ -187,11 +187,11 @@ text {
 .clock-label,
 .clock-note {
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 .clock-duration {
   color: var(--text);
-  font-size: 1.4rem;
+  font-size: var(--text-title);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }

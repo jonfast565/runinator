@@ -483,24 +483,24 @@ function save(): void {
   justify-content: center;
   gap: 0.35rem;
   border: 0;
-  border-radius: 0.45rem;
+  border-radius: 0;
   padding: 0.5rem;
   background: var(--color-bg-subtle);
   color: var(--color-fg-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-label);
 }
 .orchestration-wizard-progress button span {
   display: grid;
   width: 1.25rem;
   height: 1.25rem;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-bg);
 }
 .orchestration-wizard-progress button.is-active {
   background: var(--color-accent-muted);
   color: var(--color-accent-text);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 .orchestration-wizard-section {
   display: grid;
@@ -509,7 +509,7 @@ function save(): void {
 }
 .orchestration-wizard-section h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-body);
 }
 .orchestration-preset-grid {
   display: grid;
@@ -521,7 +521,7 @@ function save(): void {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   border: 1px solid var(--color-border);
-  border-radius: 0.6rem;
+  border-radius: 0;
   background: var(--color-bg-subtle);
   color: var(--color-fg);
   text-align: left;
@@ -548,7 +548,7 @@ function save(): void {
   display: grid;
   gap: 0.65rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.55rem;
+  border-radius: 0;
   padding: 0.75rem;
 }
 .phase-tag-group > div:first-child {
@@ -556,11 +556,11 @@ function save(): void {
   gap: 0.15rem;
 }
 .phase-tag-group strong {
-  font-size: 0.78rem;
+  font-size: var(--text-label);
 }
 .phase-tag-group small {
   color: var(--color-fg-muted);
-  font-size: 0.68rem;
+  font-size: var(--text-label);
 }
 .phase-tag-options {
   display: flex;
@@ -569,17 +569,17 @@ function save(): void {
 }
 .phase-tag-options button {
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-bg);
   padding: 0.35rem 0.6rem;
   color: var(--color-fg-muted);
-  font-size: 0.7rem;
+  font-size: var(--text-label);
 }
 .phase-tag-options button.is-selected {
   border-color: var(--color-accent);
   background: var(--color-accent-muted);
   color: var(--color-accent);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 .orchestration-review-grid {
   display: grid;
@@ -589,27 +589,28 @@ function save(): void {
 }
 .orchestration-review-grid div {
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.45rem;
+  border-radius: 0;
   padding: 0.65rem;
 }
 .orchestration-review-grid dt {
   color: var(--color-fg-muted);
-  font-size: 0.68rem;
+  font-size: var(--text-label);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 .orchestration-review-grid dd {
   margin: 0.2rem 0 0;
   overflow-wrap: anywhere;
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 .orchestration-errors-list {
   margin: 0;
   padding: 0.7rem 0.7rem 0.7rem 1.8rem;
   border: 1px solid var(--color-danger);
-  border-radius: 0.5rem;
+  border-radius: 0;
   color: var(--color-danger-fg);
-  font-size: 0.78rem;
+  font-size: var(--text-label);
 }
 @media (max-width: 680px) {
   .orchestration-wizard-progress,

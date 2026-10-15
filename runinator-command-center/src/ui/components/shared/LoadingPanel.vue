@@ -12,7 +12,7 @@
     aria-live="polite"
   >
     <LoadingSpinner :size="compact || inline ? 'sm' : 'md'" :label="message" />
-    <p v-if="message" class="m-0 max-w-[42ch] text-[13px] leading-snug">{{ message }}</p>
+    <p v-if="message" class="m-0 max-w-[42ch] text-base leading-snug">{{ message }}</p>
   </div>
 </template>
 

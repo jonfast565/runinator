@@ -2,7 +2,7 @@
   <transition name="outage">
     <div
       v-if="app.showOutageBanner || startupError"
-      class="flex items-center gap-2.5 border-b border-danger-fg/50 bg-danger-bg px-3.5 py-2 text-[13px] font-medium text-danger-fg"
+      class="flex items-center gap-2.5 border-b border-danger-fg/50 bg-danger-bg px-3.5 py-2 text-base font-medium text-danger-fg"
       role="alert"
     >
       <span

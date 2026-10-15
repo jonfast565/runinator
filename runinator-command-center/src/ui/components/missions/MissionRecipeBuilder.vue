@@ -587,7 +587,7 @@ function submit(): void {
   justify-content: center;
   gap: 0.35rem;
   border: 0;
-  border-radius: 0.45rem;
+  border-radius: 0;
   padding: 0.55rem;
   background: var(--color-bg-subtle);
   color: var(--color-fg-muted);
@@ -598,7 +598,7 @@ function submit(): void {
 .recipe-steps button.is-active {
   background: var(--color-accent-muted);
   color: var(--color-accent-text);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 .recipe-form,
 .recipe-section {
@@ -622,7 +622,7 @@ function submit(): void {
   gap: 0.3rem;
   text-align: left;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.65rem;
+  border-radius: 0;
   padding: 0.8rem;
   background: var(--color-bg-subtle);
   color: var(--color-fg);
@@ -633,7 +633,7 @@ function submit(): void {
 }
 .preset-grid span {
   color: var(--color-fg-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 .section-heading,
 .phase-card-heading {
@@ -647,7 +647,7 @@ function submit(): void {
   display: grid;
   gap: 0.7rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.65rem;
+  border-radius: 0;
   padding: 0.75rem;
   background: var(--color-bg-subtle);
 }
@@ -662,7 +662,7 @@ function submit(): void {
   flex-wrap: wrap;
   gap: 0.75rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.5rem;
+  border-radius: 0;
   padding: 0.6rem;
 }
 .route-targets label {
@@ -676,12 +676,12 @@ function submit(): void {
 }
 .review-grid div {
   padding: 0.7rem;
-  border-radius: 0.5rem;
+  border-radius: 0;
   background: var(--color-bg-subtle);
 }
 .review-grid dt {
   color: var(--color-fg-muted);
-  font-size: 0.7rem;
+  font-size: var(--text-label);
 }
 .review-grid dd {
   margin: 0.2rem 0 0;
@@ -695,7 +695,7 @@ function submit(): void {
 .recipe-step-issue {
   margin: 0;
   color: var(--color-danger-text);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 @media (max-width: 700px) {
   .preset-grid,
@@ -707,7 +707,7 @@ function submit(): void {
     flex-direction: column;
     gap: 0.15rem;
     padding-inline: 0.25rem;
-    font-size: 0.7rem;
+    font-size: var(--text-label);
   }
   .recipe-section {
     min-height: 0;

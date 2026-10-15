@@ -65,15 +65,15 @@
           :aria-current="selectedId === match.item.id ? 'true' : undefined"
           @click="emit('select', match.item)"
         >
-          <span class="block w-full truncate font-mono text-[13px] font-semibold">{{
+          <span class="block w-full truncate font-mono text-base font-semibold">{{
             match.item.title
           }}</span
-          ><span class="block w-full truncate text-[11px] text-fg-muted">{{
+          ><span class="block w-full truncate text-xs text-fg-muted">{{
             match.item.package
               ? qualifiedPackageName(match.item.package)
               : "Runtime contract · read only"
           }}</span
-          ><span v-if="match.item.package" class="text-[11px] text-fg-muted">{{
+          ><span v-if="match.item.package" class="text-xs text-fg-muted">{{
             match.item.package.latest_version != null
               ? `Newest v${match.item.package.latest_version}`
               : "No promoted latest version"
@@ -98,7 +98,7 @@
             <code class="min-w-0 flex-1 break-words">{{ callable.action.function_name }}</code
             ><span v-if="callable.version !== null" class="text-fg-muted"
               >v{{ callable.version }}</span
-            ><span class="text-[11px] text-fg-muted"
+            ><span class="text-xs text-fg-muted"
               >{{ callable.action.parameters.length }}→{{ callable.action.results.length }}</span
             >
           </button>
