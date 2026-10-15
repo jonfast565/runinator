@@ -1,43 +1,7 @@
 //! payload isolation and Job lifecycle contracts.
 use super::*;
-use runinator_models::packages::{
-    PackageExecutionMode, PackageExecutionPolicy, PackageRuntimeSpec,
-};
+use crate::test_support::{config, request};
 
-fn config() -> KubernetesExecutorConfig {
-    KubernetesExecutorConfig {
-        namespace: "executions".into(),
-        build_namespace: "builds".into(),
-        registry: "registry.example/prepared".into(),
-        registry_http: false,
-        runner_image: "runner@sha256:abc".into(),
-        builder_image: "builder@sha256:abc".into(),
-        buildctl: "/bin/sh".into(),
-        registry_credentials: None,
-        image_pull_secret: None,
-        node_selector: std::collections::BTreeMap::from([(
-            "runinator.io/executor".into(),
-            "true".into(),
-        )]),
-        pid_cap: 256,
-        build_storage_mb: 16384,
-        verified_limits: true,
-    }
-}
-fn request() -> InvocationRequest {
-    let mut runtime = PackageRuntimeSpec::new("python");
-    runtime.execution = PackageExecutionMode::Host;
-    InvocationRequest {
-        execution_policy: PackageExecutionPolicy::ContainerOnly,
-        package_path: "/package".into(),
-        handler: "run".into(),
-        runtime,
-        limits: Default::default(),
-        input: Default::default(),
-        context: Default::default(),
-        timeout_secs: 30,
-    }
-}
 #[test]
 fn invocation_has_no_retries_host_access_or_service_credentials() {
     let job = invocation_job(&config(), &request(), "prepared@sha256:abc", "effect", 30).unwrap();

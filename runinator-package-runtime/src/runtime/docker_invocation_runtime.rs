@@ -187,7 +187,9 @@ impl InvocationRuntime for DockerInvocationRuntime {
             .map_err(|error| crate::errors::INVALID_REQUEST.error(error.to_string()))?;
         let started = Instant::now();
         let deadline = started + std::time::Duration::from_secs(request.effective_timeout_secs());
-        let (prepared, image) = self.prepare(request, logs.clone(), deadline, &token)?;
+        let (prepared, image) = self
+            .prepare(request, logs.clone(), deadline, &token)
+            .map_err(|error| execution_error(error, deadline, &token))?;
         let adapter = crate::languages::adapter_for_request(request)?;
         let paths = Arc::new(ContainerPaths::new(request, logs)?);
         let runtime = staging_dir(&request.package_path)?;
@@ -276,8 +278,11 @@ impl InvocationRuntime for DockerInvocationRuntime {
         let output = self
             .runner
             .run(&spec, Some(paths.clone()), &|| token.is_cancelled())
-            .map_err(|error| map_sandbox_error(error, &request.handler))?;
+            .map_err(|error| {
+                execution_error(map_sandbox_error(error, &request.handler), deadline, &token)
+            })?;
         check_result(&output, &request.handler).map_err(|error| {
+            let error = execution_error(error, deadline, &token);
             if runinator_platform::errors::error_code_or_unknown(error.as_ref()) == "FUNC004" {
                 super::reported_error(&runtime).unwrap_or(error)
             } else {
@@ -362,3 +367,21 @@ fn save_image_info(
         .map_err(unreadable)?;
     Ok(())
 }
+
+fn execution_error(
+    error: SendableError,
+    deadline: Instant,
+    token: &CancellationToken,
+) -> SendableError {
+    if token.is_cancelled() {
+        return crate::errors::INVOCATION_CANCELED.error("container invocation canceled");
+    }
+    if Instant::now() >= deadline {
+        return crate::errors::INVOCATION_TIMEOUT.error("container invocation deadline expired");
+    }
+    error
+}
+
+#[cfg(test)]
+#[path = "docker_invocation_runtime_tests.rs"]
+mod tests;

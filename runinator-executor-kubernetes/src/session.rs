@@ -1,24 +1,55 @@
 use crate::errors::API;
-use k8s_openapi::api::core::v1::Pod;
+use k8s_openapi::api::{batch::v1::Job, core::v1::Pod};
 use kube::{Api, api::ListParams};
 use runinator_platform::{cancellation_token::CancellationToken, errors::SendableError};
 use std::time::Instant;
 
 pub async fn wait_pod(
     api: &Api<Pod>,
-    job: &str,
+    job: &Job,
     deadline: Instant,
     token: &CancellationToken,
 ) -> Result<Pod, SendableError> {
+    let name = job
+        .metadata
+        .name
+        .as_deref()
+        .ok_or_else(|| API.error("Job has no name"))?;
+    let uid = job
+        .metadata
+        .uid
+        .as_deref()
+        .filter(|uid| !uid.is_empty())
+        .ok_or_else(|| API.error("Job has no UID"))?;
     loop {
         check(deadline, token)?;
         let pods = bounded(
-            api.list(&ListParams::default().labels(&format!("job-name={job}"))),
+            api.list(&ListParams::default().labels(&format!("job-name={name}"))),
             deadline,
             token,
         )
         .await?;
-        if let Some(pod) = pods.items.into_iter().next() {
+        let mut owned = pods.items.into_iter().filter(|pod| {
+            pod.metadata.deletion_timestamp.is_none()
+                && pod
+                    .metadata
+                    .owner_references
+                    .as_ref()
+                    .is_some_and(|owners| {
+                        owners.iter().any(|owner| {
+                            owner.api_version == "batch/v1"
+                                && owner.kind == "Job"
+                                && owner.name == name
+                                && owner.uid == uid
+                                && owner.controller == Some(true)
+                        })
+                    })
+        });
+        let pod = owned.next();
+        if owned.next().is_some() {
+            return Err(API.error("multiple active pods belong to one executor Job"));
+        }
+        if let Some(pod) = pod {
             let phase = pod
                 .status
                 .as_ref()
@@ -51,6 +82,7 @@ pub async fn wait_pod(
                 }
             }
             if phase == "Running" {
+                crate::job_validation::pod(job, &pod)?;
                 return Ok(pod);
             }
             if matches!(phase, "Failed" | "Succeeded") {
@@ -82,10 +114,22 @@ pub(crate) async fn bounded<T>(
     deadline: Instant,
     token: &CancellationToken,
 ) -> Result<T, SendableError> {
+    wait(future, deadline, token)
+        .await?
+        .map_err(|error| API.error(error))
+}
+
+/// applies the effect deadline without erasing API status needed for conflict recovery.
+pub(crate) async fn wait<F: std::future::Future>(
+    future: F,
+    deadline: Instant,
+    token: &CancellationToken,
+) -> Result<F::Output, SendableError> {
     check(deadline, token)?;
     tokio::select! {
-        result = future => result.map_err(|error| API.error(error)),
-        _ = token.cancelled() => Err(runinator_package_runtime::errors::INVOCATION_CANCELED.error("Kubernetes API request canceled")),
-        _ = tokio::time::sleep(deadline.saturating_duration_since(Instant::now())) => Err(runinator_package_runtime::errors::INVOCATION_TIMEOUT.error("Kubernetes API request deadline expired")),
+        biased;
+        _ = token.cancelled() => Err(runinator_package_runtime::errors::INVOCATION_CANCELED.error("Kubernetes operation canceled")),
+        _ = tokio::time::sleep(deadline.saturating_duration_since(Instant::now())) => Err(runinator_package_runtime::errors::INVOCATION_TIMEOUT.error("Kubernetes operation deadline expired")),
+        result = future => Ok(result),
     }
 }

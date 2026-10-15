@@ -27,6 +27,7 @@ impl ContainerPaths {
             let host = value
                 .decode::<runinator_models::runs::ProviderExecutionRequest>()
                 .map_err(|error| INVALID_REQUEST.error(error.to_string()))?;
+            paths.environment = crate::invocation_services::invocation_environment(&host);
             if !host.events_jsonl_path.is_empty() {
                 let effect = Path::new(&host.events_jsonl_path)
                     .parent()
@@ -41,14 +42,7 @@ impl ContainerPaths {
             }
             if let Some(profile) = host.execution_profile {
                 paths.add(Path::new(&profile.root), "/profile")?;
-                if let Some(home) = profile.home {
-                    paths.environment.insert("HOME".into(), home);
-                }
-                paths.environment.extend(profile.environment);
             }
-            paths
-                .environment
-                .extend(host.credential_injections.environment);
         }
         paths
             .mounts
@@ -63,12 +57,8 @@ impl ContainerPaths {
                 host.display()
             )));
         }
-        if self
-            .mounts
-            .iter()
-            .any(|(parent, _)| host.starts_with(parent))
-        {
-            return Ok(());
+        if self.mounts.iter().any(|(existing, _)| existing == host) {
+            return Err(INVALID_REQUEST.error("invocation roots must name distinct directories"));
         }
         self.mounts.push((host.to_path_buf(), target.into()));
         Ok(())
@@ -186,3 +176,7 @@ fn replace_prefix(text: &str, source: &str, target: &str) -> Option<String> {
     }
     Some(format!("{prefix}{target}{}", suffix.replace('\\', "/")))
 }
+
+#[cfg(test)]
+#[path = "container_paths_tests.rs"]
+mod tests;

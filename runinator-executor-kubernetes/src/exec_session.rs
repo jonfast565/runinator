@@ -57,9 +57,16 @@ impl<'a> ExecSession<'a> {
         let status = process
             .take_status()
             .ok_or_else(|| TRANSFER.error("exec has no status"))?;
-        let mut destination = tokio::fs::File::create(output)
-            .await
-            .map_err(|error| TRANSFER.error(error))?;
+        if input.is_some() && stdin.is_none() {
+            return Err(TRANSFER.error("exec has no stdin"));
+        }
+        let parent = output
+            .parent()
+            .ok_or_else(|| TRANSFER.error("transfer destination has no parent"))?;
+        let temporary =
+            tempfile::NamedTempFile::new_in(parent).map_err(|error| TRANSFER.error(error))?;
+        let mut destination =
+            tokio::fs::File::from_std(temporary.reopen().map_err(|error| TRANSFER.error(error))?);
         let transfer = async {
             let write = async {
                 if let (Some(input), Some(stdin)) = (input, stdin.as_mut()) {
@@ -129,9 +136,19 @@ impl<'a> ExecSession<'a> {
             Ok(())
         };
         tokio::select! {
-            result = transfer => result,
+            biased;
             _ = self.token.cancelled() => Err(runinator_package_runtime::errors::INVOCATION_CANCELED.error("Kubernetes exec canceled")),
             _ = tokio::time::sleep(self.deadline.saturating_duration_since(Instant::now())) => Err(runinator_package_runtime::errors::INVOCATION_TIMEOUT.error("Kubernetes exec deadline expired")),
-        }
+            result = transfer => result,
+        }?;
+        destination
+            .flush()
+            .await
+            .map_err(|error| TRANSFER.error(error))?;
+        drop(destination);
+        temporary
+            .persist(output)
+            .map_err(|error| TRANSFER.error(error.error))?;
+        Ok(())
     }
 }

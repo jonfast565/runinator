@@ -15,8 +15,15 @@ mod readiness;
 
 mod execution_logs;
 
-mod registry_build_lease;
+mod executor_lease;
 
 mod exec_session;
 
 mod image_build;
+
+mod job_validation;
+
+#[cfg(test)]
+mod test_support;
+
+mod invocation_session;

@@ -11,8 +11,8 @@ Native workers default to `RUNINATOR_CONTAINER_BACKEND=docker`. Docker must be i
 daemon accessible to the unprivileged worker account. Build the coordinated release images:
 
 ```sh
-docker build -f deploy/Dockerfile --target package-runner -t runinator-package-runner:0.62.1095 .
-docker build -f deploy/Dockerfile --target execution-tools -t runinator-execution-tools:0.62.1095 .
+docker build -f deploy/Dockerfile --target package-runner -t runinator-package-runner:RELEASE .
+docker build -f deploy/Dockerfile --target execution-tools -t runinator-execution-tools:RELEASE .
 ```
 
 `RUNINATOR_PACKAGE_RUNNER_IMAGE` selects the trusted runner image; `RUNINATOR_EXECUTION_TOOLS_IMAGE`
@@ -78,21 +78,35 @@ Preparation identities include source, handler where relevant, runtime, base and
 digests, builder identity, adapter ABI, SDK, platform, and release version. Filesystem leases protect
 local receipts; renewable Kubernetes Leases serialize registry builds across workers. Failed,
 canceled, or expired builds do not publish readiness. Cache hits verify the registry digest. Images
-are invoked by digest. Jobs annotate their prepared-image reference; retain registry images while
-Jobs or build leases refer to them. Local receipt eviction does not delete registry blobs. Operators
+are invoked by digest. Registry manifests are byte-bounded and checked against their digest.
+Registry credentials may be sent only to a token endpoint on the registry's own origin, or Docker
+Hub's official authentication origin. Other external token endpoints must support anonymous token
+exchange; cross-origin credential forwarding fails explicitly. Prepared-image registry settings must
+name an explicit registry/repository without a tag or digest. Jobs annotate their prepared-image
+reference; retain registry images while Jobs or build leases refer to them. Local receipt eviction does not delete registry blobs. Operators
 must use conservative registry retention/GC after those references drain.
 
 Each effect attempt has one Job with one completion, `restartPolicy: Never`, `backoffLimit: 0`, and a
 remaining-deadline-derived lifetime. An unknown create result is recovered by deterministic name
-and verified image/spec. A recovered started invocation is collected without launching its handler
+and verified invocation identity and isolation settings. A renewable effect-attempt lease serializes
+staging and collection across duplicate deliveries. Recovery checks the complete Job and Pod
+boundary (including admission mutations), ownership UIDs, resource limits, and NetworkPolicy rules
+before staging credentials. Conflicting resources fail closed. Sidecar injection and mutations that
+change that boundary are unsupported in executor namespaces. The invocation Pod's PID ceiling is
+checked before staging. A recovered started invocation is collected without launching its handler
 again. At-least-once engine delivery still applies. Authenticated exec streams stage bounded native
 workspace archives into private volumes. Events are streamed through the worker; artifact bytes
 are retrieved before their event is forwarded. Workspace collection returns to the existing fenced
-save path. Pods never publish engine state directly.
+save path. Nested workspace/profile/artifact directories retain their own container mappings.
+Workspace restoration materializes the complete replacement before moving existing contents;
+replacement failures attempt rollback and retain recovery files if rollback cannot finish. Completed
+runner results and collected exec files publish atomically. Pods never publish engine state directly.
 
 Completion, cancellation, and timeout delete the owned Job and dependent NetworkPolicy. Job
 deadlines and a finished-Job TTL bound orphan lifetimes after worker loss. Scheduling, pull, registry,
-build, transfer, and collection failures remain visible invocation errors.
+build, transfer, and collection failures remain visible invocation errors. API and registry operations
+share the effect deadline and cancellation token; cleanup requests have a separate bounded timeout.
+Log traffic cannot starve terminal controls, completion polling, or cancellation.
 
 ## Rollout and acceptance
 

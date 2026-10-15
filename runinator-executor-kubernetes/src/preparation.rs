@@ -26,9 +26,24 @@ pub async fn prepare(
     token: CancellationToken,
 ) -> Result<(PreparedPackage, String, PreparationPlan), SendableError> {
     let logs = runinator_package_runtime::preparation_log_sink(logs);
-    let base = registry::image_digest(config, &PreparationPlan::container_image(request)?).await?;
-    let runner = registry::image_digest(config, &config.runner_image).await?;
-    let builder = registry::image_digest(config, &config.builder_image).await?;
+    let base = session::wait(
+        registry::image_digest(config, &PreparationPlan::container_image(request)?),
+        deadline,
+        &token,
+    )
+    .await??;
+    let runner = session::wait(
+        registry::image_digest(config, &config.runner_image),
+        deadline,
+        &token,
+    )
+    .await??;
+    let builder = session::wait(
+        registry::image_digest(config, &config.builder_image),
+        deadline,
+        &token,
+    )
+    .await??;
     let identity = format!(
         "kubernetes-v1:{base}:{runner}:{builder}:{}",
         serde_json::to_string(&resources::node_selector(config))?
@@ -49,7 +64,12 @@ pub async fn prepare(
                     .ok()
                     .is_some_and(|image| {
                         handle
-                            .block_on(registry::image_digest(&config_for_build, &image))
+                            .block_on(session::wait(
+                                registry::image_digest(&config_for_build, &image),
+                                deadline,
+                                &token,
+                            ))
+                            .and_then(|result| result)
                             .is_ok()
                     })
             },
@@ -106,9 +126,9 @@ pub async fn prepare(
 }
 
 async fn build_image(build: crate::image_build::ImageBuild<'_>) -> Result<String, SendableError> {
-    let lease = crate::registry_build_lease::RegistryBuildLease::acquire(
+    let lease = crate::executor_lease::ExecutorLease::acquire(
         Api::namespaced(build.client.clone(), &build.config.build_namespace),
-        build.key,
+        &format!("runinator-build-{}", &build.key[..40.min(build.key.len())]),
         build.deadline,
         &build.token,
     )
@@ -131,7 +151,9 @@ async fn build_image_leased(
         token,
     } = build;
     let image = format!("{}:{key}", config.registry);
-    if let Ok(digest) = registry::image_digest(config, &image).await {
+    if let Ok(digest) =
+        session::wait(registry::image_digest(config, &image), deadline, &token).await?
+    {
         return Ok(digest);
     }
     let jobs: Api<Job> = Api::namespaced(client.clone(), &config.build_namespace);
@@ -143,42 +165,45 @@ async fn build_image_leased(
         &name,
         deadline.saturating_duration_since(Instant::now()).as_secs(),
     )?;
-    let created = jobs
-        .create(&PostParams::default(), &job)
-        .await
-        .map_err(|error| crate::errors::API.error(error))?;
+    let created =
+        session::bounded(jobs.create(&PostParams::default(), &job), deadline, &token).await?;
     let mut guard = JobGuard {
         api: jobs,
         uid: created.metadata.uid.clone(),
         name: Some(name.clone()),
     };
     let result = async {
-        let pod = session::wait_pod(&pods, &name, deadline, &token).await?;
+        crate::job_validation::job(&job, &created, request.effective_timeout_secs())?;
+        let pod = session::wait_pod(&pods, &created, deadline, &token).await?;
         let pod_name = pod
             .metadata
             .name
             .ok_or_else(|| PREPARATION.error("builder pod has no name"))?;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
         let address = listener.local_addr()?;
-        let forwards = tokio::spawn(async move {
+        let forwards = async move {
             let mut connections = tokio::task::JoinSet::new();
             loop {
-                let Ok((mut socket, _)) = listener.accept().await else {
-                    break;
-                };
-                let pods = pods.clone();
-                let pod_name = pod_name.clone();
-                connections.spawn(async move {
-                    let Ok(mut forward) = pods.portforward(&pod_name, &[1234]).await else {
-                        return;
-                    };
-                    if let Some(mut stream) = forward.take_stream(1234) {
-                        let _ = tokio::io::copy_bidirectional(&mut socket, &mut stream).await;
+                tokio::select! {
+                    result = listener.accept(), if connections.len() < 32 => {
+                        let (mut socket, _) = result?;
+                        let pods = pods.clone();
+                        let pod_name = pod_name.clone();
+                        connections.spawn(async move {
+                            let Ok(mut forward) = pods.portforward(&pod_name, &[1234]).await else { return; };
+                            if let Some(mut stream) = forward.take_stream(1234) {
+                                let _ = tokio::io::copy_bidirectional(&mut socket, &mut stream).await;
+                            }
+                        });
                     }
-                });
+                    _ = connections.join_next(), if !connections.is_empty() => {}
+                }
             }
-        });
-        let metadata = context.join("image.json");
+            #[allow(unreachable_code)]
+            Ok::<(), SendableError>(())
+        };
+        let metadata_directory = tempfile::tempdir()?;
+        let metadata = metadata_directory.path().join("image.json");
         let mut environment =
             BTreeMap::from([("PATH".into(), "/usr/local/bin:/usr/bin:/bin".into())]);
         if let Some(credentials) = &config.registry_credentials {
@@ -223,20 +248,27 @@ async fn build_image_leased(
             cancellation: token.clone(),
             logs,
         };
-        let built = tokio::task::spawn_blocking(move || {
-            runinator_package_runtime::run_host_process(process)
-        })
-        .await
-        .map_err(|error| PREPARATION.error(error))?;
-        forwards.abort();
-        built?;
+        let built = tokio::task::spawn_blocking(move || runinator_package_runtime::run_host_process(process));
+        tokio::select! {
+            result = built => result.map_err(|error| PREPARATION.error(error))??,
+            result = forwards => {
+                token.cancel();
+                result?;
+                return Err(PREPARATION.error("build control forwarding ended unexpectedly"));
+            }
+        };
         let value: serde_json::Value = serde_json::from_slice(&fs::read(&metadata)?)
             .map_err(|error| PREPARATION.error(error))?;
         let digest = value["containerimage.digest"]
             .as_str()
             .filter(|digest| runinator_hash::is_valid_digest(digest))
             .ok_or_else(|| PREPARATION.error("BuildKit did not publish a verified image digest"))?;
-        Ok(format!("{}@{digest}", config.registry))
+        session::wait(
+            registry::image_digest(config, &format!("{}@{digest}", config.registry)),
+            deadline,
+            &token,
+        )
+        .await?
     }
     .await;
     guard.cleanup().await;

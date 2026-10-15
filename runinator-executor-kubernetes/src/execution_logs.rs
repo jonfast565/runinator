@@ -30,7 +30,7 @@ impl ExecutionLogs {
             self.completed = true;
             return Ok(());
         }
-        let (stream, text) = crate::execution::decode_log(line)?;
+        let (stream, text) = decode_log(line)?;
         if stream == Stream::Stdout
             && let Ok(frame) = serde_json::from_str::<serde_json::Value>(&text)
             && frame["protocol"] == 1
@@ -87,3 +87,26 @@ impl ExecutionLogs {
 #[cfg(test)]
 #[path = "execution_logs_tests.rs"]
 mod tests;
+
+pub(crate) fn decode_log(line: &str) -> Result<(Stream, String), SendableError> {
+    if let Ok(frame) = serde_json::from_str::<serde_json::Value>(line)
+        && frame.get("runner_protocol").is_some()
+    {
+        if frame["runner_protocol"] != 1 {
+            return Err(TRANSFER.error("unsupported runner log protocol"));
+        }
+        let stream = match frame["stream"].as_str() {
+            Some("stdout") => Stream::Stdout,
+            Some("stderr") => Stream::Stderr,
+            _ => return Err(TRANSFER.error("invalid runner log stream")),
+        };
+        return Ok((
+            stream,
+            frame["line"]
+                .as_str()
+                .ok_or_else(|| TRANSFER.error("runner log has no line"))?
+                .into(),
+        ));
+    }
+    Ok((Stream::Stdout, line.into()))
+}

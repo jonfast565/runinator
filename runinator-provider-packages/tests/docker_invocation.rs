@@ -239,7 +239,8 @@ fn sdk_process_services_artifacts_and_workspace_stay_inside_the_container() {
 from pathlib import Path
 from runinator_sdk import Context
 def resize(source, width, context: Context):
-    result = context.exec(['sh','-c','test -f /.dockerenv && printf container'], cwd='.')
+    assert os.environ['HOME'] == '/profile/override'
+    result = context.exec(['sh','-c','test -f /.dockerenv && test "$HOME" = /profile/override && printf container'], cwd='.')
     result['stdout'] = result['stdout'].strip()
     Path(context.workspace, 'changed.txt').write_text(result['stdout'])
     uri = context.artifact('answer.txt', result['stdout'])
@@ -247,10 +248,11 @@ def resize(source, width, context: Context):
 "#,
     );
     let invocation = tempfile::tempdir().unwrap();
-    let workspace = invocation.path().join("workspace");
-    let artifacts = invocation.path().join("artifacts");
     let effect = invocation.path().join("effect");
-    for path in [&workspace, &artifacts, &effect] {
+    let workspace = effect.join("workspace");
+    let artifacts = effect.join("artifacts");
+    let profile = effect.join("profile");
+    for path in [&effect, &workspace, &artifacts, &profile] {
         std::fs::create_dir(path).unwrap()
     }
     let host = runinator_models::runs::ProviderExecutionRequest {
@@ -263,7 +265,18 @@ def resize(source, width, context: Context):
         artifact_dir: artifacts.to_string_lossy().into(),
         events_jsonl_path: effect.join("events.jsonl").to_string_lossy().into(),
         idempotency_key: None,
-        execution_profile: None,
+        execution_profile: Some(
+            runinator_models::execution_profiles::MaterializedExecutionProfile {
+                profile_id: uuid::Uuid::new_v4(),
+                revision: 1,
+                root: profile.to_string_lossy().into(),
+                home: Some(profile.join("default").to_string_lossy().into()),
+                environment: std::collections::BTreeMap::from([(
+                    "HOME".into(),
+                    profile.join("override").to_string_lossy().into(),
+                )]),
+            },
+        ),
         credential_injections: Default::default(),
     };
     let mut call = request(

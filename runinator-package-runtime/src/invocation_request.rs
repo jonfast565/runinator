@@ -99,6 +99,10 @@ impl InvocationRequest {
         declared.min(self.timeout_secs as u64)
     }
 
+    pub fn max_output_bytes(&self) -> Result<usize, SendableError> {
+        crate::runtime::max_output_bytes(self)
+    }
+
     pub fn with_effective_execution(&self) -> Self {
         let mut request = self.clone();
         request.runtime.execution = self.execution_policy.effective_mode(self.runtime.execution);

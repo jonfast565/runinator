@@ -301,7 +301,7 @@ pub(crate) fn foreign_settings(
     }
     Ok(settings)
 }
-fn max_output_bytes(request: &InvocationRequest) -> Result<usize, SendableError> {
+pub(crate) fn max_output_bytes(request: &InvocationRequest) -> Result<usize, SendableError> {
     Ok(foreign_settings(request)?.map_or(
         runinator_sandbox::SandboxLimits::default().max_output_bytes,
         |settings| settings.max_output_bytes,

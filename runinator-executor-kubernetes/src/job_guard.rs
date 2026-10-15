@@ -31,7 +31,9 @@ impl JobGuard {
                 ),
             )
             .await;
-            if matches!(deleted, Ok(Ok(_))) {
+            if matches!(deleted, Ok(Ok(_)))
+                || matches!(deleted, Ok(Err(kube::Error::Api(ref error))) if matches!(error.code, 404 | 409))
+            {
                 self.name = None;
             }
         }
@@ -49,8 +51,9 @@ impl Drop for JobGuard {
         let uid = self.uid.clone();
         if let Ok(runtime) = tokio::runtime::Handle::try_current() {
             runtime.spawn(async move {
-                let _ = api
-                    .delete(
+                let _ = tokio::time::timeout(
+                    std::time::Duration::from_secs(5),
+                    api.delete(
                         &name,
                         &DeleteParams {
                             preconditions: Some(kube::api::Preconditions {
@@ -60,8 +63,9 @@ impl Drop for JobGuard {
                             propagation_policy: Some(PropagationPolicy::Foreground),
                             ..Default::default()
                         },
-                    )
-                    .await;
+                    ),
+                )
+                .await;
             });
         }
     }

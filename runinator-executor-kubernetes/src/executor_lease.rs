@@ -10,25 +10,42 @@ use kube::{
 use runinator_platform::{cancellation_token::CancellationToken, errors::SendableError};
 use std::time::{Duration, Instant};
 
-pub(crate) struct RegistryBuildLease {
+pub(crate) struct ExecutorLease {
     api: Api<Lease>,
     name: String,
     holder: String,
     renewal: tokio::task::JoinHandle<()>,
 }
-impl RegistryBuildLease {
+impl ExecutorLease {
     pub async fn acquire(
         api: Api<Lease>,
-        key: &str,
+        name: &str,
         deadline: Instant,
         token: &CancellationToken,
     ) -> Result<Self, SendableError> {
-        let name = format!("runinator-build-{}", &key[..40.min(key.len())]);
+        let name = name.to_owned();
         let holder = uuid::Uuid::new_v4().to_string();
         loop {
             session::check(deadline, token)?;
             let now = k8s_openapi::jiff::Timestamp::now();
             let existing = session::bounded(api.get_opt(&name), deadline, token).await?;
+            if let Some(lease) = &existing
+                && (lease
+                    .metadata
+                    .labels
+                    .as_ref()
+                    .and_then(|labels| labels.get("runinator.io/owned"))
+                    .map(String::as_str)
+                    != Some("true")
+                    || lease.metadata.uid.as_deref().is_none_or(str::is_empty)
+                    || lease
+                        .metadata
+                        .resource_version
+                        .as_deref()
+                        .is_none_or(str::is_empty))
+            {
+                return Err(PREPARATION.error("executor lease has conflicting ownership"));
+            }
             let mut lease = existing.clone().unwrap_or_default();
             let occupied = lease.spec.as_ref().is_some_and(|spec| {
                 spec.holder_identity
@@ -54,9 +71,15 @@ impl RegistryBuildLease {
                     ..Default::default()
                 });
                 let outcome = if existing.is_some() {
-                    api.replace(&name, &PostParams::default(), &lease).await
+                    session::wait(
+                        api.replace(&name, &PostParams::default(), &lease),
+                        deadline,
+                        token,
+                    )
+                    .await?
                 } else {
-                    api.create(&PostParams::default(), &lease).await
+                    session::wait(api.create(&PostParams::default(), &lease), deadline, token)
+                        .await?
                 };
                 match outcome {
                     Ok(_) => break,
@@ -78,9 +101,9 @@ impl RegistryBuildLease {
                     let spec = lease
                         .spec
                         .as_mut()
-                        .ok_or_else(|| PREPARATION.error("build lease has no holder"))?;
+                        .ok_or_else(|| PREPARATION.error("executor lease has no holder"))?;
                     if spec.holder_identity.as_deref() != Some(&renew_holder) {
-                        return Err(PREPARATION.error("build lease lost"));
+                        return Err(PREPARATION.error("executor lease lost"));
                     }
                     spec.renew_time =
                         Some(k8s_openapi::apimachinery::pkg::apis::meta::v1::MicroTime(
@@ -107,27 +130,44 @@ impl RegistryBuildLease {
     }
     pub async fn release(mut self) {
         self.renewal.abort();
-        if let Ok(lease) = self.api.get(&self.name).await
-            && lease
-                .spec
-                .as_ref()
-                .and_then(|spec| spec.holder_identity.as_deref())
-                == Some(&self.holder)
-        {
-            let params = DeleteParams {
-                preconditions: Some(kube::api::Preconditions {
-                    uid: lease.metadata.uid,
-                    resource_version: lease.metadata.resource_version,
-                }),
-                ..Default::default()
-            };
-            let _ = self.api.delete(&self.name, &params).await;
-        }
+        let _ = tokio::time::timeout(Duration::from_secs(5), async {
+            if let Ok(lease) = self.api.get(&self.name).await
+                && lease
+                    .spec
+                    .as_ref()
+                    .and_then(|spec| spec.holder_identity.as_deref())
+                    == Some(&self.holder)
+                && lease
+                    .metadata
+                    .uid
+                    .as_deref()
+                    .is_some_and(|uid| !uid.is_empty())
+                && lease
+                    .metadata
+                    .resource_version
+                    .as_deref()
+                    .is_some_and(|version| !version.is_empty())
+            {
+                let params = DeleteParams {
+                    preconditions: Some(kube::api::Preconditions {
+                        uid: lease.metadata.uid,
+                        resource_version: lease.metadata.resource_version,
+                    }),
+                    ..Default::default()
+                };
+                let _ = self.api.delete(&self.name, &params).await;
+            }
+        })
+        .await;
         self.holder.clear();
     }
 }
-impl Drop for RegistryBuildLease {
+impl Drop for ExecutorLease {
     fn drop(&mut self) {
         self.renewal.abort();
     }
 }
+
+#[cfg(test)]
+#[path = "executor_lease_tests.rs"]
+mod tests;

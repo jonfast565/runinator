@@ -39,3 +39,8 @@ error identities even when subprocess diagnostics are present.
   `PreparationPlan` owns adapter staging and commands for all backends. `InvocationServices` owns
   process RPC within the selected boundary. Host entry points require trusted `AllowHost` policy.
   The runner protocol is internal and versioned independently of effect/event/result protocols.
+
+- Keep profile-home, profile-environment, and credential precedence in one shared mapper for
+  invocation and SDK processes. Nested container roots retain distinct workspace/artifact/profile
+  mappings. Transfers stage complete replacements before touching existing workspace contents;
+  reject symlink roots and preserve recovery files if replacement rollback fails.

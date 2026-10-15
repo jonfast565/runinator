@@ -13,6 +13,7 @@ pub fn invocation_job(
 ) -> Result<Job, SendableError> {
     let mut pod = json!({
         "restartPolicy":"Never", "automountServiceAccountToken":false,
+        "enableServiceLinks":false, "terminationGracePeriodSeconds":1,
         "nodeSelector":node_selector(config),
         "securityContext":{"runAsNonRoot":true,"runAsUser":1000,"runAsGroup":1000,"fsGroup":1000,"seccompProfile":{"type":"RuntimeDefault"}},
         "containers":[{"name":"payload","image":image,"command":["/usr/local/bin/runinator-package-runner","serve"],
@@ -43,7 +44,7 @@ pub fn invocation_job(
     pull_secret(config, &mut pod);
     decode_job(
         json!({"apiVersion":"batch/v1","kind":"Job","metadata":{"name":name,"namespace":config.namespace,
-        "labels":{"runinator.io/execution":name,"runinator.io/owned":"true"},"annotations":{"runinator.io/prepared-image":image}},
+        "labels":{"runinator.io/execution":name,"runinator.io/owned":"true"},"annotations":{"runinator.io/prepared-image":image,"runinator.io/invocation-identity":invocation_identity(request)?}},
         "spec":{"parallelism":1,"completions":1,"backoffLimit":0,"activeDeadlineSeconds":seconds.max(1),"ttlSecondsAfterFinished":60,
             "template":{"metadata":{"labels":{"runinator.io/execution":name,"runinator.io/owned":"true"}},"spec":pod}}}),
     )
@@ -55,7 +56,7 @@ pub fn builder_job(
     name: &str,
     seconds: u64,
 ) -> Result<Job, SendableError> {
-    let mut pod = json!({"restartPolicy":"Never","automountServiceAccountToken":false,"nodeSelector":node_selector(config),
+    let mut pod = json!({"restartPolicy":"Never","automountServiceAccountToken":false,"enableServiceLinks":false,"terminationGracePeriodSeconds":1,"nodeSelector":node_selector(config),
         "containers":[{"name":"builder","image":config.builder_image,
             "args":["--addr","tcp://127.0.0.1:1234","--oci-worker-no-process-sandbox"],
             "securityContext":{"runAsUser":1000,"runAsGroup":1000,"seccompProfile":{"type":"Unconfined"},"appArmorProfile":{"type":"Unconfined"}},
@@ -67,7 +68,7 @@ pub fn builder_job(
     pull_secret(config, &mut pod);
     decode_job(
         json!({"apiVersion":"batch/v1","kind":"Job","metadata":{"name":name,"namespace":config.build_namespace,"labels":{"runinator.io/owned":"true"}},
-        "spec":{"backoffLimit":0,"activeDeadlineSeconds":seconds.max(1),"ttlSecondsAfterFinished":60,
+        "spec":{"parallelism":1,"completions":1,"backoffLimit":0,"activeDeadlineSeconds":seconds.max(1),"ttlSecondsAfterFinished":60,
             "template":{"metadata":{"labels":{"runinator.io/build":name}},"spec":pod}}}),
     )
 }
@@ -115,4 +116,15 @@ pub(crate) fn node_selector(
             .into()
         });
     selector
+}
+
+fn invocation_identity(request: &InvocationRequest) -> Result<String, SendableError> {
+    let mut context = serde_json::to_value(&request.context)?;
+    if let Some(context) = context.as_object_mut() {
+        context.remove("request"); // effect-private host paths change on redelivery.
+    }
+    Ok(runinator_hash::sha256_hex(&serde_json::to_vec(&json!({
+        "handler":request.handler,"runtime":request.runtime,"limits":request.limits,
+        "input":request.input,"context":context,"policy":request.execution_policy
+    }))?))
 }

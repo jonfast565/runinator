@@ -87,21 +87,7 @@ impl InvocationServices {
         {
             return Err(INVALID_REQUEST.error("host environment exceeded its budget"));
         }
-        let mut environment = self
-            .request
-            .execution_profile
-            .as_ref()
-            .map(|profile| profile.environment.clone())
-            .unwrap_or_default();
-        if let Some(home) = self
-            .request
-            .execution_profile
-            .as_ref()
-            .and_then(|profile| profile.home.as_ref())
-        {
-            environment.insert("HOME".into(), home.clone());
-        }
-        environment.extend(self.request.credential_injections.environment.clone());
+        let mut environment = invocation_environment(&self.request);
         environment.extend(overrides);
         let result = crate::run_host_process(crate::HostProcessRequest {
             inherit_environment: true,
@@ -168,3 +154,22 @@ impl LineSink for InvocationServices {
         }
     }
 }
+
+/// profile home is a default; explicit profile values and credential injections override it.
+pub(crate) fn invocation_environment(
+    request: &ProviderExecutionRequest,
+) -> std::collections::BTreeMap<String, String> {
+    let mut environment = std::collections::BTreeMap::new();
+    if let Some(profile) = &request.execution_profile {
+        if let Some(home) = &profile.home {
+            environment.insert("HOME".into(), home.clone());
+        }
+        environment.extend(profile.environment.clone());
+    }
+    environment.extend(request.credential_injections.environment.clone());
+    environment
+}
+
+#[cfg(test)]
+#[path = "invocation_services_tests.rs"]
+mod tests;

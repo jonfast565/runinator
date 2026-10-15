@@ -128,8 +128,12 @@ fn serve() -> Result<(), SendableError> {
     );
     std::io::stdout().flush()?;
     fs::write(
-        directory.join("result.json"),
+        directory.join("result.partial"),
         serde_json::to_vec(&serde_json::json!({"protocol":1,"success":result.is_ok()}))?,
+    )?;
+    fs::rename(
+        directory.join("result.partial"),
+        directory.join("result.json"),
     )?;
     while !directory.join("finish").exists() {
         if Instant::now() >= deadline {

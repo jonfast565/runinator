@@ -84,6 +84,14 @@ impl KubernetesExecutorConfig {
                 CONFIGURATION.error("Kubernetes executors require a Linux amd64 or arm64 pool")
             );
         }
+        let (host, repository, tag) = crate::registry::reference(&self.registry)?;
+        if self.registry != format!("{host}/{repository}") || tag != "latest" {
+            return Err(CONFIGURATION.error(
+                "executor registry must be an explicit registry/repository without a tag or digest",
+            ));
+        }
+        crate::registry::reference(&self.runner_image)?;
+        crate::registry::reference(&self.builder_image)?;
         if !self.buildctl.is_absolute() || !self.buildctl.is_file() {
             return Err(CONFIGURATION.error(
                 "RUNINATOR_EXECUTOR_BUILDCTL must name an installed absolute buildctl executable",

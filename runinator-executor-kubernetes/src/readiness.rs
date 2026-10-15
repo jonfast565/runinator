@@ -57,14 +57,18 @@ async fn probe(config: &KubernetesExecutorConfig) -> Result<(), SendableError> {
         .map_err(|error| API.error(error))?;
     let services: Api<Service> = Api::namespaced(client.clone(), &config.namespace);
     let endpoints: Api<Endpoints> = Api::namespaced(client.clone(), &config.namespace);
-    let service = services
-        .get("runinator-executor-network-probe")
-        .await
-        .map_err(|error| API.error(error))?;
-    let endpoints = endpoints
-        .get("runinator-executor-network-probe")
-        .await
-        .map_err(|error| API.error(error))?;
+    let service = session::bounded(
+        services.get("runinator-executor-network-probe"),
+        deadline,
+        &token,
+    )
+    .await?;
+    let endpoints = session::bounded(
+        endpoints.get("runinator-executor-network-probe"),
+        deadline,
+        &token,
+    )
+    .await?;
     if !endpoints
         .subsets
         .unwrap_or_default()
@@ -102,22 +106,23 @@ async fn probe(config: &KubernetesExecutorConfig) -> Result<(), SendableError> {
         timeout_secs: 30,
     };
     let job = resources::invocation_job(config, &request, &config.runner_image, &name, 30)?;
-    let job = jobs
-        .create(&PostParams::default(), &job)
-        .await
-        .map_err(|error| API.error(error))?;
+    let expected_job = job.clone();
+    let job = session::bounded(jobs.create(&PostParams::default(), &job), deadline, &token).await?;
     let mut guard = JobGuard {
         api: jobs,
         uid: job.metadata.uid.clone(),
         name: Some(name.clone()),
     };
     let result = async {
+        crate::job_validation::job(&expected_job, &job, 30)?;
         let policy = resources::network_policy(config, &job, true)?;
-        policies
-            .create(&PostParams::default(), &policy)
-            .await
-            .map_err(|error| API.error(error))?;
-        let pod = session::wait_pod(&pods, &name, deadline, &token).await?;
+        session::bounded(
+            policies.create(&PostParams::default(), &policy),
+            deadline,
+            &token,
+        )
+        .await?;
+        let pod = session::wait_pod(&pods, &job, deadline, &token).await?;
         let pod = pod
             .metadata
             .name
@@ -148,14 +153,16 @@ async fn probe(config: &KubernetesExecutorConfig) -> Result<(), SendableError> {
             )
             .await?;
         let denied = resources::network_policy(config, &job, false)?;
-        policies
-            .patch(
+        session::bounded(
+            policies.patch(
                 &name,
                 &PatchParams::default(),
                 &Patch::Merge(serde_json::to_value(&denied)?),
-            )
-            .await
-            .map_err(|error| API.error(error))?;
+            ),
+            deadline,
+            &token,
+        )
+        .await?;
         loop {
             session::check(deadline, &token)?;
             if crate::exec_session::ExecSession::new(&pods, &pod, deadline, &token)
@@ -184,13 +191,15 @@ pub(crate) async fn ensure_network_denied(
     token: &CancellationToken,
 ) -> Result<(), SendableError> {
     let services: Api<Service> = Api::namespaced(client, &config.namespace);
-    let ip = services
-        .get("runinator-executor-network-probe")
-        .await
-        .map_err(|error| API.error(error))?
-        .spec
-        .and_then(|spec| spec.cluster_ip)
-        .ok_or_else(|| LIMITS.error("network probe service has no IP"))?;
+    let ip = session::bounded(
+        services.get("runinator-executor-network-probe"),
+        deadline,
+        token,
+    )
+    .await?
+    .spec
+    .and_then(|spec| spec.cluster_ip)
+    .ok_or_else(|| LIMITS.error("network probe service has no IP"))?;
     let address = if ip.contains(':') {
         format!("[{ip}]:8080")
     } else {

@@ -88,13 +88,7 @@ impl InvocationRuntime for HostInvocationRuntime {
             .transpose()
             .map_err(|error| crate::errors::INVALID_REQUEST.error(error.to_string()))?
         {
-            if let Some(profile) = host.execution_profile {
-                if let Some(home) = profile.home {
-                    command.env("HOME", home);
-                }
-                command.envs(profile.environment);
-            }
-            command.envs(host.credential_injections.environment);
+            command.envs(crate::invocation_services::invocation_environment(&host));
         }
         if let Some(settings) = super::foreign_settings(request)? {
             command.envs(settings.environment);
