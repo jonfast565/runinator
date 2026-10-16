@@ -936,3 +936,56 @@ fn implementation_metadata_survives_compilation_and_decompilation() {
     let second = compile_packages(&source, vec![entry]);
     assert_eq!(first.definition, second.definition);
 }
+
+fn std_code_entry() -> PackageCatalogEntry {
+    let mut action = runinator_compute::intrinsic_catalog()
+        .into_iter()
+        .find(|action| action.function_name == "http_get")
+        .unwrap();
+    action.function_name = "code".into();
+    action.parameters = vec![
+        ParameterMetadata::required("language", RuninatorType::String),
+        ParameterMetadata::required("source", RuninatorType::String),
+    ];
+    let mut entry = std_entry(13);
+    entry.implementation = runinator_models::packages::PackageExportImplementation::InlineCode;
+    entry.export_name = "code".into();
+    entry.input = action.parameters.clone();
+    entry.provider = Some(runinator_models::providers::ProviderMetadata {
+        name: "std".into(),
+        actions: vec![action],
+        metadata: Default::default(),
+    });
+    entry
+}
+
+#[test]
+fn package_bound_foreign_compute_decompiles_from_its_handler_input() {
+    let src = r#"
+        workflow "Bound Foreign Compute" v1 {
+
+            do {
+                let result: { answer: integer } = compute "python" ```
+def main(context):
+    return {"answer": 42}
+```
+            }
+        }
+    "#;
+    let first = compile_packages(src, vec![std_code_entry()]);
+    let action = action_of(&first);
+    assert!(
+        action.package_binding.is_some(),
+        "std.code must bind to its package"
+    );
+    assert_eq!(
+        action.configuration.get("input").unwrap()["language"],
+        "python"
+    );
+
+    let text = decompile(&first).expect("decompile a bound foreign compute");
+    assert!(text.contains("compute \"python\""), "{text}");
+    assert!(text.contains("return {\"answer\": 42}"), "{text}");
+    let second = compile_packages(&text, vec![std_code_entry()]);
+    assert_eq!(first.definition, second.definition, "{text}");
+}

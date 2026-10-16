@@ -1073,11 +1073,10 @@ impl<'a> Decompiler<'a> {
     }
 
     pub(super) fn foreign_compute_text(&self, node: &WorkflowNode) -> Result<String, RexRapError> {
-        let action = node
-            .action
-            .as_ref()
-            .ok_or_else(|| RexRapError::Decompile("foreign compute node missing action".into()))?;
-        let config = action.configuration.as_value();
+        // a package-bound `std.code` call carries its source under `configuration.input`.
+        let config = foreign_compute_config(node).ok_or_else(|| {
+            RexRapError::Decompile("foreign compute node missing language or source".into())
+        })?;
         let language = config
             .get("language")
             .and_then(Value::as_str)
