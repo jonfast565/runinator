@@ -3,59 +3,227 @@
   "name": "Runinator REXRAP",
   "scopeName": "source.rexrap",
   "patterns": [
-    { "include": "#comments" },
-    { "include": "#annotations" },
-    { "include": "#strings" },
-    { "include": "#type-declaration" },
-    { "include": "#reference-roots" },
-    { "include": "#action-call" },
-    { "include": "#declaration-keywords" },
-    { "include": "#control-keywords" },
-    { "include": "#modifier-keywords" },
-    { "include": "#operator-keywords" },
-    { "include": "#constants" },
-    { "include": "#transitions" },
-    { "include": "#numbers" },
-    { "include": "#properties" },
-    { "include": "#references" },
-    { "include": "#operators" }
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#annotations"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#language-header"
+    },
+    {
+      "include": "#path-declarations"
+    },
+    {
+      "include": "#type-declaration"
+    },
+    {
+      "include": "#reference-roots"
+    },
+    {
+      "include": "#action-call"
+    },
+    {
+      "include": "#outcomes"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#declaration-keywords"
+    },
+    {
+      "include": "#control-keywords"
+    },
+    {
+      "include": "#modifier-keywords"
+    },
+    {
+      "include": "#operator-keywords"
+    },
+    {
+      "include": "#constants"
+    },
+    {
+      "include": "#atoms"
+    },
+    {
+      "include": "#transitions"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#properties"
+    },
+    {
+      "include": "#references"
+    },
+    {
+      "include": "#operators"
+    }
   ],
   "repository": {
     "comments": {
       "patterns": [
-        { "name": "comment.line.double-slash.rexrap", "match": "//.*$" },
-        { "name": "comment.block.rexrap", "begin": "/\\*", "end": "\\*/" }
+        {
+          "name": "comment.line.double-slash.rexrap",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.rexrap",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
       ]
     },
     "annotations": {
       "name": "entity.name.tag.annotation.rexrap",
-      "match": "@(id|skip|lock|timeout)\\b"
+      "match": "@[A-Za-z_][A-Za-z0-9_]*"
     },
     "strings": {
-      "name": "string.quoted.double.rexrap",
-      "begin": "\"",
-      "end": "\"",
       "patterns": [
-        { "name": "constant.character.escape.rexrap", "match": "\\\\." },
+        {
+          "name": "string.quoted.triple.verbatim.rexrap",
+          "begin": "@\"\"\"",
+          "end": "\"\"\""
+        },
+        {
+          "name": "string.quoted.double.verbatim.rexrap",
+          "begin": "@\"",
+          "end": "\"(?!\")",
+          "patterns": [
+            {
+              "name": "constant.character.escape.rexrap",
+              "match": "\"\""
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.triple.rexrap",
+          "begin": "\"\"\"",
+          "end": "\"\"\"",
+          "patterns": [
+            {
+              "include": "#string-content"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.double.rexrap",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "include": "#string-content"
+            }
+          ]
+        }
+      ]
+    },
+    "string-content": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.rexrap",
+          "match": "\\\\."
+        },
         {
           "name": "meta.interpolation.rexrap",
           "begin": "\\$\\{",
           "end": "\\}",
           "beginCaptures": {
-            "0": { "name": "punctuation.section.interpolation.begin.rexrap" }
+            "0": {
+              "name": "punctuation.section.interpolation.begin.rexrap"
+            }
           },
           "endCaptures": {
-            "0": { "name": "punctuation.section.interpolation.end.rexrap" }
+            "0": {
+              "name": "punctuation.section.interpolation.end.rexrap"
+            }
           },
           "patterns": [
-            { "include": "#action-call" },
-            { "include": "#constants" },
-            { "include": "#numbers" },
-            { "include": "#reference-roots" },
-            { "include": "#references" },
-            { "include": "#operators" },
-            { "include": "#strings" }
+            {
+              "include": "#action-call"
+            },
+            {
+              "include": "#builtins"
+            },
+            {
+              "include": "#constants"
+            },
+            {
+              "include": "#numbers"
+            },
+            {
+              "include": "#reference-roots"
+            },
+            {
+              "include": "#references"
+            },
+            {
+              "include": "#operators"
+            },
+            {
+              "include": "#strings"
+            }
           ]
+        }
+      ]
+    },
+    "language-header": {
+      "comment": "the `language rexrap-1` version header.",
+      "match": "\\b(language)\\s+(rexrap-\\d+)\\b",
+      "captures": {
+        "1": {
+          "name": "keyword.declaration.rexrap"
+        },
+        "2": {
+          "name": "constant.language.version.rexrap"
+        }
+      }
+    },
+    "path-declarations": {
+      "comment": "dotted operands of `import [kind] <path>`, `namespace`, and leading `module`/`key` declarations.",
+      "patterns": [
+        {
+          "match": "\\b(import)(?:\\s+(module|packages|settings|workflow)\\b(?!\\s*\\.))?\\s+([A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z_][A-Za-z0-9_]*)*(?:\\.[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z_][A-Za-z0-9_]*)*)*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.rexrap"
+            },
+            "2": {
+              "name": "keyword.declaration.import-kind.rexrap"
+            },
+            "3": {
+              "name": "entity.name.namespace.rexrap"
+            }
+          }
+        },
+        {
+          "match": "\\b(namespace)\\s+([A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z_][A-Za-z0-9_]*)*(?:\\.[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z_][A-Za-z0-9_]*)*)*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.rexrap"
+            },
+            "2": {
+              "name": "entity.name.namespace.rexrap"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(module|key)\\s+([A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z_][A-Za-z0-9_]*)*(?:\\.[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z_][A-Za-z0-9_]*)*)*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.rexrap"
+            },
+            "2": {
+              "name": "entity.name.namespace.rexrap"
+            }
+          }
         }
       ]
     },
@@ -63,82 +231,103 @@
       "comment": "the name introduced by a `type Foo` / `type Ids = ...` declaration.",
       "match": "\\b(type)\\s+([A-Za-z_][A-Za-z0-9_]*)",
       "captures": {
-        "1": { "name": "keyword.declaration.rexrap" },
-        "2": { "name": "entity.name.type.rexrap" }
+        "1": {
+          "name": "keyword.declaration.rexrap"
+        },
+        "2": {
+          "name": "entity.name.type.rexrap"
+        }
       }
     },
-    "declaration-keywords": {
-      "name": "keyword.declaration.rexrap",
-      "match": "\\b(workflow|params|input|trigger|cron|alias|start|let|type|set|secret|config|namespace|import|fn)\\b"
-    },
-    "control-keywords": {
-      "name": "keyword.control.rexrap",
-      "match": "\\b(if|else|for|while|until|match|when|parallel|branch|join|race|winner|try|catch|finally|map|wait|emit|yield|approve|fail|subflow|do|return|goto)\\b"
-    },
-    "modifier-keywords": {
-      "name": "storage.modifier.rexrap",
-      "match": "\\b(with|as|initial|limit|concurrency|detached|reuse|disabled|blackout|to|name|meta|returns|every|timeout|key|priority|max_depth)\\b"
-    },
-    "operator-keywords": {
-      "name": "keyword.operator.word.rexrap",
-      "match": "\\b(exists|contains|in|starts_with|ends_with)\\b"
-    },
-    "constants": {
-      "patterns": [
-        { "name": "constant.language.boolean.rexrap", "match": "\\b(true|false)\\b" },
-        { "name": "constant.language.null.rexrap", "match": "\\bnull\\b" },
-        { "name": "constant.language.none.rexrap", "match": "\\bnone\\b" },
-        {
-          "name": "support.function.builtin.rexrap",
-          "match": "\\b(string|json)\\b(?=\\s*\\()"
-        }
-      ]
-    },
-    "transitions": {
-      "patterns": [
-        {
-          "name": "keyword.control.flow.outcome.rexrap",
-          "match": "\\b(ok|next|fail|timeout|reject)\\b(?=\\s*->)"
-        },
-        { "name": "constant.language.target.rexrap", "match": "\\b(done)\\b" },
-        { "name": "keyword.operator.arrow.rexrap", "match": "->" },
-        {
-          "name": "support.constant.policy.rexrap",
-          "match": "\\b(all|any|first_success)\\b"
-        }
-      ]
+    "reference-roots": {
+      "comment": "a reference root immediately followed by a dot (params.x, std.strings) — distinct from declaration keywords.",
+      "name": "variable.language.reference.rexrap",
+      "match": "\\b(?:config|item|loop|params|run|secret|state|std|workflow)\\b(?=\\s*\\.)"
     },
     "action-call": {
       "match": "([A-Za-z_][A-Za-z0-9_-]*)\\s*(\\.)\\s*([A-Za-z_][A-Za-z0-9_-]*)\\s*(?=\\()",
       "captures": {
-        "1": { "name": "support.class.provider.rexrap" },
-        "2": { "name": "punctuation.accessor.rexrap" },
-        "3": { "name": "entity.name.function.action.rexrap" }
+        "1": {
+          "name": "support.class.provider.rexrap"
+        },
+        "2": {
+          "name": "punctuation.accessor.rexrap"
+        },
+        "3": {
+          "name": "entity.name.function.action.rexrap"
+        }
       }
+    },
+    "outcomes": {
+      "comment": "outcome labels only before a `->` transition.",
+      "name": "keyword.control.flow.outcome.rexrap",
+      "match": "\\b(?:fail|next|ok|reject|timeout)\\b(?=\\s*->)"
+    },
+    "builtins": {
+      "comment": "coercion intrinsics only in call position.",
+      "name": "support.function.builtin.rexrap",
+      "match": "\\b(?:dir|file|inline|json|string)\\b(?=\\s*\\()"
+    },
+    "declaration-keywords": {
+      "name": "keyword.declaration.rexrap",
+      "match": "\\b(?:alias|budget|config|correlate|description|enum|fn|function|import|ingress|input|intent|language|let|metadata|module|namespace|notify|orchestration|package|packages|params|phase|pipeline|profile|secret|set|settings|start|tests|trigger|type|ui|workflow|workspace)\\b"
+    },
+    "control-keywords": {
+      "name": "keyword.control.rexrap",
+      "match": "\\b(?:approve|assert|async|audit|await|barrier|branch|catch|checkpoint|circuit_breaker|collect|compensate|compute|continue|cooldown|debounce|detach|dispatch|do|else|emit|event_source|fail|finally|for|gate|goto|if|interrupt|join|map|match|mutex|off|on|output|parallel|queue|race|record|requeue|resume|return|routes|signal|split|subflow|task|throttle|toggle|transform|try|until|wait|watch|when|while|yield)\\b"
+    },
+    "modifier-keywords": {
+      "name": "storage.modifier.rexrap",
+      "match": "\\b(?:action|actor|after|allow_self_originated|as|attempts|blackout|catchup|coalesce|concurrency|cooldown|count|cron|default_failure_mode|default_parameters|defaults|delay|detached|disabled|effect|entry|every|exhausted|filter|from|grace|hold|initial|interactive|key|labels|lease|limit|links_enabled_by_default|max|max_depth|max_epochs|meta|mode|name|on_complete|on_conflict|on_failure|on_success|on_timeout|per|priority|range|rate|reason|recovery|release|restart|returns|reuse|revision|schedule|scope|severity|stop|target|threshold|timeout|to|via|window|winner|with|with_workspace)\\b"
+    },
+    "operator-keywords": {
+      "name": "keyword.operator.word.rexrap",
+      "match": "\\b(?:contains|ends_with|exists|in|starts_with)\\b"
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.rexrap",
+          "match": "\\b(?:true|false)\\b"
+        },
+        {
+          "name": "constant.language.null.rexrap",
+          "match": "\\bnull\\b"
+        }
+      ]
+    },
+    "atoms": {
+      "name": "support.constant.policy.rexrap",
+      "match": "\\b(?:active|all|allow|any|app|cancel|cancel_previous|child|complete|condition|correlations|critical|current|done|end|evidence|external|failure|failure_class|fire_all|fire_once|first_success|halt|info|inquire|manual|next_member|none|observe|orphan_signal|parked|pause|replace|resolved|resources|resources_patch|retry|retry_exhausted|silently_continue|skip|sla|subject_revision|success|supersede|suspend|terminal|terminate|timer|unbound|wake|warning)\\b"
+    },
+    "transitions": {
+      "name": "keyword.operator.arrow.rexrap",
+      "match": "->"
     },
     "numbers": {
       "patterns": [
-        { "name": "constant.numeric.duration.rexrap", "match": "\\b\\d+(s|m|h|d)\\b" },
-        { "name": "constant.numeric.rexrap", "match": "-?\\b\\d+(\\.\\d+)?\\b" }
+        {
+          "name": "constant.numeric.duration.rexrap",
+          "match": "\\b\\d+(?:s|m|h|d)\\b"
+        },
+        {
+          "name": "constant.numeric.rexrap",
+          "match": "-?\\b\\d+(?:\\.\\d+)?\\b"
+        }
       ]
-    },
-    "reference-roots": {
-      "comment": "a reference root immediately followed by a dot (params.x, config.flag) — distinct from declaration keywords.",
-      "name": "variable.language.reference.rexrap",
-      "match": "\\b(params|config|secret|run|workflow|loop)\\b(?=\\s*\\.)"
-    },
-    "references": {
-      "name": "variable.language.reference.rexrap",
-      "match": "\\b(params|config|secret|run|workflow|loop|state|item)\\b"
     },
     "properties": {
       "comment": "a path member following a dot (params.foo.bar) — colored after reference-roots/action-call.",
       "name": "variable.other.property.rexrap",
       "match": "(?<=\\.)[A-Za-z_][A-Za-z0-9_]*"
     },
+    "references": {
+      "name": "variable.language.reference.rexrap",
+      "match": "\\b(?:item|loop|run|state)\\b"
+    },
     "operators": {
       "name": "keyword.operator.rexrap",
-      "match": "(\\|\\||&&|==|!=|>=|<=|>|<|\\?\\?|\\+\\+|!|=)"
+      "match": "(?:\\.\\.\\.|=>|\\|\\||&&|==|!=|>=|<=|>|<|\\?\\?|\\+\\+|!|=)"
     }
   }
 }

@@ -1,15 +1,22 @@
 // stream tokenizer and highlight style for the rexrap editor.
 
-import { HighlightStyle, StreamLanguage, type StringStream } from "@codemirror/language";
+import {
+  HighlightStyle,
+  StreamLanguage,
+  type StreamParser,
+  type StringStream,
+} from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import {
   ATOMS,
   BUILTINS,
   CONTROL_KW,
   DECL_KW,
+  IMPORT_KINDS,
   MODIFIER_KW,
   OP_KW,
   OUTCOMES,
+  PATH_KW,
   PURE_REFS,
   ROOT_KEYWORDS,
 } from "./rexrap-vocabulary";
@@ -36,6 +43,10 @@ interface RexRapState {
   inType: boolean;
   // kind of each open `{`: "type" bodies make `:` introduce a type, "value" bodies are object literals.
   braceStack: ("type" | "value")[];
+  // the next word is the dotted path operand of `import`/`namespace`/`module`/`key`.
+  expectPath: boolean;
+  // an `import` kind (`packages`, `workflow`, ...) may still precede that path.
+  allowImportKind: boolean;
 }
 
 interface RexRapStringMode {
@@ -87,6 +98,15 @@ function consumeString(stream: StringStream, mode: RexRapStringMode): boolean {
   }
 
   return false;
+}
+
+// a dotted namespace/import path; hyphens are allowed inside segments (`import packages acme-tools`).
+const PATH_PATTERN =
+  /^[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z_][A-Za-z0-9_]*)*(?:\.[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z_][A-Za-z0-9_]*)*)*/;
+
+// true when the token just read is the first on its line.
+function isLeadingWord(stream: StringStream): boolean {
+  return stream.string.slice(0, stream.start).trim() === "";
 }
 
 // resolve a bare word to its token class; member-access words are handled by the caller.
@@ -141,7 +161,8 @@ function classifyWord(word: string, stream: StringStream): string {
   return "variableName";
 }
 
-export const rexrapParser = StreamLanguage.define<RexRapState>({
+// exported apart from the language so tests can drive the tokenizer line by line.
+export const rexrapStreamParser: StreamParser<RexRapState> = {
   startState: () => ({
     inBlockComment: false,
     stringMode: null,
@@ -154,6 +175,8 @@ export const rexrapParser = StreamLanguage.define<RexRapState>({
     afterTypeName: false,
     inType: false,
     braceStack: [],
+    expectPath: false,
+    allowImportKind: false,
   }),
   token(stream, state) {
     // continue an open block comment across lines.
@@ -216,6 +239,30 @@ export const rexrapParser = StreamLanguage.define<RexRapState>({
       if (stream.match(/^[A-Za-z_][A-Za-z0-9_-]*/)) {
         return "action";
       }
+    }
+
+    // the dotted, possibly hyphenated path after `import [kind]`, `namespace`, `module`, or `key`.
+    if (state.expectPath) {
+      const path = stream.match(PATH_PATTERN, false) as RegExpMatchArray | null;
+
+      if (path && state.allowImportKind && IMPORT_KINDS.has(path[0])) {
+        stream.match(PATH_PATTERN);
+        state.allowImportKind = false;
+        return "declKw";
+      }
+
+      state.expectPath = false;
+      state.allowImportKind = false;
+
+      if (path) {
+        stream.match(PATH_PATTERN);
+        return "provider";
+      }
+    }
+
+    // the `language rexrap-1` version tag.
+    if (stream.match(/^rexrap-\d+\b/)) {
+      return "atom";
     }
 
     // strings (interpolation `${...}` is highlighted as part of the string for now).
@@ -289,6 +336,17 @@ export const rexrapParser = StreamLanguage.define<RexRapState>({
 
       if (cls === "declKw" && word === "type") {
         state.expectTypeName = true;
+      }
+
+      // `key` and `module` only take a path as a leading header declaration; elsewhere `key` is
+      // a clause (`signal ... key expr`) or an object field.
+      if (
+        PATH_KW.has(word) &&
+        (word === "import" || word === "namespace" || isLeadingWord(stream)) &&
+        stream.match(/^\s+[A-Za-z_]/, false)
+      ) {
+        state.expectPath = true;
+        state.allowImportKind = word === "import";
       }
 
       if (cls === "declKw" && (word === "node" || word === "let")) {
@@ -433,7 +491,9 @@ export const rexrapParser = StreamLanguage.define<RexRapState>({
   languageData: {
     commentTokens: { line: "//", block: { open: "/*", close: "*/" } },
   },
-});
+};
+
+export const rexrapParser = StreamLanguage.define<RexRapState>(rexrapStreamParser);
 
 // rexrap color scheme (one-light inspired) layered over codemirror's default highlight style.
 // basicSetup registers the default style as a fallback, so these non-fallback rules win.

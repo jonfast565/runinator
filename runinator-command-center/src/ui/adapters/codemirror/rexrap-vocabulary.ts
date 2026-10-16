@@ -26,6 +26,21 @@ export const DECL_KW = new Set([
   "namespace",
   "import",
   "description",
+  // `import <kind> <path>` kinds; `workflow` and `module` double as declarations.
+  "packages",
+  "settings",
+  "module",
+  // `.rrx` container blocks and the `language rexrap-1` version header.
+  "language",
+  "package",
+  "tests",
+  "profile",
+  "notify",
+  "metadata",
+  "ui",
+  // structured type constructors (`enum [...]`, `function<(int) -> int>`).
+  "enum",
+  "function",
 ]);
 // control-flow statements and block headers.
 export const CONTROL_KW = new Set([
@@ -149,6 +164,17 @@ export const MODIFIER_KW = new Set([
   "on_conflict",
   "catchup",
   "grace",
+  "after",
+  "severity",
+  "interactive",
+  "on_timeout",
+  "defaults",
+  "default_parameters",
+  "default_failure_mode",
+  "links_enabled_by_default",
+  // `collect ... max N`, `catchup ... max N`, and `int range 1..10` bounds.
+  "max",
+  "range",
 ]);
 // word-form comparison/membership operators.
 export const OP_KW = new Set(["exists", "contains", "in", "starts_with", "ends_with"]);
@@ -198,7 +224,27 @@ export const ATOMS = new Set([
   "failure_class",
   "correlations",
   "next_member",
+  // workflow concurrency and catchup policies.
+  "allow",
+  "cancel_previous",
+  "skip",
+  // `notify on <event> -> <channel>` events, the in-app channel, and severity levels.
+  "retry_exhausted",
+  "sla",
+  "parked",
+  "app",
+  "info",
+  "warning",
+  "critical",
+  // interrupt timer source, restart point, and the generated `end` route target.
+  "timer",
+  "current",
+  "end",
 ]);
+// keywords whose dotted path operand (`import packages demo.tools`, `namespace a.b`) is a namespace.
+export const PATH_KW = new Set(["import", "namespace", "module", "key"]);
+// optional kinds between `import` and its path.
+export const IMPORT_KINDS = new Set(["workflow", "packages", "settings", "module"]);
 // coercion and compile-time intrinsics, highlighted as functions only when called.
 export const BUILTINS = new Set(["string", "json", "file", "dir", "inline"]);
 // reference roots that are never keywords.
