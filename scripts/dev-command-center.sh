@@ -52,9 +52,30 @@ export RUNINATOR_COMMAND_CENTER_SERVICE_URL="http://127.0.0.1:$RUNINATOR_PORT/"
 export VITE_RUNINATOR_WS_URL="$RUNINATOR_COMMAND_CENTER_SERVICE_URL"
 "$development_bin_dir/runinator-standalone" restart --profile personal --no-default-pack --no-desktop-agent
 "$development_bin_dir/runinator-standalone" status
-readiness_deadline=$((SECONDS + 120))
-while ! curl --fail --silent --max-time 2 "${RUNINATOR_COMMAND_CENTER_SERVICE_URL}system/profile" >/dev/null; do
-  if (( SECONDS >= readiness_deadline )); then
+# Ready means this process's API answers and its replicas started after it, so the first run
+# does not race a worker whose API client is still failing or circuit-open.
+standalone_replicas_ready() {
+  node -e '
+    const fs = require("fs");
+    const dir = process.argv[1];
+    const pid = Number(fs.readFileSync(`${dir}/standalone.pid`, "utf8").trim());
+    const snapshot = JSON.parse(fs.readFileSync(`${dir}/dashboard.json`, "utf8"));
+    const components = snapshot.pid === pid ? snapshot.components : [];
+    const readiness = components.find((component) => component.id === "api-readiness");
+    if (readiness?.status === "failed") process.exit(2);
+    const workers = components.filter((component) => component.kind === "worker");
+    process.exit(readiness?.status === "stopped" && workers.every((w) => w.status === "running") ? 0 : 1);
+  ' "$RUNINATOR_STANDALONE_STATE_DIR" 2>/dev/null
+}
+readiness_deadline=$((SECONDS + 300))
+while true; do
+  replicas_status=0
+  standalone_replicas_ready || replicas_status=$?
+  if (( replicas_status == 0 )) \
+    && curl --fail --silent --max-time 2 "${RUNINATOR_COMMAND_CENTER_SERVICE_URL}system/profile" >/dev/null; then
+    break
+  fi
+  if (( replicas_status == 2 || SECONDS >= readiness_deadline )); then
     echo "Standalone did not become ready. Check $RUNINATOR_STANDALONE_STATE_DIR/standalone.log." >&2
     exit 1
   fi

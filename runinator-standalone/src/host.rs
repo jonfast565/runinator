@@ -262,8 +262,11 @@ where
         }
     });
 
-    wait_for_api(&config, &tracker, &shutdown).await;
-    let desktop = if shutdown.is_cancelled() {
+    // replicas start only once the API answers: a worker polling a dead port trips its client
+    // circuit and keeps rejecting work for a cooldown after the API comes up
+    let web_service = services.last().map(|(_, task)| task);
+    let api_ready = wait_for_api(&config, &tracker, &shutdown, web_service).await;
+    let desktop = if shutdown.is_cancelled() || !api_ready {
         None
     } else {
         // import before replica registration starts competing SQLite write transactions.
@@ -335,11 +338,18 @@ where
     result
 }
 
-async fn wait_for_api(config: &StandaloneConfig, tracker: &StateTracker, shutdown: &Shutdown) {
+/// Waits while the web service is still bootstrapping, which can take longer than a minute when
+/// the builtin catalog and code packages are republished. Returns false when it exited instead.
+async fn wait_for_api(
+    config: &StandaloneConfig,
+    tracker: &StateTracker,
+    shutdown: &Shutdown,
+    web_service: Option<&JoinHandle<Result<(), String>>>,
+) -> bool {
     tracker.starting("api-readiness", "startup-hook");
     let client = reqwest::Client::new();
     let url = format!("http://127.0.0.1:{}/openapi.json", config.api_port);
-    for _ in 0..120 {
+    loop {
         if client
             .get(&url)
             .send()
@@ -348,17 +358,20 @@ async fn wait_for_api(config: &StandaloneConfig, tracker: &StateTracker, shutdow
         {
             tracker.running("api-readiness");
             tracker.stopped("api-readiness");
-            return;
+            return true;
+        }
+        if web_service.is_none_or(|task| task.is_finished()) {
+            tracker.failed(
+                "api-readiness",
+                format!("web service exited before becoming ready at {url}"),
+            );
+            return false;
         }
         tokio::select! {
-            _ = shutdown.cancelled() => return,
+            _ = shutdown.cancelled() => return false,
             _ = tokio::time::sleep(Duration::from_millis(250)) => {}
         }
     }
-    tracker.failed(
-        "api-readiness",
-        format!("web service did not become ready at {url}"),
-    );
 }
 
 async fn start_desktop_agent<T>(

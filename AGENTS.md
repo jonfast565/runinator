@@ -22,7 +22,7 @@
   run `bash scripts/dev-command-center.sh`. It rebuilds/restarts a dedicated Personal stack with
   SQLite, embedded engine/worker/waker, broker, and blob storage; state and pinned Python stay in
   ignored `.runinator-dev/`. It builds a missing `runinator-package-runner:<version>` image when
-  Docker is running, and waits for API readiness before opening Tauri. Verify the
+  Docker is running, and waits for API readiness and the started worker before opening Tauri. Verify the
   changed UI/API behavior and an actual package/workflow run.
   Web and Tauri share HTTP/WebSocket transports and may use the same Vite server on port 1420.
   The launcher supports `--web` and `--backend-only` for working with already-open clients.
