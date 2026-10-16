@@ -17,7 +17,8 @@ docker build -f deploy/Dockerfile --target execution-tools -t runinator-executio
 
 `RUNINATOR_PACKAGE_RUNNER_IMAGE` selects the trusted runner image; `RUNINATOR_EXECUTION_TOOLS_IMAGE`
 selects the pinned CLI/tool image used by built-in CLI packages. Defaults use the worker build
-version. A development `RUNINATOR_PACKAGE_RUNNER` may name a trusted local Linux binary. Container
+version. `scripts/dev-command-center.sh` builds the runner image for the current workspace
+version when Docker is running and that tag is missing. A development `RUNINATOR_PACKAGE_RUNNER` may name a trusted local Linux binary. Container
 preparation has no credential/profile/workspace mounts. Invocation uses read-only source and root,
 dropped capabilities, enforced resource limits, and invocation-private mounts.
 

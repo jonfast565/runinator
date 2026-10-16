@@ -33,6 +33,20 @@ if [[ -z "${RUNINATOR_PYTHON:-}" ]]; then
   fi
   export RUNINATOR_PYTHON="$development_python"
 fi
+# Container package execution extracts its runner from an image tagged with the worker build.
+if [[ -z "${RUNINATOR_PACKAGE_RUNNER:-}${RUNINATOR_PACKAGE_RUNNER_IMAGE:-}" ]] \
+  && command -v docker >/dev/null && docker info >/dev/null 2>&1; then
+  workspace_version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)"
+  runner_image="runinator-package-runner:$workspace_version"
+  if ! docker image inspect "$runner_image" >/dev/null 2>&1; then
+    echo "Building $runner_image for container package execution..."
+    if docker build -f deploy/Dockerfile --target package-runner -t "$runner_image" .; then
+      echo "Built $runner_image."
+    else
+      echo "Warning: building $runner_image failed; container package execution will be unavailable." >&2
+    fi
+  fi
+fi
 export RUNINATOR_PORT="${RUNINATOR_PORT:-8080}"
 export RUNINATOR_COMMAND_CENTER_SERVICE_URL="http://127.0.0.1:$RUNINATOR_PORT/"
 export VITE_RUNINATOR_WS_URL="$RUNINATOR_COMMAND_CENTER_SERVICE_URL"
