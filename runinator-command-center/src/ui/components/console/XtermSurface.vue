@@ -7,6 +7,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { terminalUpdate } from "./terminal-update";
 
 const props = withDefaults(
   defineProps<{
@@ -37,13 +38,7 @@ function render(content: string) {
     return;
   }
 
-  if (content.startsWith(rendered)) {
-    instance.write(content.slice(rendered.length));
-  } else {
-    instance.reset();
-    instance.write(content);
-  }
-
+  instance.write(terminalUpdate(rendered, content));
   rendered = content;
 }
 
