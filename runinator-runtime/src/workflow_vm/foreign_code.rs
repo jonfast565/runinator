@@ -5,22 +5,11 @@ use runinator_models::value::Value;
 mod foreign_language_runtime;
 use foreign_language_runtime::ForeignLanguageRuntime;
 
-/// Complete the authoring-time `std.code` payload at the durable effect boundary. The runtime and
-/// context are run inputs, not authored source: both are frozen into the effect so a retry cannot
-/// observe a later settings edit or a later continuation state.
-pub(super) fn enrich_foreign_code_input(input: Value, context: &Value) -> Result<Value, String> {
-    enrich_code_input(input, context, true)
-}
-
-pub(super) fn enrich_inline_code_input(input: Value, context: &Value) -> Result<Value, String> {
-    enrich_code_input(input, context, false)
-}
-
-fn enrich_code_input(
-    mut input: Value,
-    context: &Value,
-    legacy_wrapper: bool,
-) -> Result<Value, String> {
+/// Complete an `inline_code` package payload (`compute "lang"` and every other inline export) at
+/// the durable effect boundary. The runtime and context are run inputs, not authored source: both
+/// are frozen into the effect so a retry cannot observe a later settings edit or a later
+/// continuation state.
+pub(super) fn enrich_inline_code_input(mut input: Value, context: &Value) -> Result<Value, String> {
     let object = input
         .as_object_mut()
         .ok_or_else(|| "foreign compute configuration must be an object".to_string())?;
@@ -54,11 +43,7 @@ fn enrich_code_input(
             runtime.canonical
         ));
     }
-    let authored_runtime = if legacy_wrapper {
-        None
-    } else {
-        object.get("runtime").cloned()
-    };
+    let authored_runtime = object.get("runtime").cloned();
     if authored_runtime
         .as_ref()
         .is_some_and(|value| !value.is_object())
@@ -68,7 +53,7 @@ fn enrich_code_input(
     let mut runtime_object = runinator_models::json!({
         "image": runtime.image,
         "execution": "container",
-        "prepare": if legacy_wrapper { runtime.prepare } else { Vec::<Vec<String>>::new() },
+        "prepare": Vec::<Vec<String>>::new(),
         "network": true,
         "environment": {},
         "toolchain": {

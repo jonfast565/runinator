@@ -82,12 +82,8 @@ fn foreign_code_effect_freezes_default_runtime_object_and_context() {
     let input = &input["input"];
     assert_eq!(input["language"], "cobol");
     assert_eq!(input["runtime"]["image"], "debian:bookworm-slim");
-    assert!(
-        input["runtime"]["prepare"][0][3]
-            .as_str()
-            .unwrap()
-            .contains("gnucobol")
-    );
+    // toolchain installation belongs to package preparation, never to the frozen effect.
+    assert_eq!(input["runtime"]["prepare"], runinator_models::json!([]));
     assert_eq!(input["runtime"]["toolchain"]["executable"], "cobc");
     assert_eq!(input["runtime"]["limits"]["memory_mb"], 2048);
     assert_eq!(input["runtime"]["limits"]["cpu_millis"], 2000);
@@ -368,7 +364,7 @@ fn parking_effects_yield_resume_and_restart_stably() {
 
 fn code_binding() -> runinator_models::packages::PackageBinding {
     runinator_models::packages::PackageBinding {
-        implementation: Default::default(),
+        implementation: runinator_models::packages::PackageExportImplementation::InlineCode,
         package_id: Uuid::from_u128(1),
         package_name: "std".into(),
         namespace: Some("runinator.builtin".into()),

@@ -188,8 +188,8 @@ Worker provider effects and adapter polls register through `InFlightEffects`. A 
 future cancels its blocking work and releases the effect id. Completed execution unregisters
 without changing its cancellation status; shutdown cancellation redelivers rather than settles.
 
-Package JSON input/output and protocol/error frames are byte-bounded before decoding. Retained
-`std.code` delegates to the same package runtime with its own authored output limit. Oversized
+Package JSON input/output and protocol/error frames are byte-bounded before decoding. Inline code
+(`std.code` and every other `inline_code` export) applies its own authored output limit. Oversized
 results fail explicitly rather than silently truncating successful data.
 
 Invocation staging is owned by a directory guard and removed on every return path. Prepared
@@ -215,8 +215,15 @@ bindings, and `inline_code` selects runtime-managed foreign source through a ver
 binding. The active profile owns `PackageExecutionPolicy`; workers retrieve its typed system-profile
 projection before executable credential materialization and inject it separately from authored input.
 Personal/Team allow the selected mode; Distributed forces container. Failed policy or executor
-resolution cannot authorize host preparation. Historical std.code wrapper pins remain unchanged and
-Distributed requires explicit recompilation to the new baseline.
+resolution cannot authorize host preparation.
+
+`std.code` is an ordinary `inline_code` export with no handler wrapper or special runtime branch:
+the interpreter, worker, and package provider key off the binding's implementation, never its
+name. Foreign `compute "lang"` blocks bind only an `inline_code` export (the promoted one, else the
+newest). Built-in std releases whose `code` export was a handler are retired: the package cutover
+moves every stored pin of one (definitions, revisions, snapshots, modules, effects, dispatches,
+broker payloads) to the newest inline release, matched by exact export id, and recomputes the
+affected revision digests.
 
 `runinator-package-runtime` owns source normalization, `PreparationPlan`, `InvocationServices`,
 cache identities/leases, and internal runner protocol 1. SDK processes execute within the invocation

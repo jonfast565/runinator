@@ -477,13 +477,12 @@ The runtime configuration adds `execution` while keeping `image`, `prepare`, `ne
 preparation only. Host preparation never installs container OS packages. Workflow context and the
 selected runtime configuration remain frozen in the VM snapshot across retries.
 
-The 0.62 release adds export metadata in all three databases; existing exports and bindings retain
-the `handler` default and their original artifact pins. Publishing the new built-in baseline does
-not rewrite compiled workflows or active runs. Distributed rejects pinned legacy `std.code` Rust
-wrappers before executable preparation with a recompile/republish diagnostic. Explicitly recompile
-those workflows against the new baseline. Existing operator aliases are retained: promote the new
-version explicitly with `runinatorctl packages alias runinator.builtin.std latest --version VERSION`,
-or pin that version when recompiling. Drain and stop old workers before upgrading the server
+The 0.62 release added export metadata in all three databases. Since 0.63.1100 there is no legacy
+`std.code` wrapper: on its first startup the server moves every stored pin of a std release whose
+`code` export predates inline execution to the newest inline std release, including active runs,
+and recompiling a `compute "lang"` block always binds an inline release even when `latest` still
+names an older std. Other std exports keep their pins and the operator's alias; promote a newer
+std explicitly with `runinatorctl packages alias runinator.builtin.std latest --version VERSION`. Drain and stop old workers before upgrading the server
 and worker fleet; mixed worker versions are outside this rollout.
 
 Run observations report requested and effective modes, backend, policy reason, preparation state,

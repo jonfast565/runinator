@@ -1,7 +1,4 @@
-mod code;
 mod errors;
-#[cfg(test)]
-use runinator_package_runtime::foreign_languages;
 mod intrinsics;
 mod provider;
 

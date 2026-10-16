@@ -165,6 +165,7 @@ impl Lowerer {
             "std",
             "code",
             compute.modifiers.runner.is_some(),
+            true,
             &mut action_obj,
         )?;
 

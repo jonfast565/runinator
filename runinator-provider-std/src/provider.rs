@@ -7,7 +7,6 @@ use runinator_models::runs::TaskExecutionResult;
 use runinator_platform::errors::SendableError;
 use runinator_plugin::provider::{Provider, ProviderEventSink};
 
-use crate::code::execute_code;
 use crate::errors::{HTTP_ERROR, INTRINSIC_FAILED};
 use crate::intrinsics::FullIntrinsics;
 
@@ -20,8 +19,6 @@ fn map_run_error(err: WorkflowValidationError) -> SendableError {
         _ => INTRINSIC_FAILED.error(err.to_string()),
     }
 }
-
-const CODE_FUNCTION: &str = "code";
 
 #[derive(Clone)]
 pub struct StdProvider;
@@ -41,9 +38,6 @@ impl Provider for StdProvider {
         _sink: Option<Arc<dyn ProviderEventSink>>,
         token: runinator_platform::cancellation_token::CancellationToken,
     ) -> Result<TaskExecutionResult, SendableError> {
-        if request.action_function == CODE_FUNCTION {
-            return execute_code(&request, _sink, token);
-        }
         // a single named intrinsic, dispatched by an `invocation` node's yielded call.
         //
         // this is the path the invocation runtime uses, and it is why the provider advertises every

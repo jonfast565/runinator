@@ -27,6 +27,7 @@ host/container execution, and `sdk/<language>` owns typed exports and invocation
   focused fixtures plus reachable PostgreSQL and MariaDB for SQL decode changes. A skipped live
   suite does not prove dialect behavior.
 
-- New std.code uses inline_code metadata; other built-ins remain handlers. CLI built-ins select
-  the managed execution-tools image in container mode and use explicit authentication. Updating
-  the baseline publishes a new immutable version; never rewrite pinned historical workflows.
+- std.code uses inline_code metadata and has no Rust handler; other built-ins remain handlers.
+  CLI built-ins select the managed execution-tools image in container mode and use explicit
+  authentication. Updating the baseline publishes a new immutable version; never rewrite pinned
+  historical workflows (retired handler std.code pins are the one cutover-owned exception).

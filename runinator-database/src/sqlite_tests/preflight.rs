@@ -48,7 +48,8 @@ async fn v047_baseline_is_idempotently_accepted() {
             crate::V047_BASELINE_VERSION,
             20260922000001,
             20261013000001,
-            20261014000001
+            20261014000001,
+            20261016000001
         ]
     );
 

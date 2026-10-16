@@ -118,6 +118,7 @@ impl Lowerer {
             &action.provider,
             &action.function,
             action.modifiers.runner.is_some(),
+            false,
             action_obj,
         )
     }
@@ -127,6 +128,7 @@ impl Lowerer {
         provider: &str,
         function: &str,
         explicit_runner: bool,
+        inline_code: bool,
         action_obj: &mut Map,
     ) -> Result<bool, RexRapError> {
         use runinator_models::packages::{
@@ -140,16 +142,38 @@ impl Lowerer {
         {
             return Ok(false);
         }
-        let entry = self
-            .packages
-            .iter()
-            .filter(|entry| {
-                entry.matches_call(provider, function)
-            })
-            // an unversioned call takes the newest published version, and records it. resolving
-            // once at compile time is the whole mechanism: nothing later re-resolves it.
-            .max_by_key(|entry| entry.version)
-            .ok_or_else(|| {
+        let entry = if inline_code {
+            // a `compute "lang"` block is inline code by definition, so only an inline_code export
+            // can carry it. A promoted release that predates inline execution is skipped for the
+            // newest inline release rather than binding a retired handler.
+            let inline = |entry: &&runinator_models::packages::PackageCatalogEntry| {
+                entry.implementation
+                    == runinator_models::packages::PackageExportImplementation::InlineCode
+                    && entry.export_name == function
+                    && (entry.provider_name() == provider
+                        || entry.canonical_provider_name() == provider)
+            };
+            self.packages
+                .iter()
+                .filter(inline)
+                .filter(|entry| entry.is_promoted())
+                .max_by_key(|entry| entry.version)
+                .or_else(|| {
+                    self.packages
+                        .iter()
+                        .filter(inline)
+                        .max_by_key(|entry| entry.version)
+                })
+        } else {
+            self.packages
+                .iter()
+                .filter(|entry| entry.matches_call(provider, function))
+                // an unversioned call takes the newest published version, and records it.
+                // resolving once at compile time is the whole mechanism: nothing later
+                // re-resolves it.
+                .max_by_key(|entry| entry.version)
+        };
+        let entry = entry.ok_or_else(|| {
                 RexRapError::Lower(format!(
                     "unknown package export '{}.{}'; publish it, or pass its catalog entry to the compiler",
                     provider, function

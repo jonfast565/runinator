@@ -111,8 +111,8 @@ Log traffic cannot starve terminal controls, completion polling, or cancellation
 ## Rollout and acceptance
 
 Drain and stop old workers before the coordinated 0.62 server/worker upgrade. Additive export
-migrations preserve existing versions, artifacts, bindings, and active-run snapshots. Explicitly
-recompile pinned legacy std.code wrappers against the new inline baseline before Distributed use.
+migrations preserve existing versions, artifacts, bindings, and active-run snapshots; the one
+exception is retired handler `std.code` pins, which startup moves to the newest inline std release.
 Existing promoted aliases are retained; explicitly promote the new std release or pin its version
 when recompiling.
 

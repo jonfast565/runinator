@@ -989,3 +989,41 @@ def main(context):
     let second = compile_packages(&text, vec![std_code_entry()]);
     assert_eq!(first.definition, second.definition, "{text}");
 }
+
+const BOUND_COMPUTE: &str = r#"
+    workflow "Bound Compute" v1 {
+
+        do {
+            let result = compute "python" ```
+def main(context):
+    return 1
+```
+        }
+    }
+"#;
+
+#[test]
+fn foreign_compute_skips_a_promoted_release_that_predates_inline_code() {
+    let mut legacy = std_code_entry();
+    legacy.implementation = Default::default();
+    legacy.version = 1;
+    legacy.version_id = Uuid::from_u128(20_001);
+    legacy.export_id = Uuid::from_u128(20_002);
+    let mut inline = std_code_entry();
+    inline.aliases = Vec::new();
+    let definition = compile_packages(BOUND_COMPUTE, vec![legacy, inline.clone()]);
+    let binding = action_of(&definition).package_binding.unwrap();
+    assert_eq!(binding.export_id, inline.export_id);
+    assert_eq!(
+        binding.implementation,
+        runinator_models::packages::PackageExportImplementation::InlineCode
+    );
+}
+
+#[test]
+fn foreign_compute_never_binds_a_handler_std_code_release() {
+    let mut legacy = std_code_entry();
+    legacy.implementation = Default::default();
+    let error = compile_str(BOUND_COMPUTE, &package_options(vec![legacy])).unwrap_err();
+    assert!(error.to_string().contains("std.code"), "{error}");
+}

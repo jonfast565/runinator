@@ -11,8 +11,8 @@ fn configured_runtime_overlays_keep_defaults_and_replace_arrays_and_null() {
                 "limits": { "pids": null }
         } } }
     });
-    let input = enrich_foreign_code_input(runinator_models::json!({ "language": "gcc" }), &context)
-        .unwrap();
+    let input =
+        enrich_inline_code_input(runinator_models::json!({ "language": "gcc" }), &context).unwrap();
     assert_eq!(input["language"], "c");
     assert_eq!(input["context"], context);
     assert_eq!(input["runtime"]["toolchain"]["executable"], "gcc");

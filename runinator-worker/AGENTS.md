@@ -92,5 +92,5 @@ and do not trigger a cluster deployment unless shared cluster-owned code changed
 
 - Fetch execution policy through `ExecutionPolicySource` before materializing executable
   credentials. Retrieval failures use existing redelivery behavior. Authored inputs cannot supply
-  policy. Reject legacy std.code handlers in Distributed before preparation. Container backend
+  policy. std.code is an ordinary inline_code export; never special-case it. Container backend
   configuration is operator-owned; unavailable backends cannot fall back to host.

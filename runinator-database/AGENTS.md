@@ -34,8 +34,11 @@ plain exchange types belong to `runinator-store`; HTTP and orchestration behavio
   SQLite runs it unconditionally; live Postgres/MariaDB runs prove parity.
 - Code-package startup first upgrades raw runtime/manifest JSON before any typed package reads.
   Native cutover runs once after baseline packages are installed and before dispatch starts.
-  Upgrade executable JSON structurally, preserve artifact bytes and existing immutable bindings,
-  and recompute changed revision digests and dependent pins in the same transaction. Never add
+  Upgrade executable JSON structurally, preserve artifact bytes and existing immutable bindings
+  (except retired handler `std.code` pins, which move to the newest inline std release by exact
+  export id), and recompute changed revision digests and dependent pins in the same transaction.
+  Reopening the cutover is a migration that resets `package_cutover_state`; every rewrite must stay
+  idempotent on already-upgraded data. Never add
   legacy JSON aliases, duplicate tables, or runtime native-provider fallbacks.
 - During cutover, old VM modules freeze the workflow workspace default from their run snapshot as
   `workspace_affinity`; retain an existing frozen field and never infer it from an action override.

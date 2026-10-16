@@ -422,3 +422,67 @@ fn unused_function_std_calls_freeze_to_baseline_without_rewriting_literals_or_lo
     PackageCutover::new(&entries).rewrite(&mut shadow).unwrap();
     assert_eq!(shadow["metadata"]["functions"][1]["body"], source);
 }
+
+// std releases 1-2 ran `code` through the retired handler wrapper; 3-4 are inline_code.
+fn std_code_catalog() -> Vec<PackageCatalogEntry> {
+    let mut entries = Vec::new();
+    for version in 1..=4 {
+        let mut entry = catalog().remove(0);
+        entry.package_name = "std".into();
+        entry.provider.as_mut().unwrap().name = "std".into();
+        entry.export_name = "code".into();
+        entry.version = version;
+        entry.version_id = Uuid::from_u128(100 + version as u128);
+        entry.export_id = Uuid::from_u128(200 + version as u128);
+        if version > 2 {
+            entry.implementation = PackageExportImplementation::InlineCode;
+        }
+        entries.push(entry);
+    }
+    let mut http_get = catalog().remove(0);
+    http_get.package_name = "std".into();
+    http_get.provider.as_mut().unwrap().name = "std".into();
+    http_get.export_name = "http_get".into();
+    entries.push(http_get);
+    entries
+}
+
+#[test]
+fn legacy_std_code_pins_move_to_the_newest_inline_release_wherever_they_are_stored() {
+    let entries = std_code_catalog();
+    let legacy = serde_json::to_value(entries[0].binding()).unwrap();
+    let http_get = serde_json::to_value(entries[4].binding()).unwrap();
+    let mut graph = serde_json::json!({"nodes":[
+        {"id":"bound","kind":"action","action":{"provider":"packages","function":"invoke",
+            "configuration":{"input":{"language":"python","source":"def main(c): return 1"}},
+            "package_binding":legacy}},
+        {"id":"unbound","kind":"action","action":{"provider":"std","function":"code",
+            "configuration":{"language":"python","source":"def main(c): return 1"}}},
+        {"id":"other","kind":"action","action":{"provider":"packages","function":"invoke",
+            "configuration":{"input":{"url":"https://example.test"}},"package_binding":http_get}}
+    ]});
+    let mut module = serde_json::json!({"instructions":[
+        {"op":"call","target":{"kind":"packaged","binding":legacy},"argc":0}
+    ]});
+    let cutover = PackageCutover::new(&entries);
+    cutover.rewrite(&mut graph).unwrap();
+    cutover.rewrite(&mut module).unwrap();
+    let inline = serde_json::to_value(entries[3].binding()).unwrap();
+    assert_eq!(graph["nodes"][0]["action"]["package_binding"], inline);
+    assert_eq!(graph["nodes"][1]["action"]["package_binding"], inline);
+    assert_eq!(graph["nodes"][2]["action"]["package_binding"], http_get);
+    assert_eq!(module["instructions"][0]["target"]["binding"], inline);
+    let before = graph.clone();
+    cutover.rewrite(&mut graph).unwrap();
+    assert_eq!(before, graph, "rebinding is idempotent");
+}
+
+#[test]
+fn legacy_std_code_pins_need_an_inline_release_to_move_to() {
+    let entries: Vec<_> = std_code_catalog()
+        .into_iter()
+        .filter(|entry| entry.implementation != PackageExportImplementation::InlineCode)
+        .collect();
+    let mut binding = serde_json::to_value(entries[0].binding()).unwrap();
+    assert!(PackageCutover::new(&entries).rewrite(&mut binding).is_err());
+}

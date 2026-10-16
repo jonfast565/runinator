@@ -355,22 +355,6 @@ async fn process_provider_effect(
                 runinator_models::packages::INVOKE_EXECUTION_POLICY.into(),
                 Value::encode(&execution_policy)?,
             );
-        if execution_policy == runinator_models::packages::PackageExecutionPolicy::ContainerOnly
-            && binding.namespace.as_deref() == Some("runinator.builtin")
-            && binding.package_name == "std"
-            && binding.export_name == "code"
-            && binding.implementation
-                == runinator_models::packages::PackageExportImplementation::Handler
-        {
-            publish_terminal(broker.as_ref(), result_outbox.as_ref(), &command,
-                WorkflowEffectStatus::Failed, None,
-                Some("legacy std.code requires a host wrapper; recompile the workflow against the current inline_code package release for Enterprise execution".into())).await?;
-            broker
-                .ack_effect(&consumer, delivery.delivery_id)
-                .await
-                .map_err(|error| crate::broker::broker_error("ack_effect", error))?;
-            return Ok(());
-        }
         (parameters, Some(prepared.package))
     } else {
         (input, None)

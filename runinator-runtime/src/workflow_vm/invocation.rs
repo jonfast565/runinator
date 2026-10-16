@@ -189,9 +189,6 @@ fn package_request(
         == runinator_models::packages::PackageExportImplementation::InlineCode
     {
         super::foreign_code::enrich_inline_code_input(effect.to_parameters(), context)?
-    } else if binding.authoring_provider.as_deref() == Some("std") && binding.export_name == "code"
-    {
-        super::foreign_code::enrich_foreign_code_input(effect.to_parameters(), context)?
     } else {
         effect.to_parameters()
     };

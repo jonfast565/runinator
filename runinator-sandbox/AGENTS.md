@@ -4,8 +4,8 @@ Guidance for `runinator-sandbox`.
 
 ## Ownership
 
-This crate runs an untrusted `ContainerSpec` and reports the outcome. It is shared by `std.code` and
-code packages and knows nothing about workflows, providers, or the control plane.
+This crate runs an untrusted `ContainerSpec` and reports the outcome. It is shared by inline code (`std.code`)
+and handler packages and knows nothing about workflows, providers, or the control plane.
 
 ## Invariants
 

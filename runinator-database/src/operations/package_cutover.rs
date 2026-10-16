@@ -1,8 +1,10 @@
 //! One-time executable-data upgrade, run before dispatchers and workers start.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use runinator_models::packages::{PackageBinding, PackageCatalogEntry};
+use runinator_models::packages::{
+    PackageBinding, PackageCatalogEntry, PackageExportImplementation,
+};
 use runinator_platform::errors::SendableError;
 use serde_json::{Map, Value};
 
@@ -11,6 +13,10 @@ pub(super) struct PackageCutover {
     input_names: BTreeMap<(String, String), Vec<String>>,
     pub(super) export_inputs: BTreeMap<uuid::Uuid, Vec<String>>,
     pub(super) digests: BTreeMap<String, String>,
+    /// built-in `std.code` exports from before inline execution; their pins are retired.
+    legacy_std_code: BTreeSet<uuid::Uuid>,
+    /// the newest built-in `inline_code` `std.code` export, which every retired pin moves to.
+    std_code: Option<PackageBinding>,
 }
 
 impl PackageCutover {
@@ -37,6 +43,27 @@ impl PackageCutover {
                 bindings.insert(key, entry.binding());
             }
         }
+        // `std.code` is an ordinary inline_code export. Releases that still executed it through a
+        // handler wrapper are retired, so even an unbound call selects the newest inline release.
+        let mut legacy_std_code = BTreeSet::new();
+        let mut std_code: Option<PackageBinding> = None;
+        for entry in catalog.iter().filter(|entry| {
+            entry.namespace.as_deref() == Some("runinator.builtin")
+                && entry.package_name == "std"
+                && entry.export_name == "code"
+        }) {
+            if entry.implementation != PackageExportImplementation::InlineCode {
+                legacy_std_code.insert(entry.export_id);
+            } else if std_code
+                .as_ref()
+                .is_none_or(|binding| entry.version > binding.version)
+            {
+                std_code = Some(entry.binding());
+            }
+        }
+        if let Some(binding) = &std_code {
+            bindings.insert(("std".into(), "code".into()), binding.clone());
+        }
         Self {
             bindings,
             input_names,
@@ -54,14 +81,57 @@ impl PackageCutover {
                 })
                 .collect(),
             digests: BTreeMap::new(),
+            legacy_std_code,
+            std_code,
         }
     }
 
     pub(super) fn rewrite(&self, value: &mut Value) -> Result<(), SendableError> {
+        self.rewrite_value(value)?;
+        self.rebind_legacy_std_code(value)
+    }
+
+    /// Move every retired `std.code` pin to the inline release. A binding is matched by its exact
+    /// export id, so it is found wherever it is stored (actions, packaged invocation targets,
+    /// retained metadata) without guessing at user-owned data.
+    fn rebind_legacy_std_code(&self, value: &mut Value) -> Result<(), SendableError> {
+        if self.legacy_std_code.is_empty() {
+            return Ok(());
+        }
         match value {
             Value::Array(values) => {
                 for value in values {
-                    self.rewrite(value)?;
+                    self.rebind_legacy_std_code(value)?;
+                }
+            }
+            Value::Object(object) => {
+                let legacy = object.contains_key("version_id")
+                    && object
+                        .get("export_id")
+                        .and_then(Value::as_str)
+                        .and_then(|id| uuid::Uuid::parse_str(id).ok())
+                        .is_some_and(|id| self.legacy_std_code.contains(&id));
+                if legacy {
+                    let binding = self.std_code.as_ref().ok_or_else(|| {
+                        invalid("legacy std.code pins require an installed inline_code std release")
+                    })?;
+                    *value = serde_json::to_value(binding)?;
+                    return Ok(());
+                }
+                for value in object.values_mut() {
+                    self.rebind_legacy_std_code(value)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn rewrite_value(&self, value: &mut Value) -> Result<(), SendableError> {
+        match value {
+            Value::Array(values) => {
+                for value in values {
+                    self.rewrite_value(value)?;
                 }
             }
             Value::Object(object) => {
@@ -146,7 +216,7 @@ impl PackageCutover {
                             }
                             references.insert("packages".into(), functions);
                         }
-                        self.rewrite(references)?;
+                        self.rewrite_value(references)?;
                     }
                 }
                 if let Some(config) = object
@@ -161,7 +231,7 @@ impl PackageCutover {
                         object.get_mut("parameters").and_then(Value::as_object_mut)
                 {
                     if let Some(module) = parameters.get_mut("module") {
-                        self.rewrite(module)?;
+                        self.rewrite_value(module)?;
                     }
                     if let Some(source) = parameters.get_mut("source") {
                         Self::rewrite_source_calls(source);
@@ -222,7 +292,7 @@ impl PackageCutover {
                         }
                         continue;
                     }
-                    self.rewrite(value)?;
+                    self.rewrite_value(value)?;
                 }
                 if object.contains_key("nodes") {
                     self.canonicalize_graph_sources(object)?;
@@ -385,7 +455,7 @@ impl PackageCutover {
                     .and_then(Value::as_array)
                     .map_or(0, Vec::len);
                 let mut instruction = serde_json::json!({"op":"call","target":{"kind":"intrinsic","name":function},"argc":argc,"names":object.get("names").cloned().unwrap_or_else(||serde_json::json!([]))});
-                self.rewrite(&mut instruction)?;
+                self.rewrite_value(&mut instruction)?;
                 let instruction = serde_json::from_value(instruction)?;
                 Self::canonicalize_source(
                     source,
