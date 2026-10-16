@@ -35,18 +35,11 @@
   --scrollbar-thumb-hover: rgba(246, 244, 251, 0.32);
 }
 
-/* In light mode the navigation is a true light surface. Scoping the remap to the sidebar keeps
-   terminals and other intentionally-inverse surfaces dark while allowing all existing rail
-   components and Tailwind inverse utilities to follow the selected theme together. */
-:root[data-theme="light"] .sidebar {
-  --surface-inverse: var(--surface-subtle);
-  --surface-inverse-hover: var(--surface-muted);
-  --surface-inverse-accent: var(--accent-soft);
-  --text-inverse: var(--text);
-  --text-inverse-muted: var(--text-subtle);
-  --text-inverse-faint: var(--text-muted);
-  --scrollbar-thumb: rgba(22, 22, 22, 0.2);
-  --scrollbar-thumb-hover: rgba(22, 22, 22, 0.4);
+/* The navigation is a navy rail in both themes: a fixed corporate frame around the light or dark
+   workspace. The rail's accent is lifted a step so the active marker reads on navy. */
+.sidebar {
+  --accent: #4f8bf0;
+  border-right-color: var(--surface-inverse);
 }
 
 /* The collapsed shell is an icon rail, not a narrow version of the full navigation. Its
@@ -60,6 +53,10 @@
 }
 
 .sidebar.icon-rail .icon-rail-brand {
+  margin-right: -6px;
+  margin-left: -6px;
+  padding-right: 6px;
+  padding-left: 6px;
   flex-direction: column;
   gap: 10px;
 }
@@ -190,7 +187,9 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 10px;
-  padding: 0 4px 16px;
+  margin: 0 -12px 12px;
+  padding: 0 16px 14px;
+  border-bottom: 1px solid var(--surface-inverse-hover);
   font-weight: var(--weight-semibold);
 }
 
@@ -259,7 +258,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: 2px;
+  width: 3px;
   background: var(--accent);
   opacity: 0;
   transition: opacity var(--duration) var(--ease);
@@ -271,7 +270,7 @@
 }
 
 .nav-list button.active {
-  background: var(--surface-inverse-hover);
+  background: var(--surface-inverse-accent);
   color: var(--text-inverse);
   font-weight: var(--weight-medium);
 }
@@ -512,13 +511,16 @@
 }
 
 .topbar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
-  min-height: 48px;
+  min-height: 52px;
   gap: 12px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
-  padding: 6px 16px;
+  box-shadow: var(--shadow-panel);
+  padding: 6px 20px;
 }
 
 .view-identity {
@@ -536,10 +538,10 @@
   flex: 0 0 28px;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
-  background: var(--surface-subtle);
-  color: var(--text-subtle);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 .view-title {

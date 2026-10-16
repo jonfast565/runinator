@@ -1,7 +1,9 @@
 <template>
   <div class="metric-card">
-    <span class="text-xs text-fg-muted">{{ label }}</span>
-    <strong class="truncate text-sm text-fg" :class="valueClass">
+    <span class="truncate text-xs font-medium tracking-wide text-fg-muted uppercase">{{
+      label
+    }}</span>
+    <strong class="truncate text-lg font-semibold text-fg" :class="valueClass">
       <slot>{{ value }}</slot>
     </strong>
   </div>

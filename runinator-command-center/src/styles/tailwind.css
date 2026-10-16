@@ -125,6 +125,7 @@
     disabled:opacity-60;
   min-height: var(--control-height);
   border-radius: 0;
+  box-shadow: var(--shadow-control);
 }
 
 .btn-primary {
@@ -143,6 +144,7 @@
 
 .btn-ghost {
   @apply border-transparent bg-transparent text-fg hover:border-transparent hover:bg-surface-muted;
+  box-shadow: none;
 }
 
 .btn-sm {
@@ -178,6 +180,7 @@
 @layer components {
   .panel {
     @apply flex min-h-0 flex-col gap-2 overflow-auto border border-border bg-surface p-3;
+    box-shadow: var(--shadow-panel);
   }
 
   .panel-toolbar {
@@ -217,8 +220,13 @@
   }
 
   .table-scroll th {
-    @apply sticky top-0 z-[1] border-border bg-surface-subtle text-xs font-medium tracking-wide
-      text-fg-muted uppercase;
+    @apply sticky top-0 z-[1] border-border-strong bg-surface-muted py-2 text-xs font-semibold
+      tracking-wide text-fg-subtle uppercase;
+  }
+
+  /* ledger striping: alternate rows carry the faintest tint so wide rows stay trackable. */
+  .table-scroll tbody tr:nth-child(even) td {
+    @apply bg-surface-subtle;
   }
 
   /* Primary entity lists use one recognizable label, one quiet metadata line, and only the
@@ -372,8 +380,8 @@
   }
 
   .badge {
-    @apply inline-flex max-w-full items-center rounded-pill border border-transparent px-2 py-0.5
-      text-xs font-semibold leading-4
+    @apply inline-flex max-w-full items-center rounded-pill border border-transparent px-1.5 py-px
+      text-xs font-semibold tracking-wide leading-4 uppercase
       transition-[background-color,border-color,color,transform] duration-150 ease-out;
   }
 
@@ -383,21 +391,20 @@
   }
 
   .metric-card {
-    @apply relative grid gap-1 overflow-hidden rounded-md border border-border-subtle
-      bg-surface-subtle px-3 py-2.5 pl-3.5
-      transition-[border-color,background-color,box-shadow,transform] duration-150 ease-out
-      hover:border-border hover:bg-surface;
+    @apply relative grid gap-1 overflow-hidden rounded-md border border-border bg-surface px-4
+      pt-3.5 pb-3 transition-[border-color] duration-150 ease-out hover:border-border-strong;
+    box-shadow: var(--shadow-panel);
   }
 
+  /* KPI tiles: a solid rule across the top, rotating through the brand and status tones. */
   .metric-card::before {
     content: "";
     position: absolute;
     top: 0;
-    bottom: 0;
+    right: 0;
     left: 0;
-    width: 3px;
+    height: 3px;
     background: var(--accent);
-    opacity: 0.55;
   }
 
   .metric-card:nth-child(3n + 2)::before {
