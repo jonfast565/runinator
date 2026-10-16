@@ -25,7 +25,7 @@ pub async fn inspect_dev_pack(
 }
 
 fn inspect_pack(path: String, skip_settings: Option<bool>) -> CommandResult<DevPackInspectResult> {
-    let source = PathBuf::from(path);
+    let source = resolve_pack_path(&path);
     let bundle = load_workflow_bundle(&source)?;
     let settings = if skip_settings.unwrap_or(false) {
         None
@@ -69,7 +69,7 @@ pub async fn read_dev_pack_file(path: String) -> CommandResult<DevPackTextFile> 
 }
 
 fn read_pack_file(path: String) -> CommandResult<DevPackTextFile> {
-    let source = PathBuf::from(path);
+    let source = resolve_pack_path(&path);
     Ok(DevPackTextFile {
         path: source.display().to_string(),
         content: fs::read_to_string(&source)
@@ -86,7 +86,7 @@ pub async fn write_dev_pack_file(path: String, content: String) -> CommandResult
 }
 
 fn write_pack_file(path: String, content: String) -> CommandResult<DevPackTextFile> {
-    let source = PathBuf::from(path);
+    let source = resolve_pack_path(&path);
     if source.extension().and_then(|ext| ext.to_str()) != Some("rrx") {
         return Err(command_error(
             "only .rrx source files can be saved from the dev panel",
@@ -102,7 +102,7 @@ pub async fn prepare_dev_pack(
     skip_settings: Option<bool>,
 ) -> CommandResult<DevPackPrepared> {
     tokio::task::spawn_blocking(move || {
-        let source = PathBuf::from(&path);
+        let source = resolve_pack_path(&path);
         let bundle = load_workflow_bundle(&source)?;
         let settings = if skip_settings.unwrap_or(false) {
             None
@@ -119,6 +119,29 @@ pub async fn prepare_dev_pack(
     })
     .await
     .map_err(|error| command_error(error.to_string()))?
+}
+
+/// Pack paths are typed relative to the repository (`packs/hello-world`), but a development build
+/// runs from `src-tauri`. Keep a path that resolves where the app runs; otherwise fall back to the
+/// source checkout this build came from, when it still exists.
+fn resolve_pack_path(path: &str) -> PathBuf {
+    resolve_pack_path_from(path, &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+}
+
+fn resolve_pack_path_from(path: &str, checkout: &Path) -> PathBuf {
+    let source = PathBuf::from(path);
+
+    if source.is_absolute() || source.exists() {
+        return source;
+    }
+
+    let candidate = checkout.join(&source);
+
+    if !candidate.exists() {
+        return source;
+    }
+
+    candidate.canonicalize().unwrap_or(candidate)
 }
 
 fn command_error(message: impl Into<String>) -> CommandError {
@@ -196,3 +219,7 @@ pub use dev_pack_prepared::DevPackPrepared;
 
 mod dev_pack_text_file;
 pub use dev_pack_text_file::DevPackTextFile;
+
+#[cfg(test)]
+#[path = "pack_dev_tests.rs"]
+mod tests;

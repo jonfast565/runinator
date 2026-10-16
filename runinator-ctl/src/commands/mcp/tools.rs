@@ -101,7 +101,7 @@ fn exec_tool() -> Value {
                     json!({
                         "type": "string",
                         "description": "The command line without the `runinatorctl` prefix, e.g. \
-                                        \"workflows apply packs/sdlc\" or \
+                                        \"workflows apply packs/hello-world\" or \
                                         \"settings set github token --kind secret\".",
                     }),
                 ),

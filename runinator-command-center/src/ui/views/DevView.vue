@@ -36,7 +36,10 @@ import {
   relativePackPath,
 } from "./dev-view-files";
 
-const DEFAULT_PACK_PATH = "packs/sdlc";
+const DEFAULT_PACK_PATH = "packs/hello-world";
+// earlier builds defaulted to a pack that was later removed; a remembered copy of that default is
+// treated as unset so the panel does not open on a missing path.
+const REMOVED_DEFAULT_PACK_PATHS = new Set(["packs/sdlc"]);
 const TERMINAL_STATUSES = new Set(["succeeded", "failed", "canceled", "timed_out"]);
 
 const workflows = useWorkflowsStore();
@@ -54,7 +57,7 @@ const { isLoading: replayingRun } = useOperationLoading("Replaying workflow run"
 const savedOptions = loadDevOptions();
 const modKeyLabel = /mac/i.test(navigator.userAgent) ? "⌘" : "Ctrl+";
 
-const packPath = ref(window.localStorage.getItem("runinator.devPack.path") ?? DEFAULT_PACK_PATH);
+const packPath = ref(storedPackPath());
 const skipSettings = ref(Boolean(savedOptions.skipSettings));
 const autoInspect = ref(
   typeof savedOptions.autoInspect === "boolean" ? savedOptions.autoInspect : true,
@@ -501,7 +504,12 @@ async function saveSelectedSource() {
   }
 }
 
+function storedPackPath(): string {
+  const stored = window.localStorage.getItem("runinator.devPack.path");
+  return stored && !REMOVED_DEFAULT_PACK_PATHS.has(stored.trim()) ? stored : DEFAULT_PACK_PATH;
+}
+
 function relativePath(path: string) {
-  return relativePackPath(path, packPath.value);
+  return relativePackPath(path, inspectResult.value?.path ?? packPath.value);
 }
 </script>
