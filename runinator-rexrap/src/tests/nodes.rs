@@ -385,6 +385,67 @@ fn decompile_preserves_disconnected_node() {
     );
 }
 
+/// A `wait` subflow is a synchronous child with a return path. A bare `subflow(...)` (no `routes`)
+/// lowers to a `wait` subflow whose only edge is the success continuation, so it carries no
+/// `on_failure`: when the child fails, the engine settles the effect failed and — with nothing to
+/// catch it — the caller fails too. Authoring `routes { on failure { ... } }` lowers an explicit
+/// `on_failure` edge the caller can route the child's failure through instead.
+#[test]
+fn bare_subflow_waits_without_a_failure_edge_and_routes_add_one() {
+    use runinator_models::workflows::{WorkflowNodeKind, WorkflowSubflowType};
+
+    let bare = compile(
+        r#"
+        workflow "Parent" v1 {
+            do {
+                subflow("Child", params: {})
+            }
+        }
+        "#,
+    );
+    let node = bare
+        .definition
+        .nodes
+        .iter()
+        .find(|node| node.kind == WorkflowNodeKind::Subflow)
+        .expect("subflow node");
+    assert_eq!(node.subflow.subflow_type, WorkflowSubflowType::Wait);
+    assert!(
+        node.transitions.on_success.is_some(),
+        "a wait subflow continues on success"
+    );
+    assert!(
+        node.transitions.on_failure.is_none(),
+        "a bare subflow has no failure edge, so a failed child propagates to fail the caller"
+    );
+
+    let routed = compile(
+        r#"
+        workflow "Parent" v1 {
+            do {
+                subflow("Child", params: {})
+                    routes {
+                        on failure {
+                            continue fail
+                        }
+                    }
+            }
+        }
+        "#,
+    );
+    let node = routed
+        .definition
+        .nodes
+        .iter()
+        .find(|node| node.kind == WorkflowNodeKind::Subflow)
+        .expect("subflow node");
+    assert_eq!(node.subflow.subflow_type, WorkflowSubflowType::Wait);
+    assert!(
+        node.transitions.on_failure.is_some(),
+        "routes {{ on failure }} lowers an explicit on_failure edge for the subflow"
+    );
+}
+
 // comment preservation (lossless formatting) --------------------------------
 
 // assert that `needle` appears in `haystack` and returns its byte offset, for ordering checks.

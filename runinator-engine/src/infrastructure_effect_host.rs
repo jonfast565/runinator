@@ -234,12 +234,7 @@ async fn execute<T: EngineStore + WorkflowVmStore + DefinitionStore>(
             )
             .await
             {
-                Ok(output) => EffectResult::status(
-                    command,
-                    WorkflowEffectStatus::Succeeded,
-                    Some(output),
-                    None,
-                ),
+                Ok(result) => result,
                 Err(error) => failed(command, error.to_string()),
             },
         ),
@@ -775,9 +770,9 @@ struct ChildRunRequest<'a> {
 async fn execute_child_run<T: EngineStore + WorkflowVmStore + DefinitionStore>(
     cipher: &SecretCipher,
     db: &T,
-    _command: &runinator_comm::EffectCommand,
+    command: &runinator_comm::EffectCommand,
     request: ChildRunRequest<'_>,
-) -> Result<runinator_models::value::Value, runinator_platform::errors::SendableError> {
+) -> Result<EffectResult, runinator_platform::errors::SendableError> {
     let ChildRunRequest {
         workflow_id,
         workflow_revision,
@@ -832,9 +827,14 @@ async fn execute_child_run<T: EngineStore + WorkflowVmStore + DefinitionStore>(
     )
     .await?;
     if !wait {
-        return Ok(
-            runinator_models::json!({ "run_id": child.id, "status": child.status.as_str() }),
-        );
+        // Fire-and-forget only reports that the child was launched; the effect succeeds as soon as
+        // the run exists, regardless of how the child later ends.
+        return Ok(EffectResult::status(
+            command,
+            WorkflowEffectStatus::Succeeded,
+            Some(runinator_models::json!({ "run_id": child.id, "status": child.status.as_str() })),
+            None,
+        ));
     }
     loop {
         let current = db.fetch_workflow_run(child.id).await?.ok_or_else(|| {
@@ -844,13 +844,46 @@ async fn execute_child_run<T: EngineStore + WorkflowVmStore + DefinitionStore>(
             )
         })?;
         if current.status.is_terminal() {
-            return Ok(runinator_models::json!({
+            let output = runinator_models::json!({
                 "run_id": current.id,
                 "status": current.status.as_str(),
                 "message": current.message,
-            }));
+            });
+            // A `wait` subflow is a synchronous child with a return path: the child's terminal
+            // status *is* this step's outcome. A failed/timed-out/canceled child must fail the
+            // subflow step so the graph takes its `on_failure`/`on_timeout` edge (or propagates to
+            // fail the caller) rather than silently continuing down the success edge.
+            let status = child_terminal_effect_status(current.status);
+            let message = (status != WorkflowEffectStatus::Succeeded).then(|| {
+                let detail = current
+                    .message
+                    .as_deref()
+                    .map(|detail| format!(": {detail}"))
+                    .unwrap_or_default();
+                format!(
+                    "child workflow run {} {}{detail}",
+                    current.id,
+                    current.status.as_str()
+                )
+            });
+            return Ok(EffectResult::status(command, status, Some(output), message));
         }
         tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+}
+
+/// Map a child run's terminal [`WorkflowStatus`] to the subflow effect's settlement status so the
+/// caller's graph routes on the child's real outcome. A non-terminal status never reaches this
+/// (the caller guards on [`WorkflowStatus::is_terminal`]); treat it defensively as success.
+fn child_terminal_effect_status(
+    status: runinator_models::workflows::WorkflowStatus,
+) -> WorkflowEffectStatus {
+    use runinator_models::workflows::WorkflowStatus;
+    match status {
+        WorkflowStatus::Failed => WorkflowEffectStatus::Failed,
+        WorkflowStatus::TimedOut => WorkflowEffectStatus::TimedOut,
+        WorkflowStatus::Canceled => WorkflowEffectStatus::Canceled,
+        _ => WorkflowEffectStatus::Succeeded,
     }
 }
 

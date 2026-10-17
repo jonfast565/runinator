@@ -223,6 +223,15 @@ chains — subflow/map children do not. Chaining does **not** replace `subflow`:
 subflow is a synchronous child with a return path, while a chain starts an
 independent downstream run.
 
+Because a waiting `subflow(...)` is synchronous, the child's terminal status *is*
+the step's outcome: a child that ends `failed`, `timed_out`, or `canceled` fails the
+subflow step. A bare `subflow(...)` has no failure edge, so that failure propagates
+and fails the caller — the child is not silently stepped over. Add
+`routes { on failure { continue <label> } }` (or `on timeout`) to catch it and keep
+the caller running; the step's output also carries the child `status` for an explicit
+branch. A detached `subflow(..., detached: true)` only reports that the child was
+launched and always succeeds regardless of how the child later ends.
+
 The command center's top-level **Pipelines** tab visualizes chains as a DAG — one
 node per workflow, one edge per chained trigger — and lets you author them by
 dragging between workflows, editing an edge's `on` selector, or enabling/disabling

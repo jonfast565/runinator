@@ -8,7 +8,10 @@ use runinator_models::{
     types::RuninatorType,
     workflows::{WorkflowDefinition, WorkflowGraph},
 };
-use runinator_store::{DatabaseImpl, EngineStore, roles::DefinitionStore};
+use runinator_store::{
+    DatabaseImpl, EngineStore,
+    roles::{DefinitionStore, WorkflowVmStore},
+};
 use uuid::Uuid;
 
 #[tokio::test]
@@ -215,6 +218,122 @@ async fn an_expired_mutex_wait_returns_timed_out() {
     let _ = std::fs::remove_file(path);
 }
 
+fn child_run_output(result: &EffectResult) -> runinator_models::value::Value {
+    match &result.kind {
+        runinator_comm::EffectResultKind::Status { output, .. } => output
+            .clone()
+            .expect("child run status result carries an output payload"),
+        other => panic!("expected a status result, got {other:?}"),
+    }
+}
+
+/// A `wait` subflow is a synchronous child with a return path, so a child that ends in a non-success
+/// terminal state settles the subflow effect with the matching failure status. Without this the
+/// caller swallowed child failures down the success edge and its authored `on_failure` edge was dead.
+#[tokio::test]
+async fn a_failed_wait_child_settles_the_subflow_effect_as_failed() {
+    let path = std::env::temp_dir().join(format!("runinator-failed-child-{}.db", Uuid::now_v7()));
+    let db = Arc::new(
+        runinator_database::sqlite::SqliteDb::new(path.to_str().unwrap())
+            .await
+            .unwrap(),
+    );
+    db.run_init_scripts(&Vec::new()).await.unwrap();
+
+    let cipher = SecretCipher::new("child-run-failure");
+    let workflow = db
+        .upsert_workflow(&revisioned_workflow(runinator_models::json!({})))
+        .await
+        .unwrap();
+    let workflow_id = workflow.id.unwrap();
+
+    let waiting = tokio::spawn({
+        let db = db.clone();
+        let cipher = cipher.clone();
+        async move {
+            execute_child_run(
+                &cipher,
+                db.as_ref(),
+                &command(WorkflowEffectRequest::Timer { due_at: 0 }),
+                ChildRunRequest {
+                    workflow_id,
+                    workflow_revision: None,
+                    workflow_revision_digest: None,
+                    input: runinator_models::value::Value::Null,
+                    wait: true,
+                    run_name: None,
+                },
+            )
+            .await
+        }
+    });
+
+    // The child run is created by `execute_child_run`; nothing drives it in this harness, so settle
+    // it to a failed terminal state by hand once it exists and let the waiting call observe it.
+    let child_id = loop {
+        if let Some(run) = db
+            .fetch_workflow_runs_for_workflow(workflow_id)
+            .await
+            .unwrap()
+            .into_iter()
+            .next()
+        {
+            break run.id;
+        }
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    };
+    db.settle_workflow_vm_run(
+        child_id,
+        runinator_models::workflows::WorkflowStatus::Failed,
+        Some("boom".into()),
+    )
+    .await
+    .unwrap();
+
+    let result = waiting.await.unwrap().unwrap();
+    let runinator_comm::EffectResultKind::Status {
+        status, message, ..
+    } = &result.kind
+    else {
+        panic!("expected a status result");
+    };
+    assert_eq!(*status, WorkflowEffectStatus::Failed);
+    let message = message
+        .as_deref()
+        .expect("a failed child carries a message");
+    assert!(
+        message.contains(&child_id.to_string()),
+        "message: {message}"
+    );
+    assert!(message.contains("failed"), "message: {message}");
+    assert!(message.contains("boom"), "message: {message}");
+    // The output payload still reports the child's terminal status for debugging.
+    let output = child_run_output(&result);
+    assert_eq!(
+        output["status"],
+        runinator_models::value::Value::from("failed")
+    );
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn a_successful_wait_child_settles_the_subflow_effect_as_succeeded() {
+    use runinator_models::workflows::WorkflowStatus;
+    assert_eq!(
+        child_terminal_effect_status(WorkflowStatus::Succeeded),
+        WorkflowEffectStatus::Succeeded
+    );
+    assert_eq!(
+        child_terminal_effect_status(WorkflowStatus::TimedOut),
+        WorkflowEffectStatus::TimedOut
+    );
+    assert_eq!(
+        child_terminal_effect_status(WorkflowStatus::Canceled),
+        WorkflowEffectStatus::Canceled
+    );
+}
+
 fn command(request: WorkflowEffectRequest) -> EffectCommand {
     EffectCommand {
         version: runinator_models::workflow_vm::WORKFLOW_EFFECT_PROTOCOL_VERSION,
@@ -336,7 +455,7 @@ async fn pinned_child_run_uses_the_selected_revision_not_the_current_head() {
     let second = db.upsert_workflow(&second).await.unwrap();
     let _second_revision = capture_revision(&db, &second).await;
 
-    let output = execute_child_run(
+    let result = execute_child_run(
         &cipher,
         db.as_ref(),
         &command(WorkflowEffectRequest::Timer { due_at: 0 }),
@@ -351,6 +470,7 @@ async fn pinned_child_run_uses_the_selected_revision_not_the_current_head() {
     )
     .await
     .unwrap();
+    let output = child_run_output(&result);
     let child_id = output["run_id"].as_str().unwrap().parse().unwrap();
     let child = db.fetch_workflow_run(child_id).await.unwrap().unwrap();
     assert_eq!(
