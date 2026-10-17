@@ -4,6 +4,7 @@
 
 use crate::comments::{Comment, CommentSet};
 use crate::errors::Span;
+use runinator_models::artifacts::RevisionSelector;
 use runinator_models::semver::SemVer;
 
 mod document;

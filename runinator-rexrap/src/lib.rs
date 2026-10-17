@@ -173,8 +173,9 @@ pub fn compile_all_str_with_diagnostics(
     options: &CompileOptions,
 ) -> Result<(Vec<WorkflowDefinition>, Vec<Diagnostic>), RexRapError> {
     let mut document = parse_document(src)?;
-    // resolve namespaced calls to their bare runtime form before any later pass runs.
-    namespace::resolve(&mut document)?;
+    // resolve namespaced calls to their bare runtime form before any later pass runs; a package
+    // `@revision(latest)` binds the catalog's newest release here, once, like any exact pin.
+    namespace::resolve_with_packages(&mut document, &options.packages)?;
     // desugar a clone so sema validates the fully-expanded program, while lowering keeps the
     // sugared form to record `...alias` spreads for the decompile sidecar.
     let mut desugared = document.clone();
@@ -532,7 +533,7 @@ pub fn compile_unchecked(
     options: &CompileOptions,
 ) -> Result<WorkflowDefinition, RexRapError> {
     let mut document = parse_document(src)?;
-    namespace::resolve(&mut document)?;
+    namespace::resolve_with_packages(&mut document, &options.packages)?;
     // validate the alias expansion on a clone, then lower the sugared form (see above).
     let mut desugared = document.clone();
     desugar::desugar(&mut desugared)?;

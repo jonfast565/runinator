@@ -292,12 +292,74 @@ fn the_synthetic_provider_types_the_call_against_the_published_signature() {
     let options = package_options(vec![catalog_entry(1)]);
     let providers = options.package_providers().unwrap();
 
-    assert_eq!(providers.len(), 2);
+    // the promoted name, the exact `@1` selector, and the `@latest` selector.
+    assert_eq!(providers.len(), 3);
     assert_eq!(providers[0].name, "packages.image_tools");
+    assert!(
+        providers
+            .iter()
+            .any(|provider| provider.name == "packages.image_tools@latest")
+    );
     assert_eq!(providers[0].actions.len(), 1);
     assert_eq!(providers[0].actions[0].function_name, "resize");
     // packaged code runs a container, so it can never be evaluated in the reducer.
     assert!(!providers[0].actions[0].pure);
+}
+
+fn unpromoted(version: i64) -> PackageCatalogEntry {
+    let mut entry = catalog_entry(version);
+    entry.aliases.clear();
+    entry
+}
+
+const LATEST_SOURCE: &str = r#"
+workflow "Resize" {
+    import packages image_tools @revision(latest) as images
+
+    do {
+        images.resize(source: "a.png", width: 320)
+    }
+}
+"#;
+
+#[test]
+fn latest_package_import_binds_the_promoted_release_and_keeps_its_intent() {
+    let definition = compile_packages(LATEST_SOURCE, vec![catalog_entry(2), unpromoted(5)]);
+    let binding = action_of(&definition).package_binding.expect("a binding");
+    assert_eq!(binding.version, 2, "latest follows the promoted alias");
+
+    let import = &graph_value(&definition)["metadata"]["rexrap"]["imports"][0];
+    assert_eq!(import["selector"], "latest");
+    assert_eq!(import["revision"], 2);
+
+    let decompiled = decompile(&definition).expect("decompile");
+    assert!(
+        decompiled.contains("import packages image_tools @revision(latest) as images"),
+        "{decompiled}"
+    );
+    // re-applying after the alias moves re-pins rather than freezing the earlier release.
+    let mut promoted = catalog_entry(5);
+    promoted.aliases = vec![runinator_models::packages::DEFAULT_ALIAS.into()];
+    let repinned = compile_packages(&decompiled, vec![unpromoted(2), promoted]);
+    assert_eq!(
+        action_of(&repinned)
+            .package_binding
+            .map(|binding| binding.version),
+        Some(5)
+    );
+}
+
+#[test]
+fn an_exact_package_pin_stays_frozen_across_decompile() {
+    let source = LATEST_SOURCE.replace("@revision(latest)", "@revision(2)");
+    let definition = compile_packages(&source, vec![catalog_entry(2), unpromoted(5)]);
+    let decompiled = decompile(&definition).expect("decompile");
+    assert!(
+        decompiled.contains("@revision(2) as images"),
+        "{decompiled}"
+    );
+    let import = &graph_value(&definition)["metadata"]["rexrap"]["imports"][0];
+    assert!(import.get("selector").is_none(), "{import}");
 }
 
 #[test]

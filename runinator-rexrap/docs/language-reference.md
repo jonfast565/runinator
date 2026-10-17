@@ -360,6 +360,27 @@ Resolution order for an unqualified call is: file-local user `fn` → imported n
 builtin intrinsic must be qualified or imported (a bare prefix intrinsic call is a semantic error
 that names the module to use). The decompiler always emits the canonical `std.<module>.<leaf>` form.
 
+**Revision selectors**: a `workflow` or `packages` import can select which revision it binds with
+`@revision(N)` or `@revision(latest)`, placed between the path and `as`:
+
+```
+import workflow acme.billing.reconcile @revision(latest) as reconcile
+import packages acme.tools.pdf @revision(3) as pdf
+```
+
+| Selector | Workflow import | Package import |
+|---|---|---|
+| omitted | follows the target's current head on every run | the promoted `latest` alias, fixed when compiled |
+| `@revision(N)` | revision N and its digest | release N, promoted or not |
+| `@revision(latest)` | the newest stored revision and its digest, fixed at apply | the promoted `latest` alias, fixed at apply |
+
+`latest` is resolved once per apply into an exact pin, so runs stay reproducible. The selector
+itself is kept, though: the editor's decompiled source still reads `@revision(latest)`, and
+applying it again re-pins to whatever is newest then. An omitted package selector is decompiled as
+the exact release it bound, so it stays frozen on later applies. A workflow `@revision(latest)` is
+rejected when the target is applied in the same pack (its stored newest revision is about to be
+replaced); omit the selector to follow the co-applied head.
+
 **Source text includes**: `file("scripts/job.py")` reads a UTF-8 text file at compile time,
 relative to the `.rrx` file's directory, and lowers to a normal string value. Paths must be
 relative and cannot contain `..`, so pack compilation stays deterministic and local to the source

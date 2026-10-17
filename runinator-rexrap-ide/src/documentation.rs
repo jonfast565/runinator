@@ -161,6 +161,9 @@ pub(crate) fn keyword_documentation(keyword: &str) -> Option<&'static str> {
         "labels" => "Sets labels on a workspace policy.",
         "language" => "Declares the REXRAP language version at the start of a source document.",
         "lease" => "Sets the duration of a durable workspace lease.",
+        "latest" => {
+            "In `@revision(latest)`, pins a workflow's newest revision or a package's promoted `latest` release each time the pack is applied."
+        }
         "let" => "Binds a statement or compute result to a local name.",
         "limit" => "Caps the number of loop iterations or items processed.",
         "links_enabled_by_default" => {
@@ -249,7 +252,7 @@ pub(crate) fn keyword_documentation(keyword: &str) -> Option<&'static str> {
         "returns" => "Declares the result type a workflow exposes to callers.",
         "reuse" => "Reuses a compatible durable workspace for the configured scope.",
         "revision" => {
-            "Selects a referenced import revision or maps a subject revision for stale-result rejection."
+            "Selects a referenced import revision (`@revision(N)` or `@revision(latest)`, pinned when the pack is applied) or maps a subject revision for stale-result rejection."
         }
         "routes" => "Attaches explicit outgoing edges to the preceding statement.",
         "s" => "The seconds suffix in a duration literal, such as `30s`.",

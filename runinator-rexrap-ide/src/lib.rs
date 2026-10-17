@@ -53,14 +53,16 @@ fn validate_ide_provider(
     let Some((name, revision)) = provider.name.rsplit_once('@') else {
         return provider.validate();
     };
+    let selects_revision = revision == runinator_models::artifacts::RevisionSelector::LATEST
+        || revision.parse::<i64>().is_ok_and(|revision| revision > 0);
     if name
         .strip_prefix(runinator_models::packages::PACKAGES_NAMESPACE_PREFIX)
         .is_none_or(str::is_empty)
-        || !revision.parse::<i64>().is_ok_and(|revision| revision > 0)
+        || !selects_revision
     {
         return Err(ValidationError::new(
             "name",
-            "version contracts require a canonical package name and a positive revision",
+            "version contracts require a canonical package name and a positive revision or `latest`",
         ));
     }
     let mut contract = provider.clone();

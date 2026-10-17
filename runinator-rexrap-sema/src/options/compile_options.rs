@@ -40,8 +40,9 @@ impl Default for CompileOptions {
 impl CompileOptions {
     /// the synthetic `packages.<pkg>` providers this option set's catalog implies.
     ///
-    /// Exact selectors expose every release. Ordinary canonical and provider names expose
-    /// promoted releases, so type checking uses the same contract as immutable binding.
+    /// Exact selectors expose every release. Ordinary canonical and provider names and the
+    /// `@latest` selector expose promoted releases, so type checking uses the same contract as
+    /// immutable binding.
     pub fn package_providers(
         &self,
     ) -> Result<Vec<ProviderMetadata>, runinator_platform::validation::ValidationError> {
@@ -54,6 +55,13 @@ impl CompileOptions {
                 .or_default()
                 .push(entry);
             if entry.is_promoted() {
+                by_provider
+                    .entry(format!(
+                        "{canonical}@{}",
+                        runinator_models::artifacts::RevisionSelector::LATEST
+                    ))
+                    .or_default()
+                    .push(entry);
                 by_provider
                     .entry(canonical.clone())
                     .or_default()

@@ -79,7 +79,18 @@ pub fn decompile_definition(
                 .and_then(Value::as_str)
                 .unwrap_or_default()
                 .into(),
-            revision: value.get("revision").and_then(Value::as_i64),
+            // A retained `latest` intent wins over the release it resolved to, so re-applying
+            // decompiled source re-pins rather than freezing the earlier newest release.
+            revision: if value.get("selector").and_then(Value::as_str)
+                == Some(runinator_models::artifacts::RevisionSelector::LATEST)
+            {
+                Some(runinator_models::artifacts::RevisionSelector::Latest)
+            } else {
+                value
+                    .get("revision")
+                    .and_then(Value::as_i64)
+                    .map(runinator_models::artifacts::RevisionSelector::Pinned)
+            },
         })
         .collect();
     let spreads = metadata.spreads();

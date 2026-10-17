@@ -1276,6 +1276,51 @@ fn versioned_package_providers() -> Vec<ProviderMetadata> {
 }
 
 #[test]
+fn revision_selectors_complete_latest_and_catalogued_revisions() {
+    let labels = completion_labels_with_providers(
+        r#"workflow "Pick" {
+        import packages tests.images @revision(<>) as images
+        do { return }
+    }"#,
+        "<>",
+        versioned_package_providers(),
+    );
+    assert_eq!(
+        labels.first().map(String::as_str),
+        Some("latest"),
+        "{labels:?}"
+    );
+    assert!(labels.iter().any(|label| label == "2"), "{labels:?}");
+    assert!(labels.iter().any(|label| label == "1"), "{labels:?}");
+}
+
+#[test]
+fn latest_package_imports_complete_against_the_latest_contract() {
+    let mut providers = versioned_package_providers();
+    providers.push(ProviderMetadata {
+        name: "packages.tests.images@latest".into(),
+        actions: vec![
+            ActionMetadata::new("resize", "Resize using new_source").with_parameters(vec![
+                ParameterMetadata::required("new_source", RuninatorType::String),
+            ]),
+        ],
+        metadata: Default::default(),
+    });
+    let labels = completion_labels_with_providers(
+        r#"workflow "Latest" {
+        import packages tests.images @revision(latest) as images
+        do { images.resize(<>) }
+    }"#,
+        "<>",
+        providers,
+    );
+    assert!(
+        labels.iter().any(|label| label == "new_source"),
+        "{labels:?}"
+    );
+}
+
+#[test]
 fn exact_package_imports_use_the_pinned_contract_in_completion_and_hover() {
     let source = r#"workflow "First" {
         import packages tests.images @revision(1) as images
@@ -1380,12 +1425,16 @@ fn editor_payload_validation_accepts_only_valid_package_version_contracts() {
         "packages.tests.images@0",
         "packages.tests.images@-1",
         "packages.tests.images@bad",
+        "packages.tests.images@Latest",
         "jira@1",
+        "jira@latest",
         "packages.tests.images@@1",
     ] {
         request.providers[0].name = name.into();
         assert!(request.validate().is_err(), "{name}");
     }
+    request.providers[0].name = "packages.tests.images@latest".into();
+    request.validate().unwrap();
     request.providers[0].name = "packages.tests.images@1".into();
     request.providers[0].actions[0].parameters[0].name = "bad parameter".into();
     assert!(request.validate().is_err());

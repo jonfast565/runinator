@@ -34,3 +34,6 @@ pub use artifact_revision_pin::ArtifactRevisionPin;
 
 mod artifact_ref;
 pub use artifact_ref::ArtifactRef;
+
+mod revision_selector;
+pub use revision_selector::RevisionSelector;

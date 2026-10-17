@@ -7,10 +7,10 @@ pub struct WorkflowSubflow {
     /// The durable target selected at authoring/import time.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<ArtifactRef>,
-    /// Temporary source-level `@revision(N)` selector. Pack/import resolution replaces this with
-    /// `target.revision_pin` before the definition is persisted.
+    /// Temporary source-level `@revision(N|latest)` selector. Pack/import resolution replaces
+    /// this with `target.revision_pin` before the definition is persisted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<i64>,
+    pub revision: Option<RevisionSelector>,
     #[serde(default)]
     pub run_name: Option<Value>,
     #[serde(default)]

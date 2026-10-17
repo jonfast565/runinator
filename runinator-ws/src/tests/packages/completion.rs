@@ -89,6 +89,7 @@ async fn pinned_and_unpromoted_releases_complete_and_hover_using_their_own_contr
         [
             "packages.runinator.examples.image-tools@1",
             "packages.runinator.examples.image-tools@2",
+            "packages.runinator.examples.image-tools@latest",
         ]
     );
     for (revision, expected, absent) in [(1, "source", "new_source"), (2, "new_source", "source")] {
@@ -115,6 +116,19 @@ async fn pinned_and_unpromoted_releases_complete_and_hover_using_their_own_contr
         );
         assert!(response["detail"].as_str().unwrap().contains(expected));
     }
+    // `@revision(latest)` follows the promoted alias, never the newer unpromoted release.
+    let latest = format!(
+        "namespace runinator.examples workflow \"Latest\" {{ key latest_pin import packages {PACKAGE_PATH} @revision(latest) as images do {{ images.resize(<>) }} }}"
+    );
+    let response = editor_response(&providers, &latest, "/complete").await;
+    let labels: Vec<_> = response["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["label"].as_str())
+        .collect();
+    assert!(labels.contains(&"source"), "{labels:?}");
+    assert!(!labels.contains(&"new_source"), "{labels:?}");
     // A nonexistent pin cannot borrow the promoted release's signature.
     let unknown = format!(
         "namespace runinator.examples workflow \"Unknown\" {{ key unknown import packages {PACKAGE_PATH} @revision(99) as images do {{ images.resize(<>) }} }}"
@@ -152,7 +166,8 @@ async fn version_contracts_require_live_view_grants_and_respect_action_ceilings(
         })
         .await
         .unwrap();
-    assert_eq!(versions(&db, &blobs, user_ctx(viewer)).await.len(), 1);
+    // the exact release plus its promoted `@latest` contract.
+    assert_eq!(versions(&db, &blobs, user_ctx(viewer)).await.len(), 2);
     let mut restricted = user_ctx(viewer);
     restricted.action_ceiling = vec![runinator_models::rbac::Action::Run];
     assert!(versions(&db, &blobs, restricted).await.is_empty());

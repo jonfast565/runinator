@@ -1,5 +1,6 @@
 //! import alias validation and error precedence.
 use super::*;
+use runinator_models::artifacts::RevisionSelector;
 
 fn workflow() -> Workflow {
     runinator_rexrap_syntax::parser::parse_document(
@@ -19,7 +20,7 @@ fn import(kind: Option<ImportKind>, alias: Option<&str>, span: Span) -> Import {
             "acme.shared"
         }
         .into(),
-        revision: Some(7),
+        revision: Some(RevisionSelector::Pinned(7)),
         alias: alias.map(str::to_string),
         span,
         comments: Default::default(),
@@ -28,7 +29,7 @@ fn import(kind: Option<ImportKind>, alias: Option<&str>, span: Span) -> Import {
 
 fn scope_error(workflow: &Workflow, modules: &ModuleRegistry) -> (Span, String) {
     let Err(RexRapError::Semantic { span, message }) =
-        build_scope(workflow, HashSet::new(), modules)
+        build_scope(workflow, HashSet::new(), modules, &[])
     else {
         panic!("expected a semantic import error");
     };
@@ -134,9 +135,12 @@ fn valid_imports_populate_their_owned_tables() {
     ];
     let exports = HashMap::from([("helper".into(), "embedded_helper".into())]);
     let modules = HashMap::from([("acme.shared".into(), exports.clone())]);
-    let scope = build_scope(&workflow, HashSet::new(), &modules).unwrap();
+    let scope = build_scope(&workflow, HashSet::new(), &modules, &[]).unwrap();
     assert_eq!(scope.workflow_aliases["child"].path, "acme.shared");
-    assert_eq!(scope.workflow_aliases["child"].revision, Some(7));
+    assert_eq!(
+        scope.workflow_aliases["child"].revision,
+        Some(RevisionSelector::Pinned(7))
+    );
     assert_eq!(scope.package_aliases["package"], "acme.shared@7");
     assert_eq!(scope.settings_aliases["settings"], "acme.shared");
     assert_eq!(scope.module_aliases["source"], exports);
@@ -154,7 +158,7 @@ fn subflow_guard_preserves_mutation_on_failure_and_success() {
     stmt.span = span;
     stmt.kind = StmtKind::Subflow(SubflowStmt {
         workflow_name: "child".into(),
-        revision: Some(1),
+        revision: Some(RevisionSelector::Pinned(1)),
         imported: true,
         detached: false,
         reuse: false,
@@ -183,13 +187,13 @@ fn subflow_guard_preserves_mutation_on_failure_and_success() {
     };
     assert!(!subflow.imported);
     assert_eq!(subflow.workflow_name, "child");
-    assert_eq!(subflow.revision, Some(1));
+    assert_eq!(subflow.revision, Some(RevisionSelector::Pinned(1)));
 
     scope.workflow_aliases.insert(
         "child".into(),
         WorkflowImport {
             path: "acme.child".into(),
-            revision: Some(7),
+            revision: Some(RevisionSelector::Pinned(7)),
         },
     );
     let Err(RexRapError::Semantic {
@@ -209,5 +213,5 @@ fn subflow_guard_preserves_mutation_on_failure_and_success() {
     };
     assert!(subflow.imported);
     assert_eq!(subflow.workflow_name, "acme.child");
-    assert_eq!(subflow.revision, Some(7));
+    assert_eq!(subflow.revision, Some(RevisionSelector::Pinned(7)));
 }

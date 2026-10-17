@@ -140,13 +140,15 @@ namespace_decl = { "namespace" ~ ns_path }
 // is reorganized or renamed, so pack re-apply can recover the existing UUID.
 key_decl = { "key" ~ ns_path }
 
-// `import [kind] <path> [@revision(N)] (as <alias>)?` opens a namespace into local scope. `import std.strings` makes
+// `import [kind] <path> [@revision(N|latest)] (as <alias>)?` opens a namespace into local scope. `import std.strings` makes
 // `upper(x)` callable bare; `import std.strings as s` binds `s.upper(x)`; `import some_pack` brings
 // another pack's workflows into subflow scope. pure surface sugar carried in metadata; the compiled
 // graph only ever holds fully-resolved names.
 import_decl = { "import" ~ import_kind? ~ import_path ~ revision_selector? ~ ("as" ~ ident)? }
 import_kind = { "workflow" | "packages" | "settings" | "module" }
-revision_selector = { "@revision" ~ "(" ~ integer ~ ")" }
+// `latest` pins whichever revision is newest when the pack is applied.
+revision_selector = { "@revision" ~ "(" ~ (integer | revision_latest) ~ ")" }
+revision_latest = { "latest" }
 import_path = @{ import_segment ~ ("." ~ import_segment)* }
 import_segment = { ident ~ ("-" ~ ident)* }
 

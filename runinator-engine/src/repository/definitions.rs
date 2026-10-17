@@ -1,6 +1,6 @@
 use super::*;
 use super::{catalog, triggers};
-use runinator_models::artifacts::{ArtifactKind, ArtifactPath, ArtifactRef};
+use runinator_models::artifacts::{ArtifactKind, ArtifactPath, ArtifactRef, RevisionSelector};
 use runinator_models::execution_profiles::ExecutionProfileBinding;
 use runinator_models::semver::SemVerBump;
 use runinator_models::settings::{SettingBinding, SettingKind};
@@ -1098,24 +1098,30 @@ fn pin_secret_refs(value: &mut Value, ids: &BTreeMap<(String, String), Uuid>) {
     }
 }
 
-/// Convert an REXRAP temporary `revision: N` selector into the immutable pin stored in the
-/// ArtifactRef. A new target in the same pack has no immutable history yet, so pinning it is
-/// rejected rather than silently treating its mutable head as revision N.
+/// Convert an REXRAP temporary `revision: N|latest` selector into the immutable pin stored in
+/// the ArtifactRef. `latest` pins the newest stored revision at apply time. A new target in the
+/// same pack has no immutable history yet, so pinning it is rejected rather than silently
+/// treating its mutable head as revision N; `latest` is likewise rejected for any co-applied
+/// target, whose stored newest revision is about to be superseded by this apply.
 async fn resolve_requested_subflow_revisions<T: DefinitionStore>(
     db: &T,
     workflows: &mut [WorkflowDefinition],
 ) -> Result<(), SendableError> {
+    let co_applied: HashSet<Uuid> = workflows
+        .iter()
+        .filter_map(|workflow| workflow.id)
+        .collect();
     for workflow in workflows {
         for node in &mut workflow.definition.nodes {
             if node.kind != WorkflowNodeKind::Subflow {
                 continue;
             }
-            let Some(requested_revision) = node.subflow.revision.take() else {
+            let Some(selector) = node.subflow.revision.take() else {
                 continue;
             };
             let reference = node.subflow.target.as_mut().ok_or_else(|| {
                 crate::errors::IMPORT_UNKNOWN_SUBFLOW.error(format!(
-                    "workflow '{}' pins revision {requested_revision} without a subflow target",
+                    "workflow '{}' pins revision {selector} without a subflow target",
                     workflow.name
                 ))
             })?;
@@ -1125,23 +1131,38 @@ async fn resolve_requested_subflow_revisions<T: DefinitionStore>(
                     node.id
                 )));
             }
-            let revision = db
-                .fetch_workflow_revision(reference.id, requested_revision)
-                .await?
-                .ok_or_else(|| {
-                    runinator_runtime::errors::SUBFLOW_INVALID_ID.error(format!(
-                        "node '{}' pins missing workflow {} revision {requested_revision}",
-                        node.id, reference.id
-                    ))
-                })?;
+            let revision = match selector {
+                RevisionSelector::Pinned(requested) => {
+                    db.fetch_workflow_revision(reference.id, requested).await?
+                }
+                RevisionSelector::Latest => {
+                    if co_applied.contains(&reference.id) {
+                        return Err(runinator_runtime::errors::SUBFLOW_INVALID_ID.error(format!(
+                            "node '{}' pins the latest revision of workflow {}, which this pack \
+                             also applies; omit the selector to follow its head",
+                            node.id, reference.id
+                        )));
+                    }
+                    db.fetch_workflow_revisions(reference.id, 1)
+                        .await?
+                        .into_iter()
+                        .next()
+                }
+            }
+            .ok_or_else(|| {
+                runinator_runtime::errors::SUBFLOW_INVALID_ID.error(format!(
+                    "node '{}' pins missing workflow {} revision {selector}",
+                    node.id, reference.id
+                ))
+            })?;
             if revision.digest.trim().is_empty() {
                 return Err(runinator_runtime::errors::SUBFLOW_INVALID_ID.error(format!(
-                    "workflow {} revision {requested_revision} has no integrity digest",
-                    reference.id
+                    "workflow {} revision {} has no integrity digest",
+                    reference.id, revision.revision
                 )));
             }
             reference.revision_pin = Some(runinator_models::artifacts::ArtifactRevisionPin {
-                revision: requested_revision,
+                revision: revision.revision,
                 digest: revision.digest,
             });
         }

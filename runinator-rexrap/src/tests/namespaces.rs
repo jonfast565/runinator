@@ -81,6 +81,58 @@ fn typed_workflow_import_resolves_an_alias_and_keeps_its_revision_selector() {
 }
 
 #[test]
+fn latest_workflow_import_lowers_a_latest_selector_and_round_trips() {
+    let source = r#"
+        workflow "Caller" v1 {
+            import workflow acme.billing.reconcile @revision(latest) as reconcile
+
+            do {
+                subflow(reconcile, params: { id: params.id })
+            }
+        }
+        "#;
+    let definition = compile(source);
+    let graph = graph_value(&definition);
+    let subflow = graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|node| node["kind"] == "subflow")
+        .expect("subflow node");
+    assert_eq!(subflow["subflow"]["revision"], "latest");
+    let import = &graph["metadata"]["rexrap"]["imports"][0];
+    assert_eq!(import["selector"], "latest");
+    assert!(import.get("revision").is_none(), "{import}");
+
+    let formatted = crate::format_str(source).unwrap();
+    assert!(
+        formatted.contains("import workflow acme.billing.reconcile @revision(latest) as reconcile"),
+        "{formatted}"
+    );
+    assert_eq!(crate::format_str(&formatted).unwrap(), formatted);
+
+    let decompiled = crate::decompile(&definition).unwrap();
+    assert!(
+        decompiled.contains("@revision(latest) as reconcile"),
+        "{decompiled}"
+    );
+    let recompiled = compile(&decompiled);
+    assert_eq!(
+        graph_value(&recompiled)["metadata"]["rexrap"]["imports"][0]["selector"],
+        "latest"
+    );
+}
+
+#[test]
+fn revision_selector_rejects_unknown_keywords() {
+    let error = crate::parse_document(
+        r#"workflow "Caller" v1 { import workflow acme.x @revision(newest) as x do { return } }"#,
+    )
+    .unwrap_err();
+    assert!(matches!(error, RexRapError::Parse { .. }), "{error}");
+}
+
+#[test]
 fn typed_settings_import_resolves_config_and_secret_aliases() {
     let definition = compile(
         r#"

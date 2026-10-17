@@ -5,6 +5,7 @@ use pest::Parser;
 use pest::iterators::Pair;
 use pest_derive::Parser;
 
+use runinator_models::artifacts::RevisionSelector;
 use runinator_models::semver::SemVer;
 use runinator_models::value::Value;
 
@@ -1632,14 +1633,19 @@ fn parse_import_decl(pair: Pair<Rule>) -> Result<Import, RexRapError> {
             }
             Rule::import_path => path = inner.as_str().to_string(),
             Rule::revision_selector => {
-                let revision_number = inner
+                let value = inner
                     .into_inner()
                     .next()
-                    .ok_or_else(|| RexRapError::lower("revision selector missing value"))?
-                    .as_str()
-                    .parse::<i64>()
-                    .map_err(|_| RexRapError::lower("invalid revision selector"))?;
-                revision = Some(revision_number);
+                    .ok_or_else(|| RexRapError::lower("revision selector missing value"))?;
+                revision = Some(match value.as_rule() {
+                    Rule::revision_latest => RevisionSelector::Latest,
+                    _ => RevisionSelector::Pinned(
+                        value
+                            .as_str()
+                            .parse::<i64>()
+                            .map_err(|_| RexRapError::lower("invalid revision selector"))?,
+                    ),
+                });
             }
             Rule::ident => alias = Some(inner.as_str().to_string()),
             _ => {}

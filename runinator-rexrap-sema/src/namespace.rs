@@ -17,6 +17,8 @@ use std::collections::{HashMap, HashSet};
 
 use runinator_compute::{STD_MODULES, STD_NAMESPACE, intrinsic_module, is_known_intrinsic};
 
+use runinator_models::artifacts::RevisionSelector;
+use runinator_models::packages::PackageCatalogEntry;
 use runinator_rexrap_syntax::ast::*;
 use runinator_rexrap_syntax::errors::{RexRapError, Span};
 
@@ -48,8 +50,18 @@ pub fn resolve_compute_fragment(body: &mut [ComputeLine]) -> Result<(), RexRapEr
 
 /// resolve every namespaced call in the document to its bare runtime form, in place.
 pub fn resolve(document: &mut Document) -> Result<(), RexRapError> {
+    resolve_with_packages(document, &[])
+}
+
+/// [`resolve`] against a package catalog, so a `@revision(latest)` package import binds the
+/// release its `latest` alias promotes as an exact `@N` selector. Without a matching entry the
+/// selector stays `@latest`, which tooling types against the promoted contract.
+pub fn resolve_with_packages(
+    document: &mut Document,
+    packages: &[PackageCatalogEntry],
+) -> Result<(), RexRapError> {
     let modules = prepare_source_modules(document)?;
-    let function_scope = build_function_scope(document);
+    let function_scope = build_function_scope(document, packages);
     for function in document.functions.iter_mut() {
         let mut function_scope = function_scope.clone();
         for parameter in &function.params {
@@ -89,7 +101,7 @@ pub fn resolve(document: &mut Document) -> Result<(), RexRapError> {
                 format!("workflow '{}' must declare a `namespace`", workflow.name),
             ));
         }
-        let scope = build_scope(workflow, user_fns.clone(), &modules)?;
+        let scope = build_scope(workflow, user_fns.clone(), &modules, packages)?;
         for alias in workflow.aliases.iter_mut() {
             for (_, value) in alias.entries.iter_mut() {
                 resolve_expr(value, &scope)?;
@@ -214,7 +226,7 @@ pub fn module_function_name(module: &str, function: &str) -> String {
 }
 
 /// build the name scope from the document's user functions and `import` declarations.
-fn build_function_scope(document: &Document) -> Scope {
+fn build_function_scope(document: &Document, packages: &[PackageCatalogEntry]) -> Scope {
     let mut package_aliases = HashMap::new();
     let mut ambiguous = HashSet::new();
     for import in document
@@ -224,10 +236,7 @@ fn build_function_scope(document: &Document) -> Scope {
         .filter(|import| import.kind == Some(ImportKind::Packages))
     {
         let Some(alias) = &import.alias else { continue };
-        let path = import
-            .revision
-            .map(|version| format!("{}@{version}", import.path))
-            .unwrap_or_else(|| import.path.clone());
+        let path = package_alias_path(import, packages);
         if package_aliases
             .get(alias)
             .is_some_and(|existing| existing != &path)
@@ -255,10 +264,27 @@ fn build_function_scope(document: &Document) -> Scope {
     }
 }
 
+/// the provider path a `packages` import alias stands for: `path@N` for an exact or resolvable
+/// `latest` selector, otherwise the promoted `path`.
+fn package_alias_path(import: &Import, packages: &[PackageCatalogEntry]) -> String {
+    match import.revision {
+        Some(RevisionSelector::Pinned(revision)) => format!("{}@{revision}", import.path),
+        Some(RevisionSelector::Latest) => packages
+            .iter()
+            .filter(|entry| entry.package_path() == import.path && entry.is_promoted())
+            .map(|entry| entry.version)
+            .max()
+            .map(|revision| format!("{}@{revision}", import.path))
+            .unwrap_or_else(|| format!("{}@{}", import.path, RevisionSelector::LATEST)),
+        None => import.path.clone(),
+    }
+}
+
 fn build_scope(
     workflow: &Workflow,
     user_fns: HashSet<String>,
     modules: &ModuleRegistry,
+    packages: &[PackageCatalogEntry],
 ) -> Result<Scope, RexRapError> {
     let mut aliases = HashMap::new();
     let mut bare_intrinsics = HashSet::new();
@@ -296,11 +322,7 @@ fn build_scope(
                 )
             })?;
             claim_import_alias(alias, import.span, &mut claimed_aliases)?;
-            let path = match import.revision {
-                Some(version) => format!("{}@{version}", import.path),
-                None => import.path.clone(),
-            };
-            package_aliases.insert(alias.clone(), path);
+            package_aliases.insert(alias.clone(), package_alias_path(import, packages));
             continue;
         }
         if matches!(import.kind, Some(ImportKind::Settings | ImportKind::Module)) {

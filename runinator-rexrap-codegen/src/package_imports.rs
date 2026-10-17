@@ -68,6 +68,9 @@ impl PackageImports {
                 || import
                     .get("revision")
                     .is_some_and(|revision| revision.as_i64().is_none())
+                || import.get("selector").is_some_and(|selector| {
+                    selector.as_str() != Some(runinator_models::artifacts::RevisionSelector::LATEST)
+                })
             {
                 return Err(RexRapError::lower("retained resource import is invalid"));
             }

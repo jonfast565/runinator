@@ -1,5 +1,5 @@
 use super::*;
-use crate::artifacts::{ArtifactKind, ArtifactPath, ArtifactRef};
+use crate::artifacts::{ArtifactKind, ArtifactPath, ArtifactRef, RevisionSelector};
 
 mod workflow_retry_class;
 pub use self::workflow_retry_class::WorkflowRetryClass;

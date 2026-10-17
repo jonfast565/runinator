@@ -84,6 +84,10 @@ pub fn complete_source(request: RexRapCompletionRequest) -> RexRapCompletionResp
         return empty_response(word.start, pos);
     }
 
+    if let Some(path) = revision_selector_import_path(&source[..word.start]) {
+        return complete_revision_selector(&request.providers, path, word.start, pos);
+    }
+
     if let Some(path) = cursor.path_context()
         && path.head == "std"
     {
@@ -130,6 +134,60 @@ pub fn complete_source(request: RexRapCompletionRequest) -> RexRapCompletionResp
     }
 
     complete_bare(&request.providers, &context, word.start, pos)
+}
+
+// the import path whose `@revision(` selector the cursor is inside, e.g. `acme.tools` for
+// `import packages acme.tools @revision(`; workflow imports report their path the same way.
+fn revision_selector_import_path(before_word: &str) -> Option<&str> {
+    let line = before_word.rsplit('\n').next()?;
+    let head = line.trim_end().strip_suffix('(')?.trim_end();
+    let head = head.strip_suffix("@revision")?.trim_end();
+    let mut tokens = head.split_whitespace();
+    if tokens.next()? != "import" {
+        return None;
+    }
+    tokens.last()
+}
+
+// `latest` plus each exact revision the package catalog lists for the imported path.
+fn complete_revision_selector(
+    providers: &[ProviderMetadata],
+    path: &str,
+    replace_start: usize,
+    replace_end: usize,
+) -> RexRapCompletionResponse {
+    let latest = runinator_models::artifacts::RevisionSelector::LATEST;
+    let mut items = vec![RexRapCompletionItem {
+        label: latest.into(),
+        kind: "keyword".into(),
+        detail: Some("newest revision, pinned when the pack is applied".into()),
+        documentation: Some(
+            "Pins a workflow's newest revision, or a package's promoted `latest` release, each \
+             time the pack is applied."
+                .into(),
+        ),
+        insert_text: latest.into(),
+        is_snippet: false,
+    }];
+    let prefix = format!("packages.{path}@");
+    let mut revisions: Vec<i64> = providers
+        .iter()
+        .filter_map(|provider| provider.name.strip_prefix(&prefix)?.parse().ok())
+        .collect();
+    revisions.sort_unstable_by(|left, right| right.cmp(left));
+    items.extend(revisions.into_iter().map(|revision| RexRapCompletionItem {
+        label: revision.to_string(),
+        kind: "value".into(),
+        detail: Some(format!("{path} revision {revision}")),
+        documentation: None,
+        insert_text: revision.to_string(),
+        is_snippet: false,
+    }));
+    RexRapCompletionResponse {
+        replace_start_byte: replace_start,
+        replace_end_byte: replace_end,
+        items,
+    }
 }
 
 fn sorted_response(

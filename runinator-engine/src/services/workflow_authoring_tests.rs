@@ -2,6 +2,7 @@ use std::{path::PathBuf, sync::Arc};
 
 use runinator_broker_core::{UiEventPublisher, in_memory::InMemoryBroker};
 use runinator_database::sqlite::SqliteDb;
+use runinator_models::artifacts::RevisionSelector;
 use runinator_models::{
     artifacts::ArtifactPath,
     json,
@@ -224,7 +225,7 @@ async fn saving_a_revision_selector_records_the_target_digest_pin() {
         .find(|node| node.id == "call")
         .unwrap()
         .subflow
-        .revision = Some(revision.revision);
+        .revision = Some(RevisionSelector::Pinned(revision.revision));
     let caller = service.save(&caller, &author).await.unwrap();
     let pin = caller
         .definition
@@ -236,6 +237,79 @@ async fn saving_a_revision_selector_records_the_target_digest_pin() {
         .expect("revision selector became an exact pin");
     assert_eq!(pin.revision, revision.revision);
     assert_eq!(pin.digest, revision.digest);
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn saving_a_latest_selector_pins_the_newest_target_revision() {
+    let (db, path) = test_db().await;
+    let broker = Arc::new(InMemoryBroker::new());
+    let service = WorkflowAuthoring::new(db.clone(), UiEventPublisher::new(broker));
+    let author = RevisionAuthor::system(RevisionSource::Api);
+
+    let mut target = workflow("reconcile");
+    target.namespace = Some("acme.billing".into());
+    let mut target = service.save(&target, &author).await.unwrap();
+    target.version = SemVer::new(1, 1, 0);
+    let target = service.save(&target, &author).await.unwrap();
+    let newest = service
+        .revisions(target.id.unwrap(), 1)
+        .await
+        .unwrap()
+        .pop()
+        .expect("target revision");
+    assert!(newest.revision > 1, "the target gained a second revision");
+
+    let mut caller = subflow_workflow("latest caller", "acme.billing.reconcile");
+    caller
+        .definition
+        .nodes
+        .iter_mut()
+        .find(|node| node.id == "call")
+        .unwrap()
+        .subflow
+        .revision = Some(RevisionSelector::Latest);
+    let caller = service.save(&caller, &author).await.unwrap();
+    let call = caller
+        .definition
+        .nodes
+        .iter()
+        .find(|node| node.id == "call")
+        .unwrap();
+    assert_eq!(call.subflow.revision, None, "the selector is consumed");
+    let pin = call
+        .subflow
+        .target
+        .as_ref()
+        .and_then(|reference| reference.revision_pin.as_ref())
+        .expect("latest became an exact pin");
+    assert_eq!(pin.revision, newest.revision);
+    assert_eq!(pin.digest, newest.digest);
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn a_latest_selector_rejects_a_co_applied_target() {
+    let (db, path) = test_db().await;
+    let broker = Arc::new(InMemoryBroker::new());
+    let service = WorkflowAuthoring::new(db.clone(), UiEventPublisher::new(broker));
+    let author = RevisionAuthor::system(RevisionSource::Api);
+
+    let mut caller = subflow_workflow("self caller", "acme.billing.self_caller");
+    caller.namespace = Some("acme.billing".into());
+    caller.key = Some("self_caller".into());
+    caller
+        .definition
+        .nodes
+        .iter_mut()
+        .find(|node| node.id == "call")
+        .unwrap()
+        .subflow
+        .revision = Some(RevisionSelector::Latest);
+    let error = service.save(&caller, &author).await.unwrap_err();
+    assert!(error.to_string().contains("omit the selector"), "{error}");
 
     let _ = std::fs::remove_file(path);
 }

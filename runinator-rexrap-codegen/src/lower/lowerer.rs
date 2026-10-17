@@ -1037,7 +1037,13 @@ impl Lowerer {
             .map_err(|error| RexRapError::semantic(stmt.span, error.to_string()))?,
         );
         if let Some(revision) = subflow.revision {
-            subflow_obj.insert("revision".into(), Value::Number(revision.into()));
+            subflow_obj.insert(
+                "revision".into(),
+                match revision {
+                    RevisionSelector::Pinned(revision) => Value::Number(revision.into()),
+                    RevisionSelector::Latest => Value::String(RevisionSelector::LATEST.into()),
+                },
+            );
         }
         subflow_obj.insert(
             "type".into(),

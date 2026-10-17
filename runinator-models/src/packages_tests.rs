@@ -409,6 +409,18 @@ fn explicit_catalog_revisions_never_fall_back_to_promoted_versions() {
 }
 
 #[test]
+fn latest_catalog_selector_follows_the_promoted_alias() {
+    let mut release = entry();
+    release.aliases = vec![DEFAULT_ALIAS.into()];
+    assert!(release.matches_call("packages.image_tools@latest", "resize"));
+    assert!(!release.matches_call("packages.image_tools@latest", "crop"));
+    assert!(!release.matches_call("packages.image_tools@Latest", "resize"));
+    release.aliases.clear();
+    assert!(!release.matches_call("packages.image_tools@latest", "resize"));
+    assert!(release.matches_call("packages.image_tools@3", "resize"));
+}
+
+#[test]
 fn absent_provider_metadata_is_distinct_from_a_malformed_declared_contract() {
     let mut manifest = publication_manifest();
     assert_eq!(

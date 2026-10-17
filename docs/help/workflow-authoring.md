@@ -78,6 +78,12 @@ history is available per workflow in the command center's Workflow Settings
 dialog, with a diff between any two revisions. An unchanged re-apply records
 nothing, so a pack imported on a schedule does not bury real edits.
 
+A subflow import pinned with `import workflow <path> @revision(latest) as x`
+records the target's newest stored revision and digest each time the caller is
+applied, so the caller's runs stay on that revision until you re-apply it. Use
+`@revision(N)` to stay on one revision, or omit the selector to follow the
+target's head (see the REXRAP language reference).
+
 `runinatorctl workflows dev <path>` runs the same client-side pack compile and
 compiled zip upload in a watch loop. It watches the selected `.rrx` source or
 directory, adjacent sources, and an optional `--json-file`. When `--run` is

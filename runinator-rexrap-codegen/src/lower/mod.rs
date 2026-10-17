@@ -12,7 +12,7 @@ mod spreads;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
-use runinator_models::artifacts::{ArtifactKind, ArtifactPath, ArtifactRef};
+use runinator_models::artifacts::{ArtifactKind, ArtifactPath, ArtifactRef, RevisionSelector};
 use runinator_models::orchestration::{
     IngressAction, IngressLifecycle, IngressPolicy, IngressPredicate, IngressPredicateOperator,
     IngressRoute,
@@ -221,7 +221,11 @@ fn lower_workflow(
             entry.insert("kind".into(), Value::String(kind.keyword().into()));
             entry.insert("path".into(), Value::String(import.path.clone()));
             entry.insert("alias".into(), Value::String(alias.clone()));
-            let revision = import.revision.or_else(|| {
+            // A package import always records the concrete promoted release it binds. `latest`
+            // also records the intent so re-applying decompiled source re-pins instead of
+            // freezing today's release. A workflow `latest` pin is resolved per subflow node at
+            // apply, so its import records only the intent.
+            let promoted_package = || {
                 (kind == ImportKind::Packages)
                     .then(|| {
                         options
@@ -234,7 +238,18 @@ fn lower_workflow(
                             .map(|entry| entry.version)
                     })
                     .flatten()
-            });
+            };
+            let revision = match import.revision {
+                Some(RevisionSelector::Pinned(revision)) => Some(revision),
+                Some(RevisionSelector::Latest) => {
+                    entry.insert(
+                        "selector".into(),
+                        Value::String(RevisionSelector::LATEST.into()),
+                    );
+                    promoted_package()
+                }
+                None => promoted_package(),
+            };
             if let Some(revision) = revision {
                 entry.insert("revision".into(), Value::from(revision));
             }

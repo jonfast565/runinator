@@ -49,9 +49,13 @@ impl PackageCatalogEntry {
         super::packaged_provider_name(self.namespace.as_deref(), &self.package_name)
     }
 
-    /// An explicit revision selects its immutable release; ordinary calls use the promoted alias.
+    /// An explicit revision selects its immutable release. Ordinary calls and the `@latest`
+    /// selector both use the promoted `latest` alias; the selector only records that intent.
     pub fn matches_call(&self, provider: &str, export: &str) -> bool {
-        let (provider, revision) = match provider.rsplit_once('@') {
+        let (provider, selector) = match provider.rsplit_once('@') {
+            Some((provider, crate::artifacts::RevisionSelector::LATEST)) => {
+                (provider, Some(crate::artifacts::RevisionSelector::Latest))
+            }
             Some((provider, version)) => {
                 let Ok(version) = version.parse::<i64>() else {
                     return false;
@@ -59,15 +63,20 @@ impl PackageCatalogEntry {
                 if version <= 0 {
                     return false;
                 }
-                (provider, Some(version))
+                (
+                    provider,
+                    Some(crate::artifacts::RevisionSelector::Pinned(version)),
+                )
             }
             None => (provider, None),
         };
         self.export_name == export
             && (self.provider_name() == provider || self.canonical_provider_name() == provider)
-            && match revision {
-                Some(version) => self.version == version,
-                None => self.is_promoted(),
+            && match selector {
+                Some(crate::artifacts::RevisionSelector::Pinned(version)) => {
+                    self.version == version
+                }
+                Some(crate::artifacts::RevisionSelector::Latest) | None => self.is_promoted(),
             }
     }
 

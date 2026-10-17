@@ -170,7 +170,10 @@ objects carry these immutable bindings. Decompilation can render the original ca
 catalog.
 
 An alias promotion does not change an already compiled workflow, a queued effect, or a revision
-selected by a run. Recompile or save a new revision to adopt a promoted release. Pure expression
+selected by a run. Recompile or save a new revision to adopt a promoted release. Import with
+`import packages demo.image_tools @revision(latest) as images` to keep that intent in the stored
+source: every apply re-pins the release the `latest` alias then points to, while `@revision(N)`
+and an omitted selector stay on the release they first bound. Pure expression
 intrinsics still execute inside the durable Rust VM; they are not outbound package actions.
 
 ```bash
@@ -309,7 +312,8 @@ selected immutable version. **Releases and aliases** contains version history an
 **Edit source** remains available while browsing an API.
 
 REXRAP completion and hover use the immutable contract selected by `@revision(N)`, including
-unpromoted versions. Package aliases appear as callable namespaces in the editor; their actions,
+unpromoted versions, or the promoted contract for `@revision(latest)`. Completion inside
+`@revision(` offers `latest` and each catalogued release. Package aliases appear as callable namespaces in the editor; their actions,
 arguments, and result fields come from that selected release. An unavailable revision never borrows
 the promoted contract. Command Center refreshes version metadata after publication, promotion, and
 catalog changes, and clears it when the organization or service changes.
