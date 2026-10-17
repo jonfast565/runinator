@@ -195,6 +195,7 @@ export function vmTimelineEntries(
       },
     ];
   });
+  const requestedSequences = effectRequestedSequences(detail.journal);
   const effects = detail.effects.flatMap((effect): WorkflowTimelineEntry[] => {
     const nodeId = effect.node_id ?? cursors.get(effect.continuation_id)?.node_id;
 
@@ -221,7 +222,13 @@ export function vmTimelineEntries(
         parameters: request,
         output_json: effect.result ?? null,
         timeline_category: effect.timeline_category,
-        state: { ...request, effect_id: effect.id, timeline_sequence: effect.sequence },
+        // `effect.sequence` counts effects within one continuation; ordering against journal rows
+        // needs the journal sequence that requested the effect, so it follows its node visit.
+        state: {
+          ...request,
+          effect_id: effect.id,
+          timeline_sequence: requestedSequences.get(effect.id),
+        },
         cursor_id: effect.continuation_id,
         created_at: new Date(effect.created_at * 1000).toISOString(),
         started_at: new Date(effect.created_at * 1000).toISOString(),
@@ -235,4 +242,20 @@ export function vmTimelineEntries(
     const rightSequence = Number(right.state?.timeline_sequence ?? Number.MAX_SAFE_INTEGER);
     return leftSequence - rightSequence || left.id.localeCompare(right.id);
   });
+}
+
+function effectRequestedSequences(journal: WorkflowJournalRecord[]): Map<string, number> {
+  const sequences = new Map<string, number>();
+
+  for (const record of journal) {
+    const entry = asJsonRecord(record.entry);
+    const effectId =
+      record.effect_id ?? (typeof entry.effect_id === "string" ? entry.effect_id : null);
+
+    if (entry.type === "effect_requested" && effectId) {
+      sequences.set(effectId, record.sequence);
+    }
+  }
+
+  return sequences;
 }

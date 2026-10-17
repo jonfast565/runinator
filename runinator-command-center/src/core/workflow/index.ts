@@ -44,7 +44,7 @@ import {
 } from "../domain/models/workflow-state";
 import type { IconName } from "../domain/icons";
 import type { GraphEdgeLike, GraphEdgeModel, GraphNodeModel } from "./graph-model";
-import { isTerminalWorkflowRunStatus, statusClassForNode } from "../utils/status";
+import { isBadStatus, isTerminalWorkflowRunStatus, statusClassForNode } from "../utils/status";
 import { displayValue } from "../utils/values";
 import { addableNodeKinds, findNodeKindMetadata } from "./catalog-registry";
 import { headerIssues } from "./header-validation";
@@ -1953,8 +1953,24 @@ function terminalEndpointIdForRun(
     return cursorEndpoint;
   }
 
+  // A failed run only reached `fail` when it routed there. A cursor stopped elsewhere or a step's
+  // own recorded failure places the failure on that step, so the unreached terminal stays neutral.
+  if (
+    kind === "fail" &&
+    ((detail?.cursors.length ?? 0) > 0 || failedStepRecorded(nodes, detail?.timeline ?? []))
+  ) {
+    return null;
+  }
+
   const fallback = nodes.find((node) => node.kind === kind);
   return typeof fallback?.id === "string" ? fallback.id : null;
+}
+
+function failedStepRecorded(nodes: JsonRecord[], timeline: WorkflowRunDetail["timeline"]): boolean {
+  const failIds = new Set(nodes.filter((node) => node.kind === "fail").map((node) => node.id));
+  return [...latestWorkflowTimelineEntries(timeline).values()].some(
+    (entry) => !failIds.has(entry.node_id) && isBadStatus(entry.status),
+  );
 }
 
 function isWorkflowRunDisplayStatus(status: string | undefined): status is string {

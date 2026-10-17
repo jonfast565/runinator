@@ -1605,6 +1605,96 @@ describe("workflow graph utils", () => {
       ],
     });
     expect(nodes.find((node) => node.id === "b")?.class).toBe("node-danger");
+    // the run ended on b's own failure, so the never-reached fail terminal stays neutral.
+    expect(nodes.find((node) => node.id === "fail")?.data.status).toBeUndefined();
+    expect(nodes.find((node) => node.id === "fail")?.class).toBe("");
+  });
+
+  it("marks the failing step, not the unreached fail terminal, from the stopped cursor", () => {
+    const nodes = buildGraphNodes(workflow, {
+      ...emptyVmRecords,
+      run: {
+        id: RUN_ID,
+        workflow_id: WORKFLOW_ID,
+        status: "failed",
+        created_at: "",
+        started_at: null,
+        finished_at: "",
+      },
+      timeline: [],
+      cursors: [
+        {
+          continuation_id: "00000000-0000-0000-0000-000000000015",
+          instruction_pointer: 1,
+          node_id: "b",
+          status: "failed",
+        },
+      ],
+    });
+
+    expect(nodes.find((node) => node.id === "b")?.class).toBe("node-danger");
+    expect(nodes.find((node) => node.id === "fail")?.class).toBe("");
+  });
+
+  it("marks the fail terminal when the run routed to it", () => {
+    const routedWorkflow: WorkflowDefinition = {
+      ...workflow,
+      definition: {
+        start: "start",
+        nodes: [
+          { id: "start", kind: "start", transitions: { next: { $node: "a" } } },
+          {
+            id: "a",
+            kind: "action",
+            action: { provider: "Console", function: "run", configuration: {} },
+            transitions: { next: { $node: "fail" } },
+          },
+          { id: "end", kind: "end" },
+          { id: "fail", kind: "fail" },
+        ],
+      },
+    };
+    const run = {
+      id: RUN_ID,
+      workflow_id: WORKFLOW_ID,
+      status: "failed",
+      created_at: "",
+      started_at: null,
+      finished_at: "",
+    };
+    const succeededA = {
+      id: "effect-a",
+      workflow_run_id: RUN_ID,
+      node_id: "a",
+      status: "succeeded",
+      attempt: 0,
+      parameters: {},
+      message: null,
+    };
+    const atFail = buildGraphNodes(routedWorkflow, {
+      ...emptyVmRecords,
+      run,
+      timeline: [succeededA],
+      cursors: [
+        {
+          continuation_id: "00000000-0000-0000-0000-000000000016",
+          instruction_pointer: 2,
+          node_id: "fail",
+          status: "failed",
+        },
+      ],
+    });
+    // completion can arrive before the terminal cursor refresh; no step failed, so fail is it.
+    const beforeCursor = buildGraphNodes(routedWorkflow, {
+      ...emptyVmRecords,
+      run,
+      timeline: [succeededA],
+    });
+
+    for (const nodes of [atFail, beforeCursor]) {
+      expect(nodes.find((node) => node.id === "a")?.class).toBe("node-success");
+      expect(nodes.find((node) => node.id === "fail")?.class).toBe("node-danger");
+    }
   });
 });
 
