@@ -198,12 +198,19 @@
           </div>
           <div class="step-editor-field-list">
             <div
-              v-for="field in kindMetadata.fields"
+              v-for="field in visibleKindFields"
               :key="field.name"
               class="step-editor-catalog-field"
-              :class="{ 'has-error': stepValidation.errors.fields[field.name] }"
+              :class="{ 'has-error': fieldError(field) }"
             >
+              <ActionPicker
+                v-if="field.widget === 'provider'"
+                :provider="actionDraftString('provider')"
+                :function-name="actionDraftString('function')"
+                @select="selectAction"
+              />
               <CatalogFieldEditor
+                v-else
                 :field="field"
                 :model-value="fieldValue(field)"
                 :expression-context="expressionContext"
@@ -212,12 +219,8 @@
                 :sibling-values="actionSiblingValues"
                 @update:model-value="setFieldValue(field, $event)"
               />
-              <small
-                v-if="stepValidation.errors.fields[field.name]"
-                class="field-error"
-                role="alert"
-              >
-                {{ stepValidation.errors.fields[field.name] }}
+              <small v-if="fieldError(field)" class="field-error" role="alert">
+                {{ fieldError(field) }}
               </small>
             </div>
           </div>
@@ -392,6 +395,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useProvidersStore } from "../../adapters/pinia/providers";
+import ActionPicker from "./ActionPicker.vue";
 import { useWorkflowsStore } from "../../adapters/pinia/workflows";
 import { useCatalogMetadataStore } from "../../adapters/pinia/catalogMetadata";
 import { pretty } from "../../../core/utils/format";
@@ -566,6 +570,44 @@ function fieldValue(field: NodeFieldMetadata): unknown {
 function setFieldValue(field: NodeFieldMetadata, value: unknown) {
   const draft = workflows.stepEditor.nodeDraft;
   workflows.stepEditor.nodeDraft = setAtLocation(draft, field.location, value);
+}
+
+// the action picker owns both the provider and function fields, so the function field is hidden.
+const visibleKindFields = computed(() =>
+  (kindMetadata.value?.fields ?? []).filter((field) => field.widget !== "action_function"),
+);
+
+// the picker stands in for the hidden function field, so it reports that field's errors too.
+function fieldError(field: NodeFieldMetadata): string | undefined {
+  const errors = stepValidation.value.errors.fields;
+
+  if (field.widget !== "provider") {
+    return errors[field.name];
+  }
+
+  const functionField = kindMetadata.value?.fields.find(
+    (candidate) => candidate.widget === "action_function",
+  );
+  return errors[field.name] ?? (functionField ? errors[functionField.name] : undefined);
+}
+
+function actionDraftString(key: "provider" | "function"): string {
+  const value = actionDraft.value[key];
+  return typeof value === "string" ? value : "";
+}
+
+function selectAction(choice: { provider: string; function: string }) {
+  const fields = kindMetadata.value?.fields ?? [];
+  const providerField = fields.find((field) => field.widget === "provider");
+  const functionField = fields.find((field) => field.widget === "action_function");
+
+  if (providerField) {
+    setFieldValue(providerField, choice.provider);
+  }
+
+  if (functionField) {
+    setFieldValue(functionField, choice.function);
+  }
 }
 
 // --- edge slot read/write ---

@@ -48,22 +48,22 @@
                   }}
                 </p>
               </div>
-              <button
-                v-if="selectedItem.package"
-                class="btn btn-primary"
-                :disabled="!canManage || !currentVersion"
-                @click="editSource"
-              >
-                <Icon name="edit" />Edit source
-              </button>
-              <button
-                v-if="selectedItem.package"
-                class="btn btn-danger"
-                :disabled="!canManage || !packages.selectedPackage"
-                @click="packages.removeSelected"
-              >
-                <Icon name="trash" />Archive
-              </button>
+              <div v-if="selectedItem.package" class="btn-row shrink-0 self-center">
+                <button
+                  class="btn btn-primary"
+                  :disabled="!canManage || !currentVersion"
+                  @click="editSource"
+                >
+                  <Icon name="edit" />Edit source
+                </button>
+                <button
+                  class="btn btn-danger"
+                  :disabled="!canManage || !packages.selectedPackage"
+                  @click="packages.removeSelected"
+                >
+                  <Icon name="trash" />Archive
+                </button>
+              </div>
             </div>
             <p v-if="selectedItem.package?.description" class="hint m-0">
               {{ selectedItem.package.description }}
