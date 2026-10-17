@@ -142,6 +142,22 @@ describe("rexrap tokenizer", () => {
     ]);
   });
 
+  it("highlights the latest revision selector as an atom", () => {
+    expect(
+      tokenize("import workflow acme.billing.reconcile @revision(latest) as reconcile"),
+    ).toEqual([
+      ["import", "declKw"],
+      ["workflow", "declKw"],
+      ["acme.billing.reconcile", "provider"],
+      ["@revision", "annotation"],
+      ["(", "bracket"],
+      ["latest", "atom"],
+      [")", "bracket"],
+      ["as", "modifierKw"],
+      ["reconcile", "variableName"],
+    ]);
+  });
+
   it("treats a lone kind word as the import path", () => {
     expect(tokenize("import settings")).toEqual([
       ["import", "declKw"],

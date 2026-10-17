@@ -298,7 +298,7 @@
     },
     "atoms": {
       "name": "support.constant.policy.rexrap",
-      "match": "\\b(?:active|all|allow|any|app|cancel|cancel_previous|child|complete|condition|correlations|critical|current|done|end|evidence|external|failure|failure_class|fire_all|fire_once|first_success|halt|info|inquire|manual|next_member|none|observe|orphan_signal|parked|pause|replace|resolved|resources|resources_patch|retry|retry_exhausted|silently_continue|skip|sla|subject_revision|success|supersede|suspend|terminal|terminate|timer|unbound|wake|warning)\\b"
+      "match": "\\b(?:active|all|allow|any|app|cancel|cancel_previous|child|complete|condition|correlations|critical|current|done|end|evidence|external|failure|failure_class|fire_all|fire_once|first_success|halt|info|inquire|latest|manual|next_member|none|observe|orphan_signal|parked|pause|replace|resolved|resources|resources_patch|retry|retry_exhausted|silently_continue|skip|sla|subject_revision|success|supersede|suspend|terminal|terminate|timer|unbound|wake|warning)\\b"
     },
     "transitions": {
       "name": "keyword.operator.arrow.rexrap",

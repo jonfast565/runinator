@@ -197,6 +197,8 @@ export const ATOMS = new Set([
   "resolved",
   "child",
   "orphan_signal",
+  // the `@revision(latest)` import selector.
+  "latest",
   // pipeline member and link policies.
   "halt",
   "silently_continue",
