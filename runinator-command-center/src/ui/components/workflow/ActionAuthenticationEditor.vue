@@ -80,6 +80,15 @@
       </label>
     </div>
 
+    <p
+      v-if="offersExecutionProfile && !profilesAvailable && selectedMode !== 'execution_profile'"
+      class="hint"
+    >
+      Execution profiles are not available in this runtime profile.
+    </p>
+    <p v-if="selectedMode === 'execution_profile' && !profilesAvailable" class="hint warn">
+      This runtime does not serve execution profiles; choose another authentication method.
+    </p>
     <p v-if="hasHostAuthentication && selectedMode === 'none'" class="hint">
       Authentication uses the login available on the executing host.
     </p>
@@ -109,6 +118,11 @@ import type {
 } from "../../../core/domain/models";
 import { asJsonRecord } from "../../../core/domain/json";
 import { secretRef } from "../../../core/utils/secrets";
+import {
+  authenticationChoices as buildAuthenticationChoices,
+  executionProfilesAvailable,
+} from "../../../core/workflow/action-authentication";
+import { useAuthStore } from "../../adapters/pinia/auth";
 import { useExecutionProfilesStore } from "../../adapters/pinia/executionProfiles";
 import { useSecretsStore } from "../../adapters/pinia/secrets";
 
@@ -122,13 +136,13 @@ const props = defineProps<{
 const emit = defineEmits<{ "update:modelValue": [value: JsonRecord] }>();
 const secrets = useSecretsStore();
 const profiles = useExecutionProfilesStore();
+const auth = useAuthStore();
 const hasHostAuthentication = computed(() =>
   props.authentication.alternatives.some((alternative) => alternative.kind === "local_machine"),
 );
-const authenticationChoices = computed(() =>
-  props.authentication.alternatives
-    .map((alternative, index) => ({ alternative, index }))
-    .filter(({ alternative }) => alternative.kind !== "local_machine"),
+const profilesAvailable = computed(() => executionProfilesAvailable(auth.capabilities));
+const offersExecutionProfile = computed(() =>
+  props.authentication.alternatives.some((alternative) => alternative.kind === "execution_profile"),
 );
 
 const allSecretParameters = computed(() =>
@@ -178,6 +192,12 @@ function detectedMode(): string {
 }
 
 const selectedMode = ref(detectedMode());
+const authenticationChoices = computed(() =>
+  buildAuthenticationChoices(props.authentication.alternatives, {
+    profilesAvailable: profilesAvailable.value,
+    profileBound: selectedMode.value === "execution_profile",
+  }),
+);
 watch(
   () => props.action.function_name,
   () => {
@@ -277,7 +297,7 @@ onMounted(() => {
     void secrets.refreshSecrets();
   }
 
-  if (!profiles.profiles.length) {
+  if (profilesAvailable.value && !profiles.profiles.length) {
     void profiles.refresh();
   }
 });
