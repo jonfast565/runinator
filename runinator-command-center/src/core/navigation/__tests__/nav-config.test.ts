@@ -89,14 +89,14 @@ describe("visibleNavSections", () => {
     ).toBe("Tasks");
   });
 
-  it("groups navigation by product layer with applications above the platform", () => {
+  it("orders navigation from agents to scheduling to workflows, then administration", () => {
     const section = (label: string) =>
       navSections.find((item) => item.label === label)?.items.map((item) => item.tab) ?? [];
 
     expect(navSections.map((item) => item.label)).toEqual([
-      "Apps",
-      "Automate",
-      "Runs",
+      "Agents",
+      "Scheduling",
+      "Workflows & pipelines",
       "Review",
       "Platform",
       "Integrations",
@@ -104,9 +104,15 @@ describe("visibleNavSections", () => {
       "Organization",
       "Administration",
     ]);
-    expect(section("Apps")).toEqual(["Missions"]);
-    expect(section("Automate")).toEqual(["Workflows", "Pipelines", "Schedules"]);
-    expect(section("Runs")).toEqual(["Runs", "PipelineRuns", "Orchestrations"]);
+    expect(section("Agents")).toEqual(["Missions"]);
+    expect(section("Scheduling")).toEqual(["Schedules"]);
+    expect(section("Workflows & pipelines")).toEqual([
+      "Workflows",
+      "Pipelines",
+      "Runs",
+      "PipelineRuns",
+      "Orchestrations",
+    ]);
     expect(section("Review")).toEqual(["Approvals", "Gates", "Notifications"]);
     expect(section("Platform")).toEqual(["Packages", "Workspaces", "Files", "Configs", "Secrets"]);
     expect(section("Integrations")).toEqual([
@@ -120,7 +126,7 @@ describe("visibleNavSections", () => {
     expect(allTabs.filter((tab) => tab === "Packages")).toHaveLength(1);
     expect(allTabs).not.toContain("Providers");
     expect(allTabs).not.toContain("Functions");
-    expect(navSectionForTab("Packages")).toBe("Platform");
+    expect(navSectionForTab("Schedules")).toBe("Scheduling");
     expect(navSectionForTab("Notifications")).toBe("Review");
     expect(navSectionForTab("Profile")).toBe("Account");
   });

@@ -33,18 +33,19 @@ desktop agent below to run actions on your own machine.
 
 ## Navigation
 
-The left nav follows the product layers, with applications on top and the platform below:
+The left nav runs from agent work, to scheduling, to the workflows and pipelines that do the
+work, then the platform and administration pages:
 
-| Section                       | Pages                                                       |
-| ----------------------------- | ----------------------------------------------------------- |
-| Apps                          | Tasks (AI missions)                                         |
-| Automate                      | Workflows, Pipelines, Schedules                             |
-| Runs                          | Workflow Runs, Pipeline Runs, Orchestrations                |
-| Review                        | Approvals, Gates, Notifications                             |
-| Platform                      | Packages, Workspaces, Files, Configs, Secrets               |
-| Integrations                  | Execution Profiles, External Items, Events, Ingress Control |
-| Operate                       | Console, Replicas, Dev                                      |
-| Organization / Administration | Organization and access management, settings, audit         |
+| Section                       | Pages                                                              |
+| ----------------------------- | ------------------------------------------------------------------ |
+| Agents                        | Tasks (AI missions)                                                |
+| Scheduling                    | Schedules                                                          |
+| Workflows & pipelines         | Workflows, Pipelines, Workflow Runs, Pipeline Runs, Orchestrations |
+| Review                        | Approvals, Gates, Notifications                                    |
+| Platform                      | Packages, Workspaces, Files, Configs, Secrets                      |
+| Integrations                  | Execution Profiles, External Items, Events, Ingress Control        |
+| Operate                       | Console, Replicas, Dev                                             |
+| Organization / Administration | Organization and access management, settings, audit                |
 
 Personal mode puts Tasks, Schedules, Workflow Runs, Approvals, and Notifications under **Your
 work** and lists every other page under **Advanced**.

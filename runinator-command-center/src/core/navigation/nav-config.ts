@@ -3,11 +3,11 @@ import type { Action } from "../domain/models";
 import type { AppTab, NavItem, NavSection } from "./app";
 import type { OperatingProfile, RuntimeCapability } from "../api/commandCenterApi";
 
-// Sections follow the product layers: applications built on the platform first, then
-// automation authoring, run history, human review, platform resources, integrations, and operations.
+// Sections run from agent work, to scheduling, to the workflows and pipelines that do the work,
+// then the platform and administration pages beneath them.
 export const navSections: NavSection[] = [
   {
-    label: "Apps",
+    label: "Agents",
     items: [
       {
         tab: "Missions",
@@ -18,7 +18,21 @@ export const navSections: NavSection[] = [
     ],
   },
   {
-    label: "Automate",
+    label: "Scheduling",
+    items: [
+      {
+        tab: "Schedules",
+        label: "Schedules",
+        icon: "clock",
+        description:
+          "Review and edit every workflow and pipeline schedule, export them, and freeze firing safely.",
+        requires: "schedules:manage",
+        searchPlaceholder: "Search schedules and freeze windows",
+      },
+    ],
+  },
+  {
+    label: "Workflows & pipelines",
     items: [
       {
         tab: "Workflows",
@@ -34,20 +48,6 @@ export const navSections: NavSection[] = [
         description: "Create a pipeline, add workflows, connect hand-offs, then start a run.",
         searchPlaceholder: "Search pipelines",
       },
-      {
-        tab: "Schedules",
-        label: "Schedules",
-        icon: "clock",
-        description:
-          "Review and edit every workflow and pipeline schedule, export them, and freeze firing safely.",
-        requires: "schedules:manage",
-        searchPlaceholder: "Search schedules and freeze windows",
-      },
-    ],
-  },
-  {
-    label: "Runs",
-    items: [
       {
         tab: "Runs",
         label: "Workflow Runs",
