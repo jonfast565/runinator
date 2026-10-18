@@ -3,9 +3,22 @@ import type { Action } from "../domain/models";
 import type { AppTab, NavItem, NavSection } from "./app";
 import type { OperatingProfile, RuntimeCapability } from "../api/commandCenterApi";
 
+// Sections follow the product layers: applications built on the platform first, then
+// automation authoring, run history, human review, platform resources, integrations, and operations.
 export const navSections: NavSection[] = [
   {
-    label: "Build",
+    label: "Apps",
+    items: [
+      {
+        tab: "Missions",
+        label: "Tasks",
+        icon: "branch",
+        description: "Start, schedule, and guide reliable agent tasks.",
+      },
+    ],
+  },
+  {
+    label: "Automate",
     items: [
       {
         tab: "Workflows",
@@ -21,6 +34,72 @@ export const navSections: NavSection[] = [
         description: "Create a pipeline, add workflows, connect hand-offs, then start a run.",
         searchPlaceholder: "Search pipelines",
       },
+      {
+        tab: "Schedules",
+        label: "Schedules",
+        icon: "clock",
+        description: "Create a freeze window with a valid time range and the narrowest safe scope.",
+        requires: "schedules:manage",
+        searchPlaceholder: "Search freeze windows",
+      },
+    ],
+  },
+  {
+    label: "Runs",
+    items: [
+      {
+        tab: "Runs",
+        label: "Workflow Runs",
+        icon: "runs",
+        description: "Select a run to inspect its timeline, outputs, logs, and recovery actions.",
+        searchPlaceholder: "Search runs",
+      },
+      {
+        tab: "PipelineRuns",
+        label: "Pipeline Runs",
+        icon: "runs",
+        description: "Start a pipeline run, then inspect each member attempt and hand-off.",
+      },
+      {
+        tab: "Orchestrations",
+        label: "Orchestrations",
+        icon: "orchestration",
+        description: "Inspect correlated work or configure the adapter that admits it.",
+      },
+    ],
+  },
+  {
+    label: "Review",
+    items: [
+      {
+        tab: "Approvals",
+        label: "Approvals",
+        icon: "approve",
+        description: "Review the request and its run context before approving or rejecting it.",
+        endpoint: "approvals",
+        searchPlaceholder: "Search approvals",
+      },
+      {
+        tab: "Gates",
+        label: "Gates",
+        icon: "gate",
+        description: "Select a blocking gate, verify its run, and record why you open or close it.",
+        searchPlaceholder: "Search gates",
+      },
+      {
+        tab: "Notifications",
+        label: "Notifications",
+        icon: "bell",
+        description:
+          "Review unread alerts and define policies for failures that require attention.",
+        endpoint: "notifications",
+        searchPlaceholder: "Search notifications",
+      },
+    ],
+  },
+  {
+    label: "Platform",
+    items: [
       {
         tab: "Packages",
         label: "Packages",
@@ -44,50 +123,21 @@ export const navSections: NavSection[] = [
         description: "Upload reusable files and pin immutable revisions from workflow inputs.",
         searchPlaceholder: "Search files",
       },
-    ],
-  },
-  {
-    label: "Run & review",
-    items: [
       {
-        tab: "Runs",
-        label: "Workflow Runs",
-        icon: "runs",
-        description: "Select a run to inspect its timeline, outputs, logs, and recovery actions.",
-        searchPlaceholder: "Search runs",
+        tab: "Configs",
+        label: "Configs",
+        icon: "settings",
+        description: "Store visible JSON configuration and reuse it through scoped references.",
+        requires: "secrets:read",
+        searchPlaceholder: "Search configs",
       },
       {
-        tab: "PipelineRuns",
-        label: "Pipeline Runs",
-        icon: "runs",
-        description: "Start a pipeline run, then inspect each member attempt and hand-off.",
-      },
-      {
-        tab: "Orchestrations",
-        label: "Orchestrations",
-        icon: "orchestration",
-        description: "Inspect correlated work or configure the adapter that admits it.",
-      },
-      {
-        tab: "Missions",
-        label: "Tasks",
-        icon: "branch",
-        description: "Start, schedule, and guide reliable agent tasks.",
-      },
-      {
-        tab: "Approvals",
-        label: "Approvals",
-        icon: "approve",
-        description: "Review the request and its run context before approving or rejecting it.",
-        endpoint: "approvals",
-        searchPlaceholder: "Search approvals",
-      },
-      {
-        tab: "Gates",
-        label: "Gates",
-        icon: "gate",
-        description: "Select a blocking gate, verify its run, and record why you open or close it.",
-        searchPlaceholder: "Search gates",
+        tab: "Secrets",
+        label: "Secrets",
+        icon: "key",
+        description: "Add or rotate a scoped secret; saved values remain write-only.",
+        requires: "secrets:read",
+        searchPlaceholder: "Search secrets",
       },
     ],
   },
@@ -121,13 +171,11 @@ export const navSections: NavSection[] = [
         searchPlaceholder: "Search events",
       },
       {
-        tab: "Notifications",
-        label: "Notifications",
-        icon: "bell",
+        tab: "IngressControl",
+        label: "Ingress Control",
+        icon: "flag",
         description:
-          "Review unread alerts and define policies for failures that require attention.",
-        endpoint: "notifications",
-        searchPlaceholder: "Search notifications",
+          "Observe, hold, approve, or drop scoped ingress before it reaches orchestration.",
       },
     ],
   },
@@ -151,30 +199,6 @@ export const navSections: NavSection[] = [
           "Check runtime health first; use drain or restart only on the selected replica.",
         searchPlaceholder: "Search replicas",
         capability: "replica_observation",
-      },
-      {
-        tab: "Schedules",
-        label: "Schedules",
-        icon: "clock",
-        description: "Create a freeze window with a valid time range and the narrowest safe scope.",
-        requires: "schedules:manage",
-        searchPlaceholder: "Search freeze windows",
-      },
-      {
-        tab: "Configs",
-        label: "Configs",
-        icon: "settings",
-        description: "Store visible JSON configuration and reuse it through scoped references.",
-        requires: "secrets:read",
-        searchPlaceholder: "Search configs",
-      },
-      {
-        tab: "Secrets",
-        label: "Secrets",
-        icon: "key",
-        description: "Add or rotate a scoped secret; saved values remain write-only.",
-        requires: "secrets:read",
-        searchPlaceholder: "Search secrets",
       },
       {
         tab: "Dev",
@@ -223,13 +247,6 @@ export const navSections: NavSection[] = [
         requiresPlatformScope: true,
         searchPlaceholder: "Search users & teams",
         capability: "identity_management",
-      },
-      {
-        tab: "IngressControl",
-        label: "Ingress Control",
-        icon: "flag",
-        description:
-          "Observe, hold, approve, or drop scoped ingress before it reaches orchestration.",
       },
       {
         tab: "ControlCoverage",
@@ -348,7 +365,7 @@ export function visibleNavSections(options: {
     ]);
     const all = available.flatMap((section) => section.items);
     return [
-      { label: "Agent work", items: all.filter((item) => primary.has(item.tab)) },
+      { label: "Your work", items: all.filter((item) => primary.has(item.tab)) },
       { label: "Advanced", items: all.filter((item) => !primary.has(item.tab)) },
     ].filter((section) => section.items.length > 0);
   }

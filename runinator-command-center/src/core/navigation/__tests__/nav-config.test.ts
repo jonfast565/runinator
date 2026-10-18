@@ -72,13 +72,13 @@ describe("visibleNavSections", () => {
     });
     const tabs = labels(sections);
 
-    expect(sections[0]?.label).toBe("Agent work");
+    expect(sections[0]?.label).toBe("Your work");
     expect(sections[0]?.items.map((item) => item.tab)).toEqual([
-      "Runs",
       "Missions",
+      "Schedules",
+      "Runs",
       "Approvals",
       "Notifications",
-      "Schedules",
     ]);
     expect(tabs).not.toContain("ExecutionProfiles");
     expect(tabs).not.toContain("Replicas");
@@ -89,39 +89,39 @@ describe("visibleNavSections", () => {
     ).toBe("Tasks");
   });
 
-  it("groups navigation by the operator's workflow", () => {
+  it("groups navigation by product layer with applications above the platform", () => {
     const section = (label: string) =>
-      navSections.find((item) => item.label === label)?.items ?? [];
+      navSections.find((item) => item.label === label)?.items.map((item) => item.tab) ?? [];
 
-    expect(section("Build").map((item) => item.tab)).toEqual([
-      "Workflows",
-      "Pipelines",
-      "Packages",
-      "Workspaces",
-      "Files",
-    ]);
-    expect(section("Run & review").map((item) => item.tab)).toEqual([
+    expect(navSections.map((item) => item.label)).toEqual([
+      "Apps",
+      "Automate",
       "Runs",
-      "PipelineRuns",
-      "Orchestrations",
-      "Missions",
-      "Approvals",
-      "Gates",
+      "Review",
+      "Platform",
+      "Integrations",
+      "Operate",
+      "Organization",
+      "Administration",
     ]);
-    const allTabs = navSections.flatMap((section) => section.items.map((item) => item.tab));
+    expect(section("Apps")).toEqual(["Missions"]);
+    expect(section("Automate")).toEqual(["Workflows", "Pipelines", "Schedules"]);
+    expect(section("Runs")).toEqual(["Runs", "PipelineRuns", "Orchestrations"]);
+    expect(section("Review")).toEqual(["Approvals", "Gates", "Notifications"]);
+    expect(section("Platform")).toEqual(["Packages", "Workspaces", "Files", "Configs", "Secrets"]);
+    expect(section("Integrations")).toEqual([
+      "ExecutionProfiles",
+      "ExternalItems",
+      "Events",
+      "IngressControl",
+    ]);
+    expect(section("Operate")).toEqual(["Console", "Replicas", "Dev"]);
+    const allTabs = navSections.flatMap((item) => item.items.map((entry) => entry.tab));
     expect(allTabs.filter((tab) => tab === "Packages")).toHaveLength(1);
     expect(allTabs).not.toContain("Providers");
     expect(allTabs).not.toContain("Functions");
-    expect(section("Operate").map((item) => item.tab)).toEqual([
-      "Console",
-      "Replicas",
-      "Schedules",
-      "Configs",
-      "Secrets",
-      "Dev",
-    ]);
-    expect(navSectionForTab("Packages")).toBe("Build");
-    expect(navSectionForTab("Notifications")).toBe("Integrations");
+    expect(navSectionForTab("Packages")).toBe("Platform");
+    expect(navSectionForTab("Notifications")).toBe("Review");
     expect(navSectionForTab("Profile")).toBe("Account");
   });
 

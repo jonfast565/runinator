@@ -31,6 +31,24 @@ The command center checks `RUNINATOR_COMMAND_CENTER_SERVICE_URL`,
 It is a pure client and does not execute workflow actions itself; use the
 desktop agent below to run actions on your own machine.
 
+## Navigation
+
+The left nav follows the product layers, with applications on top and the platform below:
+
+| Section                       | Pages                                                       |
+| ----------------------------- | ----------------------------------------------------------- |
+| Apps                          | Tasks (AI missions)                                         |
+| Automate                      | Workflows, Pipelines, Schedules                             |
+| Runs                          | Workflow Runs, Pipeline Runs, Orchestrations                |
+| Review                        | Approvals, Gates, Notifications                             |
+| Platform                      | Packages, Workspaces, Files, Configs, Secrets               |
+| Integrations                  | Execution Profiles, External Items, Events, Ingress Control |
+| Operate                       | Console, Replicas, Dev                                      |
+| Organization / Administration | Organization and access management, settings, audit         |
+
+Personal mode puts Tasks, Schedules, Workflow Runs, Approvals, and Notifications under **Your
+work** and lists every other page under **Advanced**.
+
 ## Workflow run timing
 
 The Workflow Runs detail view includes an analog elapsed-time clock. Its hour, minute, and second hands start at 12 and tick each second while the run is active, including waits and pauses. After the run finishes, the clock stays visible at the recorded final duration. The numeric hours/minutes/seconds display preserves total hours beyond one dial revolution. Queued runs stay at zero until they start; completed runs without timing data show “Timing unavailable.”
@@ -44,7 +62,6 @@ proportional timeline, and the choice is stored in the browser. When the backend
 non-empty `timeline_category`, the command center humanizes it and gives it the same visibility
 control automatically. Internal continuation transitions and duplicate effect request/settlement
 boundaries remain available in the VM journal without becoming separate timeline rows.
-
 
 ## Native local development and testing
 
