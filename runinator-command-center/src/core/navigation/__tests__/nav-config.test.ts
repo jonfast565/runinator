@@ -62,24 +62,22 @@ describe("visibleNavSections", () => {
     expect(tabs).not.toContain("Permissions");
   });
 
-  it("presents personal mode as a mission-first harness without collaborative controls", () => {
+  it("gives personal mode the shared layout without collaborative pages", () => {
     const sections = visibleNavSections({
       can: () => true,
       isDesktop: true,
       isPlatformScope: true,
-      profile: "personal",
       capabilities: [],
     });
     const tabs = labels(sections);
 
-    expect(sections[0]?.label).toBe("Your work");
-    expect(sections[0]?.items.map((item) => item.tab)).toEqual([
-      "Missions",
-      "Schedules",
-      "Runs",
-      "Approvals",
-      "Notifications",
+    // personal mode keeps the shared section layout; it only loses collaborative pages.
+    expect(sections.map((section) => section.label).slice(0, 3)).toEqual([
+      "Agents",
+      "Scheduling",
+      "Workflows & pipelines",
     ]);
+    expect(sections[0]?.items.map((item) => item.tab)).toEqual(["Missions"]);
     expect(tabs).not.toContain("ExecutionProfiles");
     expect(tabs).not.toContain("Replicas");
     expect(tabs).not.toContain("Organization");

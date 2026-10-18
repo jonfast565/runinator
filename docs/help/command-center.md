@@ -47,8 +47,8 @@ work, then the platform and administration pages:
 | Operate                       | Console, Replicas, Dev                                             |
 | Organization / Administration | Organization and access management, settings, audit                |
 
-Personal mode puts Tasks, Schedules, Workflow Runs, Approvals, and Notifications under **Your
-work** and lists every other page under **Advanced**.
+Personal mode uses the same layout and hides the pages it does not offer, such as Organization,
+Permissions, Replicas, and Execution Profiles.
 
 ## Schedules
 

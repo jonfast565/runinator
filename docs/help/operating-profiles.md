@@ -14,7 +14,7 @@ Personal is the default for `runinator-standalone`. It is the smallest useful ag
 - no sign-in, organizations, users, teams, permissions, replicas, remote agents, or execution
   profiles;
 - local machine execution through the embedded worker and desktop agent, without requiring Docker;
-- mission-first Command Center navigation and a TUI cockpit for starting typed mission recipes,
+- the shared Command Center navigation, led by Tasks, and a TUI cockpit for starting typed mission recipes,
   inspecting and steering missions, cancelling work, and resolving approvals.
 
 All application-owned durable data defaults beneath `~/.runinator`: the SQLite database (including

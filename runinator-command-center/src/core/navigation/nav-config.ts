@@ -1,7 +1,7 @@
 import { browserPreferences, type PreferenceStorage } from "../services/preference-storage";
 import type { Action } from "../domain/models";
 import type { AppTab, NavItem, NavSection } from "./app";
-import type { OperatingProfile, RuntimeCapability } from "../api/commandCenterApi";
+import type { RuntimeCapability } from "../api/commandCenterApi";
 
 // Sections run from agent work, to scheduling, to the workflows and pipelines that do the work,
 // then the platform and administration pages beneath them.
@@ -321,7 +321,6 @@ export function visibleNavSections(options: {
   can: (action: Action) => boolean;
   isDesktop: boolean;
   isPlatformScope: boolean;
-  profile?: OperatingProfile;
   capabilities?: RuntimeCapability[];
 }): NavSection[] {
   const capabilities = new Set<RuntimeCapability>(
@@ -355,21 +354,6 @@ export function visibleNavSections(options: {
           items: section.items.filter((item) => !item.desktopOnly),
         }))
         .filter((section) => section.items.length > 0);
-
-  if (options.profile === "personal") {
-    const primary = new Set<AppTab>([
-      "Missions",
-      "Schedules",
-      "Approvals",
-      "Runs",
-      "Notifications",
-    ]);
-    const all = available.flatMap((section) => section.items);
-    return [
-      { label: "Your work", items: all.filter((item) => primary.has(item.tab)) },
-      { label: "Advanced", items: all.filter((item) => !primary.has(item.tab)) },
-    ].filter((section) => section.items.length > 0);
-  }
 
   return available;
 }

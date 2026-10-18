@@ -98,7 +98,6 @@ export const useAppStore = defineStore("app", () => {
       can,
       isDesktop: isTauriRuntime(),
       isPlatformScope: isPlatformScope(),
-      profile: authState.value.operatingProfile,
       capabilities: authState.value.capabilities,
     });
   }
