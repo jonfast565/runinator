@@ -3,5 +3,14 @@ export { defaultApi } from "./default";
 
 export type SchedulesApi = Pick<
   typeof Api,
-  "createFreezeWindow" | "deleteFreezeWindow" | "fetchFreezeWindows" | "updateFreezeWindow"
+  | "createFreezeWindow"
+  | "decompileToRexRap"
+  | "deleteFreezeWindow"
+  | "fetchFreezeWindows"
+  | "fetchSchedules"
+  | "fetchWorkflow"
+  | "savePipelineTrigger"
+  | "saveWorkflowRexRap"
+  | "saveWorkflowTrigger"
+  | "updateFreezeWindow"
 >;

@@ -86,6 +86,12 @@ pub use trigger_catchup::TriggerCatchup;
 mod freeze_window;
 pub use freeze_window::FreezeWindow;
 
+mod scheduled_trigger;
+pub use scheduled_trigger::ScheduledTrigger;
+
+mod schedule_entry;
+pub use schedule_entry::ScheduleEntry;
+
 mod new_freeze_window;
 pub use new_freeze_window::NewFreezeWindow;
 

@@ -96,6 +96,7 @@ pub enum ApiResponse {
     NotificationDeliveryList(Vec<NotificationDelivery>),
     FreezeWindow(FreezeWindow),
     FreezeWindowList(Vec<FreezeWindow>),
+    ScheduleList(Vec<ScheduleEntry>),
     Backfill(BackfillResponse),
     CodePackageList(Vec<CodePackage>),
     CodePackage(PackageDetail),

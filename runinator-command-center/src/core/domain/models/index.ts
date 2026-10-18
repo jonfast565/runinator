@@ -266,7 +266,9 @@ export type {
   CalendarSubscriptionSecret,
   FreezeWindow,
   NewFreezeWindow,
+  ScheduleEntry,
   ScheduleRecurrence,
+  ScheduledTrigger,
   ScheduleSpec,
   ScheduleWeekday,
 } from "./schedule";

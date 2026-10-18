@@ -30,6 +30,36 @@ use runinator_ws_core::openapi::docs::{EndpointDoc, Example, endpoint, json_body
 use runinator_ws_core::responses::{api_error, bad_request};
 use runinator_ws_middleware::authz::{AuthorizationStore, AuthzChecker};
 
+/// the package exports the caller may view. compiling against them lets source that imports a
+/// package by exact revision (as the decompiler writes it) bind, matching `workflows apply`.
+async fn visible_package_catalog<
+    T: AuthorizationStore + DefinitionStore + EngineStore + PackageStore,
+>(
+    db: &T,
+    packages: &CodePackages<T>,
+    ctx: &AuthContext,
+) -> Result<Vec<runinator_models::packages::PackageCatalogEntry>, (StatusCode, Json<ApiResponse>)> {
+    let visible = AuthzChecker::new(db, ctx)
+        .visible_resource_ids(runinator_models::auth::ResourceType::CodePackage)
+        .await
+        .map_err(|reply| {
+            use runinator_ws_middleware::authz::IntoReply;
+            reply.into_reply()
+        })?;
+    let catalog = packages
+        .catalog()
+        .await
+        .map_err(|error| api_error(error.to_string()))?;
+    Ok(catalog
+        .into_iter()
+        .filter(|entry| {
+            visible
+                .as_ref()
+                .is_none_or(|ids| ids.contains(&entry.package_id))
+        })
+        .collect())
+}
+
 /// immutable package contracts visible to the caller, including unpromoted releases.
 pub async fn get_package_versions<
     T: AuthorizationStore + DefinitionStore + EngineStore + PackageStore,
@@ -38,26 +68,9 @@ pub async fn get_package_versions<
     Extension(packages): Extension<Arc<CodePackages<T>>>,
     Extension(ctx): Extension<AuthContext>,
 ) -> (StatusCode, Json<ApiResponse>) {
-    let visible = match AuthzChecker::new(db.as_ref(), &ctx)
-        .visible_resource_ids(runinator_models::auth::ResourceType::CodePackage)
-        .await
-    {
-        Ok(visible) => visible,
-        Err(reply) => {
-            use runinator_ws_middleware::authz::IntoReply;
-            return reply.into_reply();
-        }
-    };
-    let catalog = match packages.catalog().await {
-        Ok(catalog) => catalog
-            .into_iter()
-            .filter(|entry| {
-                visible
-                    .as_ref()
-                    .is_none_or(|ids| ids.contains(&entry.package_id))
-            })
-            .collect(),
-        Err(error) => return api_error(error.to_string()),
+    let catalog = match visible_package_catalog(db.as_ref(), &packages, &ctx).await {
+        Ok(catalog) => catalog,
+        Err(reply) => return reply,
     };
     let options = CompileOptions {
         packages: catalog,
@@ -104,13 +117,21 @@ pub async fn compile_rexrap<
         + NotificationStore
         + ScheduleStore,
 >(
+    Extension(db): Extension<Arc<T>>,
     Extension(catalog): Extension<Arc<CatalogOperations<T>>>,
     Extension(authoring): Extension<Arc<WorkflowAuthoring<T>>>,
+    Extension(packages): Extension<Arc<CodePackages<T>>>,
+    Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<CompileRexRapRequest>,
 ) -> Result<Json<WorkflowDefinition>, (StatusCode, String)> {
     let providers = fetch_provider_metadata(&catalog)
         .await
         .map_err(|err| (StatusCode::INTERNAL_SERVER_ERROR, err))?;
+    let packages = visible_package_catalog(db.as_ref(), &packages, &ctx)
+        .await
+        .map_err(|(status, Json(body))| {
+            (status, serde_json::to_string(&body).unwrap_or_default())
+        })?;
     let workflow_signatures = workflow_signatures_for_compile(&authoring, &request.source)
         .await
         .map_err(|err| (StatusCode::INTERNAL_SERVER_ERROR, err))?;
@@ -118,6 +139,7 @@ pub async fn compile_rexrap<
         enabled: request.enabled,
         providers,
         workflow_signatures,
+        packages,
         ..CompileOptions::default()
     };
     runinator_rexrap::compile_str(&request.source, &options)
@@ -137,6 +159,7 @@ pub async fn import_rexrap<
     Extension(db): Extension<Arc<T>>,
     Extension(catalog): Extension<Arc<CatalogOperations<T>>>,
     Extension(authoring): Extension<Arc<WorkflowAuthoring<T>>>,
+    Extension(packages): Extension<Arc<CodePackages<T>>>,
     Extension(ctx): Extension<AuthContext>,
     ValidatedJson(request): ValidatedJson<ImportRexRapRequest>,
 ) -> (StatusCode, Json<ApiResponse>) {
@@ -166,10 +189,15 @@ pub async fn import_rexrap<
             Ok(signatures) => signatures,
             Err(err) => return api_error(err),
         };
+    let packages = match visible_package_catalog(db.as_ref(), &packages, &ctx).await {
+        Ok(packages) => packages,
+        Err(reply) => return reply,
+    };
     let options = CompileOptions {
         enabled: request.enabled,
         providers,
         workflow_signatures,
+        packages,
         ..CompileOptions::default()
     };
     let mut workflow = match runinator_rexrap::compile_str(&request.source, &options) {

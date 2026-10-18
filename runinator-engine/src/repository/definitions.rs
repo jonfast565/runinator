@@ -1427,8 +1427,9 @@ async fn materialize_workflow_triggers<T: ScheduleStore + EngineStore>(
             db.delete_workflow_trigger(trigger_id).await?;
         }
     }
-    // insert the currently declared triggers.
-    for spec in &specs {
+    // insert the currently declared triggers. each remembers its declaration index so an edit made
+    // outside the source editor can rewrite the right declaration.
+    for (declaration_index, spec) in specs.iter().enumerate() {
         let parameters = spec
             .get("parameters")
             .cloned()
@@ -1463,7 +1464,10 @@ async fn materialize_workflow_triggers<T: ScheduleStore + EngineStore>(
                     next_execution: None,
                     blackout_start: None,
                     blackout_end: None,
-                    metadata: runinator_models::json!({ "managed_by": "rexrap" }),
+                    metadata: runinator_models::json!({
+                        "managed_by": "rexrap",
+                        "declaration_index": declaration_index,
+                    }),
                     created_at: None,
                     updated_at: None,
                 }
@@ -1515,7 +1519,10 @@ async fn materialize_workflow_triggers<T: ScheduleStore + EngineStore>(
                     next_execution: None,
                     blackout_start,
                     blackout_end,
-                    metadata: runinator_models::json!({ "managed_by": "rexrap" }),
+                    metadata: runinator_models::json!({
+                        "managed_by": "rexrap",
+                        "declaration_index": declaration_index,
+                    }),
                     created_at: None,
                     updated_at: None,
                 }

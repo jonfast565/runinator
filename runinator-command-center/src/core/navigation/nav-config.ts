@@ -38,9 +38,10 @@ export const navSections: NavSection[] = [
         tab: "Schedules",
         label: "Schedules",
         icon: "clock",
-        description: "Create a freeze window with a valid time range and the narrowest safe scope.",
+        description:
+          "Review and edit every workflow and pipeline schedule, export them, and freeze firing safely.",
         requires: "schedules:manage",
-        searchPlaceholder: "Search freeze windows",
+        searchPlaceholder: "Search schedules and freeze windows",
       },
     ],
   },

@@ -170,6 +170,7 @@ pub(crate) const MINIMAL_ENDPOINTS: &[(&str, &str, docs::EndpointPolicy)] = &[
         "/calendar/{token}/runinator.ics",
         docs::EndpointPolicy::Public,
     ),
+    ("get", "/schedules", docs::EndpointPolicy::Authenticated),
     (
         "get",
         "/schedules/calendar.ics",

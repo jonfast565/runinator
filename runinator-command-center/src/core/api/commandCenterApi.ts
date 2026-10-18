@@ -45,6 +45,7 @@ import type {
   BackfillResponse,
   CalendarScope,
   CalendarSubscriptionSecret,
+  ScheduleEntry,
   DevPackInspectResult,
   DevPackTextFile,
   FreezeWindow,
@@ -981,6 +982,10 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     return command<SimulationRun>("simulate_workflow", { request });
   }
 
+  async function fetchWorkflow(workflowId: string) {
+    return command<WorkflowDefinition>("fetch_workflow", { workflowId });
+  }
+
   async function saveWorkflowRexRap(request: WorkflowRexRapSaveRequest) {
     return command<WorkflowBundle>("save_workflow_rexrap", { request });
   }
@@ -1608,6 +1613,10 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
 
   async function deleteNotificationPolicy(policyId: string) {
     return command<TaskResponse>("delete_notification_policy", { policyId });
+  }
+
+  async function fetchSchedules(scope: CalendarScope, orgId?: string | null) {
+    return command<ScheduleEntry[]>("fetch_schedules", { scope, orgId });
   }
 
   async function fetchFreezeWindows(activeOnly = false) {
@@ -2513,6 +2522,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     saveWorkflow,
     saveWorkflowBundle,
     simulateWorkflow,
+    fetchWorkflow,
     saveWorkflowRexRap,
     compileRexRap,
     analyzeRexRap,
@@ -2613,6 +2623,7 @@ export function createCommandCenterApi(options: CommandCenterApiOptions = {}) {
     createNotificationPolicy,
     updateNotificationPolicy,
     deleteNotificationPolicy,
+    fetchSchedules,
     fetchFreezeWindows,
     createFreezeWindow,
     updateFreezeWindow,
@@ -2831,6 +2842,7 @@ export const {
   saveWorkflow,
   saveWorkflowBundle,
   simulateWorkflow,
+  fetchWorkflow,
   saveWorkflowRexRap,
   compileRexRap,
   analyzeRexRap,
@@ -2931,6 +2943,7 @@ export const {
   createNotificationPolicy,
   updateNotificationPolicy,
   deleteNotificationPolicy,
+  fetchSchedules,
   fetchFreezeWindows,
   createFreezeWindow,
   updateFreezeWindow,

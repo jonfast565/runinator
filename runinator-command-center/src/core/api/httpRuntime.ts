@@ -332,6 +332,10 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
       path: (args) => `api_keys/${escape(arg(args, "keyId"))}/rotate`,
     },
     fetch_workflows: { method: "GET", path: () => "workflows" },
+    fetch_workflow: {
+      method: "GET",
+      path: (args) => `workflows/${escape(arg(args, "workflowId"))}`,
+    },
     save_workflow: {
       method: (args) => {
         const workflow = arg(args, "workflow") as { id?: string | null };
@@ -1268,6 +1272,19 @@ export function createHttpRuntime(options: HttpRuntimeOptions = {}) {
     delete_notification_policy: {
       method: "DELETE",
       path: (args) => `notification_policies/${escape(arg(args, "policyId"))}`,
+    },
+    fetch_schedules: {
+      method: "GET",
+      path: (args) => {
+        const query = new URLSearchParams({ scope: String(arg(args, "scope")) });
+        const orgId = argOpt(args, "orgId");
+
+        if (typeof orgId === "string" && orgId) {
+          query.set("org_id", orgId);
+        }
+
+        return `schedules?${query.toString()}`;
+      },
     },
     fetch_freeze_windows: {
       method: "GET",

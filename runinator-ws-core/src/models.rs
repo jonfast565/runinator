@@ -24,7 +24,7 @@ use runinator_models::{
     provisioning::{NodeBackendsResponse, ProvisionedGroup},
     replicas::{ReplicaListResponse, ReplicaProviderRegistration, ReplicaRecord, ReplicaStatus},
     revisions::{PipelineRevision, WorkflowRevision},
-    schedules::{BackfillResponse, FreezeWindow},
+    schedules::{BackfillResponse, FreezeWindow, ScheduleEntry},
     settings::SettingKind,
     telemetry::ReplicaSampleSeries,
     web::TaskResponse,

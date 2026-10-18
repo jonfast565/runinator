@@ -35,6 +35,8 @@ pub const API_REXRAP_EVALUATE: &str = "/rexrap/evaluate";
 pub const API_REXRAP_IMPORT: &str = "/rexrap/import";
 pub const API_WORKFLOW_TRIGGERS_DUE: &str = "/workflow_triggers/due";
 pub const API_FREEZE_WINDOWS: &str = "/freeze_windows";
+/// every visible workflow and pipeline cron schedule.
+pub const API_SCHEDULES: &str = "/schedules";
 pub const API_SCHEDULE_CALENDAR: &str = "/schedules/calendar.ics";
 pub const API_CALENDAR_SUBSCRIPTIONS: &str = "/schedules/calendar-subscriptions";
 pub const API_PIPELINES: &str = "/pipelines";

@@ -3,7 +3,8 @@
 
 use super::*;
 
-use runinator_engine::services::{CatalogOperations, WorkflowAuthoring};
+use runinator_blob_core::{BlobStore, FsBlobStore};
+use runinator_engine::services::{CatalogOperations, CodePackages, WorkflowAuthoring};
 
 #[tokio::test]
 async fn rexrap_evaluate_accepts_source_expression() {
@@ -139,6 +140,9 @@ async fn rexrap_save_mints_new_ids_and_preserves_the_active_org() {
     let events = crate::events::EventBus::new(tx, Arc::new(InMemoryBroker::new()));
     let catalog = Arc::new(CatalogOperations::new(db.clone()));
     let authoring = Arc::new(WorkflowAuthoring::new(db.clone(), events.publisher()));
+    let blob_root = std::env::temp_dir().join(format!("runi-ws-rexrap-blob-{}", Uuid::new_v4()));
+    let blobs = Arc::new(FsBlobStore::open(&blob_root).await.unwrap()) as Arc<dyn BlobStore>;
+    let packages = Arc::new(CodePackages::new(db.clone(), blobs));
     let org_id = Uuid::now_v7();
     let mut ctx = AuthContext::local_owner();
     ctx.org_id = Some(org_id);
@@ -155,6 +159,7 @@ async fn rexrap_save_mints_new_ids_and_preserves_the_active_org() {
         Extension(db.clone()),
         Extension(catalog.clone()),
         Extension(authoring.clone()),
+        Extension(packages.clone()),
         Extension(ctx.clone()),
         ValidatedJson(crate::handlers::rexrap::ImportRexRapRequest {
             source: source.into(),
@@ -177,6 +182,7 @@ async fn rexrap_save_mints_new_ids_and_preserves_the_active_org() {
         Extension(db.clone()),
         Extension(catalog.clone()),
         Extension(authoring.clone()),
+        Extension(packages.clone()),
         Extension(ctx.clone()),
         ValidatedJson(crate::handlers::rexrap::ImportRexRapRequest {
             source: renamed_source,
@@ -196,6 +202,7 @@ async fn rexrap_save_mints_new_ids_and_preserves_the_active_org() {
         Extension(db.clone()),
         Extension(catalog),
         Extension(authoring),
+        Extension(packages),
         Extension(ctx),
         ValidatedJson(crate::handlers::rexrap::ImportRexRapRequest {
             source: source.into(),
@@ -209,4 +216,5 @@ async fn rexrap_save_mints_new_ids_and_preserves_the_active_org() {
     assert_eq!(db.fetch_workflows().await.unwrap().len(), 1);
 
     let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_dir_all(blob_root);
 }

@@ -22,6 +22,7 @@ use runinator_models::schedules::NewCalendarSubscriptionRecord;
 use runinator_models::schedules::NewFreezeWindow;
 use runinator_models::schedules::ScheduleRecurrence;
 use runinator_models::schedules::ScheduleSpec;
+use runinator_models::schedules::ScheduledTrigger;
 use runinator_models::workflows::WorkflowTriggerKind;
 use runinator_platform::validation::Validate;
 use runinator_platform::validation::ValidationError;
@@ -185,130 +186,45 @@ pub async fn schedule_calendar<
     Extension(ctx): Extension<AuthContext>,
     Query(query): Query<CalendarQuery>,
 ) -> Response {
-    let requested_org = match query.scope {
-        CalendarScope::Organization => query.org_id.or(ctx.org_id),
-        CalendarScope::Platform | CalendarScope::User => None,
-    };
-    let effective_scope = match (query.scope, requested_org) {
-        (CalendarScope::Organization, None) => CalendarScope::Platform,
-        (scope, _) => scope,
-    };
-    let scope = match effective_scope {
-        CalendarScope::Platform => ScopeRef::PLATFORM,
-        CalendarScope::Organization => requested_org
-            .and_then(|id| ScopeRef::new(ScopeKind::Organization, Some(id)))
-            .unwrap_or(ScopeRef::PLATFORM),
-        CalendarScope::User => ctx
-            .principal_id
-            .and_then(|id| ScopeRef::new(ScopeKind::User, Some(id)))
-            .unwrap_or_else(|| ctx.selected_scope()),
-    };
-    if !matches!(effective_scope, CalendarScope::User)
-        && let Err(reply) = ctx.require_scope_action(Action::View, scope)
+    let (schedules, effective_scope) = match schedule_listing::visible_schedule_entries(
+        db.as_ref(),
+        service.as_ref(),
+        &ctx,
+        query.scope,
+        query.org_id,
+    )
+    .await
     {
-        return reply.into_reply().into_response();
-    }
-
-    let checker = AuthzChecker::new(db.as_ref(), &ctx);
-    let visible_workflows = match checker.visible_workflow_ids().await {
-        Ok(ids) => ids,
-        Err(reply) => return reply.into_response(),
+        Ok(value) => value,
+        Err(response) => return response,
     };
-    let visible_pipelines = match checker.visible_resource_ids(ResourceType::Pipeline).await {
-        Ok(ids) => ids,
-        Err(reply) => return reply.into_response(),
-    };
-    let workflows = match service.workflows().await {
-        Ok(values) => values,
-        Err(error) => return api_error(error.to_string()).into_response(),
-    };
-    let pipelines = match service.pipelines().await {
-        Ok(values) => values,
-        Err(error) => return api_error(error.to_string()).into_response(),
-    };
-    let mut entries = Vec::new();
-    for workflow in workflows {
-        let Some(workflow_id) = workflow.id else {
-            continue;
-        };
-        if visible_workflows
-            .as_ref()
-            .is_some_and(|ids| !ids.contains(&workflow_id))
-            || requested_org.is_some_and(|id| workflow.org_id != Some(id))
-        {
-            continue;
-        }
-        let triggers = match service.list_workflow_triggers(workflow_id).await {
-            Ok(values) => values,
-            Err(error) => return api_error(error.to_string()).into_response(),
-        };
-        for trigger in triggers
-            .into_iter()
-            .filter(|trigger| trigger.enabled && trigger.kind == WorkflowTriggerKind::Cron)
-        {
-            let Some(trigger_id) = trigger.id else {
-                continue;
-            };
-            let (schedule, exclusions) = match calendar_schedules(
-                &trigger.configuration,
-                trigger.blackout_start.zip(trigger.blackout_end),
-            ) {
-                Ok(value) => value,
-                Err(error) => return api_error(error).into_response(),
-            };
-            entries.push(runinator_scheduling::ical::CalendarEntry {
-                uid: format!("workflow-trigger-{trigger_id}"),
-                summary: format!("Runinator · {}", workflow.name),
-                description: format!(
-                    "Scheduled workflow {}",
-                    qualified_name(workflow.namespace.as_deref(), &workflow.name)
+    let entries: Vec<_> = schedules
+        .into_iter()
+        .filter(|entry| entry.owner.enabled())
+        .filter_map(|entry| {
+            let trigger_id = entry.owner.id()?;
+            let qualified = qualified_name(entry.namespace.as_deref(), &entry.owner_name);
+            let (uid, summary, description) = match entry.owner {
+                ScheduledTrigger::Workflow(_) => (
+                    format!("workflow-trigger-{trigger_id}"),
+                    format!("Runinator · {}", entry.owner_name),
+                    format!("Scheduled workflow {qualified}"),
                 ),
-                schedule,
-                exclusions,
-            });
-        }
-    }
-    for pipeline in pipelines {
-        let Some(pipeline_id) = pipeline.id else {
-            continue;
-        };
-        if visible_pipelines
-            .as_ref()
-            .is_some_and(|ids| !ids.contains(&pipeline_id))
-            || requested_org.is_some_and(|id| pipeline.org_id != Some(id))
-        {
-            continue;
-        }
-        let triggers = match service.list_pipeline_triggers(pipeline_id).await {
-            Ok(values) => values,
-            Err(error) => return api_error(error.to_string()).into_response(),
-        };
-        for trigger in triggers
-            .into_iter()
-            .filter(|trigger| trigger.enabled && trigger.kind == WorkflowTriggerKind::Cron)
-        {
-            let Some(trigger_id) = trigger.id else {
-                continue;
-            };
-            let (schedule, exclusions) = match calendar_schedules(
-                &trigger.configuration,
-                trigger.blackout_start.zip(trigger.blackout_end),
-            ) {
-                Ok(value) => value,
-                Err(error) => return api_error(error).into_response(),
-            };
-            entries.push(runinator_scheduling::ical::CalendarEntry {
-                uid: format!("pipeline-trigger-{trigger_id}"),
-                summary: format!("Runinator pipeline · {}", pipeline.name),
-                description: format!(
-                    "Scheduled pipeline {}",
-                    qualified_name(pipeline.namespace.as_deref(), &pipeline.name)
+                ScheduledTrigger::Pipeline(_) => (
+                    format!("pipeline-trigger-{trigger_id}"),
+                    format!("Runinator pipeline · {}", entry.owner_name),
+                    format!("Scheduled pipeline {qualified}"),
                 ),
-                schedule,
-                exclusions,
-            });
-        }
-    }
+            };
+            Some(runinator_scheduling::ical::CalendarEntry {
+                uid,
+                summary,
+                description,
+                schedule: entry.schedule,
+                exclusions: entry.exclusions,
+            })
+        })
+        .collect();
     let name = match effective_scope {
         CalendarScope::Platform => "Runinator platform schedules".to_string(),
         CalendarScope::Organization => "Runinator organization schedules".to_string(),
@@ -333,6 +249,31 @@ pub async fn schedule_calendar<
         )
             .into_response(),
         Err(error) => api_error(error.to_string()).into_response(),
+    }
+}
+
+/// every visible workflow and pipeline cron schedule, enabled or not, for one-place review and edit.
+pub async fn list_schedules<
+    T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleStore,
+>(
+    Extension(db): Extension<Arc<T>>,
+    Extension(service): Extension<Arc<SchedulingOperations<T>>>,
+    Extension(ctx): Extension<AuthContext>,
+    Query(query): Query<CalendarQuery>,
+) -> Response {
+    match schedule_listing::visible_schedule_entries(
+        db.as_ref(),
+        service.as_ref(),
+        &ctx,
+        query.scope,
+        query.org_id,
+    )
+    .await
+    {
+        Ok((entries, _)) => {
+            (StatusCode::OK, Json(ApiResponse::ScheduleList(entries))).into_response()
+        }
+        Err(response) => response,
     }
 }
 
@@ -573,6 +514,10 @@ pub fn routes<T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleSt
                 .layer(Extension(pool.clone())),
         )
         .route(
+            "/schedules",
+            get(list_schedules::<T>).layer(Extension(pool.clone())),
+        )
+        .route(
             "/schedules/calendar.ics",
             get(schedule_calendar::<T>).layer(Extension(pool.clone())),
         )
@@ -602,6 +547,8 @@ pub fn routes<T: AuthorizationStore + EngineStore + DefinitionStore + ScheduleSt
 
 mod freeze_windows_query;
 pub use freeze_windows_query::FreezeWindowsQuery;
+
+mod schedule_listing;
 
 mod calendar_query;
 pub use calendar_query::CalendarQuery;

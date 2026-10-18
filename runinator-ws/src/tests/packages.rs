@@ -18,6 +18,7 @@ use crate::models::ApiResponse;
 
 mod baselines;
 mod completion;
+mod rexrap_import;
 mod schema;
 mod source;
 

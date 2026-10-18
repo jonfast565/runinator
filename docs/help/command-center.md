@@ -49,6 +49,22 @@ The left nav follows the product layers, with applications on top and the platfo
 Personal mode puts Tasks, Schedules, Workflow Runs, Approvals, and Notifications under **Your
 work** and lists every other page under **Advanced**.
 
+## Schedules
+
+**Schedules** lists every workflow and pipeline cron trigger you can view, enabled or paused,
+from `GET /schedules?scope=user|organization|platform`. Edit a schedule's recurrence, timezone, or
+enabled state in place:
+
+- A schedule declared in a workflow's source (`trigger cron` / `trigger schedule`) is saved back
+  into that source as a new revision, then re-materialized. Editing the trigger row directly would
+  be replaced on the next save.
+- A manually added workflow trigger, or any pipeline trigger, is saved on the trigger itself. A
+  pipeline's source is rendered from its trigger rows.
+- Re-applying a pack whose copy is newer still replaces either kind of edit.
+
+**CSV** downloads the filtered list, and **.ics** downloads the same scope as a calendar.
+Calendar sync and freeze windows sit on the same page.
+
 ## Workflow run timing
 
 The Workflow Runs detail view includes an analog elapsed-time clock. Its hour, minute, and second hands start at 12 and tick each second while the run is active, including waits and pauses. After the run finishes, the clock stays visible at the recorded final duration. The numeric hours/minutes/seconds display preserves total hours beyond one dial revolution. Queued runs stay at zero until they start; completed runs without timing data show “Timing unavailable.”

@@ -1,7 +1,8 @@
 import { defineStore } from "pinia";
 import { computed } from "vue";
 import { schedulesService } from "../../../core/services";
-import type { NewFreezeWindow } from "../../../core/domain/models";
+import type { CalendarScope, NewFreezeWindow, ScheduleEntry } from "../../../core/domain/models";
+import type { ScheduleEdit } from "../../../core/services/schedules";
 import { mirrorServiceState } from "./sync";
 
 export const useSchedulesStore = defineStore("schedules", () => {
@@ -15,6 +16,16 @@ export const useSchedulesStore = defineStore("schedules", () => {
         schedulesService.setActiveOnly(value);
       },
     }),
+    schedules: computed(() => state.value.schedules),
+    scope: computed({
+      get: () => state.value.scope,
+      set: (value: CalendarScope) => {
+        schedulesService.setScope(value);
+      },
+    }),
+    refreshSchedules: (orgId?: string | null) => schedulesService.refreshSchedules(orgId),
+    saveSchedule: (entry: ScheduleEntry, edit: ScheduleEdit, orgId?: string | null) =>
+      schedulesService.saveSchedule(entry, edit, orgId),
     activeCount: computed(() => schedulesService.activeCount()),
     refreshFreezeWindows: () => schedulesService.refreshFreezeWindows(),
     saveFreezeWindow: (window: NewFreezeWindow, windowId?: string) =>

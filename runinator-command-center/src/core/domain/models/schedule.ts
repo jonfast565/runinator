@@ -1,3 +1,6 @@
+import type { PipelineTrigger } from "./pipeline/pipeline-trigger";
+import type { WorkflowTrigger } from "./workflow/trigger";
+
 // scheduling policy: portable recurrence plus what suspends/replays scheduled work.
 // mirrors runinator-models/src/schedules.rs.
 
@@ -72,4 +75,22 @@ export interface CalendarSubscription {
 export interface CalendarSubscriptionSecret {
   subscription: CalendarSubscription;
   token: string;
+}
+
+// the trigger row behind a listed schedule. mirrors runinator-models ScheduledTrigger.
+export type ScheduledTrigger =
+  { kind: "workflow"; trigger: WorkflowTrigger } | { kind: "pipeline"; trigger: PipelineTrigger };
+
+// one workflow or pipeline cron trigger from GET /schedules, with its recurrence normalized.
+export interface ScheduleEntry {
+  owner: ScheduledTrigger;
+  owner_name: string;
+  namespace?: string | null;
+  org_id?: string | null;
+  schedule: ScheduleSpec;
+  exclusions: ScheduleSpec[];
+  // materialized from the owner's source: an edit must rewrite that source, not the row.
+  declared_in_source: boolean;
+  // index into the workflow's definition.metadata.triggers, when the server could resolve it.
+  declaration_index?: number | null;
 }
