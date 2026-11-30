@@ -1,6 +1,8 @@
 /target
 /.runinator-supervisor
 /licensing/*.pem
+!/licensing/open-signing-key.pem
+!/licensing/open-signing-key.pub.pem
 /licensing/*.token
 /licensing/*-claims.json
 
