@@ -2,7 +2,7 @@
 name = "runinator-provider-support"
 version.workspace = true
 edition = "2024"
-license-file = "../LICENSE"
+license = "Apache-2.0"
 
 [dependencies]
 runinator-platform = { path = "../runinator-platform", features = ["native"] }
