@@ -12,11 +12,50 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         [command, private, key_id, claims] if command == "issue" => {
             issue(private, key_id, claims)
         }
+        [command, installation, customer, tier, rest @ ..] if command == "grant" => {
+            grant(installation, customer, tier, rest.first().map(String::as_str))
+        }
         _ => Err(
-            "usage: runinator-license generate <private.pem> <public.pem>\n       runinator-license issue <private.pem> <key-id> <claims.json>"
+            "usage: runinator-license grant <installation-id> <customer> <team|enterprise> [days]\n       runinator-license generate <private.pem> <public.pem>\n       runinator-license issue <private.pem> <key-id> <claims.json>"
                 .into(),
         ),
     }
+}
+
+/// Open signing key published in the repository so anyone can mint a license.
+const OPEN_KEY_ID: &str = "runinator-open-2026";
+const OPEN_PRIVATE_KEY: &str = include_str!("../../../licensing/open-signing-key.pem");
+
+fn grant(
+    installation: &str,
+    customer: &str,
+    tier: &str,
+    days: Option<&str>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let days: i64 = days.map(str::parse).transpose()?.unwrap_or(3650);
+    let now = chrono::Utc::now().timestamp();
+    let claims = LicenseClaims {
+        schema_version: 1,
+        license_id: uuid::Uuid::now_v7(),
+        customer: customer.into(),
+        installation_id: installation.parse()?,
+        tier: serde_json::from_value(serde_json::Value::String(tier.into()))?,
+        limits: Default::default(),
+        iat: now,
+        nbf: now,
+        exp: now + days * 86_400,
+    };
+    let mut header = Header::new(Algorithm::EdDSA);
+    header.kid = Some(OPEN_KEY_ID.into());
+    println!(
+        "{}",
+        encode(
+            &header,
+            &claims,
+            &EncodingKey::from_ed_pem(OPEN_PRIVATE_KEY.as_bytes())?
+        )?
+    );
+    Ok(())
 }
 
 fn generate(private_path: &str, public_path: &str) -> Result<(), Box<dyn std::error::Error>> {

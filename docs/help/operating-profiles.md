@@ -70,8 +70,9 @@ and the `kubernetes` build feature. See [container executors](container-executor
 
 ## Moving between profiles
 
-Read the stable installation identity at `GET /system/license/installation`, obtain a license bound
-to it, and install the signed token with `PUT /system/license`. Licenses are verified locally with
+Read the stable installation identity at `GET /system/license/installation`, generate a license bound
+to it (anyone can: `cargo run -p runinator-license -- grant <installation-id> <customer> team|enterprise [days]`,
+signed with the open key in `licensing/open-signing-key.pem`), and install the signed token with `PUT /system/license`. Licenses are verified locally with
 Ed25519 public keys. Team accepts Team and Enterprise licenses; Distributed requires Enterprise.
 An expired license has a 14-day grace period and then enters restricted mode: existing work and
 read-only administration remain available, but paid feature mutations and new work admissions are
@@ -80,8 +81,8 @@ blocked.
 Trusted public keys are compiled from `licensing/trusted-keys.json`; operators may replace the set
 at startup with `RUNINATOR_LICENSE_PUBLIC_KEYS`, a JSON object mapping key ids to PEM public keys.
 The offline `runinator-license generate` and `runinator-license issue` commands create signing
-material and issue installation-bound tokens. Keep private keys outside the repository and
-deployment.
+material and issue installation-bound tokens. The `runinator-open-2026` signing key is published
+in the repository on purpose; use `generate` and a private key if you want licenses only you can issue.
 
 Personal promotes to Team immediately after its license and first administrator are ready. Team
 returns to Personal by pausing new admissions and draining active workflow runs. The transition
