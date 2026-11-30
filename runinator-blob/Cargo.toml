@@ -2,7 +2,7 @@
 name = "runinator-blob"
 version.workspace = true
 edition = "2021"
-license = "Apache-2.0"
+license = "BSD-3-Clause"
 
 [[bin]]
 name = "runinator-blob"

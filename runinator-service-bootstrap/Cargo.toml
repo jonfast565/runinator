@@ -2,7 +2,7 @@
 name = "runinator-service-bootstrap"
 version.workspace = true
 edition = "2024"
-license = "Apache-2.0"
+license = "BSD-3-Clause"
 
 [dependencies]
 clap = { version = "4", features = ["derive", "env"], optional = true }

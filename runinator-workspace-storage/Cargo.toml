@@ -3,7 +3,7 @@ name = "runinator-workspace-storage"
 version.workspace = true
 edition = "2024"
 description = "Paged copy-on-write workspace with FastCDC, Merkle radix maps, immutable packs, and Merkle-aware OCI images"
-license-file = "../LICENSE"
+license = "BSD-3-Clause"
 
 [dependencies]
 runinator-platform = { path = "../runinator-platform", features = ["native"] }

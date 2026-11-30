@@ -2,7 +2,7 @@
 name = "runinator-broker-core"
 version.workspace = true
 edition = "2021"
-license = "Apache-2.0"
+license = "BSD-3-Clause"
 
 [dependencies]
 runinator-platform = { path = "../runinator-platform" }

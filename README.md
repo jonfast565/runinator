@@ -2,7 +2,7 @@
 
 Runinator is an agentic workflow harness for scheduling and consistently executing durable software-development and automation missions. It scales from a private single-binary tool to a shared host and, when needed, a distributed runtime.
 
-Runinator is open source software released under the GNU General Public License v3. See [LICENSE](LICENSE).
+Runinator is open source software released under the BSD 3-Clause License. See [LICENSE](LICENSE).
 
 For the packaged Personal edition, open **Runinator Command Center**. It starts or reconnects to
 the bundled local runtime. Choose **Start task**, describe the work, select a local Git folder or
