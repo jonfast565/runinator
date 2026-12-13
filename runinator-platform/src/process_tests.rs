@@ -37,3 +37,13 @@ fn lifecycle_helpers_probe_and_stop_children() {
         stop(pid).unwrap();
     }
 }
+
+#[test]
+fn group_and_broadcast_pids_are_never_reported_running() {
+    for pid in [0, i32::MAX as u32 + 1, u32::MAX] {
+        assert!(
+            !is_process_running(pid),
+            "pid {pid} names no single process"
+        );
+    }
+}

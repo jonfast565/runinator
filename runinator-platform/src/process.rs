@@ -32,6 +32,11 @@ unsafe extern "C" {
 
 #[cfg(unix)]
 pub fn is_process_running(pid: u32) -> bool {
+    // kill(2) reads 0 as the caller's process group and a wrapped negative pid as a group or, for
+    // -1, every process the caller may signal; none of those names one process.
+    if pid == 0 || i32::try_from(pid).is_err() {
+        return false;
+    }
     match Command::new("kill")
         .arg("-0")
         .arg(pid.to_string())
