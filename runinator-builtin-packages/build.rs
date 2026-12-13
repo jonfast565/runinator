@@ -122,13 +122,17 @@ fn collect_paths(
             if let Some(path) = table.get("path").and_then(toml::Value::as_str) {
                 let dependency = directory.join(path);
                 if dependency.join("Cargo.toml").is_file() {
+                    // Compare canonical forms: Windows canonicalizes to a verbatim `\\?\` path.
                     let dependency = dependency.canonicalize().unwrap();
+                    let workspace = root.canonicalize().unwrap();
                     let member = dependency
-                        .strip_prefix(root)
+                        .strip_prefix(&workspace)
                         .expect("builtin dependencies must be in the workspace")
-                        .to_str()
-                        .unwrap();
-                    collect_dependencies(root, member, members);
+                        .components()
+                        .map(|component| component.as_os_str().to_str().unwrap())
+                        .collect::<Vec<_>>()
+                        .join("/");
+                    collect_dependencies(root, &member, members);
                 }
             }
             for value in table.values() {

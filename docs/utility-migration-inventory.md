@@ -1,6 +1,6 @@
 # Rust utility migration inventory
 
-Audit scope: all 78 workspace members, including the Tauri Rust crate and `xtask`. Manifests, utility modules, imports, algorithm calls, HTTP request paths, and utility-like helpers were inspected. Test fixtures and ordinary standard-library operations retain their local context; names alone do not make a function generic.
+Audit scope: all 79 workspace members, including the Tauri Rust crate and `xtask`. Manifests, utility modules, imports, algorithm calls, HTTP request paths, and utility-like helpers were inspected. Test fixtures and ordinary standard-library operations retain their local context; names alone do not make a function generic.
 
 Generic algorithms have one owner. A retained adapter can supply domain defaults, labels, messages, IDs, security policy, or event schemas while delegating the generic mechanics. It is not a second algorithm implementation.
 
@@ -314,5 +314,6 @@ The following named candidates retain the responsibility listed for their worksp
 | `runinator-package-sdk` | platform, hash or contract dependencies | Embeds the Python SDK source with no execution dependencies. |
 | `runinator-builtin-package` | platform, hash or contract dependencies | Runtime-compiled binary bridging retained native action sources to the package protocol. |
 | `runinator-builtin-packages` | platform, hash or contract dependencies | Deterministically embeds baseline manifests/source archives without executing providers. |
+| `runinator-executor-kubernetes` | platform, hash | Pod/manifest construction, registry reference resolution, credential interpretation, isolation policy, and executor error mapping remain with the executor; digests and base64 delegate to hash/platform. |
 
 Outbound HTTP/GitHub/Jira/Slack/email/AWS/database/Git/GitHubCLI/approval ownership moved to `packages/builtin`. Python SDK/table-export code owns portable Python action values, while worker/platform host services retain process, credential, terminal, and workspace policy. Their retired Rust executors and duplicated metadata builders are removed.

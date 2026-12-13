@@ -1,5 +1,4 @@
 use crate::{KubernetesExecutorConfig, errors::PREPARATION};
-use base64::Engine;
 use runinator_platform::errors::SendableError;
 
 pub(crate) fn reference(image: &str) -> Result<(String, String, String), SendableError> {
@@ -200,8 +199,7 @@ fn credentials(
     let Some(auth) = entry["auth"].as_str() else {
         return Err(PREPARATION.error("registry auth entry requires a session credential"));
     };
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(auth)
+    let bytes = runinator_platform::encoding::base64_decode(auth)
         .map_err(|_| PREPARATION.error("invalid registry credentials"))?;
     let value =
         String::from_utf8(bytes).map_err(|_| PREPARATION.error("invalid registry credentials"))?;
