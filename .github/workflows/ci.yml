@@ -65,6 +65,13 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2.9.2
 
+      # package schema regeneration runs the SDK's stdlib-only generator under the managed Python.
+      - name: Install managed Python version
+        id: python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14.7'
+
       # the workspace includes runinator-command-center/src-tauri and the tray/dialog stack in
       # runinator-desktop-agent, so a workspace-wide build needs the same gtk/webkit headers the
       # release build installs.
@@ -111,6 +118,8 @@ jobs:
         run: python3 scripts/check-removed-compatibility.py
 
       - name: Run workspace tests
+        env:
+          RUNINATOR_PYTHON: ${{ steps.python.outputs.python-path }}
         run: cargo test --workspace
 
   portable-utilities:

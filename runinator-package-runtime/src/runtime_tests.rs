@@ -975,6 +975,7 @@ fn preparation_cancellation_and_timeout_are_observed_without_build_output() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn restrictive_or_missing_policy_cannot_prepare_or_execute_on_host() {
     let temp = tempfile::tempdir().unwrap();
