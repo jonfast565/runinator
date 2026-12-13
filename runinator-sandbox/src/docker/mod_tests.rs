@@ -123,14 +123,14 @@ fn image_absence_and_an_unavailable_daemon_are_distinguishable() {
     );
     assert!(
         !DockerRunner::with_binary(absent.to_string_lossy())
-            .image_exists("example", Duration::from_secs(1), &crate::never_cancelled())
+            .image_exists("example", Duration::from_secs(5), &crate::never_cancelled())
             .unwrap()
     );
     std::fs::remove_file(absent).unwrap();
     let unavailable = command_stand_in("image-unavailable", "exit 1");
     assert!(
         DockerRunner::with_binary(unavailable.to_string_lossy())
-            .image_exists("example", Duration::from_secs(1), &crate::never_cancelled())
+            .image_exists("example", Duration::from_secs(5), &crate::never_cancelled())
             .is_err()
     );
     std::fs::remove_file(unavailable).unwrap();

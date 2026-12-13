@@ -117,9 +117,27 @@ jobs:
       - name: Check removed compatibility identifiers
         run: python3 scripts/check-removed-compatibility.py
 
+      # release workers extract the static musl runner from runinator-package-runner:<version>,
+      # which CI does not build. the docker invocation suite copies the runner into stock images,
+      # so build it with the release builder's toolchain: a host build would need the runner
+      # host's newer glibc inside those images.
+      - name: Build package runner for container tests
+        run: |
+          rust_version="$(sed -n 's/^ARG RUST_VERSION=//p' deploy/Dockerfile)"
+          alpine_version="$(sed -n 's/^ARG ALPINE_VERSION=//p' deploy/Dockerfile)"
+          mkdir -p "$RUNNER_TEMP/package-runner"
+          docker run --rm \
+            -v "$PWD:/workspace:ro" \
+            -v "$RUNNER_TEMP/package-runner:/target" \
+            -e CARGO_TARGET_DIR=/target \
+            -w /workspace \
+            "rust:${rust_version}-alpine${alpine_version}" \
+            sh -c 'apk add --no-cache build-base && cargo build --locked -p runinator-package-runtime --bin runinator-package-runner'
+
       - name: Run workspace tests
         env:
           RUNINATOR_PYTHON: ${{ steps.python.outputs.python-path }}
+          RUNINATOR_PACKAGE_RUNNER: ${{ runner.temp }}/package-runner/debug/runinator-package-runner
         run: cargo test --workspace
 
   portable-utilities:
